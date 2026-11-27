@@ -94,7 +94,9 @@ Only **Completed** projects count as imaged in Programs and Reports.
 
 1. Click a project to open it, then click **+ Add Session**.
 2. Fill in the **Equipment** section: **Date**, **Location**, **Telescope**,
-   **Sensor**, and **Filter**, and if you like, the camera's settings.
+   **Sensor**, and **Filter**, and if you like, the camera's settings. The
+   Date is the evening the night began, and starts at tonight: logged
+   before noon, that's last night.
 3. Click **Calculate Moon Data** to fill in the Moon.
 4. Set the night's **Clouds**, **Smoke**, **Seeing**, and
    **Transparency**.

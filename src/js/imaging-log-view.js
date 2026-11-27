@@ -838,7 +838,8 @@ const ImagingLogView = {
             this.updateSessionIntegrationTime();
         } else {
             document.getElementById('session-project-id').value = projectId;
-            DateInput.set(document.getElementById('session-date'), TimeUtils.getTodayString());
+            // The evening the session began, so logging it the next morning defaults right (Issue #367)
+            DateInput.set(document.getElementById('session-date'), TimeUtils.getTonightString());
         }
     },
 
