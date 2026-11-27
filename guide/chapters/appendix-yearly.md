@@ -6,7 +6,8 @@ Observability](yearly-observability.md) for how to read the graph.
 
 ## The Nights
 
-The graph covers 365 nights, starting on the first day of the current month.
+The graph covers a year of nights, starting on the first day of the current
+month: 365, or 366 when the year includes 29 February.
 For each night, Astryx finds astronomical dusk and dawn (the Sun 18° below
 the horizon) at the location chosen in the sidebar, using the location's
 time zone and daylight saving time for that date.

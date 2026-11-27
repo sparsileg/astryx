@@ -406,6 +406,27 @@ test('Best Months samples every day of the year, 31 December included in a leap 
     assert.deepStrictEqual(daysIn('2028-06-01T12:00:00Z'), [366, 12, 31]);
 });
 
+test('Yearly Observability covers a full year, 29 February included, with its month lines on each month\'s first night (Issue #425)', () => {
+    const year = now => {
+        const leapContext = loadApp(['js/config.js', 'js/settings-manager.js', 'js/best-months.js', 'js/utils-time.js',
+            'js/astro-core.js', 'js/astro-moon.js', 'js/astro-sun.js', 'js/astro-target.js',
+            'js/yearly-observability-calculations.js', 'js/yearly-observability-view.js'], [], { now });
+        get(leapContext, `SettingsManager.settings.dstConfig.mode = 'never'`);
+        const loc = location('home');
+        const { data } = get(leapContext, 'YearlyObservabilityCalculations').calculateYearlyAltitudeData({
+            ra: 5.588, dec: -5.39, targetType: 'BRTNB',
+            latitude: loc.latitude, longitude: loc.longitude, timezone: loc.timezone, minAltitude: 30,
+        });
+        const last = data.at(-1).date;
+        const march = get(leapContext, 'YearlyObservabilityView').monthStarts(data).find(m => m.monthIndex === 2);
+        return { nights: data.length, last: [last.getFullYear(), last.getMonth() + 1, last.getDate()], march: march.dayIndex };
+    };
+    // June 2026 to May 2027: no 29 February
+    assert.deepStrictEqual(year('2026-06-15T12:00:00Z'), { nights: 365, last: [2027, 5, 31], march: 273 });
+    // June 2027 to May 2028: 1 March is a night later
+    assert.deepStrictEqual(year('2027-06-15T12:00:00Z'), { nights: 366, last: [2028, 5, 31], march: 274 });
+});
+
 test('Yearly Observability: a target that never rises reports its true peak, not a sentinel (Issue #378)', () => {
     const loc = location('home');
     const yearly = Yearly.calculateYearlyAltitudeData({

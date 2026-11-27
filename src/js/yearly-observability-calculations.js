@@ -7,7 +7,9 @@
 const YearlyObservabilityCalculations = {
 
     /**
-     * Calculate altitude at midnight for each day starting from the 1st of the current month
+     * A target's altitude and score for each night of a year, from the 1st
+     * of the current month to the day before it a year later: 365 nights,
+     * or 366 when the year holds 29 February (Issue #425)
      */
     calculateYearlyAltitudeData(inputs) {
         const data = [];
@@ -15,6 +17,9 @@ const YearlyObservabilityCalculations = {
 
         // Start from the 1st of the current month
         const startDate = new Date(today.getFullYear(), today.getMonth(), 1);
+        const endDate = new Date(today.getFullYear() + 1, today.getMonth(), 1);
+        // Rounded: a DST change makes one day 23 or 25 hours
+        const nights = Math.round((endDate - startDate) / (24 * 60 * 60 * 1000));
 
         // Get type-specific configuration
         const typeConfig = BestMonths.getTypeConfiguration(inputs.targetType);
@@ -28,7 +33,7 @@ const YearlyObservabilityCalculations = {
 
         // First pass: find max dark hours for normalization
         let maxDarkHours = 0;
-        for (let dayOffset = 0; dayOffset < 365; dayOffset++) {
+        for (let dayOffset = 0; dayOffset < nights; dayOffset++) {
             const date = new Date(startDate);
             date.setDate(startDate.getDate() + dayOffset);
 
@@ -46,7 +51,7 @@ const YearlyObservabilityCalculations = {
         }
 
         // Second pass: calculate scores and altitudes for each day
-        for (let dayOffset = 0; dayOffset < 365; dayOffset++) {
+        for (let dayOffset = 0; dayOffset < nights; dayOffset++) {
             const date = new Date(startDate);
             date.setDate(startDate.getDate() + dayOffset);
 

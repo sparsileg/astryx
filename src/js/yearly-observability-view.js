@@ -184,7 +184,7 @@ const YearlyObservabilityView = {
             return;
         }
 
-        // Calculate altitude data for 365 days
+        // Calculate altitude data for a year of nights
         const altitudeData = YearlyObservabilityCalculations.calculateYearlyAltitudeData(inputs);
 
         // Display the yearly observability graph
@@ -284,6 +284,16 @@ const YearlyObservabilityView = {
     },
 
     /**
+     * The nights that start each month of the graph's year (Issue #425)
+     * @param {Array<{dayIndex:number, date:Date}>} data - The year's nights
+     * @returns {Array<{dayIndex:number, monthIndex:number, year:number}>}
+     */
+    monthStarts(data) {
+        return data.filter(d => d.date.getDate() === 1)
+            .map(d => ({ dayIndex: d.dayIndex, monthIndex: d.date.getMonth(), year: d.date.getFullYear() }));
+    },
+
+    /**
      * Render the yearly observability SVG graph
      */
     renderYearlyObservabilityGraph(altitudeData, inputs) {
@@ -326,21 +336,13 @@ const YearlyObservabilityView = {
         graphGroup.setAttribute('transform', `translate(${padding.left}, ${padding.top})`);
         svg.appendChild(graphGroup);
 
-        // Month labels and grid lines for rolling 12 months
+        // Month labels and grid lines for rolling 12 months, placed on the
+        // nights that start each month, so a 29 February is counted (Issue #425)
         const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-        const daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+        const dayCount = altitudeData.data.length;
 
-        // Get starting month and year from altitudeData
-        const startMonth = altitudeData.startDate.getMonth(); // 0-11
-        const startYear = altitudeData.startDate.getFullYear();
-
-        let cumulativeDays = 0;
-        for (let i = 0; i < 12; i++) {
-            const monthIndex = (startMonth + i) % 12;
-            const x = (cumulativeDays / 365) * graphWidth;
-
-            // Calculate current year (increments when we wrap from Dec to Jan)
-            const currentYear = startYear + Math.floor((startMonth + i) / 12);
+        this.monthStarts(altitudeData.data).forEach(({ dayIndex, monthIndex, year: currentYear }, i) => {
+            const x = (dayIndex / dayCount) * graphWidth;
 
             // Draw vertical grid line at month start
             const gridLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
@@ -388,9 +390,7 @@ const YearlyObservabilityView = {
             tickMark.setAttribute('stroke', textSecondary);
             tickMark.setAttribute('stroke-width', '3');
             svg.appendChild(tickMark);
-
-            cumulativeDays += daysInMonth[monthIndex];
-        }
+        });
 
         // Draw observability gradient
         // Create gradient definition
@@ -405,7 +405,7 @@ const YearlyObservabilityView = {
         // Add gradient stops from observability scores
         altitudeData.data.forEach((point) => {
             const stop = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
-            const position = (point.dayIndex / 365) * 100;
+            const position = (point.dayIndex / dayCount) * 100;
             // Force white when target is below minimum altitude — Issue #88
             let stopColor;
             if (point.targetAltitude === null || point.targetAltitude < inputs.minAltitude) {
@@ -476,7 +476,7 @@ const YearlyObservabilityView = {
 
         // Draw yellow circles for full moon peaks
         fullMoonPeaks.forEach((point) => {
-            const x = (point.dayIndex / 365) * graphWidth;
+            const x = (point.dayIndex / dayCount) * graphWidth;
 
             const moonCircle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
             moonCircle.setAttribute('cx', x);
@@ -495,7 +495,7 @@ const YearlyObservabilityView = {
 
         altitudeData.data.forEach((d, i) => {
             if (d.targetAltitude !== null && d.targetAltitude >= 0) {
-                const x = (d.dayIndex / 365) * graphWidth;
+                const x = (d.dayIndex / dayCount) * graphWidth;
                 const clampedAlt = Math.min(90, d.targetAltitude);
                 const y = graphHeight - (clampedAlt / 90) * graphHeight;
                 currentSegment.push({ x, y });
@@ -542,8 +542,8 @@ const YearlyObservabilityView = {
         const today = new Date();
         const daysSinceStart = Math.floor((today - altitudeData.startDate) / (1000 * 60 * 60 * 24));
 
-        if (daysSinceStart >= 0 && daysSinceStart < 365) {
-            const x = padding.left + (daysSinceStart / 365) * graphWidth;
+        if (daysSinceStart >= 0 && daysSinceStart < dayCount) {
+            const x = padding.left + (daysSinceStart / dayCount) * graphWidth;
 
             // Draw vertical line for current day extending full height
             const todayLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
