@@ -7,7 +7,6 @@ const DailyVisibilityView = {
     followsCurrentTarget: true,     // redraws on current-target-changed
     container: null,
     currentData: null,
-    TIMELINE_HEIGHT: 300,
     _resizeObserver: null,
     _lastWindValues: null,
     _openMeteoCache: null,
@@ -45,11 +44,11 @@ const DailyVisibilityView = {
                     if (!this._lastWindValues) return;
                     const windBand = document.querySelector('[data-wind-band]');
                     if (!windBand) return;
-                    const w = windBand.offsetWidth || 800;
+                    const w = windBand.offsetWidth || APP_CONFIG.DV_WIND_FALLBACK_WIDTH_PX;
                     const lbl = windBand.querySelector('.cloud-band-label');
                     windBand.innerHTML = this.buildWindSVG(this._lastWindValues, w);
                     if (lbl) windBand.appendChild(lbl);
-                }, 200);
+                }, APP_CONFIG.RESIZE_REDRAW_DELAY_MS);
             });
             this._resizeObserver.observe(timelineContainer);
         }
@@ -114,7 +113,7 @@ const DailyVisibilityView = {
      * Issue #81 / #93
      */
     async fetchCloudData(latitude, longitude, dateStr) {
-        // Display for yesterday (if before cutoff hour) through today+4
+        // Display for yesterday (if before cutoff hour) through DV_FORECAST_DAYS_AHEAD days ahead
         const today = new Date();
         const minDate = new Date(today);
         if (today.getHours() < APP_CONFIG.DV_LOOKBACK_CUTOFF_HOUR) {
@@ -122,21 +121,20 @@ const DailyVisibilityView = {
         }
         const minDateStr = TimeUtils.formatDateForInput(minDate);
         const maxDate = new Date(today);
-        maxDate.setDate(today.getDate() + 4);
+        maxDate.setDate(today.getDate() + APP_CONFIG.DV_FORECAST_DAYS_AHEAD);
         const maxDateStr = TimeUtils.formatDateForInput(maxDate);
 
         if (dateStr < minDateStr || dateStr > maxDateStr) {
             return null;
         }
 
-        // Check cache — keyed by lat/lon, valid for 1 hour
+        // Check cache — keyed by lat/lon, valid for DV_FORECAST_CACHE_MS
         const cacheKey = `${latitude}_${longitude}`;
         const cache = this._openMeteoCache;
         const now = Date.now();
-        const ONE_HOUR = 60 * 60 * 1000;
 
         let json;
-        if (cache && cache.key === cacheKey && (now - cache.fetchedAt) < ONE_HOUR) {
+        if (cache && cache.key === cacheKey && (now - cache.fetchedAt) < APP_CONFIG.DV_FORECAST_CACHE_MS) {
             json = cache.data;
         } else {
             // One request per location while it's in flight, however many dates ask (Issue #308)
@@ -341,7 +339,7 @@ const DailyVisibilityView = {
         const windBand = strip.querySelector('[data-wind-band]');
         if (windBand && cloudData.wind) {
             this._lastWindValues = cloudData.wind;
-            const w = windBand.offsetWidth || 800;
+            const w = windBand.offsetWidth || APP_CONFIG.DV_WIND_FALLBACK_WIDTH_PX;
             windBand.innerHTML += this.buildWindSVG(cloudData.wind, w);
             // Re-append label on top of SVG
             const lbl = windBand.querySelector('.cloud-band-label');
@@ -639,7 +637,7 @@ const DailyVisibilityView = {
         // the markers and overlays share, is the drawing's (Issue #425)
         const timelineDiv = document.createElement('div');
         timelineDiv.id = 'timeline-gradient';
-        timelineDiv.style.setProperty('--dv-timeline-height', this.TIMELINE_HEIGHT + 'px');
+        timelineDiv.style.setProperty('--dv-timeline-height', APP_CONFIG.DV_TIMELINE_HEIGHT_PX + 'px');
         timelineDiv.classList.toggle('below-cloud-strip', APP_CONFIG.FEATURES.CLOUD_COVER);
 
         // Store JD bounds as data attributes for other functions to use
@@ -684,7 +682,6 @@ const DailyVisibilityView = {
         const targetDEC = data.dec;
         const latitude = data.latitude;
         const longitude = data.longitude;
-        const baseSkyBrightness = 21.0;
 
         if (isNaN(targetRA) || isNaN(targetDEC)) {
             timeline.style.background = 'linear-gradient(to right, #000000, #666666, #ffffff)';
@@ -693,8 +690,8 @@ const DailyVisibilityView = {
 
         // Gradient stops across the timeline
         const strategicPoints = [];
-        for (let i = 0; i <= 100; i++) {
-            const fraction = i / 100;
+        for (let i = 0; i <= APP_CONFIG.DV_GRADIENT_STOPS; i++) {
+            const fraction = i / APP_CONFIG.DV_GRADIENT_STOPS;
             const currentJD = timelineData.timelineStartJD + fraction * (timelineData.timelineEndJD - timelineData.timelineStartJD);
 
             const sunPos = getSunPosition(currentJD);
@@ -708,7 +705,7 @@ const DailyVisibilityView = {
             const moonPhase = getMoonPhase(currentJD);
 
             let quality = calculateSkyLight(moonAltitude, targetAltitude, separation,
-                                            moonPhase.illumination, baseSkyBrightness, sunAltitude);
+                                            moonPhase.illumination, APP_CONFIG.DV_DARK_SKY_BRIGHTNESS, sunAltitude);
 
             strategicPoints.push({
                 position: fraction * 100,
@@ -799,7 +796,7 @@ const DailyVisibilityView = {
         const horizonArray = (useHorizon && location) ? location.horizon : null;
 
         // Sample altitude at many points across the timeline
-        const numPoints = 200;
+        const numPoints = APP_CONFIG.DV_ALTITUDE_CURVE_SAMPLES;
         const points = [];
 
         for (let i = 0; i <= numPoints; i++) {
@@ -812,12 +809,12 @@ const DailyVisibilityView = {
             const isVisible = isAboveHorizon(altitude, azimuth, minAltitude, horizonArray);
 
             // Convert altitude (0-90°) to Y position (bottom to top of timeline)
-            const yPosition = this.TIMELINE_HEIGHT - (altitude / 90) * this.TIMELINE_HEIGHT;
+            const yPosition = APP_CONFIG.DV_TIMELINE_HEIGHT_PX - (altitude / 90) * APP_CONFIG.DV_TIMELINE_HEIGHT_PX;
             const xPosition = fraction * 100; // Percentage
 
             points.push({
                 x: xPosition,
-                y: Math.max(0, Math.min(this.TIMELINE_HEIGHT, yPosition)),
+                y: Math.max(0, Math.min(APP_CONFIG.DV_TIMELINE_HEIGHT_PX, yPosition)),
                 isVisible: isVisible
             });
         }
@@ -825,7 +822,7 @@ const DailyVisibilityView = {
         // Create SVG overlay
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.classList.add('timeline-overlay');
-        svg.setAttribute('viewBox', '0 0 100 ' + this.TIMELINE_HEIGHT);
+        svg.setAttribute('viewBox', '0 0 100 ' + APP_CONFIG.DV_TIMELINE_HEIGHT_PX);
         svg.setAttribute('preserveAspectRatio', 'none');
 
         // Create path segments (break path when not visible)
@@ -924,17 +921,17 @@ const DailyVisibilityView = {
         const points = samples.map(s => {
             const fraction = (s.jd - timelineStartJD) / timelineDuration;
             const effectiveMin = Math.max(minAltitude, s.elev);
-            const yPosition = this.TIMELINE_HEIGHT - (effectiveMin / 90) * this.TIMELINE_HEIGHT;
+            const yPosition = APP_CONFIG.DV_TIMELINE_HEIGHT_PX - (effectiveMin / 90) * APP_CONFIG.DV_TIMELINE_HEIGHT_PX;
             return {
                 x: fraction * 100,
-                y: Math.max(0, Math.min(this.TIMELINE_HEIGHT, yPosition))
+                y: Math.max(0, Math.min(APP_CONFIG.DV_TIMELINE_HEIGHT_PX, yPosition))
             };
         });
 
         // Create SVG for min altitude line
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
         svg.classList.add('timeline-overlay');
-        svg.setAttribute('viewBox', '0 0 100 ' + this.TIMELINE_HEIGHT);
+        svg.setAttribute('viewBox', '0 0 100 ' + APP_CONFIG.DV_TIMELINE_HEIGHT_PX);
         svg.setAttribute('preserveAspectRatio', 'none');
         // Create path
         const pathData = points.map((p, i) => {

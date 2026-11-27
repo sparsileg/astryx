@@ -57,7 +57,7 @@ const YearlyObservabilityView = {
                     if (cached) {
                         this.renderYearlyObservabilityGraph(cached.altitudeData, cached.inputs);
                     }
-                }, 200);
+                }, APP_CONFIG.RESIZE_REDRAW_DELAY_MS);
             });
             this._resizeObserver.observe(graphContainer);
         }
@@ -297,10 +297,13 @@ const YearlyObservabilityView = {
         const textSecondary = computedStyle.getPropertyValue('--text-secondary').trim();
         const borderColor = computedStyle.getPropertyValue('--border-color').trim();
 
-        // Use actual container width for responsive rendering — Issue #87
-        const containerWidth = container.clientWidth || 1100;
-        const width = Math.max(400, containerWidth - 32); // 32 = container padding (1rem each side)
-        const height = 310;
+        // Use actual container width for responsive rendering — Issue #87;
+        // its padding taken from its style (Issue #425)
+        const containerStyle = getComputedStyle(container);
+        const containerPadding = parseFloat(containerStyle.paddingLeft) + parseFloat(containerStyle.paddingRight);
+        const containerWidth = container.clientWidth || APP_CONFIG.YEARLY_GRAPH_FALLBACK_WIDTH_PX;
+        const width = Math.max(APP_CONFIG.YEARLY_GRAPH_MIN_WIDTH_PX, containerWidth - containerPadding);
+        const height = APP_CONFIG.YEARLY_GRAPH_HEIGHT_PX;
         const padding = { top: 20, right: 20, bottom: 40, left: 20 };
         const graphWidth = width - padding.left - padding.right;
         const graphHeight = height - padding.top - padding.bottom;

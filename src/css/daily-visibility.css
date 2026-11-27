@@ -1,7 +1,7 @@
 /* Daily Visibility */
 
-/* Daily Visibility Timeline (Issue #425): its height is set from the
-   view's TIMELINE_HEIGHT, which the drawing uses too */
+/* Daily Visibility Timeline (Issue #425): its height is set from
+   APP_CONFIG.DV_TIMELINE_HEIGHT_PX, which the drawing uses too */
 #timeline-gradient {
     position: relative;
     height: var(--dv-timeline-height);

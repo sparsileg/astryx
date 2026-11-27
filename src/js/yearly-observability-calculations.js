@@ -86,14 +86,14 @@ const YearlyObservabilityCalculations = {
                         getMinMoonSeparation(duskJD, dawnJD, inputs.ra, inputs.dec, inputs.latitude, inputs.longitude, -90);
 
                     // Exponential moon separation factor
-                    const separationFactor = 1 - Math.exp(-separation / 30);
+                    const separationFactor = 1 - Math.exp(-separation / APP_CONFIG.YEARLY_MOON_SEPARATION_SCALE_DEG);
                     const moonFactor = (1 - moonIllum) * separationFactor;
 
                     // Final adjusted score
                     const adjustedScore = baseScore * moonFactor;
 
                     // Contrast enhancement
-                    observabilityScore = Math.pow(adjustedScore, 0.7);
+                    observabilityScore = Math.pow(adjustedScore, APP_CONFIG.YEARLY_SCORE_CONTRAST);
                 }
 
             } else {

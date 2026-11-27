@@ -76,6 +76,11 @@ const APP_CONFIG = {
     },
     BEST_MONTHS_DEFAULT_SCORING: { altitude: 30, transitWeight: 0.60, darkHoursWeight: 0.40 },
     YEARLY_FULL_MOON_ILLUMINATION: 0.90, // Yearly circles a night's Moon this lit (0-1) at its peak (#425)
+    YEARLY_MOON_SEPARATION_SCALE_DEG: 30, // Yearly's moon factor: 1 - exp(-separation / this) (#425)
+    YEARLY_SCORE_CONTRAST: 0.7,     // Yearly's night score is raised to this power, to spread the shading (#425)
+    YEARLY_GRAPH_HEIGHT_PX: 310,
+    YEARLY_GRAPH_MIN_WIDTH_PX: 400,
+    YEARLY_GRAPH_FALLBACK_WIDTH_PX: 1100, // the graph's width while its container has none (hidden) (#425)
 
     // DSS background image cache duration in ms
     DSS_CACHE_DURATION: 15 * 24 * 60 * 60 * 1000,
@@ -193,6 +198,18 @@ const APP_CONFIG = {
 
     // Daily visibility: how long the moon dial takes to move to a new night
     DV_MOON_DIAL_ANIMATION_MS: 600,
+
+    // Daily Visibility's timeline and forecast (#425)
+    DV_TIMELINE_HEIGHT_PX: 300,
+    DV_DARK_SKY_BRIGHTNESS: 21.0,   // the timeline's moonless sky, mag/arcsec²
+    DV_GRADIENT_STOPS: 100,         // sky-brightness samples across the timeline
+    DV_ALTITUDE_CURVE_SAMPLES: 200, // altitude samples in the target's curve
+    DV_FORECAST_DAYS_AHEAD: 4,      // the cloud strip is shown for nights up to this many days ahead
+    DV_FORECAST_CACHE_MS: 60 * 60 * 1000, // a location's forecast is fetched again after this long
+    DV_WIND_FALLBACK_WIDTH_PX: 800, // the wind chart's width while its band has none (hidden)
+
+    // Daily Visibility and Yearly redraw this long after the window stops resizing (#425)
+    RESIZE_REDRAW_DELAY_MS: 200,
 
     // Backup reminder constants
     BACKUP_REMINDER_INTERVAL_DAYS: 7,   // default reminder interval (days)
