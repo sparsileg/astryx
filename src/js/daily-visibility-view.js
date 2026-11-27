@@ -411,7 +411,8 @@ const DailyVisibilityView = {
         }
         if (typeof VisibilityTargets !== 'undefined' && !VisibilityTargets.currentTarget) {
             const defaultTarget = DataManager.getTargets().find(t => t.object === APP_CONFIG.DEFAULT_TARGET);
-            if (defaultTarget) VisibilityTargets.currentTarget = defaultTarget;
+            // Through setCurrentTarget, so every view is told (Issue #425)
+            if (defaultTarget) VisibilityTargets.setCurrentTarget(defaultTarget);
         }
 
         const target = VisibilityTargets?.currentTarget;
@@ -612,20 +613,11 @@ const DailyVisibilityView = {
         container.innerHTML = '';
         labelsContainer.innerHTML = '';
 
-        // Calculate timeline bounds - ALWAYS noon to noon in LOCAL time
-        // We need to create a JD that represents "local noon" for calculations
-        const dateParts = data.date.split('-');
-        const noonYear = parseInt(dateParts[0]);
-        const noonMonth = parseInt(dateParts[1]) - 1;
-        const noonDay = parseInt(dateParts[2]);
-        const noonRefDate = new Date(noonYear, noonMonth, noonDay, 12, 0, 0);
-        const noonIsDST = SettingsManager.isDSTOnDate(noonRefDate, data);
-
-        // Convert to JD honoring the observing location's timezone, not the browser's
-        const noonStartJD = TimeUtils.localWallClockToJD(noonYear, noonMonth, noonDay, 12, data.timezone, noonIsDST);
-
-        const timelineStartJD = noonStartJD;
-        const timelineEndJD = noonStartJD + 1; // Next day's noon
+        // Noon to noon in the location's time, the window calculateSingleDay
+        // searched (Issue #425)
+        const [year, month, day] = data.date.split('-').map(Number);
+        const isDST = SettingsManager.isDSTOnDate(new Date(year, month - 1, day), data);
+        const { startJD: timelineStartJD, endJD: timelineEndJD } = getNoonToNoonWindow(data.date, data.timezone, isDST);
         const timelineDuration = timelineEndJD - timelineStartJD;
 
         // Create timeline data structure
