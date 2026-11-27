@@ -190,6 +190,23 @@ test('Sequence Planner: the session waits for the first target to clear the hori
     assert.ok(!visible(session.sessionStartJD - 2 * APP_CONFIG.TARGET_SEARCH_STEP_SIZE), 'and not before');
 });
 
+test('Session Detail: each target\'s events run from its Start to its End, the last target\'s final sub excepted (Issue #389)', () => {
+    for (const [date, site, names] of [['2026-10-15', 'home', ['NGC7000', 'M31', 'M45']], ['2026-10-15', 'home', ['NGC7000', 'M31']]]) {
+        const { session, results } = generatePlan(planTargets(names), sessionConfig(date, location(site)));
+        results.forEach((t, i) => {
+            const events = SeqPlan.targetEvents(results, session, t.targetId);
+            assert.ok(events.length > 0, `${t.targetId} has events`);
+            assert.ok(Math.abs(events[0].startJD - t.imagingStartJD) < 1e-9, `${t.targetId} starts at its Start`);
+            const end = Math.max(...events.map(e => e.endJD));
+            if (i < results.length - 1) {
+                assert.ok(Math.abs(end - t.imagingEndJD) < 1e-9, `${t.targetId} ends at its End, not ${(end - t.imagingEndJD) * 1440} min later`);
+            } else {
+                assert.ok(end >= t.imagingEndJD - 1e-9, `${t.targetId} final sub runs to or past the End`);
+            }
+        });
+    }
+});
+
 // More than SEQ_PLAN_MAX_REORDER_TARGETS targets: targets that are too low
 // are skipped, and no slot pays for a meridian flip it could avoid
 const MARATHON_PLAN = ['2026-03-20', location('home'), Object.keys(MARATHON), { minAltitude: 20 }];

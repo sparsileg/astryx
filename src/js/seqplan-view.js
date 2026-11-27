@@ -603,8 +603,7 @@ const SeqPlanView = {
         const target = this.calculatedResults.find(t => t.targetId === targetId);
         if (!target || !this.currentSession) return;
 
-        // Generate timeline events for this target only
-        const events = SeqPlanCalculations.generateTimelineEvents([target], this.currentSession);
+        const events = SeqPlanCalculations.targetEvents(this.calculatedResults, this.currentSession, targetId);
 
         // Build table rows
         let rows = '';

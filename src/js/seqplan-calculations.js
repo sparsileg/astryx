@@ -130,6 +130,19 @@ const SeqPlanCalculations = {
     },
 
     /**
+     * One target's events, cut from the whole night's, so Session Detail and
+     * its PDF match the Imaging Plan and Timeline: only the night's last
+     * target has its final block stretched to whole subs (Issue #389)
+     * @param {Array} targets - Calculated target plans, in night order
+     * @param {Object} session - Session configuration
+     * @param {string} targetId
+     * @returns {Array} That target's timeline events
+     */
+    targetEvents(targets, session, targetId) {
+        return this.generateTimelineEvents(targets, session).filter(e => e.targetId === targetId);
+    },
+
+    /**
      * Generate timeline events for visualization
      * @param {Array} targets - Calculated target plans
      * @param {Object} session - Session configuration
