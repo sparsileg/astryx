@@ -172,3 +172,49 @@ test('ticking an overlay checkbox redraws without building the sky image again (
         Object.assign(FOVView, saved);
     }
 });
+
+test('Wider can\'t be chosen without the DSS image, and unticking it in Wider goes back to Actual (Issue #392)', async () => {
+    const doc = stubDocument();
+    context.document = doc;
+    const option = mode => ({ dataset: { mode }, disabled: false, active: false,
+        classList: { toggle(name, on) { if (name === 'active') option[mode].active = on; } }, closest() { return this; } });
+    option.actual = option('actual');
+    option.larger = option('larger');
+    const toggle = doc.getElementById('fov-mode-toggle');
+    toggle.querySelectorAll = () => [option.actual, option.larger];
+    doc.querySelector = selector => selector.includes('larger') ? option.larger : null;
+
+    const saved = { ...FOVView };
+    const savedRemove = FOVCanvas.removeDragListeners;
+    let calculations = 0, removed = 0;
+    Object.assign(FOVView, { calculate() { calculations++; }, hideSkyLoading() {}, largerMode: false, showDSS: true });
+    FOVCanvas.removeDragListeners = () => { removed++; FOVCanvas.largeImage = null; FOVCanvas.dragBox = null; };
+    try {
+        FOVView.setupEventListeners();
+        const click = opt => toggle.listeners.click({ target: opt });
+        const dss = checked => doc.elements['fov-show-dss'].listeners.change({ target: { checked } });
+
+        click(option.larger);
+        assert.strictEqual(FOVView.largerMode, true);
+        assert.ok(option.larger.active && !option.actual.active, 'the switch names Wider');
+
+        FOVCanvas.largeImage = 'wider sky';
+        await dss(false);
+        assert.strictEqual(FOVView.largerMode, false);
+        assert.ok(option.actual.active && !option.larger.active, 'the switch names Actual');
+        assert.strictEqual(removed, 1);
+        assert.strictEqual(FOVCanvas.largeImage, null, 'the wider image can\'t come back');
+        assert.strictEqual(option.larger.disabled, true);
+
+        click(option.larger);
+        assert.strictEqual(FOVView.largerMode, false, 'Wider chosen without the image');
+
+        await dss(true);
+        assert.strictEqual(option.larger.disabled, false);
+        click(option.larger);
+        assert.strictEqual(FOVView.largerMode, true);
+    } finally {
+        Object.assign(FOVView, saved);
+        FOVCanvas.removeDragListeners = savedRemove;
+    }
+});

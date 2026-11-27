@@ -144,7 +144,7 @@ const TUTORIAL_VIEWFINDER = {
             id: 'modes-intro',
             type: 'callout',
             title: 'Actual and Wider Modes',
-            body: 'The <strong>Actual</strong> / <strong>Wider</strong> toggle at the top of the Field of View controls switches between two ways of working with the sky image.<br><br><strong>Actual</strong> — shows the exact field of view your equipment captures. This is what your imaging software will see.<br><br><strong>Wider</strong> — shows a sky survey image covering three times your field of view, with a draggable frame representing your actual sensor footprint. Use this to explore the surrounding area and choose a better framing point.',
+            body: 'The <strong>Actual</strong> / <strong>Wider</strong> toggle at the top of the Field of View controls switches between two ways of working with the sky image.<br><br><strong>Actual</strong> — shows the exact field of view your equipment captures. This is what your imaging software will see.<br><br><strong>Wider</strong> — shows a sky survey image covering three times your field of view, with a draggable frame representing your actual sensor footprint. Use this to explore the surrounding area and choose a better framing point. Wider needs the sky image: with <strong>DSS image</strong> unchecked it can\'t be chosen.',
             target: '#fov-mode-toggle',
             position: 'right',
             waitFor: 'next',

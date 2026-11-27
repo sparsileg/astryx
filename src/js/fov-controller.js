@@ -115,6 +115,7 @@ const FOVView = {
             showDSSCheckbox.checked = true;
             this.showDSS = true;
         }
+        this.updateWiderAvailability();
 
         // Target outline defaults to off
         const showTargetCheckbox = document.getElementById('fov-show-target');
@@ -202,6 +203,51 @@ const FOVView = {
             this._sensorsHandler = () => { this.populateSensorDropdown(); return this.syncSelections(); };
             document.addEventListener('sensors-updated', this._sensorsHandler);
         }
+    },
+
+    /**
+     * Switch between Actual and Wider: the switch, the overlays Wider turns
+     * off, and the drag frame and wider image, which leaving Wider clears
+     */
+    setMode(larger) {
+        this.largerMode = larger;
+        document.getElementById('fov-mode-toggle')?.querySelectorAll('.mode-toggle-option').forEach(el => {
+            el.classList.toggle('active', el.dataset.mode === (larger ? 'larger' : 'actual'));
+        });
+        const showTarget = document.getElementById('fov-show-target');
+        const showMoon = document.getElementById('fov-show-moon');
+        if (larger) {
+            // Wider centers on the current center, dragged-to or target — Issue #223
+            // Save current checkbox states before switching to wider
+            this.actualModeState = { showTarget: showTarget?.checked, showMoon: showMoon?.checked };
+            // Uncheck target and moon for wider mode
+            if (showTarget) { showTarget.checked = false; this.showTarget = false; }
+            if (showMoon) { showMoon.checked = false; FOVCanvas.setShowMoon(false); }
+        } else {
+            // Restore checkbox states when returning to actual
+            if (this.actualModeState) {
+                if (showTarget) { showTarget.checked = this.actualModeState.showTarget; this.showTarget = this.actualModeState.showTarget; }
+                if (showMoon) { showMoon.checked = this.actualModeState.showMoon; FOVCanvas.setShowMoon(this.actualModeState.showMoon); }
+            }
+
+            // A dragged frame becomes the new center, and the original
+            // target stops being the reference — Issue #96
+            if (FOVCanvas.dragBox && this.largeFOVData && this._boxDragged) {
+                this._offsetCenter = this.dragBoxCenter(this.largeFOVData);
+            }
+
+            FOVCanvas.removeDragListeners();
+        }
+        this.calculate();
+    },
+
+    /**
+     * Wider is three times the sky image, so it can't be chosen without
+     * DSS image ticked (Issue #392)
+     */
+    updateWiderAvailability() {
+        const wider = document.querySelector('#fov-mode-toggle .mode-toggle-option[data-mode="larger"]');
+        if (wider) wider.disabled = !this.showDSS;
     },
 
     /**
@@ -315,11 +361,17 @@ const FOVView = {
         if (showDSSCheckbox) {
             showDSSCheckbox.addEventListener('change', async (e) => {
                 this.showDSS = e.target.checked;
+                this.updateWiderAvailability();
                 if (!this.showDSS) {
                     FOVCanvas.dssImage = null;
                     // An image still downloading is no longer wanted
                     this.dssRenderGeneration++;
                     this.hideSkyLoading();
+                    // Wider needs the image (Issue #392)
+                    if (this.largerMode) {
+                        this.setMode(false);
+                        return;
+                    }
                 }
                 await this.calculate();
             });
@@ -330,40 +382,9 @@ const FOVView = {
         if (modeToggle) {
             modeToggle.addEventListener('click', (e) => {
                 const option = e.target.closest('.mode-toggle-option');
-                if (!option) return;
-                modeToggle.querySelectorAll('.mode-toggle-option').forEach(el => el.classList.remove('active'));
-                option.classList.add('active');
-                this.largerMode = option.dataset.mode === 'larger';
-                if (this.largerMode) {
-                    // Wider centers on the current center, dragged-to or target — Issue #223
-                    // Save current checkbox states before switching to wider
-                    this.actualModeState = {
-                        showTarget: document.getElementById('fov-show-target')?.checked,
-                        showMoon: document.getElementById('fov-show-moon')?.checked
-                    };
-                    // Uncheck target and moon for wider mode
-                    const showTarget = document.getElementById('fov-show-target');
-                    const showMoon = document.getElementById('fov-show-moon');
-                    if (showTarget) { showTarget.checked = false; this.showTarget = false; }
-                    if (showMoon) { showMoon.checked = false; FOVCanvas.setShowMoon(false); }
-                } else {
-                    // Restore checkbox states when returning to actual
-                    if (this.actualModeState) {
-                        const showTarget = document.getElementById('fov-show-target');
-                        const showMoon = document.getElementById('fov-show-moon');
-                        if (showTarget) { showTarget.checked = this.actualModeState.showTarget; this.showTarget = this.actualModeState.showTarget; }
-                        if (showMoon) { showMoon.checked = this.actualModeState.showMoon; FOVCanvas.setShowMoon(this.actualModeState.showMoon); }
-                    }
-
-                    // A dragged frame becomes the new center, and the original
-                    // target stops being the reference — Issue #96
-                    if (FOVCanvas.dragBox && this.largeFOVData && this._boxDragged) {
-                        this._offsetCenter = this.dragBoxCenter(this.largeFOVData);
-                    }
-
-                    FOVCanvas.removeDragListeners();
-                }
-                this.calculate();
+                if (!option || option.disabled) return;
+                const larger = option.dataset.mode === 'larger';
+                if (larger !== this.largerMode) this.setMode(larger);
             });
         }
 

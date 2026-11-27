@@ -95,7 +95,8 @@ connection, or try again later."
 
 Without the image, the canvas is black and shows only the frame and the
 **Target size**, **Full moon**, and **Crosshair** overlays. **Wider** needs
-the image.
+the image: with **DSS image** unticked it can't be chosen, and unticking
+**DSS image** in Wider goes back to Actual.
 
 ### The Overlays
 

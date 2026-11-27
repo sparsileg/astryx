@@ -1019,6 +1019,12 @@ input[type="number"] {
     font-weight: bold;
 }
 
+/* Wider without the DSS image (Issue #392) */
+.mode-toggle-option:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
 /* Wikipedia Link Hover Effect */
 .wiki-link {
     color: var(--primary-color);

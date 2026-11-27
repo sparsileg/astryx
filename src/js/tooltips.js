@@ -32,7 +32,7 @@ const TOOLTIPS = {
     fov_coverage:   'How much of the field\'s\narea the target fills',
     fov_dawes:      'The finest detail the aperture\ncan separate: 116 ÷ aperture\nin mm',
     fov_efl:        'Focal length times the reducer\nor Barlow factor',
-    fov_mode:       'Actual: your field as the\ncamera sees it. Wider: three\ntimes the sky, with a frame\nyou drag to move the center',
+    fov_mode:       'Actual: your field as the\ncamera sees it. Wider: three\ntimes the sky, with a frame\nyou drag to move the center.\nWider needs DSS image ticked',
     fov_resolution: 'How much sky each\npixel covers',
     fov_rotate:     'Turn the camera as you would\non the focuser; 0° is north up.\nType an angle, or hold ↺ or ↻\nto keep turning',
     fov_targetSize: 'The target\'s catalog size. The\nellipse is always tilted 45°;\nonly its size is meaningful',
