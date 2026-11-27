@@ -3,11 +3,11 @@
  * Calculating best observing months
  */
 
-// Configurable sampling parameters
-const DAY_SAMPLING_STEP = 3;            // 1 = every day, 2 = every other day, etc.
-const DAYS_IN_YEAR = 365;
-
 const BestMonths = {
+    // Called with a location's name once its results are stored. App
+    // announces it to the views, keeping this module free of the DOM (Issue #422)
+    onLocationCalculated: null,
+
     // Runs one at a time: each writes copies of every target, so one that
     // overlapped another would erase that one's location (Issue #371)
     _queue: Promise.resolve(),
@@ -111,7 +111,7 @@ const BestMonths = {
         await SettingsManager.setLastBestMonthsCalculated(timestamp);
         await SettingsManager.setLastBestMonthsLocation(locationName);
 
-        document.dispatchEvent(new CustomEvent('best-months-updated', { detail: { locationName } }));
+        this.onLocationCalculated?.(locationName);
 
         return {
             cancelled: false,
@@ -161,19 +161,21 @@ const BestMonths = {
     /**
      * Pre-calculate per-night data for all days of the year. Everything here
      * depends only on the location, so it is computed once and shared by all
-     * targets. Returns a Map keyed by day offset (0-364).
+     * targets. Returns a Map keyed by day offset, one per day of this year:
+     * 366 in a leap year (Issue #422).
      *   duskJD, dawnJD — astronomical darkness
      *   samples — the night sampled for getHoursAboveAltitude
      *   midnightJD — local midnight starting the day, for getTransitHour
      */
     buildTwilightCache(location) {
-        Log.debug('Pre-calculating twilight times for 365 days...');
         const twilightCache = new Map();
-        const startDate = new Date(new Date().getFullYear(), 0, 1);
+        const year = new Date().getFullYear();
+        const startDate = new Date(year, 0, 1);
 
-        for (let dayOffset = 0; dayOffset < 365; dayOffset++) {
+        for (let dayOffset = 0; ; dayOffset++) {
             const date = new Date(startDate);
             date.setDate(startDate.getDate() + dayOffset);
+            if (date.getFullYear() !== year) break;
             const isDST = SettingsManager.isDSTOnDate(date, location);
             const duskJD = findAstronomicalDusk(date, location.latitude, location.longitude, location.timezone, isDST);
             const dawnJD = findNextAstronomicalDawn(date, location.latitude, location.longitude, location.timezone, isDST);
@@ -182,7 +184,7 @@ const BestMonths = {
             twilightCache.set(dayOffset, { duskJD, dawnJD, date, samples, midnightJD });
         }
 
-        Log.debug('Twilight cache complete');
+        Log.debug(`Twilight cache complete: ${twilightCache.size} days`);
         return twilightCache;
     },
 
@@ -303,7 +305,7 @@ const BestMonths = {
 
         // First pass: find max dark hours across the year for normalization
         let maxDarkHours = 0;
-        for (let dayOffset = 0; dayOffset < 365; dayOffset += DAY_SAMPLING_STEP) {
+        for (let dayOffset = 0; dayOffset < twilightCache.size; dayOffset += APP_CONFIG.BEST_MONTHS_DAY_SAMPLING_STEP) {
             const darkHours = this.hoursAboveAltitude(target, location, altitudeThreshold, twilightCache, dayOffset).totalHours;
             if (darkHours > maxDarkHours) {
                 maxDarkHours = darkHours;
@@ -322,7 +324,7 @@ const BestMonths = {
         let bestScore = -1;
         let bestMonth = null;
 
-        for (let dayOffset = 0; dayOffset < 365; dayOffset += DAY_SAMPLING_STEP) {
+        for (let dayOffset = 0; dayOffset < twilightCache.size; dayOffset += APP_CONFIG.BEST_MONTHS_DAY_SAMPLING_STEP) {
             const date = new Date(startDate);
             date.setDate(startDate.getDate() + dayOffset);
 
@@ -359,28 +361,8 @@ const BestMonths = {
      * Yearly Observability both score with this.
      */
     getTypeConfiguration(type) {
-        // Normalize type to uppercase for comparison
         const normalizedType = (type ?? '').toUpperCase();
-
-        // Type-specific configurations
-        const configs = {
-            '1STAR': { altitude: 40, transitWeight: 0.75, darkHoursWeight: 0.25 },
-            '2STAR': { altitude: 40, transitWeight: 0.75, darkHoursWeight: 0.25 },
-            'ASTER': { altitude: 40, transitWeight: 0.75, darkHoursWeight: 0.25 },
-            'BRTNB': { altitude: 30, transitWeight: 0.55, darkHoursWeight: 0.45 },
-            'CL+NB': { altitude: 30, transitWeight: 0.60, darkHoursWeight: 0.40 },
-            'DRKNB': { altitude: 40, transitWeight: 0.70, darkHoursWeight: 0.30 },
-            'GALCL': { altitude: 40, transitWeight: 0.65, darkHoursWeight: 0.35 },
-            'GALXY': { altitude: 40, transitWeight: 0.70, darkHoursWeight: 0.30 },
-            'GLOCL': { altitude: 40, transitWeight: 0.65, darkHoursWeight: 0.35 },
-            'OPNCL': { altitude: 40, transitWeight: 0.65, darkHoursWeight: 0.35 },
-            'PLNNB': { altitude: 30, transitWeight: 0.60, darkHoursWeight: 0.40 },
-            'REFNB': { altitude: 40, transitWeight: 0.70, darkHoursWeight: 0.30 },
-            'SNREM': { altitude: 30, transitWeight: 0.55, darkHoursWeight: 0.45 }
-        };
-
-        // Return config for type, or default for OTHER
-        return configs[normalizedType] ?? { altitude: 30, transitWeight: 0.60, darkHoursWeight: 0.40 };
+        return APP_CONFIG.BEST_MONTHS_TYPE_SCORING[normalizedType] ?? APP_CONFIG.BEST_MONTHS_DEFAULT_SCORING;
     },
 
     /**
@@ -407,7 +389,8 @@ const BestMonths = {
         // Sample every day of the year to find visible days
         const visibleDays = [];
 
-        for (let dayOffset = 0; dayOffset < 365; dayOffset++) {
+        const daysInYear = twilightCache.size;
+        for (let dayOffset = 0; dayOffset < daysInYear; dayOffset++) {
             const darkHours = this.hoursAboveAltitude(target, location, minAltitude, twilightCache, dayOffset).longestHours;
 
             if (darkHours >= minDarkHours) {
@@ -427,14 +410,14 @@ const BestMonths = {
         // end is then counted past the year (e.g. day 330 to day 405).
         const isVisible = new Set(visibleDays);
         let bestStart = 0;
-        let bestLength = DAYS_IN_YEAR;
-        if (visibleDays.length < DAYS_IN_YEAR) {
+        let bestLength = daysInYear;
+        if (visibleDays.length < daysInYear) {
             bestLength = 0;
             for (const day of visibleDays) {
                 // Count each run once, from its first day
-                if (isVisible.has((day + DAYS_IN_YEAR - 1) % DAYS_IN_YEAR)) continue;
+                if (isVisible.has((day + daysInYear - 1) % daysInYear)) continue;
                 let length = 1;
-                while (isVisible.has((day + length) % DAYS_IN_YEAR)) length++;
+                while (isVisible.has((day + length) % daysInYear)) length++;
                 if (length > bestLength) {
                     bestStart = day;
                     bestLength = length;
@@ -448,13 +431,13 @@ const BestMonths = {
         startDateObj.setDate(startDate.getDate() + bestStart);
 
         const endDateObj = new Date(startDate);
-        endDateObj.setDate(startDate.getDate() + (bestEnd % DAYS_IN_YEAR));
+        endDateObj.setDate(startDate.getDate() + (bestEnd % daysInYear));
 
         let startMonth = startDateObj.getMonth() + 1;  // 1-12
         let endMonth = endDateObj.getMonth() + 1;      // 1-12
 
         // Handle wrap-around notation (e.g., November to February becomes 11 to 14)
-        if (bestEnd >= DAYS_IN_YEAR) {
+        if (bestEnd >= daysInYear) {
             endMonth = endMonth + 12;
         }
 

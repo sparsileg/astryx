@@ -69,6 +69,8 @@ const App = {
                 VisibilityTargets.refreshCurrentTarget();
                 this.refreshTargetDataView();
             });
+            BestMonths.onLocationCalculated = locationName =>
+                document.dispatchEvent(new CustomEvent('best-months-updated', { detail: { locationName } }));
             document.addEventListener('best-months-updated', (e) => {
                 VisibilityTargets.refreshCurrentTarget();
                 if (e.detail.locationName === SettingsManager.getSelectedLocation()) {

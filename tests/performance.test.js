@@ -96,8 +96,6 @@ Object.assign(bestMonthsContext, {
         loadTargets: async () => {},
     },
     SettingsManager: new Proxy({}, { get: () => async () => {} }),
-    document: { dispatchEvent: () => {} },
-    CustomEvent: class {},
     setTimeout,
 });
 Object.assign(BestMonths, {
@@ -145,8 +143,6 @@ function bestMonthsStore() {
             loadTargets: async () => {},
         },
         SettingsManager: new Proxy({}, { get: () => async () => {} }),
-        document: { dispatchEvent: () => {} },
-        CustomEvent: class {},
         setTimeout,
     });
     Object.assign(runs, {
@@ -188,6 +184,16 @@ test('All Locations cancelled during the second location counts only the first a
     assert.strictEqual(result.locationsProcessed, 1);
     assert.deepStrictEqual(Object.keys(result.locationResults), ['A']);
     assert.deepStrictEqual(locationsWithResults(store), ['A']);
+});
+
+test('Best Months reports each location calculated, not a cancelled one, without touching the page (Issue #422)', async () => {
+    // No document in the context: a run that reached for the page would throw
+    const { runs } = bestMonthsStore();
+    const calculated = [];
+    runs.onLocationCalculated = name => calculated.push(name);
+    await runs.calculateBestMonthsForAllLocations(30, 2);
+    await runs.calculateBestMonths('B', 30, 2, () => runs.cancelCalculation());
+    assert.deepStrictEqual(calculated, ['A', 'B']);
 });
 
 test('A failed Best Months run doesn\'t stop the next (Issue #371)', async () => {

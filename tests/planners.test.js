@@ -393,6 +393,19 @@ test('Best Months: best month, peak altitude, and visibility window', () => {
     matchSnapshot('best months', results);
 });
 
+test('Best Months samples every day of the year, 31 December included in a leap year (Issue #422)', () => {
+    const daysIn = now => {
+        const leapContext = loadApp(['js/config.js', 'js/settings-manager.js', 'js/best-months.js', 'js/utils-time.js',
+            'js/astro-core.js', 'js/astro-moon.js', 'js/astro-sun.js', 'js/astro-target.js'], [], { now });
+        get(leapContext, `SettingsManager.settings.dstConfig.mode = 'never'`);
+        const cache = get(leapContext, `BestMonths.buildTwilightCache(${JSON.stringify(location('home'))})`);
+        const last = cache.get(cache.size - 1).date;
+        return [cache.size, last.getMonth() + 1, last.getDate()];
+    };
+    assert.deepStrictEqual(daysIn('2026-06-01T12:00:00Z'), [365, 12, 31]);
+    assert.deepStrictEqual(daysIn('2028-06-01T12:00:00Z'), [366, 12, 31]);
+});
+
 test('Yearly Observability: a target that never rises reports its true peak, not a sentinel (Issue #378)', () => {
     const loc = location('home');
     const yearly = Yearly.calculateYearlyAltitudeData({

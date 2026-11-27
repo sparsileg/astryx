@@ -55,6 +55,26 @@ const APP_CONFIG = {
     BEST_MONTHS_VERSION: 2,
     // Best Months reports progress and lets the page repaint after this many targets (#318)
     BEST_MONTHS_PROGRESS_EVERY: 100,
+    BEST_MONTHS_DAY_SAMPLING_STEP: 3,   // the best month is scored on every third night (#422)
+    // Best Months and Yearly Observability score a night by object type: the
+    // altitude it counts above, and how transit near midnight weighs against
+    // dark hours. A type not listed takes BEST_MONTHS_DEFAULT_SCORING (#422)
+    BEST_MONTHS_TYPE_SCORING: {
+        '1STAR': { altitude: 40, transitWeight: 0.75, darkHoursWeight: 0.25 },
+        '2STAR': { altitude: 40, transitWeight: 0.75, darkHoursWeight: 0.25 },
+        'ASTER': { altitude: 40, transitWeight: 0.75, darkHoursWeight: 0.25 },
+        'BRTNB': { altitude: 30, transitWeight: 0.55, darkHoursWeight: 0.45 },
+        'CL+NB': { altitude: 30, transitWeight: 0.60, darkHoursWeight: 0.40 },
+        'DRKNB': { altitude: 40, transitWeight: 0.70, darkHoursWeight: 0.30 },
+        'GALCL': { altitude: 40, transitWeight: 0.65, darkHoursWeight: 0.35 },
+        'GALXY': { altitude: 40, transitWeight: 0.70, darkHoursWeight: 0.30 },
+        'GLOCL': { altitude: 40, transitWeight: 0.65, darkHoursWeight: 0.35 },
+        'OPNCL': { altitude: 40, transitWeight: 0.65, darkHoursWeight: 0.35 },
+        'PLNNB': { altitude: 30, transitWeight: 0.60, darkHoursWeight: 0.40 },
+        'REFNB': { altitude: 40, transitWeight: 0.70, darkHoursWeight: 0.30 },
+        'SNREM': { altitude: 30, transitWeight: 0.55, darkHoursWeight: 0.45 }
+    },
+    BEST_MONTHS_DEFAULT_SCORING: { altitude: 30, transitWeight: 0.60, darkHoursWeight: 0.40 },
 
     // DSS background image cache duration in ms
     DSS_CACHE_DURATION: 15 * 24 * 60 * 60 * 1000,
