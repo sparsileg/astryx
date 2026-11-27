@@ -85,3 +85,76 @@ test('Daily Visibility Blocked counts the darkness the horizon profile hides (Is
     // Polaris stays in the north, clear of the trees
     assert.strictEqual(blocked(2.53, 89.26, '2026-11-26'), 0);
 });
+
+/**
+ * The stretch above minAltitude under way at dusk, or the next one, found
+ * by scanning altitude a minute at a time: what the Target Details card's
+ * rise and set should be (Issue #426)
+ */
+function scannedStretch(duskJD, ra, dec, site, minAltitude) {
+    const getAltitude = get(context, 'getAltitude');
+    const up = jd => getAltitude(jd, ra, dec, site.latitude, site.longitude) >= Math.max(minAltitude, 0);
+    let rise = null;
+    let set = null;
+    if (up(duskJD)) {
+        for (let jd = duskJD; jd > duskJD - 1; jd -= MINUTE) if (!up(jd - MINUTE)) { rise = jd; break; }
+    } else {
+        for (let jd = duskJD; jd < duskJD + 1; jd += MINUTE) if (up(jd)) { rise = jd; break; }
+    }
+    if (rise !== null || up(duskJD)) {
+        const from = rise ?? duskJD;
+        for (let jd = from; jd < from + 1; jd += MINUTE) if (!up(jd)) { set = jd; break; }
+    }
+    return { rise, set };
+}
+
+test('Daily Visibility rise and set match an altitude scan: before dusk, after dawn, circumpolar, never rising (Issue #426)', () => {
+    const home = location(SITES.home);
+    context.DataManager = { getLocation: name => (name === 'Home' ? home : null) };
+    const dateStr = '2026-11-26';
+    const minAltitude = 30;
+    const night = target => Daily.assembleSkyglowData(target, dateStr, 'Home', minAltitude, false);
+    const check = (target, expect) => {
+        const data = night(target);
+        const scan = scannedStretch(data.duskJD, target.ra, target.dec, SITES.home, minAltitude);
+        assertSameTime(data.riseJD, scan.rise, `${target.object} rise`);
+        assertSameTime(data.setJD, scan.set, `${target.object} set`);
+        assert.strictEqual(data.neverRises, expect.neverRises ?? false, `${target.object} neverRises`);
+        if (expect.riseBeforeDusk !== undefined) assert.strictEqual(data.riseJD < data.duskJD, expect.riseBeforeDusk, `${target.object} risen at dusk`);
+        if (expect.setAfterDawn !== undefined) assert.strictEqual(data.setJD > data.dawnJD, expect.setAfterDawn, `${target.object} set after dawn`);
+        return data;
+    };
+
+    // Up at dusk, its stretch began before it
+    check({ object: 'M 31', ra: 0.712, dec: 41.27 }, { riseBeforeDusk: true, setAfterDawn: false });
+    // Rises and sets within the night
+    check({ object: 'M 42', ra: 5.588, dec: -5.39 }, { riseBeforeDusk: false, setAfterDawn: false });
+    // Not up tonight: the next stretch is the next morning's, after dawn (Issue #279)
+    const morning = check({ object: 'M 104', ra: 12.666, dec: -11.62 }, {});
+    assert.ok(morning.riseJD > morning.dawnJD, 'M 104 rises after dawn');
+    assert.ok(morning.timelineCrossings.rises.some(jd => Math.abs(jd - morning.riseJD) <= MINUTE),
+        'the timeline shows the morning rise');
+    // Circumpolar above Min Alt: no rise, no set, but it is up
+    const polaris = check({ object: 'Polaris', ra: 2.53, dec: 89.26 }, {});
+    assert.strictEqual(polaris.riseJD, null);
+    assert.strictEqual(polaris.setJD, null);
+    // Never reaches Min Alt from 39° N
+    const tucanae = check({ object: 'NGC 104', ra: 0.402, dec: -72.08 }, { neverRises: true });
+    assert.strictEqual(tucanae.riseJD, null);
+});
+
+test('Daily Visibility Blocked comes from the location\'s horizon profile only with Use Horizon on (Issue #426)', () => {
+    const trees = [
+        { azimuth: 0, elevation: 0 }, { azimuth: 44.9, elevation: 0 }, { azimuth: 45, elevation: 25 },
+        { azimuth: 135, elevation: 25 }, { azimuth: 135.1, elevation: 0 }, { azimuth: 270, elevation: 0 },
+    ];
+    const home = { ...location(SITES.home), horizon: trees };
+    context.DataManager = { getLocation: () => home };
+    const m42 = { object: 'M 42', ra: 5.588, dec: -5.39 };
+    const withHorizon = Daily.assembleSkyglowData(m42, '2026-11-26', 'Home', 15, true);
+    const without = Daily.assembleSkyglowData(m42, '2026-11-26', 'Home', 15, false);
+    assert.ok(Math.abs(withHorizon.blockedMinutes - 57) <= 2, `blocked ${withHorizon.blockedMinutes} min`);
+    assert.strictEqual(without.blockedMinutes, 0);
+    // Behind the trees the target isn't visible, so it rises later with the horizon on
+    assert.ok(withHorizon.riseJD > without.riseJD);
+});
