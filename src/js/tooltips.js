@@ -209,7 +209,7 @@ document.addEventListener('mouseover', (e) => {
         tooltipEl.textContent = host.getAttribute('data-tooltip');
         tooltipEl.style.display = 'block';
         positionTooltip();
-    }, 500);
+    }, APP_CONFIG.TOOLTIP_DELAY_MS);
 });
 
 document.addEventListener('mousemove', (e) => {
@@ -222,6 +222,8 @@ document.addEventListener('mousemove', (e) => {
 document.addEventListener('mouseout', (e) => {
     const host = e.target.closest('[data-tooltip]');
     if (!host) return;
+    // Moving between the host's own children isn't leaving it (Issue #444)
+    if (host.contains(e.relatedTarget)) return;
     clearTimeout(tooltipTimer);
     tooltipEl.style.display = 'none';
 });

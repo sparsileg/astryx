@@ -109,7 +109,7 @@ const UIManager = {
 
             // Populate tutorials submenu dynamically
             const tutorialsSubmenu = document.getElementById('tutorials-submenu');
-            if (tutorialsSubmenu && typeof TUTORIAL_REGISTRY !== 'undefined') {
+            if (tutorialsSubmenu) {
                 Object.values(TUTORIAL_REGISTRY.tutorials).forEach(tutorial => {
                     const item = document.createElement('div');
                     item.className = 'menu-item submenu-item';
@@ -186,7 +186,7 @@ const UIManager = {
      */
     async openUserGuide() {
         const url = APP_CONFIG.USER_GUIDE_URL;
-        if (typeof window.__TAURI__ === 'undefined') {
+        if (!window.__TAURI__) {
             window.open(url, '_blank');
             return;
         }
@@ -210,7 +210,7 @@ const UIManager = {
 
             // Position menu below button
             const rect = systemBtn.getBoundingClientRect();
-            systemMenu.style.top = `${rect.bottom + 5}px`;
+            systemMenu.style.top = `${rect.bottom + APP_CONFIG.SYSTEM_MENU_OFFSET_PX}px`;
             systemMenu.style.left = `${rect.left}px`;
         }
     },
@@ -1352,14 +1352,8 @@ const UIManager = {
             // Reset filter UI (clear dropdown labels and results)
             TargetFilter.resetFiltersUI();
 
-            // Clear currently selected target (if on visibility view)
-            if (typeof VisibilityTargets !== 'undefined' && VisibilityTargets.clearFields) {
-                try {
-                    VisibilityTargets.clearFields();
-                } catch (e) {
-                    // Ignore if not on visibility view
-                }
-            }
+            // Clear the current target
+            VisibilityTargets.clearFields();
 
             // Reload DataManager to clear the in-memory cache
             await DataManager.init();
@@ -1976,19 +1970,17 @@ const UIManager = {
      */
     createDailyVisibilityChart() {
         // Ensure a current target is set
-        if (typeof VisibilityTargets !== 'undefined') {
-            if (!VisibilityTargets.currentTarget) {
-                VisibilityTargets.loadLastTarget();
-            }
-            if (!VisibilityTargets.currentTarget) {
-                // Fall back to default target
-                const defaultTarget = DataManager.getTargets().find(t => t.object === APP_CONFIG.DEFAULT_TARGET);
-                // Through setCurrentTarget, so every view holds it (Issue #333)
-                if (defaultTarget) VisibilityTargets.setCurrentTarget(defaultTarget);
-            }
+        if (!VisibilityTargets.currentTarget) {
+            VisibilityTargets.loadLastTarget();
+        }
+        if (!VisibilityTargets.currentTarget) {
+            // Fall back to default target
+            const defaultTarget = DataManager.getTargets().find(t => t.object === APP_CONFIG.DEFAULT_TARGET);
+            // Through setCurrentTarget, so every view holds it (Issue #333)
+            if (defaultTarget) VisibilityTargets.setCurrentTarget(defaultTarget);
         }
 
-        const target = VisibilityTargets?.currentTarget;
+        const target = VisibilityTargets.currentTarget;
         if (!target) {
             UIManager.showToast('No target available for Daily Visibility', 'error');
             return;
@@ -2023,18 +2015,16 @@ const UIManager = {
      */
     createYearlyObservabilityChart() {
         // Ensure a target is set
-        if (typeof VisibilityTargets !== 'undefined') {
-            if (!VisibilityTargets.currentTarget) {
-                VisibilityTargets.loadLastTarget();
-            }
-            if (!VisibilityTargets.currentTarget) {
-                const defaultTarget = DataManager.getTargets().find(t => t.object === APP_CONFIG.DEFAULT_TARGET);
-                // Through setCurrentTarget, so every view holds it (Issue #333)
-                if (defaultTarget) VisibilityTargets.setCurrentTarget(defaultTarget);
-            }
+        if (!VisibilityTargets.currentTarget) {
+            VisibilityTargets.loadLastTarget();
+        }
+        if (!VisibilityTargets.currentTarget) {
+            const defaultTarget = DataManager.getTargets().find(t => t.object === APP_CONFIG.DEFAULT_TARGET);
+            // Through setCurrentTarget, so every view holds it (Issue #333)
+            if (defaultTarget) VisibilityTargets.setCurrentTarget(defaultTarget);
         }
 
-        if (typeof VisibilityTargets !== 'undefined' && VisibilityTargets.currentTarget) {
+        if (VisibilityTargets.currentTarget) {
             YearlyObservabilityView.currentTarget = VisibilityTargets.currentTarget;
         }
         const inputs = YearlyObservabilityView.getYearlyInputs();

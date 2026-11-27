@@ -159,6 +159,9 @@ const APP_CONFIG = {
     TOAST_FADE_MS: 300,        // a toast's fade out, the .toast transition in base.css
     DOWNLOAD_URL_REVOKE_DELAY_MS: 60000, // how long a web download's blob URL is kept, so the download can start (#312)
     TOOLTIP_POINTER_OFFSET_PX: 12, // gap between the pointer and its tooltip
+    TOOLTIP_DELAY_MS: 500,         // hover time before a tooltip shows (Issue #444)
+    SYSTEM_MENU_OFFSET_PX: 5,      // gap between the system menu button and its menu (Issue #444)
+    TUTORIAL_RESUME_DELAY_MS: 500, // lets the reloaded app settle before a tutorial resumes (Issue #444)
     DROPDOWN_EDGE_MARGIN_PX: 8, // gap kept between an open dropdown menu and the edge it would cross
     // Target Selection results (#338): the first batch shown, each batch
     // added on scrolling, the most kept, whether they're shuffled, and the

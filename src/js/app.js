@@ -11,7 +11,7 @@ const App = {
      * Initialize application
      */
     async init() {
-        console.log('Initializing ' + APP_CONFIG.APP_NAME + '...');
+        Log.debug('Initializing ' + APP_CONFIG.APP_NAME + '...');
 
         let cliCommand = null;
         let targetsReloadPending = false;
@@ -125,7 +125,8 @@ const App = {
             const resumeTutorial = localStorage.getItem(TutorialEngine.RESUME_AFTER_RELOAD_KEY);
             if (resumeTutorial) {
                 localStorage.removeItem(TutorialEngine.RESUME_AFTER_RELOAD_KEY);
-                setTimeout(() => TutorialEngine.start(resumeTutorial, { atSavedStep: true }), 500);
+                setTimeout(() => TutorialEngine.start(resumeTutorial, { atSavedStep: true }),
+                    APP_CONFIG.TUTORIAL_RESUME_DELAY_MS);
             }
 
             // Check for in-progress tutorial and update menu accordingly
@@ -146,7 +147,7 @@ const App = {
             }
         });
 
-        console.log(APP_CONFIG.APP_NAME + ' initialized successfully');
+        Log.debug(APP_CONFIG.APP_NAME + ' initialized successfully');
     },
 
     /**
@@ -193,7 +194,7 @@ const App = {
         const loaded = await DataManager.fetchAndLoadTargets(source.meta, source.base);
         if (loaded) {
             TargetFilter.initialize();
-            setTimeout(() => location.reload(), 500);
+            setTimeout(() => location.reload(), APP_CONFIG.TARGET_UPDATE_RELOAD_DELAY_MS);
         }
         return loaded; // true = reload scheduled; caller should skip further init work
     },
@@ -352,11 +353,20 @@ const App = {
 
                 // Save state
                 const isCollapsed = sidebar.classList.contains('collapsed');
-                localStorage.setItem('sidebarCollapsed', isCollapsed);
+                try {
+                    localStorage.setItem('sidebarCollapsed', isCollapsed);
+                } catch (e) {
+                    Log.debug('Sidebar state not saved:', e);
+                }
             });
 
             // Restore state on load
-            const savedState = localStorage.getItem('sidebarCollapsed');
+            let savedState = null;
+            try {
+                savedState = localStorage.getItem('sidebarCollapsed');
+            } catch (e) {
+                Log.debug('Sidebar state not read:', e);
+            }
             if (savedState === 'true') {
                 sidebar.classList.add('collapsed');
             }
@@ -387,7 +397,7 @@ const App = {
     route() {
         // Anything after a ? is ignored: no view takes parameters, and
         // decoding a stray % stopped start-up (Issue #356)
-        const hash = window.location.hash.slice(1) || 'visibility';
+        const hash = window.location.hash.slice(1) || 'target-select';
         this.loadView(hash.split('?')[0]);
     },
 
@@ -409,9 +419,6 @@ const App = {
             return;
         }
         this.container = container;
-
-        // Update sidebar active state
-        this.updateSidebarActiveState(viewName);
 
         // Load appropriate view
         switch (viewName) {
@@ -499,13 +506,6 @@ const App = {
             window.location.hash = '#target-select';
             break;
         }
-    },
-
-    /**
-     * Update sidebar active state (disabled - no highlighting)
-     */
-    updateSidebarActiveState(viewName) {
-        // Do nothing - sidebar items remain unhighlighted
     },
 
     /**
