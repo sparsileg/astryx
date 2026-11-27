@@ -1767,16 +1767,18 @@ const UIManager = {
         pinBtn.id = 'modal-pin-btn';
         pinBtn.className = 'btn-primary';
 
-        const isPinned = () => DataManager.getPinnedTargets().some(p => p.name === target.object);
+        // Pinned or on the To Do List under any of its names, as the result
+        // badges show it (Issue #424)
         const updatePinState = () => {
-            pinBtn.textContent = isPinned() ? 'Unpin' : 'Pin';
+            pinBtn.textContent = TargetFilter.pinnedDesignator(target) !== undefined ? 'Unpin' : 'Pin';
         };
         updatePinState();
 
         pinBtn.addEventListener('click', async () => {
-            if (isPinned()) {
-                await DataManager.unpinTarget(target.object);
-                this.showToast(`Unpinned ${target.object}`, 'success');
+            const pinnedName = TargetFilter.pinnedDesignator(target);
+            if (pinnedName !== undefined) {
+                await DataManager.unpinTarget(pinnedName);
+                this.showToast(`Unpinned ${pinnedName}`, 'success');
             } else {
                 await DataManager.pinTarget(DataManager.pinnedRecord(target));
                 this.showToast(`Pinned ${target.object}`, 'success');
@@ -1792,16 +1794,17 @@ const UIManager = {
         todoBtn.className = 'btn-primary';
 
         const updateToDoState = () => {
-            todoBtn.textContent = ToDoManager.isInToDoList(target.object)
+            todoBtn.textContent = TargetFilter.toDoDesignator(target) !== undefined
                 ? 'Remove from To Do List'
                 : 'Add to To Do List';
         };
         updateToDoState();
 
         todoBtn.addEventListener('click', async () => {
-            if (ToDoManager.isInToDoList(target.object)) {
-                await ToDoManager.removeFromToDoList(target.object);
-                this.showToast(`Removed ${target.object} from To Do List`, 'success');
+            const toDoName = TargetFilter.toDoDesignator(target);
+            if (toDoName !== undefined) {
+                await ToDoManager.removeFromToDoList(toDoName);
+                this.showToast(`Removed ${toDoName} from To Do List`, 'success');
             } else {
                 await ToDoManager.addToToDoList(target.object);
                 this.showToast(`Added ${target.object} to To Do List`, 'success');

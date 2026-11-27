@@ -729,6 +729,17 @@ const TargetFilter = {
         return designators;
     },
 
+    /** The designator the target is pinned under, if any (Issue #424) */
+    pinnedDesignator(target) {
+        const pinnedTargets = DataManager.getPinnedTargets();
+        return this.getTargetDesignators(target).find(d => pinnedTargets.some(p => p.name === d));
+    },
+
+    /** The designator the target is on the To Do List under, if any (Issue #424) */
+    toDoDesignator(target) {
+        return this.getTargetDesignators(target).find(d => ToDoManager.isInToDoList(d));
+    },
+
     /**
      * Build badge HTML for a result row: Pinned / To Do / Imaging Status.
      * Checks all of the target's known designators (see getTargetDesignators),
@@ -754,11 +765,8 @@ const TargetFilter = {
 
     buildBadgesHtml(target) {
         const designators = this.getTargetDesignators(target);
-
-        const pinnedTargets = DataManager.getPinnedTargets();
-        const pinned = designators.some(d => pinnedTargets.some(p => p.name === d));
-
-        const inToDo = designators.some(d => ToDoManager.isInToDoList(d));
+        const pinned = this.pinnedDesignator(target) !== undefined;
+        const inToDo = this.toDoDesignator(target) !== undefined;
 
         let imagingStatus = 'none';
         if (typeof ToDoView !== 'undefined') {

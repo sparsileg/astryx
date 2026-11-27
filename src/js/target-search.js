@@ -1,5 +1,5 @@
 /**
- * visibility-targets.js
+ * target-search.js
  * Target search and selection functionality
  */
 
@@ -84,13 +84,10 @@ const VisibilityTargets = {
 
         let results;
         if (filterScope === 'todo') {
-            // Search within To Do List only
-            const toDoTargets = ToDoManager.getToDoTargets();
-            const lowerQuery = query.toLowerCase();
-            results = toDoTargets.filter(target =>
-                target.object.toLowerCase().includes(lowerQuery) ||
-                    (target.common && target.common.toLowerCase().includes(lowerQuery))
-            );
+            // The catalogue search, kept to the To Do List, so aliases and
+            // "m31" for "M 31" match here too (Issue #424)
+            const toDoIds = new Set(ToDoManager.getToDoTargetIds());
+            results = DataManager.searchTargets(query).filter(target => toDoIds.has(target.object));
         } else {
             // Search entire database
             results = DataManager.searchTargets(query);
@@ -183,8 +180,7 @@ const VisibilityTargets = {
      * @returns {{ target: Object, limited: boolean }}
      */
     _resolveSaved(saved) {
-        const fullTarget = DataManager.getTarget(saved.name)
-            ?? DataManager.searchTargets(saved.name).find(t => t.object === saved.name);
+        const fullTarget = DataManager.getTarget(saved.name);
         if (fullTarget) return { target: fullTarget, limited: false };
         return {
             target: { object: saved.name, ra: saved.ra, dec: saved.dec, common: saved.common ?? '' },

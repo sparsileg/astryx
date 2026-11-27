@@ -275,7 +275,8 @@ const APP_CONFIG = {
         ]
     },
 
-    // Preferred catalog order for deduplication (Issue #54)
+    // Preferred catalog order for deduplication (Issue #54). A catalogue not
+    // listed ranks last, so a new catalogue in the data goes here to rank higher (#424)
     CATALOG_PREFERENCE: ['Messier','NGC','IC','Sharpless','Caldwell','Barnard','Arp','Abell'],
 
     // To Do List chart altitude graph (Issue #147)

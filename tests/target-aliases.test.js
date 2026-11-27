@@ -1,0 +1,81 @@
+/**
+ * target-aliases.test.js
+ * A target known by several names (Issue #424): the To Do-scope search
+ * matches as the catalogue search does, and Object Detail's Pin and To Do
+ * buttons see a pin or To Do entry made under any of the target's names,
+ * as the result badges do.
+ */
+
+const { test } = require('node:test');
+const assert = require('node:assert');
+const { loadApp, get } = require('./lib/app-context');
+
+const context = loadApp([
+    'js/config.js',
+    'js/data-manager.js',
+    'js/todo-manager.js',
+    'js/target-search.js',
+    'js/target-filter.js',
+    'js/ui-manager.js',
+]);
+const { DataManager, ToDoManager, VisibilityTargets, TargetFilter, UIManager } =
+    get(context, '({ DataManager, ToDoManager, VisibilityTargets, TargetFilter, UIManager })');
+
+const M31 = { object: 'M 31', common: 'Andromeda Galaxy', other: 'NGC 224', catalogue: 'Messier' };
+const M33 = { object: 'M 33', common: 'Triangulum Galaxy', other: 'NGC 598', catalogue: 'Messier' };
+const C9 = { object: 'C 9', common: 'Cave Nebula', other: 'Sh 2-155', catalogue: 'Caldwell', ra: 22.95, dec: 62.6 };
+DataManager.targetDatabase = [M31, M33, C9];
+
+// Every write the buttons make, in place of the database
+const writes = [];
+DataManager.pinnedTargets = [];
+Object.assign(DataManager, {
+    pinTarget: async record => { writes.push(['pin', record.name]); DataManager.pinnedTargets.push(record); },
+    unpinTarget: async name => { writes.push(['unpin', name]); DataManager.pinnedTargets = DataManager.pinnedTargets.filter(p => p.name !== name); },
+});
+Object.assign(ToDoManager, {
+    addToToDoList: async id => { writes.push(['add', id]); ToDoManager.toDoList.push({ targetId: id }); },
+    removeFromToDoList: async id => { writes.push(['remove', id]); ToDoManager.toDoList = ToDoManager.toDoList.filter(e => e.targetId !== id); },
+});
+Object.assign(UIManager, { showToast: () => {}, markDataChanged: () => {} });
+Object.assign(VisibilityTargets, { updatePinnedDisplay: () => {} });
+Object.assign(TargetFilter, { refreshResultBadges: () => {} });
+
+test('With To Do scope, a search matches as the catalogue search does, kept to the list (Issue #424)', () => {
+    let shown;
+    context.document = { querySelector: () => ({ value: 'todo' }) };
+    TargetFilter.displayFilterResults = results => { shown = [...results].map(t => t.object); };
+    ToDoManager.toDoList = [{ targetId: 'M 31' }];
+    for (const query of ['m31', 'M 31', 'andromeda', 'galaxy']) {
+        VisibilityTargets.search(query);
+        assert.deepStrictEqual(shown, ['M 31'], query);
+    }
+});
+
+test('Object Detail\'s Pin and To Do buttons find an entry made under another of the target\'s names (Issue #424)', async () => {
+    // A page holding just the header the buttons go in
+    const buttons = {};
+    const element = () => ({ listeners: [], addEventListener(type, fn) { this.listeners.push(fn); } });
+    context.document = {
+        getElementById: id => (id === 'modal-header-buttons' ? { appendChild: b => { buttons[b.id] = b; } } : null),
+        createElement: element,
+    };
+    DataManager.pinnedTargets = [{ name: 'Sh 2-155' }];
+    ToDoManager.toDoList = [{ targetId: 'Sh 2-155' }];
+    writes.length = 0;
+
+    UIManager.addTargetActionButtons(C9);
+    const pin = buttons['modal-pin-btn'];
+    const todo = buttons['modal-todo-btn'];
+    assert.strictEqual(pin.textContent, 'Unpin', 'the badge says pinned, and so does the button');
+    assert.strictEqual(todo.textContent, 'Remove from To Do List');
+
+    await pin.listeners[0]();
+    await todo.listeners[0]();
+    assert.deepStrictEqual(writes, [['unpin', 'Sh 2-155'], ['remove', 'Sh 2-155']], 'the entries under the alias are removed');
+    assert.deepStrictEqual([pin.textContent, todo.textContent], ['Pin', 'Add to To Do List']);
+
+    await pin.listeners[0]();
+    assert.deepStrictEqual(writes.at(-1), ['pin', 'C 9'], 'pinned again under its own name');
+    assert.strictEqual(TargetFilter.pinnedDesignator(C9), 'C 9');
+});
