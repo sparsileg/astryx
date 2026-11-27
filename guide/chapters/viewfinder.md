@@ -39,7 +39,10 @@ with its controls beside the sky image, and the results below.
 Choose a telescope from **Telescope:** and a camera from **Sensor:**. The
 lists hold the equipment you saved in Admin Tools (see [Getting
 Started](getting-started.md)). Astryx remembers your choice, so the next
-time you open the Viewfinder it's already set.
+time you open the Viewfinder it's already set. If you edit the chosen
+telescope or sensor, the frame and results change as soon as you save it;
+if you delete it, its list goes back to "Select telescope..." or "Select
+sensor...".
 
 Until both are chosen, the results card says "Select telescope and sensor
 to calculate field of view."

@@ -42,3 +42,58 @@ test('Field Coverage: a round target and a nearly round one differ by under 0.1%
     assert.ok(Math.abs(round - oval) / round <= 0.0011, `${round} vs ${oval}`);
     assert.ok(Math.abs(round - Math.PI * 25 / 2400 * 100) < 1e-9, 'circle area, π·r²');
 });
+
+test('the Viewfinder follows its telescope and sensor being edited or deleted (Issue #393)', async () => {
+    const elements = {}, listeners = {};
+    const element = () => ({ textContent: '', innerHTML: '', dataset: {}, appendChild() {} });
+    context.document = {
+        getElementById: id => (elements[id] ??= element()),
+        createElement: element,
+        addEventListener: (type, handler) => { listeners[type] = handler; },
+        removeEventListener: () => {},
+    };
+    const telescopes = { Refractor: { focalLength: 400, aperture: 80, multiplier: 1 } };
+    const sensors = { Camera: { pixelSizeX: 3.76, pixelSizeY: 3.76, resolutionX: 6248, resolutionY: 4176 } };
+    context.DataManager = {
+        getTelescopes: () => telescopes, getTelescope: name => telescopes[name],
+        getSensors: () => sensors, getSensor: name => sensors[name],
+    };
+    const selected = { telescope: 'Refractor', sensor: 'Camera' };
+    context.SettingsManager = {
+        getSelectedTelescope: () => selected.telescope, setSelectedTelescope: async name => { selected.telescope = name; },
+        getSelectedSensor: () => selected.sensor, setSelectedSensor: async name => { selected.sensor = name; },
+    };
+    const { calculate, clearResults } = FOVView;
+    let calculations = 0, cleared = 0;
+    FOVView.calculate = () => { calculations++; };
+    FOVView.clearResults = () => { cleared++; };
+    try {
+        FOVView.populateTelescopeDropdown();
+        FOVView.populateSensorDropdown();
+
+        // Edited: recalculated with the equipment as saved now
+        await listeners['telescopes-updated']();
+        assert.strictEqual(calculations, 1);
+        assert.strictEqual(elements['fov-telescope-label'].textContent, 'Refractor');
+
+        // Deleted: the selection and its label are cleared
+        delete telescopes.Refractor;
+        await listeners['telescopes-updated']();
+        assert.strictEqual(calculations, 2);
+        assert.strictEqual(selected.telescope, null);
+        assert.strictEqual(elements['fov-telescope-label'].textContent, 'Select telescope...');
+        assert.strictEqual(selected.sensor, 'Camera');
+        delete sensors.Camera;
+        await listeners['sensors-updated']();
+        assert.strictEqual(selected.sensor, null);
+        assert.strictEqual(elements['fov-sensor-label'].textContent, 'Select sensor...');
+
+        // With nothing selected the results clear, and the snapshot caption names no equipment
+        FOVView.calculate = calculate;
+        await FOVView.calculate();
+        assert.strictEqual(cleared, 1);
+    } finally {
+        Object.assign(FOVView, { calculate, clearResults });
+        FOVView._telescopesHandler = FOVView._sensorsHandler = null;
+    }
+});

@@ -140,8 +140,7 @@ const FOVView = {
         const rotInput = document.getElementById('fov-rotation-input');
         if (rotInput) rotInput.value = 0;
 
-        // Load saved selections (will trigger calculate() if equipment is selected)
-        this.loadSavedSelections();
+        this.syncSelections();
     },
 
     /**
@@ -167,9 +166,9 @@ const FOVView = {
             menu.appendChild(item);
         });
 
-        // Refresh event for when telescopes are added/deleted
+        // Refresh event for when telescopes are added, edited or deleted (Issue #393)
         if (!this._telescopesHandler) {
-            this._telescopesHandler = () => this.populateTelescopeDropdown();
+            this._telescopesHandler = () => { this.populateTelescopeDropdown(); return this.syncSelections(); };
             document.addEventListener('telescopes-updated', this._telescopesHandler);
         }
     },
@@ -197,34 +196,36 @@ const FOVView = {
             menu.appendChild(item);
         });
 
-        // Refresh event for when sensors are added/deleted
+        // Refresh event for when sensors are added, edited or deleted (Issue #393)
         if (!this._sensorsHandler) {
-            this._sensorsHandler = () => this.populateSensorDropdown();
+            this._sensorsHandler = () => { this.populateSensorDropdown(); return this.syncSelections(); };
             document.addEventListener('sensors-updated', this._sensorsHandler);
         }
     },
 
     /**
-     * Load saved telescope/sensor selections
+     * Show the saved telescope and sensor selections and calculate with
+     * them as they're saved now. A selection whose equipment was deleted
+     * is cleared (Issue #393)
      */
-    loadSavedSelections() {
-        const savedTelescope = SettingsManager.getSelectedTelescope();
-        const savedSensor = SettingsManager.getSelectedSensor();
-
-        if (savedTelescope) {
-            const label = document.getElementById('fov-telescope-label');
-            if (label) label.textContent = savedTelescope;
+    async syncSelections() {
+        let telescope = SettingsManager.getSelectedTelescope();
+        if (telescope && !DataManager.getTelescope(telescope)) {
+            telescope = null;
+            await SettingsManager.setSelectedTelescope(null);
+        }
+        let sensor = SettingsManager.getSelectedSensor();
+        if (sensor && !DataManager.getSensor(sensor)) {
+            sensor = null;
+            await SettingsManager.setSelectedSensor(null);
         }
 
-        if (savedSensor) {
-            const label = document.getElementById('fov-sensor-label');
-            if (label) label.textContent = savedSensor;
-        }
+        const telescopeLabel = document.getElementById('fov-telescope-label');
+        if (telescopeLabel) telescopeLabel.textContent = telescope ?? 'Select telescope...';
+        const sensorLabel = document.getElementById('fov-sensor-label');
+        if (sensorLabel) sensorLabel.textContent = sensor ?? 'Select sensor...';
 
-        // Calculate if both are selected
-        if (savedTelescope && savedSensor) {
-            this.calculate();
-        }
+        this.calculate();
     },
 
     /**
@@ -508,21 +509,11 @@ const FOVView = {
      * Calculate and render FOV
      */
     async calculate() {
-        const telescopeName = document.getElementById('fov-telescope-label')?.textContent?.trim();
-        const sensorName = document.getElementById('fov-sensor-label')?.textContent?.trim();
-
-        // Treat placeholder text as no selection
-        const telescopeSelected = telescopeName && telescopeName !== 'Select telescope...';
-        const sensorSelected = sensorName && sensorName !== 'Select sensor...';
-
-        // Clear results if either is not selected
-        if (!telescopeSelected || !sensorSelected) {
-            this.clearResults();
-            return;
-        }
-
-        const storedTelescope = DataManager.getTelescope(telescopeName);
-        const storedSensor = DataManager.getSensor(sensorName);
+        // The same selection the snapshot caption names (Issue #393)
+        const telescopeName = SettingsManager.getSelectedTelescope();
+        const sensorName = SettingsManager.getSelectedSensor();
+        const storedTelescope = telescopeName ? DataManager.getTelescope(telescopeName) : null;
+        const storedSensor = sensorName ? DataManager.getSensor(sensorName) : null;
 
         if (!storedTelescope || !storedSensor) {
             this.clearResults();
