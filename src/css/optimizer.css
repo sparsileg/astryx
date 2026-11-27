@@ -23,6 +23,35 @@
     max-width: 14rem;
 }
 
+/* The custom time keeps its place in the row while hidden (Issue #428) */
+#optimizer-custom-time.concealed {
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* Filter Targets before a pool is loaded (Issue #428) */
+#optimizer-source-filter.disabled {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+/* Suggested Targets / Best Combinations card (Issue #428) */
+.optimizer-results-card {
+    margin-top: 1rem;
+}
+
+.optimizer-results-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* Why targets were left out, below the count (Issue #428) */
+.optimizer-elimination-counts {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+}
+
 /* Results summary bar */
 /* Count and score labels on the first row, elimination reasons below (Issue #99) */
 .optimizer-results-summary {
@@ -68,6 +97,15 @@
     text-align: center;
 }
 
+/* Rank with the remove button under it (Issue #428) */
+.optimizer-rank-column {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    min-width: 2rem;
+}
+
 /* Main content area */
 .optimizer-candidate-body {
     display: flex;
@@ -95,6 +133,34 @@
 
 .optimizer-candidate-line1 .opt-meta {
     color: var(--text-secondary);
+}
+
+/* A card's first line: names on the left, buttons on the right (Issue #428) */
+.optimizer-candidate-line1.optimizer-line-split {
+    justify-content: space-between;
+}
+
+.optimizer-candidate-names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    align-items: baseline;
+}
+
+.optimizer-card-buttons {
+    display: flex;
+    gap: 0.25rem;
+    flex-shrink: 0;
+}
+
+.optimizer-combo-summary {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+}
+
+.optimizer-replace-btn {
+    flex-shrink: 0;
 }
 
 /* Score area: values+labels+composite on left, thumbnail on right */
@@ -183,6 +249,7 @@
     padding: 0.25rem;
     line-height: 1;
     align-self: start;
+    margin-left: 0.35rem;
 }
 
 .optimizer-remove-btn:hover {

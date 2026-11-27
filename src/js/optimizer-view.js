@@ -132,8 +132,8 @@ const OptimizerView = {
     showCustomTime(show) {
         const customTimeInput = document.getElementById('optimizer-custom-time');
         if (!customTimeInput) return;
-        customTimeInput.style.opacity = show ? '1' : '0';
-        customTimeInput.style.pointerEvents = show ? 'auto' : 'none';
+        // Kept in its place in the row while hidden (Issue #428)
+        customTimeInput.classList.toggle('concealed', !show);
     },
 
     /**
@@ -143,13 +143,11 @@ const OptimizerView = {
         const filterItem = document.getElementById('optimizer-source-filter');
         if (!filterItem) return;
 
-        if (this.filterTargetsPool && this.filterTargetsPool.length > 0) {
-            filterItem.style.opacity = '1';
-            filterItem.style.pointerEvents = 'auto';
+        const loaded = this.filterTargetsPool?.length > 0;
+        filterItem.classList.toggle('disabled', !loaded);
+        if (loaded) {
             filterItem.textContent = `Filter Targets (${this.filterTargetsPool.length} targets)`;
         } else {
-            filterItem.style.opacity = '0.4';
-            filterItem.style.pointerEvents = 'none';
             filterItem.textContent = 'Filter Targets (none loaded)';
         }
     },
@@ -205,7 +203,7 @@ const OptimizerView = {
             sourceMenu.addEventListener('click', (e) => {
                 e.stopPropagation();
                 const item = e.target.closest('.astryx-dropdown-item');
-                if (!item || item.style.pointerEvents === 'none') return;
+                if (!item || item.classList.contains('disabled')) return;
                 const label = document.getElementById('optimizer-source-label');
                 if (label) label.textContent = item.textContent;
                 sourceDropdown.classList.remove('open');
@@ -371,8 +369,8 @@ const OptimizerView = {
         const showToggle = APP_CONFIG.FEATURES.OPTIMIZER_COMBINATIONS;
 
         let html = `
-            <div class="card" style="margin-top: 1rem;">
-                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <div class="card optimizer-results-card">
+                <div class="card-header optimizer-results-header">
                     <h3>Suggested Targets</h3>
                     ${showToggle ? `
                     ${this._modeToggleHtml()}` : ''}
@@ -387,7 +385,7 @@ const OptimizerView = {
                         ${(() => {
                             const parts = Object.entries(this.eliminationCounts).map(([reason, count]) => `${count} ${reason.toLowerCase()}`);
                             return parts.length > 0
-                                ? `<span style="color: var(--text-secondary); font-size: 0.85rem;">${parts.join(' &bull; ')}</span>`
+                                ? `<span class="optimizer-elimination-counts">${parts.join(' &bull; ')}</span>`
                                 : '';
                         })()}
                     </div>
@@ -408,19 +406,19 @@ const OptimizerView = {
 
             html += `
                 <div class="optimizer-candidate-card" id="optimizer-card-${index}" data-index="${index}">
-                    <div style="display: flex; flex-direction: column; align-items: center; gap: 0.25rem; min-width: 2rem;">
+                    <div class="optimizer-rank-column">
                         <div class="optimizer-candidate-rank">${index + 1}</div>
-                        <button class="optimizer-remove-btn" data-index="${index}" title="Remove from list" style="margin-left: 0.35rem;">✕</button>
+                        <button class="optimizer-remove-btn" data-index="${index}" title="Remove from list">✕</button>
                     </div>
                     <div class="optimizer-candidate-body">
-                        <div class="optimizer-candidate-line1" style="justify-content: space-between;">
-                            <div style="display: flex; flex-wrap: wrap; gap: 0.25rem; align-items: baseline;">
+                        <div class="optimizer-candidate-line1 optimizer-line-split">
+                            <div class="optimizer-candidate-names">
                                 <span class="opt-name">${HtmlUtils.escapeHtml(target.name)}</span>
                                 ${commonDisplay ? `<span class="opt-sep">·</span><span class="opt-meta">${HtmlUtils.escapeHtml(commonDisplay)}</span>` : ''}
                                 <span class="opt-sep">·</span><span class="opt-meta">${HtmlUtils.escapeHtml(typeDisplay)}</span>
                                 <span class="opt-sep">·</span><span class="opt-meta">Min/Max Size: ${target.sizeMin ? target.sizeMin + '′' : '—'}/${target.sizeMax ? target.sizeMax + '′' : '—'}</span>
                             </div>
-                            <div style="display: flex; gap: 0.25rem; flex-shrink: 0;">
+                            <div class="optimizer-card-buttons">
                                 <button class="btn-secondary btn-sm optimizer-dv-btn" data-index="${index}" title="View Daily Visibility">Daily Visibility</button>
                                 <button class="btn-secondary btn-sm optimizer-pin-card-btn" data-index="${index}" title="Add to Pinned Targets">📌 Pin</button>
                             </div>
@@ -518,8 +516,8 @@ const OptimizerView = {
         const nightHours = ((this.currentSession.sessionEndJD - this.currentSession.sessionStartJD) * 24).toFixed(1);
 
         let html = `
-            <div class="card" style="margin-top: 1rem;">
-                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+            <div class="card optimizer-results-card">
+                <div class="card-header optimizer-results-header">
                     <h3>Best Combinations</h3>
                     ${this._modeToggleHtml()}
                 </div>
@@ -570,13 +568,13 @@ const OptimizerView = {
                     <div class="optimizer-candidate-card" id="optimizer-combo-${globalIndex}" data-index="${globalIndex}">
                         <div class="optimizer-candidate-rank">${index + 1}</div>
                         <div class="optimizer-candidate-body">
-                            <div class="optimizer-candidate-line1" style="justify-content: space-between;">
-                                <div style="display: flex; gap: 0.5rem; align-items: baseline;">
+                            <div class="optimizer-candidate-line1 optimizer-line-split">
+                                <div class="optimizer-combo-summary">
                                     <span class="opt-meta">Coverage: ${unionHours}h / ${nightHours}h</span>
                                     <span class="opt-sep">·</span>
                                     <span class="opt-meta">Combo score: ${combo.comboScore.toFixed(0)}</span>
                                 </div>
-                                <button class="btn-secondary btn-sm optimizer-replace-btn" data-index="${globalIndex}" style="flex-shrink: 0;">Replace Pinned Targets</button>
+                                <button class="btn-secondary btn-sm optimizer-replace-btn" data-index="${globalIndex}">Replace Pinned Targets</button>
                             </div>
                             <div class="optimizer-combo-targets">
                                 ${targetsHtml}
