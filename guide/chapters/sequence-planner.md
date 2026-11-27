@@ -111,9 +111,11 @@ Each row has:
 **Total images** below the rows adds up the exposures.
 
 Moving a slider takes time from, or gives time to, the targets after it,
-split evenly among them; the targets before it keep their share. The last
-target's slider can't go above the share it had when the plan was built,
-because the night ends when that target sets, or at dawn.
+split evenly among them; the targets before it keep their share. A slider
+can't go above what the targets before it leave, so the shares never add up
+to more than the night. Time no target has, for example after you lower the
+last target's slider, is used first when another slider goes up. You can
+also move a slider with the arrow keys once it has the focus.
 
 **Reset & Optimize** throws away your changes to the order and the sliders
 and builds the best plan again. Your exposure lengths stay.

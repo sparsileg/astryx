@@ -529,14 +529,6 @@ const SeqPlanView = {
             }
         }
 
-        // Store last target's max allocation   set once per plan generation, never during slider interaction
-        if (this.calculatedResults.length > 0) {
-            const precedingPercent = this.calculatedResults
-                .slice(0, this.calculatedResults.length - 1)
-                .reduce((sum, t) => sum + t.allocatedPercent, 0);
-            this._lastTargetMaxPercent = Math.ceil(100 - precedingPercent);
-        }
-
         // Display results
         this.displayResults();
         this.renderTargetAllocation();
@@ -871,30 +863,11 @@ const SeqPlanView = {
                 // Initial background
                 this.updateSliderBackground(slider);
 
-                // Only trigger on actual user input, not programmatic changes
-                let isUserInput = false;
-
-                slider.addEventListener('mousedown', () => {
-                    isUserInput = true;
-                });
-
-                slider.addEventListener('touchstart', () => {
-                    isUserInput = true;
-                }, { passive: false });
-
+                // Setting slider.value in code fires no input event, so every
+                // input is the user's, mouse, touch or keyboard (Issue #387)
                 slider.addEventListener('input', (e) => {
-                    if (isUserInput) {
-                        this.handleSliderChange(target.targetId, parseFloat(e.target.value));
-                        this.updateSliderBackground(slider);
-                    }
-                });
-
-                slider.addEventListener('mouseup', () => {
-                    isUserInput = false;
-                });
-
-                slider.addEventListener('touchend', () => {
-                    isUserInput = false;
+                    this.handleSliderChange(target.targetId, parseFloat(e.target.value));
+                    this.updateSliderBackground(slider);
                 });
             }
 
@@ -945,44 +918,36 @@ const SeqPlanView = {
     },
 
     /**
-     * Handle slider change with left-to-right priority
+     * Handle slider change with left-to-right priority: the targets before
+     * the moved one keep their share, it gets at most what they leave, and
+     * the targets after it give or take the difference evenly, none below
+     * 0, so the shares never add up to more than 100% (Issue #387)
      */
     handleSliderChange(targetId, newPercent) {
         const targetIndex = this.calculatedResults.findIndex(t => t.targetId === targetId);
         if (targetIndex === -1) return;
 
-        const oldPercent = this.calculatedResults[targetIndex].allocatedPercent;
-        const diff = newPercent - oldPercent;
+        const sum = targets => targets.reduce((total, t) => total + t.allocatedPercent, 0);
+        const moved = this.calculatedResults[targetIndex];
+        const before = sum(this.calculatedResults.slice(0, targetIndex));
+        const after = this.calculatedResults.slice(targetIndex + 1);
+        newPercent = Math.min(Math.max(newPercent, 0), 100 - before);
 
-        const targetsToRight = this.calculatedResults.slice(targetIndex + 1);
-
-        if (targetsToRight.length === 0) {
-            const lastTarget = this.calculatedResults[targetIndex];
-            const maxPercent = this._lastTargetMaxPercent ?? 100;
-            if (newPercent > maxPercent) {
-                newPercent = maxPercent;
-                const slider = document.getElementById(`slider-${lastTarget.targetId}`);
-                if (slider) {
-                    slider.value = maxPercent.toFixed(0);
-                    this.updateSliderBackground(slider);
-                }
-            }
-            this.calculatedResults[targetIndex].allocatedPercent = newPercent;
+        if (newPercent < moved.allocatedPercent) {
+            const share = (moved.allocatedPercent - newPercent) / after.length;
+            after.forEach(t => { t.allocatedPercent += share; });
         } else {
-            const adjustment = -diff / targetsToRight.length;
-            this.calculatedResults[targetIndex].allocatedPercent = newPercent;
-            targetsToRight.forEach(target => {
-                target.allocatedPercent = Math.max(0, target.allocatedPercent + adjustment);
+            // Free time first, then evenly from the targets after it; one
+            // that runs out leaves the rest to the others (smallest first)
+            let need = Math.max(0, before + newPercent + sum(after) - 100);
+            const giving = [...after].sort((a, b) => a.allocatedPercent - b.allocatedPercent);
+            giving.forEach((t, i) => {
+                const taken = Math.min(t.allocatedPercent, need / (giving.length - i));
+                t.allocatedPercent -= taken;
+                need -= taken;
             });
         }
-
-        const total = this.calculatedResults.reduce((sum, t) => sum + t.allocatedPercent, 0);
-        if (Math.abs(total - 100) > 0.01 && targetsToRight.length > 0) {
-            const scale = 100 / total;
-            this.calculatedResults.forEach(t => {
-                t.allocatedPercent *= scale;
-            });
-        }
+        moved.allocatedPercent = newPercent;
 
         this.calculatedResults.forEach(target => {
             const slider = document.getElementById(`slider-${target.targetId}`);

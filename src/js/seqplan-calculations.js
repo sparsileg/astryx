@@ -76,7 +76,9 @@ const SeqPlanCalculations = {
         const results = [];
 
         for (const target of targets) {
-            const allocatedMinutes = totalMinutes * (target.allocatedPercent / 100);
+            // Never past the session end, whatever the shares add up to (Issue #387)
+            const allocatedMinutes = Math.min(totalMinutes * (target.allocatedPercent / 100),
+                Math.max(0, (session.sessionEndJD - currentJD) * 1440));
 
             let targetOverhead = session.calibrationDuration; // Initial calibration
 

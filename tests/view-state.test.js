@@ -180,6 +180,71 @@ test('A failed plan leaves the Sequence Planner responsive and clears the old pl
     }
 });
 
+test('Sequence Planner sliders keep the targets before the one moved and never add up to more than 100% (Issue #387)', () => {
+    const savedRecalculate = SeqPlanView.recalculateAndUpdate;
+    const savedResults = SeqPlanView.calculatedResults;
+    SeqPlanView.recalculateAndUpdate = () => {};
+    const shares = () => SeqPlanView.calculatedResults.map(t => Math.round(t.allocatedPercent * 10) / 10);
+    try {
+        // The issue's M 31 + M 45: the last slider can't take back time already given away
+        SeqPlanView.calculatedResults = [{ targetId: 'M 31', allocatedPercent: 31 }, { targetId: 'M 45', allocatedPercent: 69 }];
+        SeqPlanView.handleSliderChange('M 31', 51);
+        assert.deepStrictEqual(shares(), [51, 49]);
+        SeqPlanView.handleSliderChange('M 45', 69);
+        assert.deepStrictEqual(shares(), [51, 49]);
+        // Given back, the last target can take it again
+        SeqPlanView.handleSliderChange('M 31', 31);
+        assert.deepStrictEqual(shares(), [31, 69]);
+        SeqPlanView.handleSliderChange('M 45', 40);
+        SeqPlanView.handleSliderChange('M 45', 60);
+        assert.deepStrictEqual(shares(), [31, 60]);
+
+        // 20 / 40 / 40, the middle to 90: the first keeps 20, the middle gets what's left
+        SeqPlanView.calculatedResults = [20, 40, 40].map((allocatedPercent, i) => ({ targetId: `T${i}`, allocatedPercent }));
+        SeqPlanView.handleSliderChange('T1', 90);
+        assert.deepStrictEqual(shares(), [20, 80, 0]);
+        // Free time is used before the targets after it give any
+        SeqPlanView.calculatedResults = [20, 30, 30, 10].map((allocatedPercent, i) => ({ targetId: `T${i}`, allocatedPercent }));
+        SeqPlanView.handleSliderChange('T1', 50);
+        assert.deepStrictEqual(shares(), [20, 50, 25, 5]);
+        // One running out leaves the rest to the others
+        SeqPlanView.calculatedResults = [10, 30, 50, 10].map((allocatedPercent, i) => ({ targetId: `T${i}`, allocatedPercent }));
+        SeqPlanView.handleSliderChange('T1', 70);
+        assert.deepStrictEqual(shares(), [10, 70, 20, 0]);
+    } finally {
+        SeqPlanView.recalculateAndUpdate = savedRecalculate;
+        SeqPlanView.calculatedResults = savedResults;
+    }
+});
+
+test('Arrow keys on a Sequence Planner slider update the plan (Issue #387)', () => {
+    const sliders = {};
+    const savedDocument = context.document;
+    context.document = {
+        getElementById: id => id.startsWith('slider-') ? (sliders[id] ??= {
+            value: '50', min: '0', max: '100', style: { setProperty() {} }, listeners: {},
+            addEventListener(type, fn) { this.listeners[type] = fn; }
+        }) : null,
+        querySelectorAll: () => []
+    };
+    const savedHandle = SeqPlanView.handleSliderChange;
+    const savedResults = SeqPlanView.calculatedResults;
+    const moves = [];
+    SeqPlanView.handleSliderChange = (id, percent) => moves.push([id, percent]);
+    try {
+        SeqPlanView.calculatedResults = [{ targetId: 'M 31', allocatedPercent: 50 }];
+        SeqPlanView.attachTargetAllocationListeners();
+        const slider = sliders['slider-M 31'];
+        slider.value = '51';
+        slider.listeners.input({ target: slider });
+        assert.deepStrictEqual(moves, [['M 31', 51]], 'an input with no mouse or touch before it');
+    } finally {
+        SeqPlanView.handleSliderChange = savedHandle;
+        SeqPlanView.calculatedResults = savedResults;
+        context.document = savedDocument;
+    }
+});
+
 test('The Sequence Planner PDF subtitle names the location (Issue #330)', () => {
     let doc;
     context.pdfMake = { createPdf: d => { doc = d; return { download: () => {} }; } };

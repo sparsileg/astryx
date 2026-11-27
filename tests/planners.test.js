@@ -465,3 +465,15 @@ test('Sequence Planner: a flip just after the window starts is planned, with its
     assert.strictEqual(planned.targetOverhead, 9);
     assert.ok(Math.abs(planned.imagingMinutes - 111) < 1e-6, `imaging ${planned.imagingMinutes} min`);
 });
+
+test('Sequence Planner: shares adding up to more than 100% never plan past the session end (Issue #387)', () => {
+    const session = {
+        sessionStartJD: 2461330.0, sessionEndJD: 2461330.0 + 10 / 24,
+        calibrationDuration: 2, autofocusEnabled: false, autofocusDuration: 0, autofocusInterval: 0,
+        meridianFlipOffset: 5, meridianFlipPause: 3, meridianFlipDuration: 2, interExposureTime: 0,
+    };
+    const target = (targetId, allocatedPercent) => ({ targetId, allocatedPercent, exposureTime: 300, nearestTransitJD: null });
+    const planned = SeqPlan.calculateExposureCounts([target('M 31', 51), target('M 45', 69)], session);
+    assert.strictEqual(planned[1].imagingEndJD, session.sessionEndJD);
+    assert.ok(Math.abs(planned[1].allocatedMinutes - 0.49 * 600) < 1e-6, `${planned[1].allocatedMinutes} min`);
+});
