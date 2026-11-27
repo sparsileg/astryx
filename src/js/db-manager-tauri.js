@@ -157,7 +157,9 @@ const DBManagerTauri = {
                 return data.id;
             }
             if (data.id === 'target-version') {
-                await invoke('set_target_version', { version: String(data.value) });
+                // No version is stored as nothing, which get reads as no
+                // record, as IndexedDB's null does; never the text "null" (Issue #373)
+                await invoke('set_target_version', { version: String(data.value ?? '') });
                 return data.id;
             }
             DBManagerTauri.unsupported(`saving the settings record "${data.id}"`);

@@ -92,3 +92,18 @@ test('A failed save or delete leaves the lists as the database has them (Issue #
     assert.deepStrictEqual(Object.keys(DataManager.filters), ['L', 'Ha']);
     assert.deepStrictEqual(Object.keys(DataManager.telescopes), []);
 });
+
+test('Desktop stores no target version as nothing, never the text "null", and reads it back as none (Issue #373)', async () => {
+    const tauri = loadApp(['js/config.js', 'js/db-manager-tauri.js']);
+    const stored = {};
+    tauri.invoke = async (command, args) => {
+        if (command === 'set_target_version') stored.version = args.version;
+        if (command === 'get_target_version') return stored.version;
+    };
+    const settings = get(tauri, 'DBManagerTauri._settingsHandler');
+    await settings.put({ id: 'target-version', value: null });
+    assert.strictEqual(stored.version, '');
+    assert.strictEqual(await settings.get('target-version'), undefined);
+    await settings.put({ id: 'target-version', value: '1795404695' });
+    assert.strictEqual((await settings.get('target-version')).value, '1795404695');
+});
