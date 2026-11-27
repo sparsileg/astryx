@@ -24,9 +24,6 @@ const pct = v => `${+(v * 100).toFixed(1)}%`;
 // Each value as threshold-calibration.md states it
 const FROM_CALIBRATION = {
     LOG_ANALYSIS: {
-        RMS_EXCELLENT_ARCSEC: v => `| Guiding excellent | < ${v.toFixed(2)}" settled |`,
-        RMS_ELEVATED_ARCSEC: v => `| Guiding elevated | > ${v.toFixed(2)}" settled |`,
-        RMS_HIGH_ARCSEC: v => `| Guiding high | > ${v.toFixed(1)}" settled |`,
         RA_DEC_RATIO_NORMAL_MIN: v => `| RA/Dec ratio normal | ${v} – `,
         SETTLE_FAILURE_NORMAL_FRACTION: v => `| Settle failure normal | ≤ ${pct(v)} |`,
         SETTLE_FAILURE_ANOMALOUS_FRACTION: v => `| Settle failure anomalous | > ${pct(v)} |`,
@@ -80,12 +77,6 @@ test('Each analysis threshold matches threshold-calibration.md, or is listed as 
             assert.ok(CALIBRATION.includes(expected), `${group}.${key} = ${values[key]}: "${expected}" not in threshold-calibration.md`);
         }
     }
-});
-
-test('The two RMS band sets agree with each other (Issue #440)', () => {
-    const { LOG_ANALYSIS: la, PHD2_GUIDE_THRESHOLDS: phd2 } = APP_CONFIG;
-    assert.deepStrictEqual([la.RMS_EXCELLENT_ARCSEC, la.RMS_ELEVATED_ARCSEC, la.RMS_HIGH_ARCSEC],
-        [phd2.RMS_EXCELLENT, phd2.RMS_ELEVATED, phd2.RMS_HIGH]);
 });
 
 /** A sub as fusion leaves it before tiering */

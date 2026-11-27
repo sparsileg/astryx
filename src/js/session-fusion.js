@@ -2,11 +2,9 @@
  * session-fusion.js
  * Joins one night's AsiairLog and (optionally) GuideLog into a single
  * FusedSession. Neither parser knows the other exists (design doc §3) —
- * this is the only place that reads both.
- *
- * Scope note (ELR.p3-1): invariants[], findings[], and recommendations[]
- * are present on FusedSession but always empty here — populating them is
- * ELR.p3-2 (invariants/findings) and Phase 6 (recommendations).
+ * this is the only place that reads both. fuseNight fills invariants[] and
+ * findings[] through SessionInvariants; SessionDetectors.runAll adds its
+ * findings after.
  */
 
 const SessionFusion = {
@@ -69,19 +67,16 @@ const SessionFusion = {
             metrics,
             invariants: [],
             findings: [],
-            recommendations: [],  // Phase 6
             coverage,
         };
 
         // ELR.p3-2 item 3.5: run invariants, then suppress the specific
         // fields each failure backs — not the whole session — rather than
         // printing a number that's already known to be untrustworthy.
-        if (typeof SessionInvariants !== 'undefined') {
-            const { invariants, findings } = SessionInvariants.checkAll(fusedSession, asiairParsed, phd2Parsed);
-            fusedSession.invariants = invariants;
-            fusedSession.findings = findings;
-            this._applySuppression(fusedSession, invariants);
-        }
+        const { invariants, findings } = SessionInvariants.checkAll(fusedSession, asiairParsed, phd2Parsed);
+        fusedSession.invariants = invariants;
+        fusedSession.findings = findings;
+        this._applySuppression(fusedSession, invariants);
 
         return fusedSession;
     },
@@ -129,7 +124,6 @@ const SessionFusion = {
             metrics: null,
             invariants: [],
             findings: [],
-            recommendations: [],
             coverage: {
                 asiairPresent: true,
                 phd2Present: false,
@@ -506,11 +500,3 @@ const SessionFusion = {
     },
 
 };
-
-if (typeof module !== 'undefined' && module.exports) {
-    module.exports = SessionFusion;
-}
-
-// ----------------------------------------------------------------------
-// ----------------------------------------------------------------------
-// ----------------------------------------------------------------------

@@ -1,10 +1,8 @@
 /**
  * session-detectors.js
- * D3, D4, D6, D7, D8, D9, D14, D15 — the eight detectors with an existing
- * corpus baseline in threshold-calibration.md. The two detectors needing
- * genuine validation depth (D1 guide-star swap, D2 cloud/transparency) and
- * the one with real exclusion logic (D5 manual intervention) are deliberately
- * split into ELR.p4-2, so this file stays comparison-only.
+ * The sixteen detectors, D1-D16, that runAll runs on a science night. Most
+ * compare against a corpus baseline in threshold-calibration.md; D10, D12
+ * and D16 are unvalidated and report at info.
  *
  * Each detector is (fusedSession, context) => Finding[], reusing the
  * Finding model/factory from session-invariants.js rather than duplicating
@@ -187,9 +185,8 @@ const SessionDetectors = {
         const rms = fusedSession.metrics && fusedSession.metrics.guideRmsSettled;
         if (rms === null || rms === undefined) return [];
 
-        const elevated = APP_CONFIG.LOG_ANALYSIS.RMS_ELEVATED_ARCSEC;
-        const high = APP_CONFIG.LOG_ANALYSIS.RMS_HIGH_ARCSEC;
-        const critical = APP_CONFIG.PHD2_GUIDE_THRESHOLDS.RMS_CRITICAL;
+        // One set of RMS bands for the guide log and the night (Issue #439)
+        const { RMS_ELEVATED: elevated, RMS_HIGH: high, RMS_CRITICAL: critical } = APP_CONFIG.PHD2_GUIDE_THRESHOLDS;
 
         if (rms <= elevated) return [];
 
@@ -711,7 +708,8 @@ const SessionDetectors = {
         if (cals.length > 1) {
             const rates = cals.map(c => c.west.ratePxPerSec);
             const sorted = [...rates].sort((a, b) => a - b);
-            const median = sorted[Math.floor(sorted.length / 2)];
+            // The mean of the middle two of an even count (Issue #439)
+            const median = SessionFusion._median(rates);
             const maxDev = Math.max(...rates.map(r => Math.abs(r - median) / median));
 
             findings.push(SessionInvariants.createFinding({
@@ -832,11 +830,3 @@ const SessionDetectors = {
     },
 
 };
-
-if (typeof module !== 'undefined' && module.exports) {
-    module.exports = SessionDetectors;
-}
-
-// ----------------------------------------------------------------------
-// ----------------------------------------------------------------------
-// ----------------------------------------------------------------------

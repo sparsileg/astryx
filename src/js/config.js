@@ -426,14 +426,7 @@ const APP_CONFIG = {
     // seeds should be updated to match is a separate question from this
     // issue's scope.
     LOG_ANALYSIS: {
-        // Guiding RMS bands (settled, arcsec) — duplicates
-        // PHD2_GUIDE_THRESHOLDS' RMS_EXCELLENT/ELEVATED/HIGH conceptually;
-        // referenced here by name for fusion/invariant code so this file
-        // is a complete, self-contained reference for §11's table, without
-        // relying on the caller also knowing to check PHD2_GUIDE_THRESHOLDS.
-        RMS_EXCELLENT_ARCSEC: 0.95,
-        RMS_ELEVATED_ARCSEC: 1.30,
-        RMS_HIGH_ARCSEC: 2.0,
+        // The guiding RMS bands are PHD2_GUIDE_THRESHOLDS' (Issue #439)
 
         // RA/Dec RMS ratio — median 1.38 across the corpus; a Dec-worse-
         // than-RA night (ratio < 1.0) is itself an anomaly worth flagging.

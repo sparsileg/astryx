@@ -627,3 +627,11 @@ test('every line of the test nights is one the parser knows', () => {
     }
     assert.deepStrictEqual([...gapNight(thirtyOnes, { ditherS: 20 }).source.unmatchedLines], []);
 });
+
+// Issue #439
+test('D10 measures the calibration rate spread from the true median of an even count', () => {
+    const calibration = rate => ({ startedAt: '2026-10-12 20:00:00', west: { ratePxPerSec: rate }, starLostDuringCalibration: 0, orthogonalityErrorDeg: null });
+    const [spread] = SessionDetectors.D10_calibrationOutlier({}, { phd2Parsed: { calibrations: [calibration(1), calibration(2)] } });
+    // From the median 1.5, not the upper 2.0 (which gave 50%)
+    assert.strictEqual(spread.title, '2 calibrations tonight, rate 1.000-2.000 px/sec (33% max spread from median)');
+});

@@ -71,7 +71,7 @@ const SessionRecommendations = {
         const tierBySeq = new Map(fs.subs.map(s => [s.sequenceNo, s.tier]));
         const subGap = AsiairLogParser.measureSubGap(asiairParsed.runs,
             sub => tierBySeq.get(sub.sequenceNo) === 'clean');
-        const stored = (typeof SettingsManager !== 'undefined') ? SettingsManager.getLearnedSubGapS() : null;
+        const stored = SettingsManager.getLearnedSubGapS();
         if (!subGap) {
             return this._makeRec({
                 group: 'behavior', setting: 'Sub Gap',
@@ -120,7 +120,7 @@ const SessionRecommendations = {
             });
         }
         const mean = samples.reduce((s, v) => s + v, 0) / samples.length;
-        const stored = (typeof SettingsManager !== 'undefined') ? SettingsManager.getLearnedDitherDurationS() : null;
+        const stored = SettingsManager.getLearnedDitherDurationS();
         const changeNeeded = stored != null && Math.abs(mean - stored) > APP_CONFIG.LOG_ANALYSIS.DITHER_DURATION_CHANGE_S;
         return this._makeRec({
             group: 'behavior', setting: 'Dither Duration',
@@ -860,11 +860,3 @@ const SessionRecommendations = {
     },
 
 };
-
-if (typeof module !== 'undefined' && module.exports) {
-    module.exports = SessionRecommendations;
-}
-
-// ----------------------------------------------------------------------
-// ----------------------------------------------------------------------
-// ----------------------------------------------------------------------
