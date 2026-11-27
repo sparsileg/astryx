@@ -1,0 +1,280 @@
+/**
+ * log-analysis.test.js
+ * The Log Analysis steps that don't touch the screen (Issue #442):
+ * LogAnalysisManager's same-night check, parseLog and analyze, and the
+ * desktop `analyze-logs` task with Tauri's invoke() stubbed, run on a
+ * made-up Autorun log and the made-up PHD2 guide log in tests/fixtures.
+ */
+
+const { test } = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const { loadApp, get } = require('./lib/app-context');
+
+const context = loadApp([
+    'js/asiair-log-parser.js',
+    'js/phd2-log-parser.js',
+    'js/config.js',
+    'js/settings-manager.js',
+    'js/utils-time.js',
+    'js/astro-core.js',
+    'js/astro-target.js',
+    'js/session-invariants.js',
+    'js/session-fusion.js',
+    'js/session-detectors.js',
+    'js/session-recommendations.js',
+    'js/utils-html.js',
+    'js/session-report-view.js',
+    'js/session-report-pdf.js',
+    'js/fov-calculations.js',
+    'js/imaging-log-manager.js',
+    'js/log-analysis-manager.js',
+    'js/cli-tasks.js',
+]);
+const { LogAnalysisManager, CliTasks, AsiairLogParser, SettingsManager, TimeUtils } =
+    get(context, '({ LogAnalysisManager, CliTasks, AsiairLogParser, SettingsManager, TimeUtils })');
+
+// An in-memory database: settings and the Imaging Log's sessions
+let stores = {};
+context.DBManager = {
+    put: async (store, record) => { (stores[store] ??= new Map()).set(record.id ?? record.key, structuredClone(record)); },
+    get: async (store, id) => structuredClone(stores[store]?.get(id)),
+    getAll: async store => [...(stores[store]?.values() ?? [])].map(r => structuredClone(r)),
+};
+const EQUIPMENT = { telescope: { name: 'RedCat 51' }, sensor: { name: 'ASI2600MM' }, location: { name: 'Backyard' } };
+context.DataManager = {
+    getTelescope: name => (name === EQUIPMENT.telescope.name ? EQUIPMENT.telescope : null),
+    getSensor: name => (name === EQUIPMENT.sensor.name ? EQUIPMENT.sensor : null),
+    getLocation: name => (name === EQUIPMENT.location.name ? EQUIPMENT.location : null),
+};
+
+const GUIDE_LOG = fs.readFileSync(path.join(__dirname, 'fixtures', 'phd2', 'guide-log.txt'), 'utf8');
+// The guide log five hours later: its guiding from 01:05 on the 24th
+const AFTER_MIDNIGHT_GUIDE_LOG = GUIDE_LOG.replace(/2025-10-23 (\d\d):/g, (_, h) => `2025-10-24 ${String(h - 19).padStart(2, '0')}:`);
+
+/**
+ * An Autorun log of count 60 s subs, 62 s apart, from start ("YYYY/MM/DD
+ * HH:MM:SS"): enough sub gaps to learn from
+ */
+function autorunLog(start, { count = 8, frames = 'light' } = {}) {
+    const t0 = TimeUtils.parseWallClock(start).getTime();
+    const at = seconds => TimeUtils.formatWallClock(new Date(t0 + seconds * 1000));
+    return [
+        `Log enabled at ${at(-60)}`,
+        `${at(0)} [Autorun|Begin] M 31 Start`,
+        `${at(0)} Mount slews to target position: RA:0h42m44s DEC:+41°16'09"`,
+        `${at(0)} Shooting ${count} ${frames} frames, exposure 60.0s Bin1`,
+        ...Array.from({ length: count }, (_, i) => `${at(10 + i * 62)} Exposure 60.0s image ${i + 1}#`),
+        `${at(10 + count * 62)} [Autorun|End] Finish Autorun`,
+    ].join('\n');
+}
+// Imaging from 20:04 to about 20:13, under the guide log's two sessions
+const SESSION_LOG = autorunLog('2025/10/23 20:04:00');
+
+const parsed = text => LogAnalysisManager.parseLog(text).parsed;
+const sameNight = (session, guide) => LogAnalysisManager.logsFromSameNight(parsed(session), parsed(guide));
+const wallClock = date => TimeUtils.formatWallClock(date);
+
+test('parseLog tells a Session Log from a guide log, and neither from other text (Issue #442)', () => {
+    assert.strictEqual(LogAnalysisManager.parseLog(SESSION_LOG).kind, 'session');
+    assert.strictEqual(LogAnalysisManager.parseLog(GUIDE_LOG).kind, 'guide');
+    assert.strictEqual(LogAnalysisManager.parseLog(GUIDE_LOG).parsed.sessions.length, 2);
+    assert.strictEqual(LogAnalysisManager.parseLog('Some notes from the night\n'), null);
+    assert.strictEqual(LogAnalysisManager.parseLog(''), null);
+});
+
+test('logTimeRanges: each log\'s start and end, a guide log still open ending at its last session\'s start (Issue #442)', () => {
+    const ranges = LogAnalysisManager.logTimeRanges(parsed(SESSION_LOG), parsed(GUIDE_LOG));
+    assert.deepStrictEqual([ranges.session.start, ranges.session.end].map(wallClock), ['2025/10/23 20:04:00', '2025/10/23 20:12:26']);
+    // The second session has no Guiding Ends
+    assert.deepStrictEqual([ranges.guide.start, ranges.guide.end].map(wallClock), ['2025/10/23 20:05:40', '2025/10/23 20:12:05']);
+});
+
+test('logsFromSameNight: overlapping logs pair, consecutive nights don\'t, a guide log begun after midnight does (Issue #442)', () => {
+    assert.strictEqual(sameNight(SESSION_LOG, GUIDE_LOG), true);
+    assert.strictEqual(sameNight(autorunLog('2025/10/24 20:04:00'), GUIDE_LOG), false, 'the next night');
+    assert.strictEqual(sameNight(autorunLog('2025/10/22 20:04:00'), GUIDE_LOG), false, 'the night before');
+    // The Session Log starts the evening before; its guiding starts at 01:05
+    assert.strictEqual(sameNight(autorunLog('2025/10/23 23:30:00', { count: 100 }), AFTER_MIDNIGHT_GUIDE_LOG), true);
+    // The open session counts up to its start, 20:12:05, and no further
+    assert.strictEqual(sameNight(autorunLog('2025/10/23 20:12:00'), GUIDE_LOG), true);
+    assert.strictEqual(sameNight(autorunLog('2025/10/23 20:12:10'), GUIDE_LOG), false);
+});
+
+test('logsFromSameNight: a log with no times to compare isn\'t refused (Issue #442)', () => {
+    const noTimes = { wallClock: { start: null, end: null } };
+    assert.strictEqual(LogAnalysisManager.logTimeRanges(noTimes, parsed(GUIDE_LOG)), null);
+    assert.strictEqual(LogAnalysisManager.logsFromSameNight(noTimes, parsed(GUIDE_LOG)), true);
+    assert.strictEqual(LogAnalysisManager.logsFromSameNight(parsed(SESSION_LOG), { sessions: [] }), true);
+    assert.strictEqual(LogAnalysisManager.logsFromSameNight(parsed(SESSION_LOG), null), true);
+    assert.strictEqual(LogAnalysisManager.logsFromSameNight(parsed(SESSION_LOG), { sessions: [{ startTime: 'garbled' }] }), true);
+});
+
+/** The Imaging Log holds one session, on date, with the night's equipment */
+function imagingLogSession(date) {
+    stores = {};
+    stores[get(context, 'APP_CONFIG.STORES.IMAGING_SESSIONS')] = new Map([[1, {
+        id: 1, projectId: 1, date, telescope: EQUIPMENT.telescope.name, sensor: EQUIPMENT.sensor.name, location: EQUIPMENT.location.name,
+    }]]);
+}
+
+test('analyze takes the telescope, sensor and location from the Imaging Log session on the log\'s night (Issue #442)', async () => {
+    imagingLogSession('2025-10-23');
+    const { fused, context: ctx } = await LogAnalysisManager.analyze(parsed(SESSION_LOG), parsed(GUIDE_LOG), null);
+    assert.strictEqual(fused.subs.length, 8);
+    assert.deepStrictEqual([ctx.telescopeName, ctx.sensorName, ctx.locationName], ['RedCat 51', 'ASI2600MM', 'Backyard']);
+    assert.strictEqual(ctx.telescope, EQUIPMENT.telescope);
+    assert.strictEqual(ctx.sensor, EQUIPMENT.sensor);
+    assert.strictEqual(ctx.location, EQUIPMENT.location);
+    assert.strictEqual(ctx.matchedImagingLogSession.id, 1);
+
+    // A log begun after midnight is dated by its night's evening
+    const late = await LogAnalysisManager.analyze(parsed(autorunLog('2025/10/24 01:04:00')), parsed(AFTER_MIDNIGHT_GUIDE_LOG), null);
+    assert.strictEqual(late.context.telescopeName, 'RedCat 51');
+});
+
+test('analyze with no Imaging Log session that night leaves the equipment null (Issue #442)', async () => {
+    imagingLogSession('2025-10-22');
+    const { context: ctx } = await LogAnalysisManager.analyze(parsed(SESSION_LOG), parsed(GUIDE_LOG), null);
+    for (const key of ['telescope', 'sensor', 'location', 'telescopeName', 'sensorName', 'locationName', 'matchedImagingLogSession']) {
+        assert.strictEqual(ctx[key] ?? null, null, key);
+    }
+});
+
+// -------------------------------------------------------------------------
+// The analyze-logs task, with the desktop's invoke() stubbed
+// -------------------------------------------------------------------------
+
+/**
+ * Run analyze-logs on two files ({ path: text }), with the PDF's document
+ * definition given back as its bytes. Returns { code, stderr, stdout,
+ * learnedNights }.
+ */
+async function analyzeLogs(files, log1, log2) {
+    imagingLogSession('2025-10-23');
+    SettingsManager.settings.learnedNights = [];
+    const out = { code: null, stderr: [], stdout: null };
+    context.window = {
+        __TAURI__: {
+            core: {
+                invoke: async (command, args) => {
+                    if (command === 'cli_read_file') {
+                        if (!(args.path in files)) throw new Error(`No such file: ${args.path}`);
+                        return files[args.path];
+                    }
+                    if (command === 'cli_write_stderr') out.stderr.push(args.text);
+                    else if (command === 'cli_write_stdout') out.stdout = args.bytes;
+                    else if (command === 'cli_exit') out.code = args.code;
+                    else throw new Error(`unexpected invoke ${command}`);
+                },
+            },
+        },
+    };
+    context.pdfMake = { createPdf: docDefinition => ({ getBuffer: done => done(new TextEncoder().encode(JSON.stringify(docDefinition.content))) }) };
+    await CliTasks.run({ command: 'analyze-logs', log1, log2 });
+    out.learnedNights = SettingsManager.getLearnedNights().length;
+    return out;
+}
+
+const FILES = { 'autorun.txt': SESSION_LOG, 'guide.txt': GUIDE_LOG };
+
+test('analyze-logs: the two logs in either order write the report\'s PDF and learn the night (Issue #442)', async () => {
+    for (const [log1, log2] of [['autorun.txt', 'guide.txt'], ['guide.txt', 'autorun.txt']]) {
+        const { code, stderr, stdout, learnedNights } = await analyzeLogs(FILES, log1, log2);
+        assert.strictEqual(code, CliTasks.EXIT.OK, stderr.join('\n'));
+        assert.ok(Array.isArray(stdout) && stdout.length > 0, 'PDF bytes on stdout');
+        assert.match(Buffer.from(stdout).toString(), /M 31/);
+        assert.deepStrictEqual(stderr.map(line => line.split(':')[0]), ['Learned Sub Gap', 'Learned Dither Duration']);
+        assert.strictEqual(learnedNights, 1);
+    }
+});
+
+test('analyze-logs refuses with exit code 1, nothing written and nothing learned, as the Guide describes (Issue #442)', async () => {
+    const refused = async (files, log1, log2, message) => {
+        const { code, stderr, stdout, learnedNights } = await analyzeLogs(files, log1, log2);
+        assert.strictEqual(code, CliTasks.EXIT.FAILED, message);
+        assert.strictEqual(stdout, null, message);
+        assert.strictEqual(learnedNights, 0, message);
+        assert.strictEqual(stderr.length, 1, message);
+        assert.ok(stderr[0].startsWith('analyze-logs failed: '), stderr[0]);
+        return stderr[0];
+    };
+    const notes = { ...FILES, 'notes.txt': 'Some notes from the night\n' };
+    assert.match(await refused(notes, 'notes.txt', 'guide.txt', 'not a log'), /notes\.txt isn't an ASIAir Autorun log or a PHD2 guide log/);
+    assert.match(await refused(FILES, 'missing.txt', 'guide.txt', 'missing file'), /No such file: missing\.txt/);
+    assert.match(await refused({ ...FILES, 'other.txt': SESSION_LOG }, 'autorun.txt', 'other.txt', 'two Session Logs'),
+        /autorun\.txt and other\.txt are both Session Logs; give one of each/);
+    assert.match(await refused({ ...FILES, 'other.txt': GUIDE_LOG }, 'guide.txt', 'other.txt', 'two guide logs'),
+        /guide\.txt and other\.txt are both PHD2 Guide Logs; give one of each/);
+
+    // Logs a night apart, with when each starts and ends
+    const nextNight = await refused({ ...FILES, 'autorun.txt': autorunLog('2025/10/24 20:04:00') }, 'autorun.txt', 'guide.txt', 'no overlap');
+    assert.match(nextNight, /the logs don't overlap in time, so they're from different nights:/);
+    assert.match(nextNight, /\n {2}autorun\.txt: \S+ 20:04 to \S+ 20:12\n {2}guide\.txt: \S+ 20:05 to \S+ 20:12$/);
+
+});
+
+test('analyze-logs: a night of only flats has no report and ends with exit code 1, after learning from it (Issue #442)', async () => {
+    const { code, stderr, stdout } = await analyzeLogs({ ...FILES, 'autorun.txt': autorunLog('2025/10/23 20:04:00', { frames: 'flat' }) }, 'autorun.txt', 'guide.txt');
+    assert.strictEqual(code, CliTasks.EXIT.FAILED);
+    assert.strictEqual(stdout, null);
+    assert.strictEqual(stderr.at(-1), 'analyze-logs failed: autorun.txt has no light subs, so there\'s no report');
+});
+
+test('analyze-logs: a log the parser fails on ends with exit code 1 and a message naming the file (Issues #408, #442)', async () => {
+    const { parse } = AsiairLogParser;
+    AsiairLogParser.parse = () => { throw new Error('unexpected line 12'); };
+    try {
+        const { code, stderr, stdout } = await analyzeLogs(FILES, 'autorun.txt', 'guide.txt');
+        assert.strictEqual(code, CliTasks.EXIT.FAILED);
+        assert.strictEqual(stdout, null);
+        assert.deepStrictEqual(stderr, ['analyze-logs failed: couldn\'t read autorun.txt: unexpected line 12']);
+    } finally {
+        AsiairLogParser.parse = parse;
+    }
+});
+
+// -------------------------------------------------------------------------
+// The report on screen and in the PDF
+// -------------------------------------------------------------------------
+
+/** A pdfmake content tree's text, nodes joined by | */
+const pdfText = node => typeof node === 'string' ? node
+    : Array.isArray(node) ? node.map(pdfText).join('|')
+    : node && typeof node === 'object' ? ['text', 'stack', 'columns', 'table', 'body', 'ul', 'ol'].filter(k => k in node).map(k => pdfText(node[k])).join('|')
+    : '';
+
+test('The screen and the PDF give the same finding counts and Data Quality, and neither has a § (Issue #442)', async () => {
+    imagingLogSession('2025-10-23');
+    const { fused, context: ctx } = await LogAnalysisManager.analyze(parsed(SESSION_LOG), parsed(GUIDE_LOG), null);
+    const { SessionReportView, SessionReportPdf } = get(context, '({ SessionReportView, SessionReportPdf })');
+    const html = SessionReportView._buildReportHtml(fused, ctx);
+    const pdf = pdfText(SessionReportPdf._docDefinition(fused, ctx).content);
+
+    // The night has findings and a failed invariant, so there's something to compare
+    const counts = { ...SessionReportView._findingCounts(fused, ctx) };
+    assert.ok(Object.values(counts).some(n => n > 0), JSON.stringify(counts));
+    assert.ok(fused.invariants.some(i => !i.passed));
+
+    const screenCounts = Object.fromEntries([...html.matchAll(/guide-flag-(critical|warning|info)">\w+<\/span> (\d+)/g)].map(m => [m[1], Number(m[2])]));
+    const pdfCounts = Object.fromEntries([...pdf.matchAll(/(Critical|Warning|Info) \|(\d+)/g)].map(m => [m[1].toLowerCase(), Number(m[2])]));
+    assert.deepStrictEqual(screenCounts, counts, 'screen');
+    assert.deepStrictEqual(pdfCounts, counts, 'PDF');
+
+    const screenQuality = html.slice(html.indexOf('>Data Quality</h4>'));
+    const pdfQuality = pdf.slice(pdf.lastIndexOf('Data Quality'));
+    const checked = text => text.match(/\d+ invariant\(s\) checked, \d+ failed\./)[0];
+    assert.strictEqual(checked(pdfQuality), checked(screenQuality));
+    const screenFailed = [...screenQuality.matchAll(/<li>(\w+) — <strong>(I\d+)<\/strong>/g)].map(m => `${m[1]} ${m[2]}`);
+    const pdfFailed = [...pdfQuality.matchAll(/(\w+) — \|(I\d+)\|/g)].map(m => `${m[1]} ${m[2]}`);
+    assert.ok(screenFailed.length > 0);
+    assert.deepStrictEqual(pdfFailed, screenFailed);
+    for (const label of ['Unmatched log lines: ', 'Subs without guide data: ']) {
+        const line = text => text.slice(text.indexOf(label)).match(/^[^<|]*?(\d+|—)/)[0];
+        assert.strictEqual(line(pdfQuality), line(screenQuality), label);
+    }
+
+    assert.ok(!html.replace(/<[^>]*>/g, '').includes('§'), 'screen');
+    assert.ok(!pdf.includes('§'), 'PDF');
+});
