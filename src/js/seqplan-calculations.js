@@ -9,7 +9,7 @@ const SeqPlanCalculations = {
      * Calculate dusk and dawn times only
      * Session start/end will be determined after target optimization
      * @param {string} dateStr - Date in YYYY-MM-DD format
-     * @param {Object} location - Location with lat, lng, timezone, isDST
+     * @param {Object} location - Location record (latitude, longitude, timezone, timeZone)
      * @returns {Object|null} { duskJD, dawnJD }
      */
     calculateSessionTiming(dateStr, location) {

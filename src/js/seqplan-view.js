@@ -12,7 +12,6 @@ const SeqPlanView = {
     recalculateTimer: null,     // its own timer, so it can't cancel a pending regenerate (Issue #330)
     _exposureTimers: {},        // one per target row (Issue #330)
     isInitializing: false,
-    resizeListenerAdded: false,
     _resizeObserver: null,
 
     /**
@@ -31,8 +30,11 @@ const SeqPlanView = {
         this.setupCollapsibleSections();
         SeqPlanTimeline.init();
 
-        // Add window resize listener to redraw timeline   guard against accumulation
-        if (!this.resizeListenerAdded) {
+        // One debounced redraw of the timeline, guarded against accumulation:
+        // on a theme or font size change (Issue #443) and when the canvas's
+        // container resizes (Issue #129), which a window resize also does,
+        // so there is no window resize listener as well (Issue #430)
+        if (!this._redrawTimeline) {
             let resizeTimer;
             this._redrawTimeline = () => {
                 clearTimeout(resizeTimer);
@@ -44,34 +46,18 @@ const SeqPlanView = {
                         );
                         SeqPlanTimeline.render(events, this.currentSession.sessionStartJD, this.currentSession.sessionEndJD, this.currentSession);
                     }
-                }, 250);
+                }, APP_CONFIG.RESIZE_REDRAW_DELAY_MS);
             };
-            window.addEventListener('resize', this._redrawTimeline);
-            // and on a theme or font size change (Issue #443)
             document.addEventListener('appearance-changed', this._redrawTimeline);
-            this.resizeListenerAdded = true;
         }
 
-        // Re-render timeline on resize   Issue #129
         const canvasParent = document.getElementById('seq-plan-timeline')?.parentElement;
         if (canvasParent && typeof ResizeObserver !== 'undefined') {
             if (this._resizeObserver) {
                 this._resizeObserver.disconnect();
                 this._resizeObserver = null;
             }
-            let resizeTimer = null;
-            this._resizeObserver = new ResizeObserver(() => {
-                clearTimeout(resizeTimer);
-                resizeTimer = setTimeout(() => {
-                    if (this.calculatedResults && this.calculatedResults.length > 0 && this.currentSession) {
-                        const events = SeqPlanCalculations.generateTimelineEvents(
-                            this.calculatedResults,
-                            this.currentSession
-                        );
-                        SeqPlanTimeline.render(events, this.currentSession.sessionStartJD, this.currentSession.sessionEndJD, this.currentSession);
-                    }
-                }, 200);
-            });
+            this._resizeObserver = new ResizeObserver(this._redrawTimeline);
             this._resizeObserver.observe(canvasParent);
         }
 
@@ -101,7 +87,7 @@ const SeqPlanView = {
             name: target.name,
             ra: target.ra,
             dec: target.dec,
-            common: target.common || '',
+            common: target.common ?? '',
             exposureTime: SettingsManager.getSeqPlanExposure(target.name),
             allocatedPercent: 0 // Will be set to equal division
         }));
@@ -591,7 +577,7 @@ const SeqPlanView = {
                 'calibration': 'Calibration',
                 'imaging':    'Imaging',
                 'flip':       'Meridian Flip'
-            }[event.type] || event.type;
+            }[event.type] ?? event.type;
 
             rows += `
                 <tr>
@@ -686,7 +672,7 @@ const SeqPlanView = {
                 const constraint = target.altitudeConstraint;
 
                 // Check if we have horizon violations to avoid duplicates
-                const horizonViolations = target.horizonViolations || [];
+                const horizonViolations = target.horizonViolations ?? [];
 
                 // Helper function to check if a time period overlaps with any horizon violation
                 const overlapsHorizonViolation = (startJD, endJD) => {
@@ -772,10 +758,6 @@ const SeqPlanView = {
             });
         }
     },
-
-    // ============================================================================
-    // PHASE 2 ADDITIONS TO SEQPLAN-VIEW.JS
-    // ============================================================================
 
     /**
      * Render target allocation UI with per-target controls
@@ -1069,8 +1051,8 @@ const SeqPlanView = {
     updateSliderBackground(slider) {
         if (!slider) return;
         const value = slider.value;
-        const min = slider.min || 0;
-        const max = slider.max || 100;
+        const min = Number(slider.min);
+        const max = Number(slider.max);
         const percentage = ((value - min) / (max - min)) * 100;
 
         slider.style.background = `linear-gradient(to right, var(--primary-color) 0%, var(--primary-color) ${percentage}%, var(--border-color) ${percentage}%, var(--border-color) 100%)`;
@@ -1129,7 +1111,7 @@ const SeqPlanView = {
 
             return [
                 { text: target.name, fontSize: 9, fillColor: bg },
-                { text: typeLabel[e.type] || e.type, fontSize: 9, fillColor: bg },
+                { text: typeLabel[e.type] ?? e.type, fontSize: 9, fillColor: bg },
                 { text: startTime, fontSize: 9, fillColor: bg },
                 { text: endTime, fontSize: 9, fillColor: bg },
                 { text: durationMin + 'm', fontSize: 9, fillColor: bg, alignment: 'right' },
@@ -1185,10 +1167,8 @@ const SeqPlanView = {
      */
     destroy() {
         if (this._redrawTimeline) {
-            window.removeEventListener('resize', this._redrawTimeline);
             document.removeEventListener('appearance-changed', this._redrawTimeline);
             this._redrawTimeline = null;
-            this.resizeListenerAdded = false;
         }
         if (this._pinnedTargetsHandler) {
             document.removeEventListener('pinned-targets-updated', this._pinnedTargetsHandler);

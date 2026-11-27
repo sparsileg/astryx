@@ -15,11 +15,10 @@ const SeqPlanTimeline = {
     LABEL_AREA_HEIGHT: 50,  // Space above blocks for event labels
     AXIS_AREA_HEIGHT: 30,   // Space below blocks for axis and legend
 
-    // Color scheme (kept for backward compatibility, but not sole discriminator)
+    // Imaging block colours, alternating by target, as the legend shows them (Issue #430)
     COLORS: {
         imaging1: '#4444ff',      // Blue for odd targets
-        imaging2: '#9999cc',      // Lighter blue for even targets
-        eventMarker: '#ffff00'    // Bright yellow for event lines
+        imaging2: '#9999cc'       // Lighter blue for even targets
     },
 
     /**
@@ -120,9 +119,7 @@ const SeqPlanTimeline = {
         this.drawImagingBlocks(events, sessionStartJD, sessionEndJD);
 
         // Draw altitude curves within imaging blocks
-        if (currentSession) {
-            this.drawAltitudeCurves(events, sessionStartJD, sessionEndJD, currentSession);
-        }
+        this.drawAltitudeCurves(events, sessionStartJD, sessionEndJD, currentSession);
 
         // Draw target labels spanning entire target duration
         this.drawTargetLabels(events, sessionStartJD, sessionEndJD);
@@ -173,7 +170,7 @@ const SeqPlanTimeline = {
                 currentTarget = event.targetId;
             }
 
-            const color = colorIndex % 2 === 1 ? '#4444ff' : '#9999cc';
+            const color = colorIndex % 2 === 1 ? this.COLORS.imaging1 : this.COLORS.imaging2;
             const x1 = this.jdToX(event.startJD, sessionStartJD, sessionEndJD);
             const x2 = this.jdToX(event.endJD, sessionStartJD, sessionEndJD);
             const width = x2 - x1;
