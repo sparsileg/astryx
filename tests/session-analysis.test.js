@@ -573,6 +573,24 @@ test('a damaged Session Log parses and fuses without throwing (Issue #408)', () 
     }
 });
 
+test('an Autorun log cut at any line or mid-line, or empty, parses and fuses without throwing (Issue #437)', () => {
+    for (const night of [flipNight(true), twoRuns]) {
+        const text = night.join('\n');
+        for (let i = 0; i <= text.length; i++) {
+            assert.doesNotThrow(() => SessionFusion.fuseNight(AsiairLogParser.parse(text.slice(0, i))), `cut at ${i}`);
+        }
+    }
+    assert.doesNotThrow(() => SessionFusion.fuseNight(AsiairLogParser.parse('\uFEFF')));
+});
+
+test('CRLF line ends and a BOM give the same Autorun result as LF (Issue #437)', () => {
+    for (const night of [flipNight(true), twoRuns]) {
+        const expected = JSON.stringify(parse(night));
+        assert.strictEqual(JSON.stringify(AsiairLogParser.parse(night.join('\r\n'))), expected, 'CRLF');
+        assert.strictEqual(JSON.stringify(AsiairLogParser.parse('\uFEFF' + night.join('\n'))), expected, 'BOM');
+    }
+});
+
 test('a sub line with no time is left out and counted (Issue #408)', () => {
     const lines = [...twoRuns];
     lines[4] = lines[4].replace(/^\S+ \S+ /, '');           // image 2# of the first run

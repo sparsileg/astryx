@@ -7,7 +7,8 @@
  * the night's closest moon approach and peak altitude (Issue #317), and
  * altitude with azimuth in one call and a night's visibility in one pass
  * (Issue #315), and the sub gap of a night of thousands of short subs
- * (Issue #409). What needs a real page is in tests/ui/checks.mjs.
+ * (Issue #409), and a whole night of 6,000 subs parsed and fused (Issue #437).
+ * What needs a real page is in tests/ui/checks.mjs.
  */
 
 const { test } = require('node:test');
@@ -494,4 +495,20 @@ test('Sub gap of 6,000 two-second subs takes a fraction of a second (Issue #409)
     const subGap = AsiairLogParser.measureSubGap(runs);
     assert.ok(Date.now() - started < MAX_MS, `${Date.now() - started} ms`);
     assert.strictEqual(subGap.n > 3000, true);
+});
+
+// --- A whole large log (Issue #437) ---
+const fusionContext = loadApp(['js/asiair-log-parser.js', 'js/config.js', 'js/settings-manager.js', 'js/utils-time.js',
+    'js/astro-core.js', 'js/astro-target.js', 'js/session-invariants.js', 'js/session-fusion.js',
+    'js/session-detectors.js', 'js/session-recommendations.js']);
+
+test('A night of 6,000 two-second subs parses and fuses within seconds (Issue #437)', () => {
+    const MAX_MS = 3000;  // about 0.6 s when written
+    const text = autorunLog(1, 6000, { exposureS: 2, dither: 0.2, af: 0.01, retarget: 0.01, planChange: 0 }, 7);
+    const started = Date.now();
+    const parsed = get(fusionContext, 'AsiairLogParser').parse(text);
+    const fused = get(fusionContext, 'SessionFusion').fuseNight(parsed);
+    const elapsed = Date.now() - started;
+    assert.ok(elapsed < MAX_MS, `${elapsed} ms`);
+    assert.strictEqual(fused.metrics.totalSubs, 6000);
 });
