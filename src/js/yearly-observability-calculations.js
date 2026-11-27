@@ -19,8 +19,6 @@ const YearlyObservabilityCalculations = {
         // Get type-specific configuration
         const typeConfig = BestMonths.getTypeConfiguration(inputs.targetType);
         const typeAltitudeThreshold = typeConfig.altitude;
-        const transitWeight = typeConfig.transitWeight;
-        const darkHoursWeight = typeConfig.darkHoursWeight;
 
         // Per-day twilight cache (perf): dusk/dawn depend only on date/location,
         // so compute each night once here and reuse it for both dark-hours
@@ -69,23 +67,13 @@ const YearlyObservabilityCalculations = {
                 if (maxAltitude < 0) {
                     observabilityScore = 0;
                 } else {
-                    // Calculate observability score
-                    // 1. Transit score
+                    // Calculate observability score: Best Months' night
+                    // score (Issue #378), then the Moon
                     const transitHour = getTransitHour(midnightJD, inputs.ra, inputs.longitude);
-                    const distanceFromMidnight = Math.min(
-                        Math.abs(transitHour - 0),
-                        Math.abs(transitHour - 24)
-                    );
-                    const transitScore = 1 - (distanceFromMidnight / 12);
-
-                    // 2. Dark hours score
                     const darkHours = getHoursAboveAltitude(samples, inputs.ra, inputs.dec, inputs.latitude, typeAltitudeThreshold).totalHours;
-                    const darkHoursScore = maxDarkHours > 0 ? (darkHours / maxDarkHours) : 0;
+                    const baseScore = BestMonths.nightScore(transitHour, darkHours, maxDarkHours, typeConfig);
 
-                    // 3. Base score (weighted)
-                    const baseScore = (transitScore * transitWeight) + (darkHoursScore * darkHoursWeight);
-
-                    // 4. Moon factor — sampled over this night's dusk→dawn, the
+                    // Moon factor — sampled over this night's dusk→dawn, the
                     // same way as Daily Visibility and the Imaging Log
                     const moonIllum = getNightMoonPhase(duskJD, dawnJD).illumination / 100; // Convert to 0-1
 
@@ -99,10 +87,10 @@ const YearlyObservabilityCalculations = {
                     const separationFactor = 1 - Math.exp(-separation / 30);
                     const moonFactor = (1 - moonIllum) * separationFactor;
 
-                    // 5. Final adjusted score
+                    // Final adjusted score
                     const adjustedScore = baseScore * moonFactor;
 
-                    // 6. Contrast enhancement
+                    // Contrast enhancement
                     observabilityScore = Math.pow(adjustedScore, 0.7);
                 }
 
@@ -127,23 +115,13 @@ const YearlyObservabilityCalculations = {
             });
         }
 
-        // Find day with maximum altitude for reference (skip null values)
-        let maxAltitude = -999;
-        let maxAltitudeDate = null;
-
-        data.forEach((d) => {
-            if (d.targetAltitude !== null) {
-                if (d.targetAltitude > maxAltitude) {
-                    maxAltitude = d.targetAltitude;
-                    maxAltitudeDate = d.date;
-                }
-            }
-        });
+        // The year's highest altitude; null when no night has one (Issue #378)
+        const altitudes = data.map(d => d.targetAltitude).filter(a => a !== null);
+        const maxAltitude = altitudes.length > 0 ? Math.max(...altitudes) : null;
 
         return {
             data: data,
             maxAltitude: maxAltitude,
-            maxAltitudeDate: maxAltitudeDate,
             startDate: startDate
         };
     },

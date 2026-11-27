@@ -192,11 +192,11 @@ const YearlyObservabilityView = {
             return;
         }
 
-        // Format peak altitude
-        let peakAltitudeStr = 'Never meets criteria';
-        if (altitudeData.maxAltitude) {
-            peakAltitudeStr = `Peak altitude of ${altitudeData.maxAltitude.toFixed(1)}°`;
-        }
+        // A peak below Min Altitude never meets it (Issue #378)
+        const peak = altitudeData.maxAltitude;
+        const peakAltitudeStr = peak !== null && peak >= inputs.minAltitude
+            ? `Peak altitude of ${peak.toFixed(1)}°`
+            : 'Never meets criteria';
 
         // Format best month and observable range
         const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',

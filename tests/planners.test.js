@@ -362,6 +362,23 @@ test('Best Months: best month, peak altitude, and visibility window', () => {
     matchSnapshot('best months', results);
 });
 
+test('Yearly Observability: a target that never rises reports its true peak, not a sentinel (Issue #378)', () => {
+    const loc = location('home');
+    const yearly = Yearly.calculateYearlyAltitudeData({
+        ra: 0.877, dec: -72.8, targetType: 'GALXY',
+        latitude: loc.latitude, longitude: loc.longitude, timezone: loc.timezone, minAltitude: 30,
+    });
+    assert.ok(yearly.maxAltitude < 0 && yearly.maxAltitude > -30, `peak ${yearly.maxAltitude}`);
+    assert.ok(yearly.data.every(d => d.observabilityScore === 0), 'shaded nights below the horizon');
+});
+
+test('Best Months and Yearly Observability score a night the same way (Issue #378)', () => {
+    const config = BestMonths.getTypeConfiguration('GALXY');
+    assert.strictEqual(BestMonths.nightScore(0, 6, 6, config), config.transitWeight + config.darkHoursWeight);
+    assert.strictEqual(BestMonths.nightScore(12, 0, 6, config), 0);
+    assert.strictEqual(BestMonths.nightScore(18, 3, 0, config), config.transitWeight / 2);
+});
+
 test('Yearly Observability: altitude and scores through the year', () => {
     const results = {};
     for (const [site, name] of [['home', 'M31'], ['cerroTololo', 'NGC3372'], ['helsinki', 'IC1396']]) {

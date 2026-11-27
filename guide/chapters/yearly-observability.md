@@ -19,7 +19,8 @@ graph.
 At the top are the target's name and common name, and a summary line:
 
 - **Peak altitude**: the highest the target gets during astronomical
-  darkness on any night of the year.
+  darkness on any night of the year. If that's below your Minimum
+  Altitude, it reads **Never meets criteria** instead.
 - **Best month** and **Observable**: the same Best Month and run of
   Observable months shown in the target's details in Target Selection.
   They're missing if the target has no Best Month from this location.

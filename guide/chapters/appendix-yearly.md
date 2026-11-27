@@ -19,7 +19,8 @@ the higher of its altitudes at dusk and at dawn. On nights with no astronomical 
 at high latitudes, it's the target's altitude at local midnight instead.
 
 The **Peak altitude** in the summary line is the highest point of the line
-over the whole year.
+over the whole year. When it's below your Minimum Altitude, the summary
+line says **Never meets criteria**.
 
 ## The Shading
 
@@ -42,7 +43,8 @@ A transit at midnight scores 1; one at 6 p.m. or 6 a.m. scores 0.5.
 its type during astronomical darkness, divided by the most hours it gets on
 any night of the year. The best night scores 1.
 
-The two are combined with weights that also depend on the type:
+The two are combined with weights that also depend on the type, exactly as
+Best Months scores each night:
 
 ```
 base score = transit score × transit weight + dark-hours score × dark-hours weight

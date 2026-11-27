@@ -287,8 +287,6 @@ const BestMonths = {
         // Determine altitude threshold and weights based on target type
         const typeConfig = this.getTypeConfiguration(target.type);
         const altitudeThreshold = typeConfig.altitude;
-        const transitWeight = typeConfig.transitWeight;
-        const darkHoursWeight = typeConfig.darkHoursWeight;
 
         // Calculate peak altitude at transit (constant for this target/location)
         const peakAltitude = this.calculateTransitAltitude(target, location);
@@ -326,20 +324,9 @@ const BestMonths = {
             const date = new Date(startDate);
             date.setDate(startDate.getDate() + dayOffset);
 
-            // Calculate transit score (how close to midnight)
             const transitHour = getTransitHour(twilightCache.get(dayOffset).midnightJD, target.ra, location.longitude);
-            const distanceFromMidnight = Math.min(
-                Math.abs(transitHour - 0),
-                Math.abs(transitHour - 24)
-            );
-            const transitScore = 1 - (distanceFromMidnight / 12);
-
-            // Calculate dark hours score (normalized)
             const darkHours = this.hoursAboveAltitude(target, location, altitudeThreshold, twilightCache, dayOffset).totalHours;
-            const darkHoursScore = darkHours / maxDarkHours;
-
-            // Calculate weighted score
-            const score = (transitScore * transitWeight) + (darkHoursScore * darkHoursWeight);
+            const score = this.nightScore(transitHour, darkHours, maxDarkHours, typeConfig);
 
             if (score > bestScore) {
                 bestScore = score;
@@ -351,6 +338,18 @@ const BestMonths = {
             bestMonth: bestMonth,
             peakAltitude: Math.round(peakAltitude * 10) / 10
         };
+    },
+
+    /**
+     * A night's weighted score: transit near midnight plus dark hours above
+     * the type's altitude, against the year's most. Best Months and Yearly
+     * Observability both score nights with this (Issue #378).
+     */
+    nightScore(transitHour, darkHours, maxDarkHours, typeConfig) {
+        const distanceFromMidnight = Math.min(Math.abs(transitHour), Math.abs(transitHour - 24));
+        const transitScore = 1 - (distanceFromMidnight / 12);
+        const darkHoursScore = maxDarkHours > 0 ? darkHours / maxDarkHours : 0;
+        return (transitScore * typeConfig.transitWeight) + (darkHoursScore * typeConfig.darkHoursWeight);
     },
 
     /**
