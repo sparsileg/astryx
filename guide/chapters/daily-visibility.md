@@ -39,9 +39,9 @@ line from moonset to dawn, and the three cards below.
 | Min Alt | The lowest altitude that counts, from 5° to 60°. It starts at the Min Altitude in Settings. |
 | Horizon | When ticked, your location's horizon profile counts too, so the target must clear both. Untick it to see the night as if your horizon were flat. |
 
-The date starts at today. After midnight but before noon it starts at
-yesterday instead, so in the small hours you see the night you're in, not
-the coming one.
+The date starts at tonight at your selected location. After midnight but
+before noon there, that's the night you're in, not the coming one. Every
+view that has a date starts at the same night.
 
 ## The Timeline
 

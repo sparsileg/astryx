@@ -386,12 +386,7 @@ const DailyVisibilityView = {
     initControls() {
         const dateInput = document.getElementById('dv-date');
         if (dateInput) {
-            let defaultDate = new Date();
-            if (!this.currentData?.date && defaultDate.getHours() < APP_CONFIG.DV_LOOKBACK_CUTOFF_HOUR) {
-                defaultDate.setDate(defaultDate.getDate() - 1);
-            }
-            const dateStr = this.currentData?.date || TimeUtils.formatDateForInput(defaultDate);
-            DateInput.set(dateInput, dateStr);
+            DateInput.set(dateInput, this.currentData?.date ?? TimeUtils.getTonightString());
         }
         const altValue = this.currentData?.minAltitude ?? SettingsManager.getGlobalMinAltitude();
         const dvMinAltLabel = document.getElementById('dv-min-alt-label');

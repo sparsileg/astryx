@@ -34,8 +34,7 @@ const ToDoView = {
         container.appendChild(content);
 
         // Date and sort controls in the header
-        const location = DataManager.getLocation(SettingsManager.getSelectedLocation());
-        this.selectedDate = location ? TimeUtils.getTonightStringAt(location) : TimeUtils.getTodayString();
+        this.selectedDate = TimeUtils.getTonightString();
         this.addDateControl();
         this.addSortDropdown();
         this.renderStatusLegend();

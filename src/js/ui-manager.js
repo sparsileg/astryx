@@ -2126,11 +2126,7 @@ const UIManager = {
 
         const minAltitude = SettingsManager.getGlobalMinAltitude();
         const useHorizon = true;
-        const now = new Date();
-        const defaultDate = now.getHours() < APP_CONFIG.DV_LOOKBACK_CUTOFF_HOUR
-            ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
-            : now;
-        const dateStr = TimeUtils.formatDateForInput(defaultDate);
+        const dateStr = TimeUtils.getTonightStringAt(DataManager.getLocation(locationName));
 
         const skyglowData = DailyVisibilityCalculations.assembleSkyglowData(
             target, dateStr, locationName, minAltitude, useHorizon

@@ -186,17 +186,28 @@ const TimeUtils = {
     /**
      * Tonight's date (YYYY-MM-DD) on a location's clock, whatever the
      * computer's time zone. Before the lookback cutoff hour it is still
-     * the night that began the day before (issue #279)
-     * @param {Object} location - { timezone, timeZone } (see SettingsManager.isDSTActive)
+     * the night that began the day before (issue #279). Without a
+     * location, the computer's clock (Issue #367)
+     * @param {Object|null} location - { timezone, timeZone } (see SettingsManager.isDSTActive)
      * @returns {string}
      */
     getTonightStringAt(location) {
         const now = new Date();
-        const localTime = new Date(now.getTime() + this.locationOffsetHours(now, location) * 3600000);
+        const offsetHours = location ? this.locationOffsetHours(now, location) : -now.getTimezoneOffset() / 60;
+        const localTime = new Date(now.getTime() + offsetHours * 3600000);
         if (localTime.getUTCHours() < APP_CONFIG.DV_LOOKBACK_CUTOFF_HOUR) {
             localTime.setUTCDate(localTime.getUTCDate() - 1);
         }
         return localTime.toISOString().slice(0, 10);
+    },
+
+    /**
+     * Tonight's date at the selected location: the default date of every
+     * view, so they all open on the same night (Issue #367)
+     * @returns {string}
+     */
+    getTonightString() {
+        return this.getTonightStringAt(DataManager.getLocation(SettingsManager.getSelectedLocation()));
     },
 
     /**
