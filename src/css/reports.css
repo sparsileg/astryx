@@ -136,6 +136,20 @@
     display: block;
 }
 
+/* Combined Report: secondary text and subsection headings (Issue #441) */
+.session-report .session-report-muted {
+    color: var(--text-secondary);
+}
+
+.session-report .session-report-subsection {
+    margin-top: 0.75rem;
+}
+
+/* Verbose timeline rows show only with "Show all events" (Issue #441) */
+.session-report-timeline:not(.session-report-show-verbose) .session-report-timeline-verbose {
+    display: none;
+}
+
 /* Guide session flags */
 .guide-flag {
     display: inline-block;

@@ -28,6 +28,8 @@ const context = loadApp([
     'js/session-report-pdf.js',
     'js/fov-calculations.js',
 ]);
+// No rigs registered: the reports' equipment line falls back to its note
+context.DataManager = { getTelescopes: () => ({}), getSensors: () => ({}) };
 const { APP_CONFIG, SessionReportView, SessionReportPdf, AsiairLogParser, SettingsManager, TimeUtils, SessionFusion, SessionDetectors, SessionInvariants, SessionRecommendations, dateToJD, jdToDate, findTargetTransit } =
     get(context, '({ APP_CONFIG, SessionReportView, SessionReportPdf, AsiairLogParser, SettingsManager, TimeUtils, SessionFusion, SessionDetectors, SessionInvariants, SessionRecommendations, dateToJD, jdToDate, findTargetTransit })');
 
@@ -634,4 +636,18 @@ test('D10 measures the calibration rate spread from the true median of an even c
     const [spread] = SessionDetectors.D10_calibrationOutlier({}, { phd2Parsed: { calibrations: [calibration(1), calibration(2)] } });
     // From the median 1.5, not the upper 2.0 (which gave 50%)
     assert.strictEqual(spread.title, '2 calibrations tonight, rate 1.000-2.000 px/sec (33% max spread from median)');
+});
+
+// Issue #441
+test('Focus reads D13 and D11 from the night\'s findings, and a calibration with no star lost shows 0', () => {
+    const fs = SessionFusion.fuseNight(parse(twoRuns));
+    fs.findings.push(
+        SessionInvariants.createFinding({ code: 'D13_FOCUS_DRIFT', severity: 'info', confidence: 'derived', title: 'Focus coefficient from the findings', detail: '', evidence: [] }),
+        SessionInvariants.createFinding({ code: 'D11_STAR_SIZE_TREND', severity: 'info', confidence: 'derived', title: 'Star size trend from the findings', detail: '', evidence: [] }));
+    const html = SessionReportView._buildFocusHtml(fs, {});
+    assert.ok(html.includes('Focus coefficient from the findings') && html.includes('Star size trend from the findings'), html);
+
+    const calibration = { startedAt: '2025-10-23 20:50:00', west: { ratePxPerSec: 10 }, north: { ratePxPerSec: 10 }, orthogonalityErrorDeg: 0.2, starLostDuringCalibration: 0 };
+    const phd2Parsed = { sessions: [], calibrations: [calibration], equipment: {}, overall: null };
+    assert.ok(SessionReportView._buildGuidingHtml(fs, { phd2Parsed }).includes('<td>0</td>\n'), 'star lost 0');
 });

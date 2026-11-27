@@ -84,11 +84,11 @@ const LogAnalysisManager = {
             const matched = allSessions.find(s => s.date === night);
             if (matched) {
                 context.matchedImagingLogSession = matched;
-                context.telescopeName = matched.telescope || null;
+                context.telescopeName = matched.telescope ?? null;
                 context.telescope = matched.telescope ? DataManager.getTelescope(matched.telescope) : null;
-                context.sensorName = matched.sensor || null;
+                context.sensorName = matched.sensor ?? null;
                 context.sensor = matched.sensor ? DataManager.getSensor(matched.sensor) : null;
-                context.locationName = matched.location || null;
+                context.locationName = matched.location ?? null;
                 context.location = matched.location ? DataManager.getLocation(matched.location) : null;
             }
         }

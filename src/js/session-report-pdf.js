@@ -1,7 +1,7 @@
 /**
  * session-report-pdf.js
  * PDF export for the combined ASIAir+PHD2 report (session-report-view.js).
- * #240 / ELR.p5-2 — deliberately a separate file from session-report-view.js:
+ * #240 — deliberately a separate file from session-report-view.js:
  * different rendering target (pdfmake document-definition objects, not DOM),
  * different failure mode (does the PDF reflect the screen, not does the
  * screen compute the right numbers). Reuses SessionReportView's own data-
@@ -17,10 +17,9 @@
  * marked via colored text, matching that precedent — not colored row
  * backgrounds, which is how the on-screen HTML report does it.
  *
- * Scope vs. the interactive report (agreed with Stan): Session Timeline is
- * condensed to flagged/finding rows + target-change markers only (the full
- * timeline can be 50+ routine rows with the verbose toggle off); every
- * other section is full parity, including the complete Guide Sessions
+ * Scope vs. the interactive report (agreed with Stan): Session Timeline
+ * shows the screen's default rows, leaving out the verbose ones the
+ * screen's toggle hides (Issue #441); every other section is full parity, including the complete Guide Sessions
  * table (kept in full per Stan's explicit call, not condensed).
  *
  * Page breaks: Header+Verdict+Recommendations share page 1; a break before
@@ -135,19 +134,11 @@ const SessionReportPdf = {
         return { text, color };
     },
 
+    // The imaging telescope/sensor line, from the screen's own parts;
+    // left out when the rig can't be told (Issue #441)
     _equipmentText(context) {
-        if (context && context.telescopeName && context.sensorName) {
-            const pixelScale = SessionReportView._plateScale(context.telescope, context.sensor);
-            return `${context.telescopeName} / ${context.sensorName}${pixelScale != null ? ` (${pixelScale.toFixed(2)}"/px)` : ''} — from Astryx imaging-log session this night`;
-        }
-        if (typeof DataManager === 'undefined' || !DataManager.getTelescopes || !DataManager.getSensors) return '';
-        const telescopes = DataManager.getTelescopes();
-        const sensors = DataManager.getSensors();
-        const telNames = Object.keys(telescopes);
-        const senNames = Object.keys(sensors);
-        if (telNames.length !== 1 || senNames.length !== 1) return '';
-        const pixelScale = SessionReportView._plateScale(telescopes[telNames[0]], sensors[senNames[0]]);
-        return `${telNames[0]} / ${senNames[0]}${pixelScale != null ? ` (${pixelScale.toFixed(2)}"/px)` : ''} — no matching imaging-log session; only one rig configured`;
+        const eq = SessionReportView._imagingEquipment(context);
+        return eq.telescope ? `${eq.telescope} / ${eq.sensor}${eq.scaleText} — ${eq.source}` : '';
     },
 
     // -------------------------------------------------------------------------
@@ -209,56 +200,54 @@ const SessionReportPdf = {
             content.push({ text: `Frames worth a closer look for defects (marginal/reject tier): ${parts.join('; ')}. Log analysis can't see image-level quality directly — see Data Quality.`, style: 'sectionNote' });
         }
 
-        if (typeof SessionRecommendations !== 'undefined') {
-            const recs = SessionRecommendations.build(fs, context);
-            if (recs.length === 0) {
-                content.push({ text: 'No recommendations available for this night.', style: 'sectionNote' });
-            } else {
-                for (const g of SessionReportView._recommendationGroups()) {
-                    const groupRecs = recs.filter(r => r.group === g.key);
-                    if (groupRecs.length === 0) continue;
-                    content.push({ text: g.title, style: 'subHeading' });
-                    if (g.note) content.push({ text: g.note, style: 'sectionNote' });
-                    const body = [g.columns.map(c => ({ text: c, style: 'tableHeader' }))];
-                    for (const r of groupRecs) {
-                        const textColor = r.changeNeeded ? colors.warning : undefined;
-                        body.push([
-                            this._settingCell(r, textColor),
-                            { text: r.observed, color: textColor },
-                            { text: r.recommended, color: textColor },
-                            { text: r.confidence, color: textColor },
-                        ]);
-                        if (r.changeNeeded) {
-                            body.push([{ text: '' }, { text: r.evidence, colSpan: 3, italics: true, fontSize: 7, color: colors.subtitleText }, {}, {}]);
-                        }
-                    }
-                    content.push({ table: { headerRows: 1, widths: [130, 110, 110, 70], body }, layout: tableLayout, margin: [0, 0, 0, 6] });
-                }
-            }
-
-            const guiding = SessionRecommendations.buildGuidingSettings(context);
-            if (guiding) {
-                const body = [['Setting', 'Yours', 'Tonight', 'Assessment'].map(c => ({ text: c, style: 'tableHeader' }))];
-                for (const r of guiding.rows) {
+        const recs = SessionRecommendations.build(fs, context);
+        if (recs.length === 0) {
+            content.push({ text: 'No recommendations available for this night.', style: 'sectionNote' });
+        } else {
+            for (const g of SessionReportView._recommendationGroups()) {
+                const groupRecs = recs.filter(r => r.group === g.key);
+                if (groupRecs.length === 0) continue;
+                content.push({ text: g.title, style: 'subHeading' });
+                if (g.note) content.push({ text: g.note, style: 'sectionNote' });
+                const body = [g.columns.map(c => ({ text: c, style: 'tableHeader' }))];
+                for (const r of groupRecs) {
                     const textColor = r.changeNeeded ? colors.warning : undefined;
-                    const inferred = r.confidence === 'inferred' ? ' (inferred)' : '';
                     body.push([
                         this._settingCell(r, textColor),
-                        { text: r.yours, color: textColor },
-                        { text: r.tonight, color: textColor },
-                        { text: r.assessment + inferred, color: textColor },
+                        { text: r.observed, color: textColor },
+                        { text: r.recommended, color: textColor },
+                        { text: r.confidence, color: textColor },
                     ]);
+                    if (r.changeNeeded) {
+                        body.push([{ text: '' }, { text: r.evidence, colSpan: 3, italics: true, fontSize: 7, color: colors.subtitleText }, {}, {}]);
+                    }
                 }
-                // Unbreakable keeps the heading with its table: the whole section moves to the next page when it doesn't fit.
-                content.push({
-                    unbreakable: true,
-                    stack: [
-                        { text: 'Guiding Settings', style: 'sectionHeading' },
-                        { text: guiding.summary.join(' '), style: 'sectionNote' },
-                        { table: { headerRows: 1, widths: [85, 60, 140, '*'], body }, layout: tableLayout, margin: [0, 0, 0, 6] },
-                    ],
-                });
+                content.push({ table: { headerRows: 1, widths: [130, 110, 110, 70], body }, layout: tableLayout, margin: [0, 0, 0, 6] });
             }
+        }
+
+        const guiding = SessionRecommendations.buildGuidingSettings(context);
+        if (guiding) {
+            const body = [['Setting', 'Yours', 'Tonight', 'Assessment'].map(c => ({ text: c, style: 'tableHeader' }))];
+            for (const r of guiding.rows) {
+                const textColor = r.changeNeeded ? colors.warning : undefined;
+                const inferred = r.confidence === 'inferred' ? ' (inferred)' : '';
+                body.push([
+                    this._settingCell(r, textColor),
+                    { text: r.yours, color: textColor },
+                    { text: r.tonight, color: textColor },
+                    { text: r.assessment + inferred, color: textColor },
+                ]);
+            }
+            // Unbreakable keeps the heading with its table: the whole section moves to the next page when it doesn't fit.
+            content.push({
+                unbreakable: true,
+                stack: [
+                    { text: 'Guiding Settings', style: 'sectionHeading' },
+                    { text: guiding.summary.join(' '), style: 'sectionNote' },
+                    { table: { headerRows: 1, widths: [85, 60, 140, '*'], body }, layout: tableLayout, margin: [0, 0, 0, 6] },
+                ],
+            });
         }
 
         return content;
@@ -293,7 +282,7 @@ const SessionReportPdf = {
                 const eventCell = e.finding
                     ? { text: `${SessionReportView._severityLabel(e.finding.severity)} — ${e.label}`, color: e.finding.severity === 'critical' ? colors.critical : e.finding.severity === 'warning' ? colors.warning : colors.info }
                     : e.label;
-                body.push([timeCell, eventCell, durationCell, e.guideQuality || '']);
+                body.push([timeCell, eventCell, durationCell, e.guideQuality ?? '']);
             }
             content.push({ table: { headerRows: 1, widths: [80, '*', 55, 70], body }, layout: tableLayout, margin: [0, 0, 0, 8] });
         } else {
@@ -378,11 +367,11 @@ const SessionReportPdf = {
                 table: {
                     widths: [150, '*'],
                     body: [
-                        ['Guide Camera', eq.camera || '—'],
+                        ['Guide Camera', eq.camera ?? '—'],
                         ['Pixel Scale', eq.pixelScale != null ? eq.pixelScale + '"/px' : '—'],
                         ['Focal Length', eq.focalLength != null ? eq.focalLength + ' mm' : '—'],
                         ['Guide Exposure', eq.exposureMs != null ? (eq.exposureMs / 1000).toFixed(1) + 's' : '—'],
-                        ['Mount', eq.mount || '—'],
+                        ['Mount', eq.mount ?? '—'],
                     ],
                 },
                 layout: tableLayout,
@@ -422,12 +411,10 @@ const SessionReportPdf = {
                 if (biasText) content.push({ text: biasText, style: 'sectionNote' });
             }
 
-            if (typeof SessionRecommendations !== 'undefined') {
-                const settleInfo = SessionRecommendations.buildDitherSettleTimeoutInfo(context);
-                if (settleInfo) content.push({ text: `Effective dither settle timeout: ${settleInfo.text}`, style: 'sectionNote' });
-                const framesInfo = SessionRecommendations.buildFramesPerDitherInfo(context);
-                if (framesInfo) content.push({ text: `Effective frames per dither: ${framesInfo.text}`, style: 'sectionNote' });
-            }
+            const settleInfo = SessionRecommendations.buildDitherSettleTimeoutInfo(context);
+            if (settleInfo) content.push({ text: `Effective dither settle timeout: ${settleInfo.text}`, style: 'sectionNote' });
+            const framesInfo = SessionRecommendations.buildFramesPerDitherInfo(context);
+            if (framesInfo) content.push({ text: `Effective frames per dither: ${framesInfo.text}`, style: 'sectionNote' });
 
             if (phd2.sessions.length > 0) {
                 content.push({ text: `Guide Sessions (${phd2.sessions.length})`, style: 'subHeading' });
@@ -445,7 +432,7 @@ const SessionReportPdf = {
                     const totalCell = totRms != null
                         ? `${Phd2LogParser.fmtArcsec(totRms)} (all: ${Phd2LogParser.fmtArcsec(totRmsAll)})`
                         : `— (all: ${Phd2LogParser.fmtArcsec(totRmsAll)})`;
-                    const timeRange = Phd2LogParser._sessionTimeRange ? Phd2LogParser._sessionTimeRange(s) : `${s.startTime}–${s.endTime || '?'}`;
+                    const timeRange = Phd2LogParser._sessionTimeRange(s);
                     body.push([
                         `${s.num}${s.incomplete ? ' ⚠' : ''}`,
                         timeRange,
@@ -481,7 +468,7 @@ const SessionReportPdf = {
                         c.west.ratePxPerSec != null ? c.west.ratePxPerSec.toFixed(3) + ' px/s' : '—',
                         c.north.ratePxPerSec != null ? c.north.ratePxPerSec.toFixed(3) + ' px/s' : '—',
                         c.orthogonalityErrorDeg != null ? c.orthogonalityErrorDeg.toFixed(2) + '°' : '—',
-                        String(c.starLostDuringCalibration || '—'),
+                        String(c.starLostDuringCalibration),
                     ]);
                 }
                 content.push({ table: { headerRows: 1, widths: [100, 80, 80, 80, 60], body }, layout: tableLayout, margin: [0, 0, 0, 8] });
@@ -510,13 +497,7 @@ const SessionReportPdf = {
 
         // Focus and Environment — no forced break
         content.push({ text: 'Focus and Environment', style: 'sectionHeading' });
-        if (typeof SessionDetectors !== 'undefined' && context) {
-            const d13 = SessionDetectors.D13_focusDrift(fs, context);
-            if (d13.length > 0) content.push({ text: d13[0].title, style: 'sectionNote' });
-            const d11 = SessionDetectors.D11_afHealth(fs, context);
-            const trend = d11.find(f => f.code === 'D11_STAR_SIZE_TREND');
-            if (trend) content.push({ text: trend.title, style: 'sectionNote' });
-        }
+        for (const f of SessionReportView._focusFindings(fs)) content.push({ text: f.title, style: 'sectionNote' });
         if (context && context.asiairParsed) {
             const afEvents = context.asiairParsed.runs.filter(r => r.kind === 'light')
                 .flatMap(r => r.events).filter(e => e.type === 'autofocus').sort((a, b) => a.start - b.start);
@@ -528,7 +509,7 @@ const SessionReportPdf = {
                 for (const e of afEvents) {
                     body.push([
                         AsiairLogParser.fmtTime(e.start),
-                        e.trigger || '—',
+                        e.trigger ?? '—',
                         e.durationS != null ? AsiairLogParser.fmtMinutes(e.durationS) : '—',
                         e.outcome,
                         e.temperatureC != null ? e.temperatureC + '°C' : '—',
@@ -567,22 +548,20 @@ const SessionReportPdf = {
         const settleScanText = SessionReportView._settleScanFailureText(context);
         if (settleScanText) content.push({ text: settleScanText, style: 'sectionNote' });
 
-        if (typeof SessionRecommendations !== 'undefined' && SessionRecommendations.buildMeridianVerification) {
-            const rows = SessionRecommendations.buildMeridianVerification(context);
-            if (rows.length > 0) {
-                content.push({ text: 'Meridian Flip Verification', style: 'subHeading' });
-                const body = [[
-                    { text: 'Setting', style: 'tableHeader' }, { text: 'Observed', style: 'tableHeader' },
-                    { text: 'Astryx Setting', style: 'tableHeader' }, { text: 'Delta', style: 'tableHeader' },
-                ]];
-                for (const r of rows) body.push([r.setting, r.observed, r.astryxSetting, r.delta]);
-                content.push({ table: { headerRows: 1, widths: [90, 110, 110, 90], body }, layout: tableLayout, margin: [0, 0, 0, 8] });
-                const subFitWait = SessionRecommendations.meridianSubFitWaitText(context);
-                if (subFitWait) content.push({ text: subFitWait, style: 'sectionNote' });
-            }
-            const flipMissing = SessionRecommendations.meridianVerificationMissingText(context);
-            if (flipMissing) content.push({ text: flipMissing, style: 'sectionNote' });
+        const rows = SessionRecommendations.buildMeridianVerification(context);
+        if (rows.length > 0) {
+            content.push({ text: 'Meridian Flip Verification', style: 'subHeading' });
+            const body = [[
+                { text: 'Setting', style: 'tableHeader' }, { text: 'Observed', style: 'tableHeader' },
+                { text: 'Astryx Setting', style: 'tableHeader' }, { text: 'Delta', style: 'tableHeader' },
+            ]];
+            for (const r of rows) body.push([r.setting, r.observed, r.astryxSetting, r.delta]);
+            content.push({ table: { headerRows: 1, widths: [90, 110, 110, 90], body }, layout: tableLayout, margin: [0, 0, 0, 8] });
+            const subFitWait = SessionRecommendations.meridianSubFitWaitText(context);
+            if (subFitWait) content.push({ text: subFitWait, style: 'sectionNote' });
         }
+        const flipMissing = SessionRecommendations.meridianVerificationMissingText(context);
+        if (flipMissing) content.push({ text: flipMissing, style: 'sectionNote' });
 
         content.push({ text: 'Stated Limits', style: 'subHeading' });
         content.push({
@@ -601,7 +580,3 @@ const SessionReportPdf = {
     },
 
 };
-
-// ----------------------------------------------------------------------
-// ----------------------------------------------------------------------
-    // ----------------------------------------------------------------------

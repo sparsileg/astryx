@@ -206,7 +206,8 @@ your ASIAir took between dithers. Below them are the **Guide Sessions** table (e
 of guiding between interruptions, with its RMS, **Peak RA**, **Peak Dec**,
 and SNR; short sessions and locks near the frame edge are noted below it)
 and the **Calibrations** table (each PHD2 calibration: **West Rate**,
-**North Rate**, **Orthogonality**, and any **Star Lost**).
+**North Rate**, **Orthogonality**, and **Star Lost**, the times the guide
+star was lost during it).
 
 Notes under the tables give the dither amplitude, in guide-camera pixels,
 and in arcseconds and imaging-sensor pixels when the PHD2 Guide Log gives
