@@ -718,7 +718,7 @@ const BackupManagerWeb = {
             if (action === 'restore') {
                 this.handleRestoreExecute(modalBody, backupData);
             }
-        });
+        }, { label: 'Restore', action: 'restore', disabled: true });
 
         setTimeout(async () => {
             // Restoring must still work if the comparison can't be made

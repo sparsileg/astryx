@@ -321,9 +321,11 @@ const UIManager = {
     },
 
     /**
-     * Open a modal with content from template
+     * Open a modal with content from template. headerButton, when given, is
+     * the caller's { label, action, disabled } button beside Close
+     * (#modal-save-btn), which calls onAction(action) (Issue #444)
      */
-    openModal(templateId, title, onAction) {
+    openModal(templateId, title, onAction, headerButton) {
         const modal = document.getElementById('modal');
         const modalTitle = document.getElementById('modal-title');
         const modalBody = document.getElementById('modal-body');
@@ -332,107 +334,20 @@ const UIManager = {
 
         // Clear any existing custom header buttons
         document.getElementById('modal-pin-btn')?.remove();
-        const existingTodoBtn = document.getElementById('modal-todo-btn');
-        if (existingTodoBtn) {
-            existingTodoBtn.remove();
-        }
-        const existingSaveBtn = document.getElementById('modal-save-btn');
-        if (existingSaveBtn) {
-            existingSaveBtn.remove();
-        }
+        document.getElementById('modal-todo-btn')?.remove();
+        document.getElementById('modal-save-btn')?.remove();
 
         // Set title
         modalTitle.textContent = title;
 
-        // Add Save button for session, project, program, settings, backup, and restore modals
-        if (headerButtons) {
-            let saveBtn = null;
-
-            if (templateId === 'manage-session-template') {
-                saveBtn = document.createElement('button');
-                saveBtn.id = 'modal-save-btn';
-                saveBtn.className = 'btn-primary btn-sm';
-                saveBtn.textContent = 'Save Session';
-                saveBtn.addEventListener('click', () => {
-                    if (onAction) {
-                        onAction('save', modalBody);
-                    }
-                });
-                } else if (templateId === 'manage-project-template') {
-                saveBtn = document.createElement('button');
-                saveBtn.id = 'modal-save-btn';
-                saveBtn.className = 'btn-primary btn-sm';
-                saveBtn.textContent = 'Save Project';
-                saveBtn.addEventListener('click', (e) => {
-                    if (onAction) {
-                        onAction('save', modalBody);
-                    }
-                });
-            } else if (templateId === 'import-program-template') {
-                saveBtn = document.createElement('button');
-                saveBtn.id = 'modal-save-btn';
-                saveBtn.className = 'btn-primary btn-sm';
-                saveBtn.textContent = 'Save Program';
-                saveBtn.addEventListener('click', () => {
-                    if (onAction) {
-                        onAction('import', modalBody);
-                    }
-                });
-            } else if (templateId === 'settings-template') {
-                saveBtn = document.createElement('button');
-                saveBtn.id = 'modal-save-btn';
-                saveBtn.className = 'btn-primary btn-sm';
-                saveBtn.textContent = 'Save Settings';
-                saveBtn.addEventListener('click', () => {
-                    if (onAction) {
-                        onAction('save', modalBody);
-                    }
-                });
-            } else if (templateId === 'manage-locations-template') {
-                saveBtn = document.createElement('button');
-                saveBtn.id = 'modal-save-btn';
-                saveBtn.className = 'btn-primary btn-sm';
-                saveBtn.textContent = 'Save Location';
-                saveBtn.addEventListener('click', () => {
-                    this.saveLocationFromForm();
-                });
-            } else if (templateId === 'backup-modal-template') {
-                saveBtn = document.createElement('button');
-                saveBtn.id = 'modal-save-btn';
-                saveBtn.className = 'btn-primary btn-sm';
-                saveBtn.textContent = 'Save Backup';
-                saveBtn.addEventListener('click', () => {
-                    if (onAction) {
-                        onAction('save', modalBody);
-                    }
-                });
-            } else if (templateId === 'restore-confirm-template') {
-                saveBtn = document.createElement('button');
-                saveBtn.id = 'modal-save-btn';
-                saveBtn.className = 'btn-primary btn-sm';
-                saveBtn.textContent = 'Restore';
-                saveBtn.disabled = true;
-                saveBtn.addEventListener('click', () => {
-                    if (onAction) {
-                        onAction('restore', modalBody);
-                    }
-                });
-            } else if (templateId === 'restore-picker-template') {
-                saveBtn = document.createElement('button');
-                saveBtn.id = 'modal-save-btn';
-                saveBtn.className = 'btn-primary btn-sm';
-                saveBtn.textContent = 'Continue';
-                saveBtn.disabled = true;
-                saveBtn.addEventListener('click', () => {
-                    if (onAction) {
-                        onAction('continue', modalBody);
-                    }
-                });
-            }
-
-            if (saveBtn) {
-                headerButtons.appendChild(saveBtn);
-            }
+        if (headerButton && headerButtons) {
+            const saveBtn = document.createElement('button');
+            saveBtn.id = 'modal-save-btn';
+            saveBtn.className = 'btn-primary btn-sm';
+            saveBtn.textContent = headerButton.label;
+            saveBtn.disabled = headerButton.disabled ?? false;
+            saveBtn.addEventListener('click', () => onAction(headerButton.action, modalBody));
+            headerButtons.appendChild(saveBtn);
         }
 
         // Load template content
@@ -488,7 +403,7 @@ const UIManager = {
             } else if (action === 'cancel') {
                 this.closeModal();
             }
-        });
+        }, { label: 'Save Settings', action: 'save' });
 
         // Populate current settings
         this.populateSettingsModal();
@@ -525,10 +440,12 @@ const UIManager = {
      */
     openManageLocationsModal() {
         this.openModal('manage-locations-template', 'Manage Locations', (action, modalBody) => {
-            if (action === 'close') {
+            if (action === 'save') {
+                this.saveLocationFromForm();
+            } else if (action === 'close') {
                 this.closeModal();
             }
-        });
+        }, { label: 'Save Location', action: 'save' });
 
         this.populateManageLocationsModal();
 
@@ -1579,17 +1496,7 @@ const UIManager = {
             if (action === 'import') {
                 await this.importTargets(modalBody);
             }
-        });
-
-        const headerButtons = document.getElementById('modal-header-buttons');
-        if (headerButtons) {
-            const importBtn = document.createElement('button');
-            importBtn.id = 'modal-save-btn';
-            importBtn.className = 'btn-primary btn-sm';
-            importBtn.textContent = 'Import Targets';
-            importBtn.addEventListener('click', () => this.importTargets(document.getElementById('modal-body')));
-            headerButtons.appendChild(importBtn);
-        }
+        }, { label: 'Import Targets', action: 'import' });
     },
 
     /**
@@ -2476,7 +2383,7 @@ const UIManager = {
             if (action === 'save') {
                 BackupManager.handleNewBackup(modalBody);
             }
-        });
+        }, { label: 'Save Backup', action: 'save' });
 
         // Setup backup modal controls
         setTimeout(async () => {
@@ -2598,7 +2505,7 @@ const UIManager = {
             if (action === 'continue') {
                 BackupManager.handleRestoreFileSelected(modalBody);
             }
-        });
+        }, { label: 'Continue', action: 'continue', disabled: true });
 
         // Setup file picker
         setTimeout(() => {

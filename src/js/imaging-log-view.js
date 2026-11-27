@@ -390,7 +390,7 @@ const ImagingLogView = {
             if (action === 'save') {
                 ImagingLogView.handleSaveProject(modalBody);
             }
-        });
+        }, { label: 'Save Project', action: 'save' });
 
         setTimeout(async () => {
             await this.initializeProjectModal(projectId);
@@ -651,8 +651,8 @@ const ImagingLogView = {
     /**
      * Open modal using UIManager's modal system
      */
-    openModal(templateId, title, callback) {
-        UIManager.openModal(templateId, title, callback);
+    openModal(templateId, title, callback, headerButton) {
+        UIManager.openModal(templateId, title, callback, headerButton);
     },
 
     // ============================================================================
@@ -757,7 +757,7 @@ const ImagingLogView = {
             if (action === 'save') {
                 await this.handleSaveSession(modalBody);
             }
-        });
+        }, { label: 'Save Session', action: 'save' });
 
         setTimeout(async () => {
             await this.initializeSessionModal(sessionId, projectId);
@@ -1289,7 +1289,7 @@ const ImagingLogView = {
             if (action === 'import') {
                 await this.handleSaveProgram(modalBody, programId);
             }
-        });
+        }, { label: 'Save Program', action: 'import' });
 
         setTimeout(async () => {
             await this.initializeImportProgramModal(programId);
