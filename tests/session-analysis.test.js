@@ -550,3 +550,34 @@ test('the Per-Sub CSV names each sub\'s target and gives plain numbers, so a two
     assert.deepStrictEqual([...rows[0]], ['M 31', 1, 1, '2026-10-12', '20:01:00', 300, '0.50', '0.40', '0.64', '1.23', 12, 2, 'no', rows[0][13]]);
     assert.deepStrictEqual([...rows[1].slice(6, 12)], ['', '', '', '', '', ''], 'missing values are empty');
 });
+
+// Issue #408: damaged copies of a log: cut at every line, each line left
+// out, its time removed or its digits garbled, CRLF, a BOM, empty
+const damagedLogs = lines => {
+    const variants = [[], lines.map(l => l + '\r'), ['﻿' + lines[0], ...lines.slice(1)]];
+    lines.forEach((line, i) => {
+        variants.push(lines.slice(0, i));
+        variants.push([...lines.slice(0, i), ...lines.slice(i + 1)]);
+        for (const damaged of [line.replace(/^\S+ \S+ /, ''), line.replace(/\d/g, '9'), line.replace(/:\d\d /, ': ')]) {
+            variants.push([...lines.slice(0, i), damaged, ...lines.slice(i + 1)]);
+        }
+    });
+    return variants;
+};
+
+test('a damaged Session Log parses and fuses without throwing (Issue #408)', () => {
+    for (const night of [flipNight(true), twoRuns]) {
+        for (const lines of damagedLogs(night)) {
+            assert.doesNotThrow(() => SessionFusion.fuseNight(parse(lines)), lines.join('\n'));
+        }
+    }
+});
+
+test('a sub line with no time is left out and counted (Issue #408)', () => {
+    const lines = [...twoRuns];
+    lines[4] = lines[4].replace(/^\S+ \S+ /, '');           // image 2# of the first run
+    const parsed = parse(lines);
+    assert.deepStrictEqual([...parsed.runs[0].blocks.flatMap(b => b.subs).map(s => s.imageNo)], [1, 3, 4]);
+    assert.strictEqual(parsed.parseFailures.filter(f => f.type === 'untimed_sub').length, 1);
+    assert.match(SessionReportView._settleScanFailureText({ asiairParsed: parsed }), /1 sub line\(s\) had no readable time/);
+});

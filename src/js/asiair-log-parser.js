@@ -540,6 +540,13 @@ const AsiairLogParser = {
             // --- Imaging blocks ---
             if (line.match(/Exposure \d+\.?\d*s image \d+#/)) {
                 const blockStart = this._parseTimestamp(line);
+                // A damaged sub line with no readable time is left out and
+                // counted, rather than stopping the parse (Issue #408)
+                if (!blockStart) {
+                    parseFailures.push({ type: 'untimed_sub', atLine: i + 1 });
+                    i++;
+                    continue;
+                }
                 const firstImgNum = parseInt(line.match(/image (\d+)#/)[1]);
                 let lastImgNum = firstImgNum;
                 let blockEnd = null;
@@ -588,9 +595,14 @@ const AsiairLogParser = {
                     // Another exposure in this block
                     const imgMatch = nextLine.match(/Exposure \d+\.?\d*s image (\d+)#/);
                     if (imgMatch) {
-                        lastImgNum = parseInt(imgMatch[1]);
-                        blockEnd = this._parseTimestamp(nextLine);
-                        lastExposure = this._extractExposureFromLine(nextLine);
+                        const subStart = this._parseTimestamp(nextLine);
+                        if (subStart) {
+                            lastImgNum = parseInt(imgMatch[1]);
+                            blockEnd = subStart;
+                            lastExposure = this._extractExposureFromLine(nextLine);
+                        } else {
+                            parseFailures.push({ type: 'untimed_sub', atLine: j + 1 });
+                        }
                         j++;
                         continue;
                     }
@@ -860,6 +872,12 @@ const AsiairLogParser = {
                     }
 
                     const imgMatch = nextLine.match(/Exposure \d+\.?\d*m?s image (\d+)#/);
+                    // A sub with no readable time is left out, as the events
+                    // pipeline counts it (Issue #408)
+                    if (imgMatch && !this._parseTimestamp(nextLine)) {
+                        j++;
+                        continue;
+                    }
                     if (imgMatch) {
                         subs.push({
                             imageNo: parseInt(imgMatch[1]),

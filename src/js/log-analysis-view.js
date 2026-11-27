@@ -65,7 +65,16 @@ const LogAnalysisView = {
     async _loadLogs(logs) {
         let loaded = false;
         for (const { fileName, text } of logs) {
-            const log = LogAnalysisManager.parseLog(text);
+            // A log the parser can't handle is named, and the other still
+            // loads (Issue #408)
+            let log;
+            try {
+                log = LogAnalysisManager.parseLog(text);
+            } catch (e) {
+                console.error(`Parsing ${fileName} failed:`, e);
+                UIManager.showToast(`Couldn't read ${fileName}: ${e.message ?? e}`, 'error');
+                continue;
+            }
             if (log?.kind === 'session') {
                 this._asiairParsed = log.parsed;
                 document.getElementById('session-log-name').textContent = fileName;

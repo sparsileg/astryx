@@ -25,7 +25,13 @@ const CliTasks = {
         'analyze-logs': async ({ log1, log2 }) => {
             const logs = {};
             for (const path of [log1, log2]) {
-                const log = LogAnalysisManager.parseLog(await CliTasks.readFile(path));
+                const text = await CliTasks.readFile(path);
+                let log;
+                try {
+                    log = LogAnalysisManager.parseLog(text);
+                } catch (error) {
+                    throw new Error(`couldn't read ${path}: ${error.message ?? error}`);    // Issue #408
+                }
                 if (!log) throw new Error(`${path} isn't an ASIAir Autorun log or a PHD2 guide log`);
                 if (logs[log.kind]) {
                     throw new Error(`${logs[log.kind].path} and ${path} are both ${CliTasks.LOG_NAMES[log.kind]}s; give one of each`);

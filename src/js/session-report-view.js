@@ -571,14 +571,18 @@ const SessionReportView = {
 
         // Settle scans and meridian flips (Issue #319) that never found their
         // end line. Their time is left out of the durations rather than
-        // estimated. Shared with the PDF.
+        // estimated. Also sub lines with no readable time, left out
+        // (Issue #408). Shared with the PDF.
         _settleScanFailureText(context) {
             const failures = context?.asiairParsed?.parseFailures ?? [];
-            const flips = failures.filter(f => f.type === 'meridian_flip').length;
-            const settles = failures.length - flips;
+            const count = type => failures.filter(f => f.type === type).length;
+            const flips = count('meridian_flip');
+            const untimed = count('untimed_sub');
+            const settles = failures.length - flips - untimed;
             const notes = [];
             if (settles > 0) notes.push(`${settles} settle scan(s) had no end in the log and were left out of the durations rather than estimated.`);
             if (flips > 0) notes.push(`${flips} meridian flip(s) had no end line in the log (Autorun stopped or the log ended during the flip, or imaging went on without one); the flip time was left out.`);
+            if (untimed > 0) notes.push(`${untimed} sub line(s) had no readable time in the log and were left out.`);
             return notes.join(' ');
         },
 
