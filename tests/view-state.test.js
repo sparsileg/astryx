@@ -64,18 +64,93 @@ test('Quick date steps share one forecast request per location (Issue #308)', as
     assert.strictEqual(await other, null);
 });
 
-test('The Optimizer reuses its last run only for the same location and Min Altitude (Issue #332)', () => {
-    SettingsManager.settings.selectedLocation = 'Home';
-    SettingsManager.settings.globalMinAltitude = 30;
-    OptimizerView.resultsInputs = { date: '2026-10-17', locationName: 'Home', minAltitude: 30 };
-    assert.strictEqual(OptimizerView.resultsCurrent(), true);
+test('The Optimizer reuses its last run only for the same location, Min Altitude, location record and candidates (Issues #332, #382)', () => {
+    const home = { latitude: 39.3, longitude: -78.2, timezone: -5, timeZone: 'America/New_York', horizon: [] };
+    const locations = { Home: home, 'Dark Site': { ...home, latitude: 38 } };
+    let pool = [{ id: 'M 31', ra: 0.71, dec: 41.27 }, { id: 'M 33', ra: 1.56, dec: 30.66 }];
+    const savedLocations = DataManager.getLocations;
+    DataManager.getLocations = () => locations;
+    context.OptimizerCalculations = { assembleCandidatePool: () => pool };
+    try {
+        SettingsManager.settings.selectedLocation = 'Home';
+        SettingsManager.settings.globalMinAltitude = 30;
+        OptimizerView.resultsInputs = {
+            date: '2026-10-17', sourceLabel: 'To Do List', locationName: 'Home', minAltitude: 30,
+            locationKey: JSON.stringify(home), poolKey: JSON.stringify(pool)
+        };
+        assert.strictEqual(OptimizerView.resultsCurrent(), true);
+        SettingsManager.settings.selectedLocation = 'Dark Site';
+        assert.strictEqual(OptimizerView.resultsCurrent(), false, 'another location');
+        SettingsManager.settings.selectedLocation = 'Home';
+        SettingsManager.settings.globalMinAltitude = 40;
+        assert.strictEqual(OptimizerView.resultsCurrent(), false, 'another Min Altitude');
+        SettingsManager.settings.globalMinAltitude = 30;
+
+        locations.Home = { ...home, horizon: [{ az: 180, alt: 45 }] };
+        assert.strictEqual(OptimizerView.resultsCurrent(), false, 'a horizon edit under the same name');
+        locations.Home = home;
+        assert.strictEqual(OptimizerView.resultsCurrent(), true);
+
+        pool = pool.slice(1);
+        assert.strictEqual(OptimizerView.resultsCurrent(), false, 'a target removed from the To Do List');
+        pool = [{ id: 'M 31', ra: 0.71, dec: 41.27 }, { id: 'M 33', ra: 1.57, dec: 30.66 }];
+        assert.strictEqual(OptimizerView.resultsCurrent(), false, 'new coordinates from a target database');
+
+        OptimizerView.resultsInputs = null;
+        assert.strictEqual(OptimizerView.resultsCurrent(), false, 'no run yet');
+    } finally {
+        DataManager.getLocations = savedLocations;
+    }
+});
+
+test('The open Optimizer ranks again on a location, Min Altitude, location, target or To Do change, and stops when left (Issue #382)', () => {
+    const listeners = new Map();
+    let sourceLabel = 'To Do List';
+    const savedDocument = context.document;
+    context.document = {
+        getElementById: id => id === 'optimizer-source-label' ? { textContent: sourceLabel } : null,
+        addEventListener: (type, fn) => listeners.set(type, fn),
+        removeEventListener: (type, fn) => { if (listeners.get(type) === fn) listeners.delete(type); }
+    };
+    const savedExecute = OptimizerView.execute;
+    let runs = 0;
+    OptimizerView.execute = () => { runs++; };
+    try {
+        OptimizerView.attachDocumentListeners();
+        OptimizerView.attachDocumentListeners();
+        for (const type of ['selected-location-changed', 'min-altitude-changed', 'locations-updated', 'targets-updated', 'todo-list-updated']) {
+            listeners.get(type)();
+        }
+        assert.strictEqual(runs, 5);
+        sourceLabel = 'Filter Targets (12 targets)';
+        listeners.get('todo-list-updated')();
+        assert.strictEqual(runs, 5, 'a To Do change with Filter Targets as the source');
+        OptimizerView.destroy();
+        assert.strictEqual(listeners.size, 0);
+    } finally {
+        OptimizerView.execute = savedExecute;
+        context.document = savedDocument;
+    }
+});
+
+test('A card\'s Daily Visibility opens the night it was ranked for (Issue #382)', () => {
+    const calls = [];
+    context.DailyVisibilityCalculations = { assembleSkyglowData: (...args) => { calls.push(args); return null; } };
+    context.VisibilityTargets = { setCurrentTarget() {} };
+    const savedTargets = DataManager.getTargets;
+    DataManager.getTargets = () => [{ object: 'M 31' }];
+    OptimizerView.currentResults = [{ id: 'M 31' }];
+    OptimizerView.currentSession = { date: '2026-10-17', locationName: 'Home', minAltitude: 30 };
     SettingsManager.settings.selectedLocation = 'Dark Site';
-    assert.strictEqual(OptimizerView.resultsCurrent(), false, 'another location');
-    SettingsManager.settings.selectedLocation = 'Home';
-    SettingsManager.settings.globalMinAltitude = 40;
-    assert.strictEqual(OptimizerView.resultsCurrent(), false, 'another Min Altitude');
-    OptimizerView.resultsInputs = null;
-    assert.strictEqual(OptimizerView.resultsCurrent(), false, 'no run yet');
+    SettingsManager.settings.globalMinAltitude = 45;
+    try {
+        OptimizerView.viewDailyVisibility(0);
+        assert.deepStrictEqual(calls[0].slice(1), ['2026-10-17', 'Home', 30, true]);
+    } finally {
+        DataManager.getTargets = savedTargets;
+        SettingsManager.settings.selectedLocation = 'Home';
+        SettingsManager.settings.globalMinAltitude = 30;
+    }
 });
 
 test('A pin keeps the name and position, as the detail modal pins (Issue #332)', () => {

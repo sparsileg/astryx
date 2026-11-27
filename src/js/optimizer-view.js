@@ -22,8 +22,13 @@ const OptimizerView = {
     totalEvaluated: 0,
 
     // The Date, Start, and Source of the last run, restored on entry, and
-    // the location and Min Altitude it ran for (Issue #332)
+    // the location and Min Altitude it ran for (Issue #332), with the
+    // location's record and the candidates as they were (Issue #382)
     resultsInputs: null,
+
+    // Document listeners while the view is open (Issue #382)
+    _rerunHandler: null,
+    _todoUpdatedHandler: null,
 
     /**
      * Initialize Target Optimizer view
@@ -35,6 +40,7 @@ const OptimizerView = {
 
         this.updateFilterSourceOption();
         this.attachEventHandlers();
+        this.attachDocumentListeners();
 
         // Show the results of the last run as they were left (cards removed
         // with ✕ stay removed), with the inputs that produced them; otherwise
@@ -55,11 +61,52 @@ const OptimizerView = {
     },
 
     /**
-     * Whether the last run was for the location and Min Altitude now in use (Issue #332)
+     * Whether the last run was for the location and Min Altitude now in use
+     * (Issue #332), with the location's coordinates, time zone and horizon
+     * and the candidates unchanged (Issue #382)
      */
     resultsCurrent() {
-        return this.resultsInputs?.locationName === SettingsManager.getSelectedLocation()
-            && this.resultsInputs?.minAltitude === SettingsManager.getGlobalMinAltitude();
+        const inputs = this.resultsInputs;
+        const locationName = SettingsManager.getSelectedLocation();
+        return inputs?.locationName === locationName
+            && inputs.minAltitude === SettingsManager.getGlobalMinAltitude()
+            && inputs.locationKey === JSON.stringify(DataManager.getLocations()[locationName])
+            && inputs.poolKey === JSON.stringify(OptimizerCalculations.assembleCandidatePool(this._source(inputs.sourceLabel)));
+    },
+
+    /** The candidate source a Source label names */
+    _source(sourceLabel) {
+        return sourceLabel?.startsWith('Filter Targets') ? 'filter' : 'todo';
+    },
+
+    /**
+     * Rank again when the location, Min Altitude, a location's record or
+     * the target database changes, or the To Do List when it's the source,
+     * while the view is open (Issue #382)
+     */
+    attachDocumentListeners() {
+        if (this._rerunHandler) return;
+        this._rerunHandler = () => this.execute();
+        this._todoUpdatedHandler = () => {
+            if (this._source(document.getElementById('optimizer-source-label')?.textContent) === 'todo') this.execute();
+        };
+        for (const type of ['selected-location-changed', 'min-altitude-changed', 'locations-updated', 'targets-updated']) {
+            document.addEventListener(type, this._rerunHandler);
+        }
+        document.addEventListener('todo-list-updated', this._todoUpdatedHandler);
+    },
+
+    /**
+     * Cleanup when the view is left
+     */
+    destroy() {
+        if (!this._rerunHandler) return;
+        for (const type of ['selected-location-changed', 'min-altitude-changed', 'locations-updated', 'targets-updated']) {
+            document.removeEventListener(type, this._rerunHandler);
+        }
+        document.removeEventListener('todo-list-updated', this._todoUpdatedHandler);
+        this._rerunHandler = null;
+        this._todoUpdatedHandler = null;
     },
 
     /**
@@ -183,7 +230,7 @@ const OptimizerView = {
     execute() {
         const date = DateInput.value(document.getElementById('optimizer-date'));
         const sourceLabel = document.getElementById('optimizer-source-label')?.textContent;
-        const source = sourceLabel === 'Filter Targets' || sourceLabel?.startsWith('Filter Targets') ? 'filter' : 'todo';
+        const source = this._source(sourceLabel);
         const startLabel = document.getElementById('optimizer-start-label')?.textContent;
         const startTimeMode = startLabel === 'Custom' ? 'custom' : 'dusk';
         const customStartTime = TimeInput.value(document.getElementById('optimizer-custom-time'));
@@ -245,6 +292,7 @@ const OptimizerView = {
 
         const session = {
             date,
+            locationName,
             location,
             minAltitude: SettingsManager.getGlobalMinAltitude(),
             duskJD: timing.duskJD,
@@ -254,6 +302,8 @@ const OptimizerView = {
 
         // Assemble candidate pool
         const candidates = OptimizerCalculations.assembleCandidatePool(source);
+        this.resultsInputs.locationKey = JSON.stringify(location);
+        this.resultsInputs.poolKey = JSON.stringify(candidates);
         if (candidates.length === 0) {
             this.showMessage(source === 'todo' ? 'Your To Do List is empty' : 'No targets were sent from Target Selection');
             return;
@@ -652,17 +702,10 @@ const OptimizerView = {
         // Set current target for visibility system
         VisibilityTargets.setCurrentTarget(target);
 
-        // Get location
-        const locationName = SettingsManager.getSelectedLocation();
-        const loc = DataManager.getLocations()[locationName];
-
-        // Build skyglowData directly using assembleSkyglowData
-        const dateStr = this.resultsInputs.date;
-        const minAltitude = SettingsManager.getGlobalMinAltitude();
-        const useHorizon = true;
-
+        // The night the card was ranked for (Issue #382)
+        const { date, locationName, minAltitude } = this.currentSession;
         const skyglowData = DailyVisibilityCalculations.assembleSkyglowData(
-            target, dateStr, locationName, minAltitude, useHorizon
+            target, date, locationName, minAltitude, true
         );
 
         if (!skyglowData) {

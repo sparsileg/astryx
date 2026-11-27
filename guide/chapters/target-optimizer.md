@@ -32,9 +32,9 @@ The night always ends at astronomical dawn. The Optimizer uses the location
 chosen in the sidebar and the Min Altitude from Settings.
 
 When you come back to the Optimizer, it shows the results as you left
-them, with any cards you removed still gone. If you've changed the
-location or the Min Altitude since, it ranks the targets again for the new
-ones.
+them, with any cards you removed still gone. If something it ranked with
+has changed since, it ranks the targets again (see Coming Back to the
+Results below).
 
 A Custom time is in your location's local time. It can be up to 60
 minutes before dusk; Astryx uses it as you typed it and warns you it's
@@ -161,6 +161,13 @@ Visibility or the Viewfinder and come back to them. The **Date**,
 **Start**, and **Source** come back too, as they were when you ran the
 Optimizer, and the card's **Daily Visibility** button always opens the
 night the results are for. Change any of them for new results.
+
+The Optimizer ranks the targets again, at once if it's open or when you
+come back, when anything it ranked with changes: the location chosen in the
+sidebar, the Min Altitude, the location's coordinates, time zone or horizon
+profile in Manage Locations, the To Do List when it's the source, or the
+target database. Cards you removed with **✕** come back, since the
+targets were ranked again.
 
 If there's nothing to rank, for example when your To Do List is empty or no
 target clears your Min Altitude that night, the results area says why.
