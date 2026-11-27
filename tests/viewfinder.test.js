@@ -302,3 +302,52 @@ test('the Center box carries 60.0 seconds into the minutes and wraps RA at 24 h 
     assert.deepStrictEqual({ ...FOVView.formatCenterCoords({ raDeg: 359.99999, decDeg: 22.5 }) },
         { ra: '00h 00m 00.0s', dec: '+22° 30′ 00.0″' });
 });
+
+test('Every overlay drawn over the sky takes its color and blend from the theme (Issue #407)', () => {
+    // Night's values: a theme whose every overlay is red, drawn without the difference blend
+    const theme = {
+        '--fov-background': '#000000', '--fov-frame': '#993333', '--fov-marker': '#cc4444',
+        '--fov-marker-blend': 'source-over', '--fov-outline-shadow': '#000000',
+        '--fov-target-fill': 'rgba(204, 68, 68, 0.2)', '--fov-target-outline': 'rgba(221, 85, 85, 0.9)',
+        '--fov-moon-fill': 'rgba(221, 102, 68, 0.2)', '--fov-moon-ring': '#771a1a',
+        '--fov-moon-dash': 'rgba(221, 102, 68, 0.9)', '--fov-wider-shade': 'rgba(10, 0, 0, 0.6)',
+    };
+    const used = new Set();
+    const ctx = new Proxy({}, {
+        get: (obj, key) => key in obj ? obj[key] : () => {},
+        set: (obj, key, value) => {
+            if (['fillStyle', 'strokeStyle', 'globalCompositeOperation'].includes(key)) used.add(value);
+            obj[key] = value;
+            return true;
+        },
+    });
+    const saved = { canvas: FOVCanvas.canvas, ctx: FOVCanvas.ctx, dragBox: FOVCanvas.dragBox, showMoon: FOVCanvas.showMoon,
+        showCrosshair: FOVCanvas.showCrosshair, dssImage: FOVCanvas.dssImage,
+        document: context.document, getComputedStyle: context.getComputedStyle, SettingsManager: context.SettingsManager };
+    try {
+        context.document = { documentElement: {} };
+        context.SettingsManager = { scaledPx: px => px };
+        context.getComputedStyle = () => ({ getPropertyValue: name => ` ${theme[name] ?? ''}` });
+        FOVCanvas.canvas = { width: 300, height: 200 };
+        FOVCanvas.ctx = ctx;
+        FOVCanvas.dssImage = null;
+        FOVCanvas.showMoon = true;
+        FOVCanvas.showCrosshair = true;
+
+        // Actual, with the target and the Moon
+        FOVCanvas.render({ fovWidthArcmin: 60, fovHeightArcmin: 40 }, { size_max: 20, size_min: 10, skyX: 0, skyY: 0 });
+        // Wider: its shade, frame and crosshair
+        FOVCanvas.clear();
+        FOVCanvas.initDragBox();
+        FOVCanvas.drawDragBox();
+        FOVCanvas.drawNorthMarker(0);
+
+        assert.deepStrictEqual([...used].sort(), [...new Set(Object.values(theme))].sort());
+    } finally {
+        Object.assign(FOVCanvas, { canvas: saved.canvas, ctx: saved.ctx, dragBox: saved.dragBox, showMoon: saved.showMoon,
+            showCrosshair: saved.showCrosshair, dssImage: saved.dssImage });
+        context.document = saved.document;
+        context.getComputedStyle = saved.getComputedStyle;
+        context.SettingsManager = saved.SettingsManager;
+    }
+});

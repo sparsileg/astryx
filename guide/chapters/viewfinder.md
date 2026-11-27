@@ -102,11 +102,15 @@ the image: with **DSS image** unticked it can't be chosen, and unticking
 
 | Checkbox | What it draws |
 |:---------------|:--------------------------------------------|
-| Target size | A yellow dashed ellipse the target's catalog size. It's always drawn tilted at 45°; only its size is meaningful, not its angle. |
+| Target size | A dashed ellipse the target's catalog size, yellow (red in the Night theme). It's always drawn tilted at 45°; only its size is meaningful, not its angle. |
 | Full moon | A circle the size of the full Moon (31′), for a sense of scale. The note "Full moon outlined" appears at the bottom of the image. |
 | Crosshair | A small cross at the center of the frame. |
 
 The view starts with **DSS image** ticked and the other three unticked.
+
+The overlays, the frame and the N marker follow the theme: in Night they're
+all red, so nothing bright is drawn over the sky. The sky image itself keeps
+its colors.
 
 ## Rotating the Camera
 

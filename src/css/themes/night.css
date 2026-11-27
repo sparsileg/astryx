@@ -57,6 +57,20 @@
     --tutorial-accent-text: #000000;
     --todo-altitude-graph-color: rgba(204, 85, 85, 0.8);
     --dv-moon-haze: #ff6a6a;             /* Daily Visibility moon dial haze */
+    /* Viewfinder overlays drawn over the sky image (Issue #407). A
+       difference blend with red would turn white stars cyan, so the
+       markers draw normally */
+    --fov-background: #000000;
+    --fov-frame: #993333;
+    --fov-marker: #cc4444;               /* crosshair, N marker, Wider frame */
+    --fov-marker-blend: source-over;     /* canvas blend for the markers */
+    --fov-outline-shadow: #000000;       /* under the target and Moon outlines */
+    --fov-target-fill: rgba(204, 68, 68, 0.2);
+    --fov-target-outline: rgba(221, 85, 85, 0.9);
+    --fov-moon-fill: rgba(221, 102, 68, 0.2);
+    --fov-moon-ring: #771a1a;
+    --fov-moon-dash: rgba(221, 102, 68, 0.9);
+    --fov-wider-shade: rgba(10, 0, 0, 0.6);
 }
 
 .tutorial-modal,

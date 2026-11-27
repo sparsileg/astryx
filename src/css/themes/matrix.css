@@ -101,6 +101,18 @@ body {
     --tutorial-accent-text: #000000;
     --todo-altitude-graph-color: rgba(0, 255, 0, 0.8);
     --dv-moon-haze: #ff3b3b;             /* Daily Visibility moon dial haze */
+    /* Viewfinder overlays drawn over the sky image (Issue #407) */
+    --fov-background: #000000;
+    --fov-frame: #ffffff;
+    --fov-marker: #ffffff;               /* crosshair, N marker, Wider frame */
+    --fov-marker-blend: difference;      /* canvas blend for the markers */
+    --fov-outline-shadow: #000000;       /* under the target and Moon outlines */
+    --fov-target-fill: rgba(255, 255, 255, 0.3);
+    --fov-target-outline: rgba(255, 255, 0, 0.9);
+    --fov-moon-fill: rgba(255, 255, 150, 0.25);
+    --fov-moon-ring: #3377ff;
+    --fov-moon-dash: rgba(255, 255, 0, 0.9);
+    --fov-wider-shade: rgba(0, 0, 0, 0.45);
 }
 
 .tutorial-modal,

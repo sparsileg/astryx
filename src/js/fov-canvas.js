@@ -15,6 +15,7 @@ const FOVCanvas = {
     isDragging: false,
     dragOffsetX: 0,
     dragOffsetY: 0,
+    colors: null,        // the theme's overlay colors, read by clear() (Issue #407)
 
     /**
      * Initialize canvas
@@ -48,11 +49,35 @@ const FOVCanvas = {
     },
 
     /**
-     * Clear canvas
+     * Read the theme's overlay colors (Issue #407)
+     * @returns {object} Color for each overlay, and the markers' blend mode
+     */
+    readColors() {
+        const styles = getComputedStyle(document.documentElement);
+        const read = name => styles.getPropertyValue(`--fov-${name}`).trim();
+        return {
+            background: read('background'),
+            frame: read('frame'),
+            marker: read('marker'),
+            markerBlend: read('marker-blend'),
+            outlineShadow: read('outline-shadow'),
+            targetFill: read('target-fill'),
+            targetOutline: read('target-outline'),
+            moonFill: read('moon-fill'),
+            moonRing: read('moon-ring'),
+            moonDash: read('moon-dash'),
+            widerShade: read('wider-shade'),
+        };
+    },
+
+    /**
+     * Clear canvas. Every draw starts here, so it reads the theme's colors
+     * for the rest of the draw
      */
     clear() {
         if (!this.ctx) return;
-        this.ctx.fillStyle = '#000000';
+        this.colors = this.readColors();
+        this.ctx.fillStyle = this.colors.background;
         this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     },
 
@@ -209,8 +234,8 @@ const FOVCanvas = {
         const armLen = 14;
         const gapLen = 4;
         this.ctx.save();
-        this.ctx.globalCompositeOperation = 'difference';
-        this.ctx.strokeStyle = '#ffffff';
+        this.ctx.globalCompositeOperation = this.colors.markerBlend;
+        this.ctx.strokeStyle = this.colors.marker;
         this.ctx.lineWidth = 2;
         this.ctx.beginPath();
         this.ctx.moveTo(cx - armLen, cy);
@@ -224,7 +249,7 @@ const FOVCanvas = {
         this.ctx.stroke();
         this.ctx.beginPath();
         this.ctx.arc(cx, cy, 2.5, 0, 2 * Math.PI);
-        this.ctx.fillStyle = '#ffffff';
+        this.ctx.fillStyle = this.colors.marker;
         this.ctx.fill();
         this.ctx.restore();
     },
@@ -244,8 +269,8 @@ const FOVCanvas = {
             Math.abs(uy) > 1e-9 ? halfH / Math.abs(uy) : Infinity
         );
         this.ctx.save();
-        this.ctx.globalCompositeOperation = 'difference';
-        this.ctx.fillStyle = '#ffffff';
+        this.ctx.globalCompositeOperation = this.colors.markerBlend;
+        this.ctx.fillStyle = this.colors.marker;
         this.ctx.font = `bold ${SettingsManager.scaledPx(13)}px sans-serif`;
         this.ctx.textAlign = 'center';
         this.ctx.textBaseline = 'middle';
@@ -259,7 +284,7 @@ const FOVCanvas = {
      * @param {number} height - Canvas height
      */
     drawFOVBorder(width, height) {
-        this.ctx.strokeStyle = '#ffffff';
+        this.ctx.strokeStyle = this.colors.frame;
         this.ctx.lineWidth = 2;
         this.ctx.strokeRect(0, 0, width, height);
     },
@@ -278,22 +303,22 @@ const FOVCanvas = {
         // Draw filled ellipse
         this.ctx.beginPath();
         this.ctx.ellipse(centerX, centerY, radiusX, radiusY, Math.PI / 4, 0, 2 * Math.PI);
-        this.ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+        this.ctx.fillStyle = this.colors.targetFill;
         this.ctx.fill();
 
-        // Layered outline: dark outer, yellow dashed center (the gaps show the dark outer)
+        // Layered outline: dark outer, dashed center (the gaps show the dark outer)
         // Dark outer
         this.ctx.beginPath();
         this.ctx.ellipse(centerX, centerY, radiusX, radiusY, Math.PI / 4, 0, 2 * Math.PI);
-        this.ctx.strokeStyle = '#000000';
+        this.ctx.strokeStyle = this.colors.outlineShadow;
         this.ctx.lineWidth = 5;
         this.ctx.setLineDash([]);
         this.ctx.stroke();
 
-        // Yellow dashed center
+        // Dashed center
         this.ctx.beginPath();
         this.ctx.ellipse(centerX, centerY, radiusX, radiusY, Math.PI / 4, 0, 2 * Math.PI);
-        this.ctx.strokeStyle = 'rgba(255, 255, 0, 0.9)';
+        this.ctx.strokeStyle = this.colors.targetOutline;
         this.ctx.lineWidth = 3;
         this.ctx.setLineDash([12, 8]);
         this.ctx.stroke();
@@ -315,7 +340,7 @@ const FOVCanvas = {
         // Semi-transparent overlay outside the box: the canvas with the
         // rotated box punched out by the even-odd fill rule
         this.ctx.save();
-        this.ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+        this.ctx.fillStyle = this.colors.widerShade;
         this.ctx.beginPath();
         this.ctx.rect(0, 0, this.canvas.width, this.canvas.height);
         this.ctx.save();
@@ -326,27 +351,27 @@ const FOVCanvas = {
         this.ctx.fill('evenodd');
         this.ctx.restore();
 
-        // FOV box border — rotated around center, difference blend
+        // FOV box border — rotated around center, in the markers' blend
         this.ctx.save();
         this.ctx.translate(cx, cy);
         this.ctx.rotate(angle);
-        this.ctx.globalCompositeOperation = 'difference';
-        this.ctx.strokeStyle = '#ffffff';
+        this.ctx.globalCompositeOperation = this.colors.markerBlend;
+        this.ctx.strokeStyle = this.colors.marker;
         this.ctx.lineWidth = 2;
         this.ctx.setLineDash([6, 3]);
         this.ctx.strokeRect(-width / 2, -height / 2, width, height);
         this.ctx.setLineDash([]);
         this.ctx.restore();
 
-        // Crosshair at center — difference blend, rotated with box
+        // Crosshair at center — in the markers' blend, rotated with box
         if (this.showCrosshair) {
             const armLen = 14;
             const gapLen = 4;
             this.ctx.save();
             this.ctx.translate(cx, cy);
             this.ctx.rotate(angle);
-            this.ctx.globalCompositeOperation = 'difference';
-            this.ctx.strokeStyle = '#ffffff';
+            this.ctx.globalCompositeOperation = this.colors.markerBlend;
+            this.ctx.strokeStyle = this.colors.marker;
             this.ctx.lineWidth = 2;
             this.ctx.beginPath();
             this.ctx.moveTo(-armLen, 0);
@@ -362,7 +387,7 @@ const FOVCanvas = {
             // Center dot
             this.ctx.beginPath();
             this.ctx.arc(0, 0, 2.5, 0, 2 * Math.PI);
-            this.ctx.fillStyle = '#ffffff';
+            this.ctx.fillStyle = this.colors.marker;
             this.ctx.fill();
             this.ctx.restore();
         }
@@ -408,29 +433,29 @@ const FOVCanvas = {
 
         this.ctx.beginPath();
         this.ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
-        this.ctx.fillStyle = 'rgba(255, 255, 150, 0.25)'; // Faint yellow, translucent
+        this.ctx.fillStyle = this.colors.moonFill;
         this.ctx.fill();
 
         // Dark outer
         this.ctx.beginPath();
         this.ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
-        this.ctx.strokeStyle = '#000000';
+        this.ctx.strokeStyle = this.colors.outlineShadow;
         this.ctx.lineWidth = 5;
         this.ctx.setLineDash([]);
         this.ctx.stroke();
 
-        // Light blue middle
+        // Ring
         this.ctx.beginPath();
         this.ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
-        this.ctx.strokeStyle = '#3377ff';
+        this.ctx.strokeStyle = this.colors.moonRing;
         this.ctx.lineWidth = 3;
         this.ctx.setLineDash([]);
         this.ctx.stroke();
 
-        // Yellow dashed center
+        // Dashed center
         this.ctx.beginPath();
         this.ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
-        this.ctx.strokeStyle = 'rgba(255, 255, 0, 0.9)';
+        this.ctx.strokeStyle = this.colors.moonDash;
         this.ctx.lineWidth = 3;
         this.ctx.setLineDash([12, 8]);
         this.ctx.stroke();
