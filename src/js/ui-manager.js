@@ -1557,13 +1557,18 @@ const UIManager = {
         this.showProgressToast(`Calculating Best Months for ${locationName}: 0%`);
 
         try {
-            await BestMonths.calculateBestMonths(locationName, minAltitude, minDarkHours, (processed, total) => {
+            const result = await BestMonths.calculateBestMonths(locationName, minAltitude, minDarkHours, (processed, total) => {
                 const percent = Math.round((processed / total) * 100);
                 this.updateProgressToast(`Calculating Best Months for ${locationName}: ${percent}%`);
             });
 
             this.dismissProgressToast();
-            this.showToast(`Best Months calculated for ${locationName}`, 'success');
+            // Issue #371
+            if (result.cancelled) {
+                this.showToast(`Best Months for ${locationName} cancelled`, 'warning');
+            } else {
+                this.showToast(`Best Months calculated for ${locationName}`, 'success');
+            }
         } catch (error) {
             this.dismissProgressToast();
             this.showToast(`Best Months calculation failed: ${error.message}`, 'error');
@@ -1952,7 +1957,7 @@ const UIManager = {
                 ${criteriaFieldsHTML}
                 <div class="detail-item" style="grid-column: 1 / -1;">
                     <span class="detail-value" style="color: var(--text-secondary); font-style: italic;">
-                        Not observable with current criteria
+                        ${bestMonth === undefined ? 'Best Months not calculated for this location' : 'Not observable with current criteria'}
                     </span>
                 </div>
             </div>

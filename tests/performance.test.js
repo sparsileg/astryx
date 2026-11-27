@@ -2,7 +2,8 @@
  * performance.test.js
  * Faster code paths give the same answers as the code they replaced: target
  * search (Issue #314), the Imaging Log's sessions read once per render
- * (Issue #334), Best Months progress reported at its repaints (Issue #318),
+ * (Issue #334), Best Months progress reported at its repaints (Issue #318)
+ * and runs that wait for each other (Issue #371),
  * the night's closest moon approach and peak altitude (Issue #317), and
  * altitude with azimuth in one call and a night's visibility in one pass
  * (Issue #315). What needs a real page is in tests/ui/checks.mjs.
@@ -126,6 +127,64 @@ test('All Locations\' time remaining falls steadily to zero (Issue #318)', async
     assert.strictEqual(estimates[0], Math.round((runTotal - every) * MS_PER_TARGET / 1000), 'first estimate');
     estimates.slice(1).forEach((e, i) => assert.ok(e <= estimates[i], `estimate rose: ${estimates}`));
     assert.strictEqual(estimates.at(-1), 0);
+});
+
+// Best Months over a stored catalogue that each run reads and writes back
+function bestMonthsStore() {
+    const context = loadApp(['js/config.js', 'js/best-months.js']);
+    const { BestMonths: runs } = get(context, '({ BestMonths })');
+    const store = { targets: Array.from({ length: 300 }, (_, i) => ({ object: `T ${i + 1}` })) };
+    Object.assign(context, {
+        DataManager: {
+            getLocation: () => ({}),
+            getLocations: () => ({ A: {}, B: {} }),
+            getTargets: () => store.targets,
+            bulkUpdateTargets: async updated => { store.targets = updated; },
+            loadTargets: async () => {},
+        },
+        SettingsManager: new Proxy({}, { get: () => async () => {} }),
+        document: { dispatchEvent: () => {} },
+        CustomEvent: class {},
+        setTimeout,
+    });
+    Object.assign(runs, {
+        buildTwilightCache: () => ({}),
+        calculateBestMonth: () => ({ bestMonth: 6, peakAltitude: 50 }),
+        calculateVisibilityWindow: () => ({ visibilityStart: 5, visibilityEnd: 7 }),
+    });
+    return { runs, store };
+}
+const locationsWithResults = store => ['A', 'B'].filter(name => store.targets.every(t => t.bestMonth?.[name] === 6));
+
+test('Two overlapping Best Months runs leave both locations\' results on every target (Issue #371)', async () => {
+    const { runs, store } = bestMonthsStore();
+    const [a, b] = await Promise.all([runs.calculateBestMonths('A', 30, 2), runs.calculateBestMonths('B', 30, 2)]);
+    assert.strictEqual(a.cancelled, false);
+    assert.strictEqual(b.cancelled, false);
+    assert.deepStrictEqual(locationsWithResults(store), ['A', 'B']);
+    assert.strictEqual(runs.isCalculating, false);
+});
+
+test('Cancel stops the run in progress and the one waiting, not a later one (Issue #371)', async () => {
+    const { runs, store } = bestMonthsStore();
+    const a = runs.calculateBestMonths('A', 30, 2, () => runs.cancelCalculation());
+    const b = runs.calculateBestMonths('B', 30, 2);
+    assert.strictEqual(runs.isCalculating, true);
+    assert.strictEqual((await a).cancelled, true);
+    assert.strictEqual((await b).cancelled, true);
+    assert.deepStrictEqual(locationsWithResults(store), [], 'cancelled runs change nothing (Issue #307)');
+    assert.strictEqual((await runs.calculateBestMonths('B', 30, 2)).cancelled, false);
+    assert.deepStrictEqual(locationsWithResults(store), ['B']);
+});
+
+test('A failed Best Months run doesn\'t stop the next (Issue #371)', async () => {
+    const { runs, store } = bestMonthsStore();
+    const failing = runs.calculateBestMonths('A', 30, 2, () => { throw new Error('boom'); });
+    const next = runs.calculateBestMonths('B', 30, 2);
+    await assert.rejects(failing, /boom/);
+    assert.strictEqual((await next).cancelled, false);
+    assert.deepStrictEqual(locationsWithResults(store), ['B']);
+    assert.strictEqual(runs.isCalculating, false);
 });
 
 const astro = get(loadApp(['js/config.js', 'js/astro-core.js', 'js/astro-moon.js', 'js/astro-sun.js', 'js/astro-target.js']), `({
