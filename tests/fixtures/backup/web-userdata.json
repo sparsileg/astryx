@@ -1,0 +1,112 @@
+{
+  "version": "1.102.4",
+  "backupFormat": 1,
+  "dbVersion": 8,
+  "platform": "web",
+  "targetVersion": "1795404695",
+  "exportDate": "2026-11-20T03:15:00.000Z",
+  "settings": {
+    "id": "app-settings",
+    "data": {
+      "theme": "night",
+      "fontSize": 15,
+      "defaultLocation": "Home",
+      "dateFormat": "dmy",
+      "lastChangeTimestamp": 1795403000000,
+      "lastBackupTimestamp": 1795400000000,
+      "backupFolder": "C:\\Users\\someone\\Astryx"
+    }
+  },
+  "locations": [
+    {
+      "name": "Home", "latitude": 39.3, "longitude": -78.2, "elevation": 233,
+      "timezone": -5, "timeZone": "America/New_York", "bortle": 4,
+      "horizon": [
+        { "azimuth": 0, "elevation": 12 }, { "azimuth": 90, "elevation": 20 },
+        { "azimuth": 180, "elevation": 8 }, { "azimuth": 270, "elevation": 15 }
+      ]
+    },
+    {
+      "name": "Dark Site", "latitude": -30.17, "longitude": -70.8, "elevation": 2200,
+      "timezone": -4, "bortle": 1, "horizon": []
+    }
+  ],
+  "telescopes": [
+    { "name": "RedCat 51", "focalLength": 250, "aperture": 51, "multiplier": 1 },
+    { "name": "C8 reduced", "focalLength": 2032, "aperture": 203, "multiplier": 0.63 }
+  ],
+  "sensors": [
+    { "name": "ASI2600MM", "resolutionX": 6248, "resolutionY": 4176, "pixelSizeX": 3.76, "pixelSizeY": 3.76 }
+  ],
+  "filters": [
+    { "name": "L" }, { "name": "Ha 3nm" }
+  ],
+  "pinnedTargets": [
+    { "name": "M 31", "ra": 0.7123, "dec": 41.269, "common": "Andromeda Galaxy" },
+    { "name": "My comet", "ra": 5.5, "dec": -12.25, "common": "" },
+    {
+      "name": "NGC 7000", "object": "NGC 7000", "catalogue": "NGC", "type": "BRTNB",
+      "ra": 20.9786, "dec": 44.33, "mag": "4", "common": "North America Nebula",
+      "constellation": "Cyg", "bestMonth": { "Home": 8 }
+    }
+  ],
+  "toDoTargets": [
+    { "targetId": "M 42", "addedDate": "20261101" },
+    { "targetId": "NGC 7000", "addedDate": "20261115" }
+  ],
+  "imagingProjects": [
+    {
+      "id": 1, "name": "Orion", "targetDesignations": ["M 42", "M 43"], "status": "Imaging",
+      "notes": "Needs more Ha", "publishedLink": null,
+      "created": "2026-10-01T02:00:00.000Z", "modified": "2026-11-02T04:00:00.000Z"
+    },
+    {
+      "id": 4, "name": "Veil", "targetDesignations": [], "status": "Planning",
+      "notes": "", "publishedLink": "https://example.com/veil",
+      "created": "2026-09-01T02:00:00.000Z", "modified": "2026-09-01T02:00:00.000Z"
+    }
+  ],
+  "imagingSessions": [
+    {
+      "id": 1, "projectId": 1, "date": "2026-11-01", "location": "Home", "telescope": "RedCat 51",
+      "sensor": "ASI2600MM", "filter": "Ha 3nm", "rotation": 92.5, "tempSetpoint": -10, "bin": "1x1",
+      "gain": 100, "offset": 50, "moonIllumination": 12, "moonSet": "21:40", "moonRise": null,
+      "angleFromMoon": 95, "clouds": "None", "smoke": "", "seeing": "Good", "transparency": "",
+      "subLength": 2.5, "numExposures": 120, "usedExposures": 110, "notes": "Wind after 2am",
+      "created": "2026-11-02T04:00:00.000Z"
+    },
+    {
+      "id": 2, "projectId": 1, "date": "2026-11-02", "location": "Home", "telescope": "RedCat 51",
+      "sensor": "ASI2600MM", "filter": "L", "rotation": null, "tempSetpoint": null, "bin": "1x1",
+      "gain": null, "offset": null, "moonIllumination": null, "moonSet": null, "moonRise": null,
+      "angleFromMoon": null, "clouds": "", "smoke": "", "seeing": "", "transparency": "",
+      "subLength": 300, "numExposures": 10, "usedExposures": 0, "notes": "",
+      "created": "2026-11-03T04:00:00.000Z"
+    },
+    {
+      "id": 5, "projectId": 4, "date": "2026-09-01", "location": "Dark Site", "telescope": "C8 reduced",
+      "sensor": "ASI2600MM", "filter": "L", "rotation": "", "tempSetpoint": "", "bin": "2x2",
+      "gain": "", "offset": "", "moonIllumination": "", "moonSet": "", "moonRise": "",
+      "angleFromMoon": "", "clouds": "", "smoke": "", "seeing": "", "transparency": "",
+      "subLength": 180, "numExposures": 40, "usedExposures": "", "notes": "Written before #353",
+      "created": "2026-09-02T04:00:00.000Z"
+    }
+  ],
+  "imagingPrograms": [
+    { "id": 1, "name": "Messier", "created": "2026-01-01T00:00:00.000Z", "catalogPrefix": "M", "maxNumber": 110 },
+    { "id": 3, "name": "Favourites", "created": "2026-02-01T00:00:00.000Z", "targetDesignations": ["NGC 7000", "IC 1396"] }
+  ],
+  "targetDatabase": [
+    {
+      "object": "M 42", "catalogue": "M", "type": "BRTNB", "ra": 5.5881, "dec": -5.391,
+      "mag": "4", "subr": "", "size_max": "85", "size_min": "60",
+      "common": "Orion Nebula", "other": "NGC 1976", "constellation": "Ori"
+    },
+    {
+      "object": "NGC 7000", "catalogue": "NGC", "type": "BRTNB", "ra": 20.9786, "dec": 44.33,
+      "mag": "4", "subr": "", "size_max": "120", "size_min": "100",
+      "common": "North America Nebula", "other": "", "constellation": "Cyg",
+      "bestMonth": 8, "peakAltitude": 84, "bestMonthCalculated": true
+    }
+  ]
+}

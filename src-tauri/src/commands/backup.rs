@@ -787,6 +787,172 @@ mod tests {
         std::fs::remove_file(&path).unwrap();
         assert!(result.unwrap_err().starts_with("Failed to read ZIP"));
     }
+
+    /// A backup as the web writes it, shared with tests/backup.test.js (#423)
+    const WEB_BACKUP: &str = include_str!("../../../tests/fixtures/backup/web-userdata.json");
+
+    /// Whether a restored record holds what the backup gave it. A blank or
+    /// null value in the backup comes back blank, null or absent (#353),
+    /// numbers compare by value (4 and 4.0 are the same), and `dropped`
+    /// fields are ones the desktop store doesn't keep.
+    fn holds(
+        back: &serde_json::Value,
+        sent: &serde_json::Value,
+        dropped: &[&str],
+    ) -> Result<(), String> {
+        for (key, value) in sent.as_object().unwrap() {
+            if dropped.contains(&key.as_str()) {
+                continue;
+            }
+            let got = back.get(key).unwrap_or(&serde_json::Value::Null);
+            let same = if value.is_null() || value == "" {
+                got.is_null() || got == ""
+            } else if let (Some(a), Some(b)) = (value.as_f64(), got.as_f64()) {
+                a == b
+            } else {
+                value == got
+            };
+            if !same {
+                return Err(format!("{key}: sent {value}, got {got}"));
+            }
+        }
+        Ok(())
+    }
+
+    /// Each record in `sent` comes back, found by its `key` field
+    fn every_record_holds(
+        store: &str,
+        back: &[serde_json::Value],
+        sent: &serde_json::Value,
+        key: &str,
+        dropped: &[&str],
+    ) {
+        let sent = sent.as_array().unwrap();
+        assert_eq!(back.len(), sent.len(), "{store}: record count");
+        for record in sent {
+            let found = back
+                .iter()
+                .find(|b| b[key] == record[key])
+                .unwrap_or_else(|| panic!("{store}: {} not restored", record[key]));
+            if let Err(e) = holds(found, record, dropped) {
+                panic!("{store} {}: {e}", record[key]);
+            }
+        }
+    }
+
+    #[test]
+    fn a_web_backup_restores_on_desktop_with_every_value() {
+        use crate::commands::{
+            filters, imaging_sessions, pinned_targets, sensors, targets, todo_targets,
+        };
+        let backup: serde_json::Value = serde_json::from_str(WEB_BACKUP).unwrap();
+        // As BackupManagerTauri.restoreStores sends it
+        let restore: sql::Restore = serde_json::from_value(json!({
+            "settings": backup["settings"]["data"].to_string(),
+            "targetVersion": backup["targetVersion"],
+            "locations": backup["locations"],
+            "telescopes": backup["telescopes"],
+            "sensors": backup["sensors"],
+            "filters": backup["filters"],
+            "pinnedTargets": backup["pinnedTargets"],
+            "toDoTargets": backup["toDoTargets"],
+            "targets": backup["targetDatabase"],
+            "imagingProjects": backup["imagingProjects"],
+            "imagingSessions": backup["imagingSessions"],
+            "imagingPrograms": backup["imagingPrograms"],
+        }))
+        .unwrap();
+        let mut conn = test_conn();
+        sql::restore_stores(&mut conn, &restore).unwrap();
+
+        let saved: serde_json::Value =
+            serde_json::from_str(&settings::get(&conn, APP_SETTINGS_ID).unwrap().unwrap()).unwrap();
+        assert_eq!(saved, backup["settings"]["data"]);
+        assert_eq!(
+            settings::get(&conn, TARGET_VERSION_ID).unwrap().as_deref(),
+            Some("1795404695")
+        );
+
+        every_record_holds(
+            "Locations",
+            &get_all_locations(&conn).unwrap(),
+            &backup["locations"],
+            "name",
+            &[],
+        );
+        every_record_holds(
+            "Telescopes",
+            &get_all_telescopes(&conn).unwrap(),
+            &backup["telescopes"],
+            "name",
+            &[],
+        );
+        every_record_holds(
+            "Sensors",
+            &sensors::sql::get_all_sensors(&conn).unwrap(),
+            &backup["sensors"],
+            "name",
+            &[],
+        );
+        every_record_holds(
+            "Filters",
+            &filters::sql::get_all_filters(&conn).unwrap(),
+            &backup["filters"],
+            "name",
+            &[],
+        );
+        // A pin keeps its name and position only (#332): an older full-record pin loses the rest
+        every_record_holds(
+            "Pinned Targets",
+            &pinned_targets::sql::get_all_pinned_targets(&conn).unwrap(),
+            &backup["pinnedTargets"],
+            "name",
+            &[
+                "object",
+                "catalogue",
+                "type",
+                "mag",
+                "constellation",
+                "bestMonth",
+            ],
+        );
+        every_record_holds(
+            "To Do List",
+            &todo_targets::sql::get_all_todo_targets(&conn).unwrap(),
+            &backup["toDoTargets"],
+            "targetId",
+            &[],
+        );
+        // A Best Month from before #307 is a single value; it comes back as it was
+        every_record_holds(
+            "Target Database",
+            &targets::sql::get_all_targets(&conn).unwrap(),
+            &backup["targetDatabase"],
+            "object",
+            &["bestMonthCalculated"],
+        );
+        every_record_holds(
+            "Imaging Projects",
+            &get_all_projects(&conn).unwrap(),
+            &backup["imagingProjects"],
+            "id",
+            &[],
+        );
+        every_record_holds(
+            "Imaging Sessions",
+            &imaging_sessions::sql::query_sessions(&conn).unwrap(),
+            &backup["imagingSessions"],
+            "id",
+            &[],
+        );
+        every_record_holds(
+            "Imaging Programs",
+            &get_all_programs(&conn).unwrap(),
+            &backup["imagingPrograms"],
+            "id",
+            &[],
+        );
+    }
 }
 
 // ----------------------------------------------------------------------
