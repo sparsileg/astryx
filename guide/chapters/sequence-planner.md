@@ -103,7 +103,8 @@ Each row has:
 - the up and down arrows at the left, to move the target earlier or later
   in the night,
 - the target's name,
-- the exposure length in seconds; it starts at 300,
+- the exposure length in seconds: the length you last typed for that
+  target, or 300 for a target you haven't typed one for,
 - a slider for the target's share of the night, and
 - the result, for example "40% 36 × 300s": the share and the number of
   exposures.
@@ -122,8 +123,8 @@ and builds the best plan again. Your exposure lengths stay.
 
 ::: note
 Changing your Pinned Targets, or leaving the Sequence Planner and coming
-back, builds a new plan, and the exposure lengths go back to 300 seconds.
-Every other change keeps them.
+back, builds a new plan. Astryx remembers the exposure length you last
+typed for each target, so the new plan starts with those.
 :::
 
 ### When the Plan Changes
