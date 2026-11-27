@@ -641,8 +641,8 @@ const UIManager = {
             const horizonText = location.horizon.map(point => `${point.azimuth} ${point.elevation}`).join('\n');
             horizonTextarea.value = horizonText;
         } else {
-            // Show default 4-point horizon
-            horizonTextarea.value = '0 0\n90 0\n180 0\n270 0';
+            // Show the default horizon
+            horizonTextarea.value = APP_CONFIG.NOTIONAL_HORIZON.map(point => `${point.azimuth} ${point.elevation}`).join('\n');
         }
 
         // Update form title
@@ -691,7 +691,7 @@ const UIManager = {
         const longitude = decimal(lonInput.value);
         const elevation = parseInt(elevInput.value);
         const timeZone = timeZoneInput.value.trim();
-        const bortle = parseInt(bortleInput?.querySelector('.astryx-dropdown-item.selected')?.dataset.value ?? '4');
+        const bortle = parseInt(bortleInput?.querySelector('.astryx-dropdown-item.selected')?.dataset.value ?? APP_CONFIG.DEFAULT_BORTLE);
 
         // Validation
         if (!name) {
@@ -732,13 +732,8 @@ const UIManager = {
         let horizon;
 
         if (horizonText === '') {
-            // Empty textarea - revert to default 4-point horizon
-            horizon = [
-                { azimuth: 0, elevation: 0 },
-                { azimuth: 90, elevation: 0 },
-                { azimuth: 180, elevation: 0 },
-                { azimuth: 270, elevation: 0 }
-            ];
+            // Empty textarea - revert to the default horizon
+            horizon = APP_CONFIG.NOTIONAL_HORIZON.map(point => ({ ...point }));
         } else {
             // Parse horizon data
             const lines = horizonText.split('\n').filter(line => line.trim() !== '');
@@ -1322,10 +1317,6 @@ const UIManager = {
                 backupReminderDropdown.classList.remove('open');
             });
         }
-
-        // Optimizer candidate count
-        const optimizerCountInput = document.getElementById('optimizer-candidate-count');
-        if (optimizerCountInput) optimizerCountInput.value = SettingsManager.getOptimizerCandidateCount();
     },
 
     /**
@@ -1392,11 +1383,6 @@ const UIManager = {
         }
         if (filterMaxMag !== null) {
             await SettingsManager.setFilterMaxMag(filterMaxMag);
-        }
-
-        const optimizerCount = modalBody.querySelector('#optimizer-candidate-count')?.value;
-        if (optimizerCount) {
-            await SettingsManager.setOptimizerCandidateCount(parseInt(optimizerCount));
         }
 
         this.showToast('Settings saved successfully', 'success');
@@ -1739,12 +1725,12 @@ const UIManager = {
     },
 
     formatRA(decimalHours, decimalDeg) {
-        const precessed = TimeUtils.precessFromJ2000(decimalHours, decimalDeg);
+        const precessed = precessFromJ2000(decimalHours, decimalDeg);
         return `${TimeUtils.formatRAHMS(precessed.ra)} (${precessed.epochLabel})`;
     },
 
     formatDec(decimalHours, decimalDeg) {
-        const precessed = TimeUtils.precessFromJ2000(decimalHours, decimalDeg);
+        const precessed = precessFromJ2000(decimalHours, decimalDeg);
         return `${TimeUtils.formatDecDMS(precessed.dec)} (${precessed.epochLabel})`;
     },
 

@@ -99,7 +99,9 @@ Builds, installers, and the GitHub Actions release workflow:
 - When several views show the same quantity for the same night (moon
   illumination, moon separation, dusk/dawn), they must sample it the same way.
 - Accuracy limits are documented at the top of each `astro-*.js` file.
-  There's no precession; J2000 coordinates are used as-is.
+  The calculations use J2000 coordinates as-is, with no precession; only
+  Object Detail's JNow RA/Dec is precessed (`precessFromJ2000` in
+  `astro-core.js`).
 - RA is in **hours** throughout; Dec, altitude, and azimuth are in degrees.
   Longitude is negative west. A location's `timezone` is its standard-time
   offset in hours (derived from `timeZone`, its IANA name); DST is applied

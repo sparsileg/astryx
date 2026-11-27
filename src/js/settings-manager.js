@@ -12,7 +12,7 @@ const SettingsManager = {
         fontSizePx: APP_CONFIG.FONT_SIZE_DEFAULT_PX, // Base text size, chosen beside the theme (issue #272)
         dateFormat: null, // 'mdy', 'dmy' or 'ymd' for numeric dates shown; null follows the computer's region (issue #274)
         selectedLocation: null, // Currently selected observer location
-        globalMinAltitude: 35, // Global default minimum altitude for all tools
+        globalMinAltitude: APP_CONFIG.DEFAULT_MIN_ALTITUDE_DEG, // Global default minimum altitude for all tools
         bestMonthsAltitudes: {},      // Min altitude each location's best months were calculated with
         bestMonthsVersions: {},       // APP_CONFIG.BEST_MONTHS_VERSION each location's best months were calculated with (issue #304)
         lastBestMonthsAltitude: null, // Altitude of every best months calc before per-location tracking
@@ -62,21 +62,10 @@ const SettingsManager = {
     },
 
     /**
-     * Reload settings from IndexedDB (used after restore)
-     */
-    async reload() {
-        const savedSettings = await DBManager.get(APP_CONFIG.STORES.SETTINGS, 'app-settings');
-        if (savedSettings) {
-            this.settings = { ...this.settings, ...savedSettings.data };
-        }
-        this._rekeyLearnedNights();
-    },
-
-    /**
      * Get a specific setting by key
      */
     getSetting(key, defaultValue = null) {
-        return this.settings[key] !== undefined ? this.settings[key] : defaultValue;
+        return this.settings[key] ?? defaultValue;
     },
 
     /**
@@ -382,7 +371,7 @@ const SettingsManager = {
         await this.saveSettings();
     },
 
-/**
+    /**
      * Set selected telescope
      * @param {string} name - Telescope name (or null to clear)
      */
@@ -418,17 +407,8 @@ const SettingsManager = {
         document.dispatchEvent(new CustomEvent('min-altitude-changed', { detail: { altitude } }));
     },
 
-    getOptimizerCandidateCount() {
-        return this.settings.optimizerCandidateCount || 23;
-    },
-
-    async setOptimizerCandidateCount(count) {
-        this.settings.optimizerCandidateCount = count;
-        await this.saveSettings();
-    },
-
     getFilterMinSize() {
-        return this.settings.filterMinSize !== undefined ? this.settings.filterMinSize : APP_CONFIG.DEFAULT_MIN_SIZE;
+        return this.settings.filterMinSize ?? APP_CONFIG.DEFAULT_MIN_SIZE;
     },
 
     async setFilterMinSize(value) {
@@ -437,7 +417,7 @@ const SettingsManager = {
     },
 
     getFilterMaxMag() {
-        return this.settings.filterMaxMag !== undefined ? this.settings.filterMaxMag : APP_CONFIG.DEFAULT_MAX_MAG;
+        return this.settings.filterMaxMag ?? APP_CONFIG.DEFAULT_MAX_MAG;
     },
 
     async setFilterMaxMag(value) {
@@ -446,7 +426,7 @@ const SettingsManager = {
     },
 
     getBackupDelayMinutes() {
-        return this.settings.backupDelayMinutes !== undefined ? this.settings.backupDelayMinutes : 60;
+        return this.settings.backupDelayMinutes ?? APP_CONFIG.DEFAULT_BACKUP_DELAY_MINUTES;
     },
 
     async setBackupDelayMinutes(minutes) {
@@ -482,7 +462,7 @@ const SettingsManager = {
     },
 
     getBackupFolder() {
-        return this.settings.backupFolder || '';
+        return this.settings.backupFolder ?? '';
     },
 
     async setBackupFolder(path) {
@@ -491,12 +471,10 @@ const SettingsManager = {
     },
 
     getBackupReminderDays() {
-        return this.settings.backupReminderDays !== undefined
-            ? this.settings.backupReminderDays
-            : APP_CONFIG.BACKUP_REMINDER_INTERVAL_DAYS;
+        return this.settings.backupReminderDays ?? APP_CONFIG.BACKUP_REMINDER_INTERVAL_DAYS;
     },
 
-async setBackupReminderDays(days) {
+    async setBackupReminderDays(days) {
         this.settings.backupReminderDays = days;
         await this.saveSettings();
     },
@@ -597,7 +575,3 @@ async setBackupReminderDays(days) {
     }
 
 };
-
-// ----------------------------------------------------------------------
-// ----------------------------------------------------------------------
-// ----------------------------------------------------------------------

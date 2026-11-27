@@ -126,6 +126,7 @@ const APP_CONFIG = {
     PROJECT_HIGHLIGHT_MS: 1500, // how long a project card stays highlighted after a report link opens it (#355)
     DEFAULT_MIN_SIZE: 4.0,   // target filter arc minutes
     DEFAULT_MAX_MAG: 14.5,   // target filter magnitude
+    DEFAULT_MIN_ALTITUDE_DEG: 35, // Min Altitude for every tool until one is set (#419)
     FILTER_MIN_SIZE_RANGE: [0.1, 999], // Settings bounds for Min Target Size, arcmin (#329)
     FILTER_MAX_MAG_RANGE: [-5, 20],    // Settings bounds for Limiting Magnitude (#329)
 
@@ -149,6 +150,7 @@ const APP_CONFIG = {
     // Allowed location elevations (meters); the Dead Sea shore is about -430 m (issue #267)
     LOCATION_ELEVATION_MIN_M: -500,
     LOCATION_ELEVATION_MAX_M: 9000,
+    DEFAULT_BORTLE: 4, // a location's Bortle scale when none is picked (#419)
 
     NOTIONAL_HORIZON: [
         { azimuth: 0, elevation: 0 },
@@ -166,12 +168,14 @@ const APP_CONFIG = {
     // Date arrows (◀ ▶): holding one down steps again after this delay, then at this interval
     DATE_STEP_HOLD_DELAY_MS: 500,
     DATE_STEP_REPEAT_MS: 333,
+    DATE_POPUP_GAP_PX: 4, // gap between a date field and its calendar, and the calendar and the window's edge (#419)
 
     // Daily visibility: how long the moon dial takes to move to a new night
     DV_MOON_DIAL_ANIMATION_MS: 600,
 
     // Backup reminder constants
     BACKUP_REMINDER_INTERVAL_DAYS: 7,   // default reminder interval (days)
+    DEFAULT_BACKUP_DELAY_MINUTES: 60,   // auto-backup waits this long after a change until a delay is set (#419)
     BACKUP_REMINDER_AMBER_DAYS: 7,      // sidebar indicator turns the warning color after this many days
     BACKUP_REMINDER_RED_DAYS: 14,       // and bold after this many
     BACKUP_RESTORE_AGE_WARNING_DAYS: [30, 90, 180], // restore dialog: an older backup is marked age-30, age-90, age-180 (#338)
@@ -234,8 +238,8 @@ const APP_CONFIG = {
     SEQ_PLAN_RECALCULATE_DELAY_MS: 1000,      // Wait after the last overhead change before recalculating the plan in its current order
     SEQ_PLAN_DEFAULT_EXPOSURE_S: 300,         // Exposure a target starts with until one is typed for it (issue #264)
     SEQ_PLAN_EXPOSURE_INPUT_DELAY_MS: 300,    // Wait after the last keystroke in an exposure field before recalculating
-    SEQ_PLAN_MAX_EARLY_START_MINUTES: 60,
-    SEQ_PLAN_DEFAULT_FLIP_PAUSE_MINUTES: 4,   // Meridian Flip Pause until one is set; Log Analysis checks flips against it too (#338)     // A Custom start may be up to this long before astronomical dusk
+    SEQ_PLAN_MAX_EARLY_START_MINUTES: 60,     // A Custom start may be up to this long before astronomical dusk
+    SEQ_PLAN_DEFAULT_FLIP_PAUSE_MINUTES: 4,   // Meridian Flip Pause until one is set; Log Analysis checks flips against it too (#338)
 
     // External data APIs
     APIS: {

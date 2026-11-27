@@ -274,7 +274,7 @@ const DateInput = {
     _position() {
         const box = this._input.parentElement.getBoundingClientRect();
         const popupHeight = this._popup.offsetHeight;
-        const gap = 4;
+        const gap = APP_CONFIG.DATE_POPUP_GAP_PX;
         const fitsBelow = box.bottom + gap + popupHeight <= window.innerHeight;
         const top = fitsBelow ? box.bottom + gap : Math.max(gap, box.top - gap - popupHeight);
         const left = Math.min(box.left, window.innerWidth - this._popup.offsetWidth - gap);
