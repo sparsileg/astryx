@@ -51,7 +51,9 @@ const OptimizerCalculations = {
      * Score candidate targets for a given night
      * @param {Array} candidates - Normalized candidate array from assembleCandidatePool
      * @param {Object} session - { date, location, minAltitude, duskJD, sessionStartJD, sessionEndJD (dawn) }
-     * @returns {Array} Top N scored candidates sorted by composite score descending
+     * @returns {{scored: Array, eliminationCounts: Object, totalEvaluated: number}} The top N
+     *   scored candidates by composite score, best first; how many were left out for each
+     *   reason; and how many were checked
      */
     scoreCandidates(candidates, session) {
         const { location, minAltitude, duskJD, sessionStartJD, sessionEndJD } = session;
@@ -215,7 +217,7 @@ const OptimizerCalculations = {
         // Tally elimination reasons
         const eliminationCounts = {};
         for (const e of eliminated) {
-            eliminationCounts[e.eliminationReason] = (eliminationCounts[e.eliminationReason] || 0) + 1;
+            eliminationCounts[e.eliminationReason] = (eliminationCounts[e.eliminationReason] ?? 0) + 1;
         }
 
         // Return top N candidates for combination generation
@@ -225,9 +227,8 @@ const OptimizerCalculations = {
         if (belowCutoff > 0) {
             eliminationCounts['below top ' + topN] = belowCutoff;
         }
-        topScored._eliminationCounts = eliminationCounts;
-        topScored._totalEvaluated = candidates.length;
-        return topScored;
+        // Returned beside the array, since a copy of it would lose them (Issue #427)
+        return { scored: topScored, eliminationCounts, totalEvaluated: candidates.length };
     },
 
     /**

@@ -279,3 +279,22 @@ test('The current target is saved by name and read back from the catalogue (Issu
     VisibilityTargets.loadLastTarget();
     assert.deepStrictEqual({ ...VisibilityTargets.currentTarget }, { object: 'M 31', ra: 0.71, dec: 41.27, common: 'Andromeda Galaxy' });
 });
+
+test('The Optimizer\'s summary keeps the scored count and why the rest were left out after a card is removed (Issue #427)', () => {
+    const container = { innerHTML: '', querySelectorAll: () => [] };
+    const savedDocument = context.document;
+    context.document = { getElementById: id => (id === 'optimizer-results' ? container : null) };
+    Object.assign(OptimizerView, {
+        totalEvaluated: 210, scoredCount: 1, displayMode: 'individual',
+        eliminationCounts: { 'window too short': 3, 'below top 37': 158 },
+        currentResults: [{ id: 'M 31' }],
+    });
+    try {
+        OptimizerView.removeCandidate(0);
+        assert.match(container.innerHTML, /Scored the top 1 of 210 targets; 1 removed/);
+        assert.match(container.innerHTML, /3 window too short &bull; 158 below top 37/);
+    } finally {
+        context.document = savedDocument;
+        OptimizerView.currentResults = null;
+    }
+});

@@ -71,6 +71,9 @@ are shown out of how many were checked, and why the rest were left out:
 | window too short | The target is never above your Min Altitude and horizon for an hour at a stretch. |
 | below top 37 | The target qualified, but only the 37 best are shown. |
 
+Once you remove cards with **×**, the line also says how many you removed,
+for example "Scored the top 37 of 210 targets; 2 removed".
+
 ### A Result Card
 
 The cards are ranked by **Composite Score**, best first. Each card has:

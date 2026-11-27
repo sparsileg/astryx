@@ -19,7 +19,11 @@ const OptimizerView = {
 
     // Stored results for persistence across navigation
     currentResults: null,
+    // The last run's figures for the summary line, which outlast removing
+    // cards and switching views (Issue #427)
     totalEvaluated: 0,
+    scoredCount: 0,
+    eliminationCounts: {},
 
     // The Date, Start, and Source of the last run, restored on entry, and
     // the location and Min Altitude it ran for (Issue #332), with the
@@ -51,7 +55,7 @@ const OptimizerView = {
             if (this.displayMode === 'combinations' && this.currentCombos) {
                 this.renderCombinations(this.currentCombos);
             } else {
-                this.renderResults(this.currentResults, this.totalEvaluated);
+                this.renderResults(this.currentResults);
             }
         } else {
             this.execute();
@@ -310,14 +314,15 @@ const OptimizerView = {
         }
 
         // Score candidates
-        const results = OptimizerCalculations.scoreCandidates(candidates, session);
+        const { scored: results, eliminationCounts, totalEvaluated } = OptimizerCalculations.scoreCandidates(candidates, session);
         if (results.length === 0) {
             this.showMessage('No targets meet minimum visibility requirements on this night');
             return;
         }
 
-        // Store total evaluated count for display
-        this.totalEvaluated = candidates.length;
+        this.totalEvaluated = totalEvaluated;
+        this.scoredCount = results.length;
+        this.eliminationCounts = eliminationCounts;
 
         // Store session for combination coverage calculation
         this.currentSession = session;
@@ -327,15 +332,10 @@ const OptimizerView = {
             this.currentCombos = OptimizerCalculations.generateCombinations(results);
             this.renderCombinations(this.currentCombos);
         } else {
-            this.renderResults(results, this.totalEvaluated);
+            this.renderResults(results);
         }
     },
 
-    /**
-     * Render scored results into #optimizer-results
-     * @param {Array} results - Scored candidate array from scoreCandidates
-     * @param {number} totalEvaluated - Total candidates evaluated
-     */
     /**
      * A time as HH:MM in the session location's time zone (issue #263)
      */
@@ -356,14 +356,17 @@ const OptimizerView = {
                     </div>`;
     },
 
-    renderResults(results, totalEvaluated) {
+    /**
+     * Render scored results into #optimizer-results
+     * @param {Array} results - The run's scored candidates, less any removed with ✕
+     */
+    renderResults(results) {
         const container = document.getElementById('optimizer-results');
         if (!container) return;
 
         // Store results for pruning
         this.currentResults = results.slice();
-
-        // elimination counts now tracked in results._eliminationCounts
+        const removed = this.scoredCount - results.length;
 
         const showToggle = APP_CONFIG.FEATURES.OPTIMIZER_COMBINATIONS;
 
@@ -377,13 +380,12 @@ const OptimizerView = {
                 <div class="card-body">
                     <div class="optimizer-results-summary">
                         <span class="optimizer-summary-left">
-                            <span>Scored the top ${results.length} of ${totalEvaluated} targets</span>
+                            <span>Scored the top ${this.scoredCount} of ${this.totalEvaluated} targets${removed > 0 ? `; ${removed} removed` : ''}</span>
                             <span class="tooltip-host has-tip" data-tooltip-key="to_scores">Scores</span>
                             <span class="tooltip-host has-tip" data-tooltip-key="to_composite">Composite score</span>
                         </span>
                         ${(() => {
-                            const counts = results._eliminationCounts || {};
-                            const parts = Object.entries(counts).map(([reason, count]) => `${count} ${reason.toLowerCase()}`);
+                            const parts = Object.entries(this.eliminationCounts).map(([reason, count]) => `${count} ${reason.toLowerCase()}`);
                             return parts.length > 0
                                 ? `<span style="color: var(--text-secondary); font-size: 0.85rem;">${parts.join(' &bull; ')}</span>`
                                 : '';
@@ -493,7 +495,7 @@ const OptimizerView = {
                     this.currentCombos = combos;
                     this.renderCombinations(combos);
                 } else {
-                    this.renderResults(this.currentResults, this.totalEvaluated);
+                    this.renderResults(this.currentResults);
                 }
             });
         });
@@ -599,7 +601,7 @@ const OptimizerView = {
                 const mode = e.currentTarget.dataset.mode;
                 this.displayMode = mode;
                 if (mode === 'individual') {
-                    this.renderResults(this.currentResults, this.totalEvaluated);
+                    this.renderResults(this.currentResults);
                 }
             });
         });
@@ -655,7 +657,7 @@ const OptimizerView = {
      */
     removeCandidate(index) {
         this.currentResults.splice(index, 1);
-        this.renderResults(this.currentResults, this.totalEvaluated);
+        this.renderResults(this.currentResults);
     },
 
     /**

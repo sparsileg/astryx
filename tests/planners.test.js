@@ -246,7 +246,7 @@ for (const [name, date, site] of [['home', '2026-10-15', 'home'], ['cerro tololo
         const loc = location(site);
         const timing = SeqPlan.calculateSessionTiming(date, loc);
         const session = { date, location: loc, minAltitude: 35, duskJD: timing.duskJD, sessionStartJD: timing.duskJD, sessionEndJD: timing.dawnJD };
-        const scored = Optimizer.scoreCandidates(candidates, session);
+        const { scored, eliminationCounts } = Optimizer.scoreCandidates(candidates, session);
         const combos = Optimizer.generateCombinations(scored);
 
         for (const c of scored) {
@@ -265,7 +265,7 @@ for (const [name, date, site] of [['home', '2026-10-15', 'home'], ['cerro tololo
         matchSnapshot(`optimizer ${name}`, {
             scored: scored.map(c => ({ id: c.id, window: [c.windowStartJD, c.windowEndJD], peak: c.peakAltitude,
                 transit: c.transitJD, moonSeparation: c.moonSeparation, also: c.otherStretches, scores: c.scores })),
-            eliminated: scored._eliminationCounts,
+            eliminated: eliminationCounts,
             combos: Object.fromEntries(Object.entries(combos).map(([size, group]) =>
                 [size, group.map(c => [c.targets.map(t => t.id), c.comboScore])])),
         });
@@ -278,7 +278,7 @@ test('Target Optimizer scores the longest stretch of a split window and lists th
         const timing = SeqPlan.calculateSessionTiming('2026-12-20', loc);
         const session = { date: '2026-12-20', location: loc, minAltitude, duskJD: timing.duskJD,
             sessionStartJD: timing.duskJD, sessionEndJD: timing.dawnJD };
-        const [scored] = Optimizer.scoreCandidates([{ id: 'x', name: 'x', common: '', type: 'GALXY', ...target }], session);
+        const { scored: [scored] } = Optimizer.scoreCandidates([{ id: 'x', name: 'x', common: '', type: 'GALXY', ...target }], session);
         return { scored, session };
     };
     // NGC 7023 from London: up from dusk to about 02:13, back 03:51 to dawn
