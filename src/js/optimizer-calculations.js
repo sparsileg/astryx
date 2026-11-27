@@ -20,14 +20,6 @@
  *      are unaffected, since there's nothing to split against.
  */
 
-// Scoring weights - adjust here to tune optimizer behavior
-const OPTIMIZER_WEIGHTS = {
-    windowDuration:   0.30,
-    peakAltitude:     0.25,
-    transitCentering: 0.15,
-    moonSeparation:   0.30
-};
-
 const OptimizerCalculations = {
 
     /**
@@ -41,7 +33,7 @@ const OptimizerCalculations = {
             transitCentering: 'Centering',
             moonSeparation:   'Moon'
         };
-        const parts = Object.entries(OPTIMIZER_WEIGHTS)
+        const parts = Object.entries(APP_CONFIG.OPTIMIZER_WEIGHTS)
             .sort((a, b) => b[1] - a[1])
             .map(([key, weight]) => `${labels[key]} ${Math.round(weight * 100)}%`);
         return `${parts.slice(0, 2).join(', ')}\n${parts.slice(2).join(', ')}`;
@@ -64,9 +56,9 @@ const OptimizerCalculations = {
         // (the session runs to dawn but may start after dusk)
         const moonIllum = getNightMoonPhase(duskJD, sessionEndJD).illumination / 100;
 
-        // Moon samples on a session-anchored 15-min grid, made once for every
+        // Moon samples on a session-anchored grid, made once for every
         // candidate (Issue #215); each candidate uses those in its own window
-        const moonSamples = getMoonSamples(sessionStartJD, sessionEndJD, 15 / 1440,
+        const moonSamples = getMoonSamples(sessionStartJD, sessionEndJD, APP_CONFIG.OPTIMIZER_MOON_STEP_MINUTES / 1440,
             location.latitude, location.longitude, location.elevation);
 
         const scored = [];
@@ -95,8 +87,8 @@ const OptimizerCalculations = {
             const windowEndJD   = longest.endJD;
             const windowHours   = (windowEndJD - windowStartJD) * 24;
 
-            // Hard elimination: less than 60 minutes of qualifying window
-            if (windowHours < 1.0) {
+            // Hard elimination: too short a qualifying window
+            if (windowHours < APP_CONFIG.OPTIMIZER_MIN_WINDOW_HOURS) {
                 eliminated.push({ ...candidate, eliminationReason: 'Window too short' });
                 continue;
             }
@@ -128,7 +120,7 @@ const OptimizerCalculations = {
                 if (m.up) {
                     // Moon above horizon - apply illumination and separation penalty
                     const sep = getAngularSeparation(candidate.ra, candidate.dec, m.ra, m.dec);
-                    moonScoreSum += (1 - moonIllum) * Math.min(1, sep / 90);
+                    moonScoreSum += (1 - moonIllum) * Math.min(1, sep / APP_CONFIG.OPTIMIZER_MOON_FULL_SEPARATION_DEG);
                 } else {
                     // Moon below horizon - full score for this sample
                     moonScoreSum += 1.0;
@@ -140,10 +132,11 @@ const OptimizerCalculations = {
 
             // --- Score each component 0-100 ---
 
-            // Window duration: 1h = 0, 8h+ = 100
-            const windowScore = Math.min(100, ((windowHours - 1) / 7) * 100);
+            // Window duration: the minimum = 0, the full window or longer = 100
+            const minHours = APP_CONFIG.OPTIMIZER_MIN_WINDOW_HOURS;
+            const windowScore = Math.min(100, ((windowHours - minHours) / (APP_CONFIG.OPTIMIZER_FULL_WINDOW_HOURS - minHours)) * 100);
 
-            // Peak altitude: minAltitude = 0, 90° = 100
+            // Peak altitude: minAltitude = 0, the zenith = 100
             const altitudeScore = Math.max(0, Math.min(100,
                 ((peakAltitude - minAltitude) / (90 - minAltitude)) * 100
             ));
@@ -157,11 +150,12 @@ const OptimizerCalculations = {
             }
 
             // Composite weighted score
+            const weights = APP_CONFIG.OPTIMIZER_WEIGHTS;
             const compositeScore = (
-                windowScore      * OPTIMIZER_WEIGHTS.windowDuration   +
-                    altitudeScore    * OPTIMIZER_WEIGHTS.peakAltitude      +
-                    centeringScore   * OPTIMIZER_WEIGHTS.transitCentering  +
-                    moonScore        * OPTIMIZER_WEIGHTS.moonSeparation
+                windowScore      * weights.windowDuration   +
+                    altitudeScore    * weights.peakAltitude      +
+                    centeringScore   * weights.transitCentering  +
+                    moonScore        * weights.moonSeparation
             );
 
             scored.push({
@@ -250,11 +244,10 @@ const OptimizerCalculations = {
     /**
      * Generate best target combinations for a night
      * @param {Array} scoredCandidates - Already scored candidates from scoreCandidates()
-     * @returns {Array} Top 10 combinations sorted by quality-weighted score descending
+     * @returns {{singles: Array, pairs: Array, triplets: Array}} The best
+     *   OPTIMIZER_COMBINATIONS_PER_SIZE of each size, best first
      */
     generateCombinations(scoredCandidates) {
-        if (!scoredCandidates || scoredCandidates.length === 0) return [];
-
         const combos = [];
 
         // Size 1: each target as a solo combination — full windowHours,
@@ -300,12 +293,11 @@ const OptimizerCalculations = {
         }
 
         // Split by size, sort each group, return top results per group
-        const singles = combos.filter(c => c.targets.length === 1)
-            .sort((a, b) => b.comboScore - a.comboScore).slice(0, 5);
-        const pairs = combos.filter(c => c.targets.length === 2)
-            .sort((a, b) => b.comboScore - a.comboScore).slice(0, 5);
-        const triplets = combos.filter(c => c.targets.length === 3)
-            .sort((a, b) => b.comboScore - a.comboScore).slice(0, 5);
+        const best = size => combos.filter(c => c.targets.length === size)
+            .sort((a, b) => b.comboScore - a.comboScore).slice(0, APP_CONFIG.OPTIMIZER_COMBINATIONS_PER_SIZE);
+        const singles = best(1);
+        const pairs = best(2);
+        const triplets = best(3);
 
         return { singles, pairs, triplets };
     },
@@ -321,22 +313,19 @@ const OptimizerCalculations = {
         if (source === 'todo') {
             rawTargets = ToDoManager.getToDoTargets();
         } else if (source === 'filter') {
-            rawTargets = OptimizerView.filterTargetsPool || [];
+            rawTargets = OptimizerView.filterTargetsPool ?? [];
         }
 
         // Normalize to consistent candidate format
         return rawTargets.map(target => ({
             id:         target.object,
             name:       target.object,
-            common:     target.common || '',
-            type:       target.type || '',
+            common:     target.common ?? '',
+            type:       target.type ?? '',
             ra:         target.ra,
             dec:        target.dec,
             sizeMin:    target.size_min ?? null,  // arcmin
             sizeMax:    target.size_max ?? null,  // arcmin
-            // STUB: telescope/sensor + size compatibility scoring
-            // Future: compare sizeMax against FOV to flag targets too large or too small
-            //         for the current equipment profile
         }));
     }
 

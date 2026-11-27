@@ -130,6 +130,19 @@ const APP_CONFIG = {
     // Number of the top-ranked targets used to generate combinations
     TOP_RANKED_TARGETS: 37,
 
+    // Target Optimizer scoring (Issue #428); appendix-optimizer.md quotes these
+    OPTIMIZER_WEIGHTS: {
+        windowDuration:   0.30,
+        peakAltitude:     0.25,
+        transitCentering: 0.15,
+        moonSeparation:   0.30
+    },
+    OPTIMIZER_MIN_WINDOW_HOURS: 1,      // shorter windows are left out; this long scores 0
+    OPTIMIZER_FULL_WINDOW_HOURS: 8,     // a window this long or longer scores 100
+    OPTIMIZER_MOON_FULL_SEPARATION_DEG: 90, // a Moon-up sample this far away loses nothing to separation
+    OPTIMIZER_MOON_STEP_MINUTES: 15,    // Moon score sample interval
+    OPTIMIZER_COMBINATIONS_PER_SIZE: 5, // solo targets, pairs and triplets shown
+
     // UI constants
     MIN_CONTINUOUS_DARK_HOURS: 2, // longest dark run above min altitude for a target to count as observable (To-Do, Best Months)
     TOAST_DURATION_MS: 6000, // how long a toast stays up

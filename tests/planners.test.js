@@ -272,6 +272,10 @@ for (const [name, date, site] of [['home', '2026-10-15', 'home'], ['cerro tololo
     });
 }
 
+test('Target Optimizer: with every card removed, Best Combinations has empty groups to draw (Issue #428)', () => {
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(Optimizer.generateCombinations([]))), { singles: [], pairs: [], triplets: [] });
+});
+
 test('Target Optimizer scores the longest stretch of a split window and lists the rest (Issue #380)', () => {
     const score = (site, horizon, minAltitude, target) => {
         const loc = location(site, horizon);

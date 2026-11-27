@@ -398,7 +398,7 @@ const OptimizerView = {
             const windowStart = this._localTime(target.windowStartJD);
             const windowEnd   = this._localTime(target.windowEndJD);
             const peakTime    = this._localTime(target.peakJD);
-            const typeDisplay = OBJECT_TYPES?.[target.type] || target.type || 'Unknown';
+            const typeDisplay = OBJECT_TYPES?.[target.type] ?? (target.type || 'Unknown');
             const commonDisplay = target.common ? target.common.split(',')[0].trim() : '';
             // The parts of the night the Window leaves out (Issue #380)
             const alsoUpHTML = target.otherStretches.length > 0
@@ -638,17 +638,17 @@ const OptimizerView = {
         }
 
         // Pin combo targets
-        let pinned_count = 0;
+        let pinnedCount = 0;
         for (const candidate of combo.targets) {
             const target = DataManager.getTargets().find(t => t.object === candidate.id);
             if (!target) continue;
             await DataManager.pinTarget(DataManager.pinnedRecord(target));
-            pinned_count++;
+            pinnedCount++;
         }
 
         UIManager.markDataChanged();
         VisibilityTargets.updatePinnedDisplay();
-        UIManager.showToast(`Pinned targets replaced with ${pinned_count} target${pinned_count !== 1 ? 's' : ''}`, 'success');
+        UIManager.showToast(`Pinned targets replaced with ${pinnedCount} target${pinnedCount !== 1 ? 's' : ''}`, 'success');
     },
 
     /**
