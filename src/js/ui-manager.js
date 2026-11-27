@@ -1021,7 +1021,7 @@ const UIManager = {
             this.showToast('Calculation cancelled', 'info');
             if (resultsDiv) {
                 resultsDiv.style.display = 'block';
-                resultsDiv.innerHTML = '<p style="color: var(--text-secondary);">Calculation was cancelled.</p>';
+                resultsDiv.innerHTML = '<p class="best-months-note">Calculation was cancelled.</p>';
             }
         } else {
             this.showToast('Calculation complete!', 'success');
@@ -1032,7 +1032,7 @@ const UIManager = {
                     <p><strong>Total targets:</strong> ${result.totalTargets}</p>
                     <p><strong>Visible targets:</strong> ${result.visibleCount}</p>
                     <p><strong>Not meeting criteria:</strong> ${result.notVisibleCount}</p>
-                    <p style="color: var(--text-secondary); margin-top: 1rem; font-size: 0.9rem; line-height: 1.5;">
+                    <p class="best-months-explanation">
                         <strong>Best month:</strong> Calculated using type-specific altitude thresholds (30° or 40°) and weighted scoring.<br>
                         <strong>Visibility window:</strong> Uses system settings (Min Altitude: ${minAltitude}°, Continuous Dark Hours: ${minDarkHours}h).
                     </p>
@@ -1084,7 +1084,7 @@ const UIManager = {
             this.showToast('Calculation cancelled', 'info');
             if (resultsDiv) {
                 resultsDiv.style.display = 'block';
-                resultsDiv.innerHTML = `<p style="color: var(--text-secondary);">Calculation was cancelled after processing ${result.locationsProcessed} location(s).</p>`;
+                resultsDiv.innerHTML = `<p class="best-months-note">Calculation was cancelled after processing ${result.locationsProcessed} location(s).</p>`;
             }
         } else {
             this.showToast('All locations calculated!', 'success');
@@ -1093,9 +1093,9 @@ const UIManager = {
             let summaryHTML = '<h4>Calculation Summary - All Locations</h4>';
             Object.entries(result.locationResults).forEach(([locationName, locResult]) => {
                 summaryHTML += `
-                    <div style="margin-bottom: 1rem; padding: 0.75rem; background: var(--input-bg); border-radius: 6px;">
+                    <div class="best-months-location-summary">
                         <strong>${HtmlUtils.escapeHtml(locationName)}</strong><br>
-                        <span style="font-size: 0.9rem;">
+                        <span class="best-months-location-counts">
                             Total: ${locResult.totalTargets} |
                             Visible: ${locResult.visibleCount} |
                             Not visible: ${locResult.notVisibleCount}
@@ -1104,7 +1104,7 @@ const UIManager = {
                 `;
             });
             summaryHTML += `
-                <p style="color: var(--text-secondary); margin-top: 1rem; font-size: 0.9rem; line-height: 1.5;">
+                <p class="best-months-explanation">
                     <strong>Best month:</strong> Calculated using type-specific altitude thresholds (30° or 40°) and weighted scoring.<br>
                     <strong>Visibility window:</strong> Uses system settings (Min Altitude: ${minAltitude}°, Continuous Dark Hours: ${minDarkHours}h).
                 </p>

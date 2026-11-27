@@ -82,7 +82,7 @@ Builds, installers, and the GitHub Actions release workflow:
 | All configurable values | `APP_CONFIG` in `config.js` |
 | User preferences | `SettingsManager` |
 | Debug logging | `Log.debug(...)`, gated by `APP_CONFIG.FEATURES.DEBUG_LOGGING` |
-| User-facing messages | `UIManager.showToast(msg, 'success' \| 'error' \| 'warning', duration)`; duration defaults to `TOAST_DURATION_MS`, `TOAST_LONG_DURATION_MS` for longer messages |
+| User-facing messages | `UIManager.showToast(msg, 'success' \| 'error' \| 'warning' \| 'info', duration)`; duration defaults to `TOAST_DURATION_MS`, `TOAST_LONG_DURATION_MS` for longer messages |
 | HTML escaping | `HtmlUtils.escapeHtml`, for text content and quoted attribute values alike |
 | Time / JD / timezone / DST | `TimeUtils`, `SettingsManager.isDSTActive` (an instant), `isDSTOnDate` (a night) |
 | Tooltips | `data-tooltip-key` → `TOOLTIPS` in `tooltips.js` |
