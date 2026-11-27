@@ -29,6 +29,10 @@ test('A guide log is told apart by its first line, with or without a BOM (Issue 
     assert.strictEqual(Phd2LogParser.isGuideLog(LOG), true);
     assert.strictEqual(Phd2LogParser.isGuideLog('\uFEFF' + LOG), true);
     assert.strictEqual(Phd2LogParser.isGuideLog('2025/10/23 20:26:16 Log enabled'), false);
+    // PHD2 itself writes its version number (Issue #436)
+    const versioned = LOG.replace(/^PHD2 version,/, 'PHD2 version 2.6.13,');
+    assert.strictEqual(Phd2LogParser.isGuideLog(versioned), true);
+    assert.deepStrictEqual(plain(Phd2LogParser.parse(versioned).source.unmatchedLines), []);
 });
 
 test('The guide log\'s sessions: frames, drops, error frames, dithers and settle windows (Issue #437)', () => {

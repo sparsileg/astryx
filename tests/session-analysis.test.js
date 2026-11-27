@@ -599,3 +599,31 @@ test('a sub line with no time is left out and counted (Issue #408)', () => {
     assert.strictEqual(parsed.parseFailures.filter(f => f.type === 'untimed_sub').length, 1);
     assert.match(SessionReportView._settleScanFailureText({ asiairParsed: parsed }), /1 sub line\(s\) had no readable time/);
 });
+
+// Issue #436
+test('the time breakdown counts millisecond subs, and reads a flip numbered past 1', () => {
+    const msNight = [
+        ...runStart('2026/06/01 22:00:00'),
+        ...Array.from({ length: 4 }, (_, i) => `2026/06/01 22:00:0${i} Exposure 500.0ms image ${i + 1}#`),
+        '2026/06/01 22:00:05 [Autorun|End] Finish Autorun',
+    ];
+    const { summary, source } = parse(msNight);
+    // Three 1 s steps and the last sub's 0.5 s
+    assert.strictEqual(summary.imagingTotalS, 3.5);
+    assert.strictEqual(summary.totalSubs, 4);
+    assert.deepStrictEqual([...source.unmatchedLines], []);
+
+    const secondFlip = parse(flipNight(true).map(line => line.replace('Meridian Flip 1#', 'Meridian Flip 2#')));
+    assert.deepStrictEqual([...secondFlip.parseFailures], []);
+    assert.strictEqual(secondFlip.summary.pauseTotalS, 312);
+    assert.strictEqual(secondFlip.summary.flipTotalS, 50);
+    assert.strictEqual(runEvents(secondFlip, 'meridian_flip')[0].flipNumber, 2);
+});
+
+// Issue #436
+test('every line of the test nights is one the parser knows', () => {
+    for (const withEnd of [true, false]) {
+        assert.deepStrictEqual([...parse(flipNight(withEnd)).source.unmatchedLines], [], `flip night, withEnd ${withEnd}`);
+    }
+    assert.deepStrictEqual([...gapNight(thirtyOnes, { ditherS: 20 }).source.unmatchedLines], []);
+});

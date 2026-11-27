@@ -23,9 +23,7 @@ const AsiairLogParser = {
         // --- Legacy single-target pipeline. The Combined Report still reads
         // its summary, events and parse failures.
         const lines = this._extractLightFrameLines(allLines);
-        const target = this._extractTarget(lines);
         const date = this._extractDate(allLines);
-        const totalSubs = this._extractTotalSubs(lines);
         const { events, parseFailures } = this._extractEvents(lines);
         const wallClock = this._extractWallClock(lines);
         const summary = this._computeSummary(events, wallClock.wallClockS);
@@ -33,8 +31,7 @@ const AsiairLogParser = {
         // --- Multi-run structure (#229) — additive. Correctly delimits
         // every [Autorun|Begin]->[Autorun|End] segment instead of merging
         // them into one blob, which is the multi-target/multi-run bug this
-        // issue fixes. Not yet consumed by the report view (see above) —
-        // that migration and events/RunEvent population are separate work.
+        // issue fixes.
         this._blockSeqCounter = 0;
         const runs = this._extractRunSegments(allLines)
             .map((segment, index) => this._buildAutorunRun(segment, index));
@@ -59,7 +56,7 @@ const AsiairLogParser = {
             unmatchedLines: this._findUnmatchedLines(rawLines),
         };
 
-        return { target, date, totalSubs, events, parseFailures, wallClock, summary, recommendations, runs, gaps, plans, source };
+        return { date, events, parseFailures, wallClock, summary, recommendations, runs, gaps, plans, source };
     },
 
     // -------------------------------------------------------------------------
@@ -220,14 +217,6 @@ const AsiairLogParser = {
     // Extraction helpers
     // -------------------------------------------------------------------------
 
-    _extractTarget(lines) {
-        for (const line of lines) {
-            const m = line.match(/\[Autorun\|Begin\]\s+(\S+)\s+Start/);
-            if (m) return m[1].replace(/([A-Z]+)(\d)/, '$1 $2');
-        }
-        return 'Unknown';
-    },
-
     // The night's evening date, as the Imaging Log names it, from the log's
     // first time ("Log enabled at" included): a log starting before
     // NIGHT_BOUNDARY_HOUR belongs to the night before (Issue #396)
@@ -277,14 +266,6 @@ const AsiairLogParser = {
             end,
             wallClockS: (start && end) ? (end - start) / 1000 : null,
         };
-    },
-
-    _extractTotalSubs(lines) {
-        for (const line of lines) {
-            const m = line.match(/Shooting (\d+) light frames/);
-            if (m) return parseInt(m[1]);
-        }
-        return null;
     },
 
     _parseTimestamp(line) {
@@ -402,7 +383,7 @@ const AsiairLogParser = {
                     }
                     if (j > i + 1 && (
                         lines[j].includes('[AutoFocus|Begin]') ||
-                        lines[j].match(/Exposure \d+\.?\d*s image \d+#/) ||
+                        lines[j].match(/Exposure \d+\.?\d*m?s image \d+#/) ||
                         lines[j].includes('[Meridian Flip|Begin]')
                     )) break;
                     j++;
@@ -462,7 +443,8 @@ const AsiairLogParser = {
                 let j = i + 1;
 
                 while (j < lines.length) {
-                    if (lines[j].includes('Meridian Flip 1# Start')) {
+                    // Any flip number, as the runs pipeline reads it (Issue #436)
+                    if (/Meridian Flip \d+# Start/.test(lines[j])) {
                         flipStart = this._parseTimestamp(lines[j]);
                     }
                     if (lines[j].includes('[Meridian Flip|End]')) {
@@ -538,7 +520,7 @@ const AsiairLogParser = {
             }
 
             // --- Imaging blocks ---
-            if (line.match(/Exposure \d+\.?\d*s image \d+#/)) {
+            if (line.match(/Exposure \d+\.?\d*m?s image \d+#/)) {
                 const blockStart = this._parseTimestamp(line);
                 // A damaged sub line with no readable time is left out and
                 // counted, rather than stopping the parse (Issue #408)
@@ -593,7 +575,7 @@ const AsiairLogParser = {
                     }
 
                     // Another exposure in this block
-                    const imgMatch = nextLine.match(/Exposure \d+\.?\d*s image (\d+)#/);
+                    const imgMatch = nextLine.match(/Exposure \d+\.?\d*m?s image (\d+)#/);
                     if (imgMatch) {
                         const subStart = this._parseTimestamp(nextLine);
                         if (subStart) {
@@ -639,16 +621,9 @@ const AsiairLogParser = {
         return { events, parseFailures };
     },
 
+    // A sub's exposure in seconds, from "Exposure 300.0s" or, since
+    // 2026-05-11, "Exposure 258.3ms" (#230 item 3, Issue #436)
     _extractExposureFromLine(line) {
-        const m = line.match(/Exposure ([\d.]+)s/);
-        return m ? parseFloat(m[1]) : APP_CONFIG.LOG_ANALYSIS.ASIAIR_DEFAULT_EXPOSURE_S;
-    },
-
-    // ms-aware variant (#230 item 3) — used only by the new run/block/event
-    // extractors below, which cover all frame kinds, not just light. The
-    // legacy _extractExposureFromLine above is left untouched since it
-    // still feeds the byte-identical legacy pipeline in parse().
-    _extractExposureFromLineMs(line) {
         const m = line.match(/Exposure ([\d.]+)(m?s)\b/);
         if (!m) return APP_CONFIG.LOG_ANALYSIS.ASIAIR_DEFAULT_EXPOSURE_S;
         const value = parseFloat(m[1]);
@@ -665,7 +640,7 @@ const AsiairLogParser = {
     _affectedImgAfterLine(lines, terminatorLineIdx) {
         const next = lines[terminatorLineIdx + 1];
         if (!next) return null;
-        const m = next.match(/Exposure \d+\.?\d*s image (\d+)#/);
+        const m = next.match(/Exposure \d+\.?\d*m?s image (\d+)#/);
         return m ? parseInt(m[1]) : null;
     },
 
@@ -883,7 +858,7 @@ const AsiairLogParser = {
                             imageNo: parseInt(imgMatch[1]),
                             sequenceNo: this._blockSeqCounter++,
                             startedAt: this._parseTimestamp(nextLine),
-                            exposureS: this._extractExposureFromLineMs(nextLine),
+                            exposureS: this._extractExposureFromLine(nextLine),
                             aborted: false,
                             duplicateOf: null,
                             settledAtStart: true,

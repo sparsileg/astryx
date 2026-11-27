@@ -5,25 +5,15 @@
 
 const Phd2LogParser = {
 
-    // Anomaly thresholds — sourced from APP_CONFIG, not literals here.
-    // Kept as Phd2LogParser.THRESHOLDS so existing consumers (e.g.
-    // session-report-view.js) don't need to know about APP_CONFIG directly.
-    // A getter, not a plain property — APP_CONFIG.PHD2_GUIDE_THRESHOLDS must
-    // only be read once config.js has actually loaded, and this file's own
-    // script-tag order relative to config.js isn't guaranteed. A plain
-    // property reference is evaluated the instant this object literal is
-    // built, so if it ran first it would throw and leave Phd2LogParser
-    // permanently uninitialized (JS's temporal-dead-zone behavior for a
-    // const whose initializer throws) — a getter defers the read until
-    // something actually asks for .THRESHOLDS, by which point every script
-    // has loaded regardless of tag order.
+    // Anomaly thresholds, from APP_CONFIG. A getter, so APP_CONFIG is read
+    // when a threshold is asked for, not when this object is built.
     get THRESHOLDS() {
         return APP_CONFIG.PHD2_GUIDE_THRESHOLDS;
     },
 
     // PHD2 error code descriptions.
     // Fallback only — used when a Mount row carries a nonzero error code but no
-    // reason string (28 such rows in the 19-log corpus, all code 6... wait code 7).
+    // reason string (28 such rows in the 19-log corpus, all code 7).
     // Corrected against the log's own column-18 reason text (see ELR.p1-1).
     // Codes 1, 5, 8 have never been observed in the corpus and are intentionally
     // omitted rather than guessed; unmapped codes fall through to "Unknown error N".
@@ -35,9 +25,11 @@ const Phd2LogParser = {
         7: 'No star found',
     },
 
-    // A PHD2 guide log's first line, which tells it apart from an Autorun log
+    // A PHD2 guide log's first line, which tells it apart from an Autorun log:
+    // "PHD2 version, Log version" from the ASIAir, "PHD2 version 2.6.13, Log
+    // version" from PHD2 itself (Issue #436)
     isGuideLog(text) {
-        return /^\uFEFF?PHD2 version, Log version /.test(text);
+        return /^\uFEFF?PHD2 version[^,\n]*, Log version /.test(text);
     },
 
     /**
@@ -707,7 +699,7 @@ const Phd2LogParser = {
     // reverse-engineered from this file's own extraction branches, since
     // the survey is the authoritative, independently-compiled catalogue.
     _KNOWN_PHD2_LINE_PATTERNS: [
-        /^PHD2 version, Log version [\d.]+\. Log enabled at /,
+        /^PHD2 version[^,]*, Log version [\d.]+\. Log enabled at /,
         /^Log closed at /,
         /^Guiding Begins at /,
         /^Guiding Ends at /,
