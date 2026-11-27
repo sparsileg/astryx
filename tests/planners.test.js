@@ -307,6 +307,16 @@ test('custom start time is the first time after dusk the local clock reads it', 
 
 // ── Best Months and Yearly Observability ──────────────────────────────────────
 
+test('Best Months are redone for an edit to latitude, longitude or time zone, not elevation, Bortle or horizon (Issue #372)', () => {
+    const home = { ...SITES.home, bortle: 4, horizon: [] };
+    for (const [field, value] of [['latitude', 38.5], ['longitude', 77.966], ['timeZone', 'America/Chicago']]) {
+        assert.strictEqual(BestMonths.siteChanged(home, { ...home, [field]: value }), true, field);
+    }
+    for (const [field, value] of [['elevation', 500], ['bortle', 6], ['horizon', [{ azimuth: 0, elevation: 20 }]]]) {
+        assert.strictEqual(BestMonths.siteChanged(home, { ...home, [field]: value }), false, field);
+    }
+});
+
 test('Best Months: visibility window is the longest run of visible days, wrapping at New Year', () => {
     const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
     const cases = [

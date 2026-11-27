@@ -304,6 +304,17 @@ const SettingsManager = {
     },
 
     /**
+     * Mark a location's Best Months out of date, so start-up redoes them if
+     * a recalculation doesn't finish first (Issue #372)
+     */
+    async markBestMonthsStale(locationName) {
+        const versions = { ...this.settings.bestMonthsVersions };
+        delete versions[locationName];
+        this.settings.bestMonthsVersions = versions;
+        await this.saveSettings();
+    },
+
+    /**
      * Forget the Best Months altitudes and versions recorded for locations
      * not in names; saves only when there were any (Issue #354)
      */

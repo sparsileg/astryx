@@ -712,8 +712,10 @@ const UIManager = {
         const horizonInput = document.getElementById('manage-horizon');
 
         const name = nameInput.value.trim();
-        const latitude = parseFloat(latInput.value);
-        const longitude = parseFloat(lonInput.value);
+        // Number, not parseFloat, which reads 38 off '38:59:28' (Issue #372)
+        const decimal = text => text.trim() === '' ? NaN : Number(text);
+        const latitude = decimal(latInput.value);
+        const longitude = decimal(lonInput.value);
         const elevation = parseInt(elevInput.value);
         const timeZone = timeZoneInput.value.trim();
         const bortle = parseInt(bortleInput?.querySelector('.astryx-dropdown-item.selected')?.dataset.value ?? '4');
@@ -730,11 +732,11 @@ const UIManager = {
             return;
         }
         if (isNaN(latitude) || latitude < -90 || latitude > 90) {
-            this.showToast('Latitude must be between -90 and 90', 'error');
+            this.showToast('Latitude must be decimal degrees between -90 and 90', 'error');
             return;
         }
         if (isNaN(longitude) || longitude < -180 || longitude > 180) {
-            this.showToast('Longitude must be between -180 and 180', 'error');
+            this.showToast('Longitude must be decimal degrees between -180 and 180', 'error');
             return;
         }
         const minElevation = APP_CONFIG.LOCATION_ELEVATION_MIN_M;
@@ -800,20 +802,21 @@ const UIManager = {
         }
 
         // Save location
-        await DataManager.saveLocation(name, {
-            latitude,
-            longitude,
-            elevation,
-            timeZone,
-            bortle,
-            horizon
-        });
+        const before = DataManager.getLocation(name);
+        const location = { latitude, longitude, elevation, timeZone, bortle, horizon };
+        await DataManager.saveLocation(name, location);
 
         this.showToast(`Location "${name}" saved successfully`, 'success');
         this.markDataChanged();
         this.closeModal();
         // Notify other components to refresh their location lists
         document.dispatchEvent(new CustomEvent('locations-updated'));
+
+        // Best Months worked out for the old place are redone (Issue #372)
+        if (before && BestMonths.siteChanged(before, location) && SettingsManager.getBestMonthsLocations().includes(name)) {
+            await SettingsManager.markBestMonthsStale(name);
+            await this.autoCalculateBestMonths(name);
+        }
     },
 
 

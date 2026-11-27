@@ -105,7 +105,10 @@ target that's behind your neighbor's oak tree.
 Click **Edit** next to a location in the Existing Locations list to load it
 into the form, change what you need, and click **Save Location**. A
 location's name can't be changed once it's saved; to use a different name,
-add a new location and delete the old one. A new location can't reuse a
+add a new location and delete the old one. Changing the latitude,
+longitude, or time zone recalculates the location's Best Months; changing
+the elevation, Bortle, or horizon doesn't, since Best Months don't use
+them. A new location can't reuse a
 saved location's name, even with different capitals or spaces. Click
 **Delete** to remove it. A location that's recorded in an Imaging Log session
 can't be deleted.

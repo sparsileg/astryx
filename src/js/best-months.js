@@ -143,6 +143,15 @@ const BestMonths = {
     },
 
     /**
+     * True when an edit to a location changes what its Best Months depend
+     * on: latitude, longitude and time zone, not elevation, Bortle or the
+     * horizon, which Best Months ignore (Issue #372)
+     */
+    siteChanged(before, after) {
+        return ['latitude', 'longitude', 'timeZone'].some(field => before[field] !== after[field]);
+    },
+
+    /**
      * Cancel the run in progress and any waiting for it (Issue #371)
      */
     cancelCalculation() {
