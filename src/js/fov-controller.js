@@ -962,20 +962,9 @@ ${targetRows}
      * @returns {{ra: string, dec: string}}
      */
     formatCenterCoords({ raDeg, decDeg }) {
-        const raHours = raDeg / 15;
-        const raH = Math.floor(raHours);
-        const raM = Math.floor((raHours - raH) * 60);
-        const raS = ((raHours - raH) * 60 - raM) * 60;
-
-        const decSign = decDeg >= 0 ? '+' : '-';
-        const decAbs = Math.abs(decDeg);
-        const decD = Math.floor(decAbs);
-        const decM = Math.floor((decAbs - decD) * 60);
-        const decS = ((decAbs - decD) * 60 - decM) * 60;
-
         return {
-            ra: `${String(raH).padStart(2,'0')}h ${String(raM).padStart(2,'0')}m ${raS.toFixed(1).padStart(4,'0')}s`,
-            dec: `${decSign}${String(decD).padStart(2,'0')}° ${String(decM).padStart(2,'0')}′ ${decS.toFixed(1).padStart(4,'0')}″`
+            ra: TimeUtils.formatRAHMS(raDeg / 15),
+            dec: TimeUtils.formatDecDMS(decDeg, '-')
         };
     },
 

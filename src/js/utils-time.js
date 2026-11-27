@@ -297,6 +297,40 @@ const TimeUtils = {
             dec: decOut,
             epochLabel: `J${epoch.toFixed(1)}`
         };
+    },
+
+    /**
+     * Split a value into whole units, minutes and tenths of a second, rounding
+     * to the tenth first so seconds never show 60.0 (Issue #403)
+     * @returns {{whole: number, minutes: number, seconds: string}}
+     */
+    _sexagesimalParts(value) {
+        const tenths = Math.round(value * 36000);
+        return {
+            whole: Math.floor(tenths / 36000),
+            minutes: Math.floor(tenths / 600) % 60,
+            seconds: ((tenths % 600) / 10).toFixed(1)
+        };
+    },
+
+    /**
+     * RA as "05h 35m 00.0s", wrapped to 0-24 h
+     * @param {number} hours - RA in decimal hours
+     */
+    formatRAHMS(hours) {
+        const { whole, minutes, seconds } = this._sexagesimalParts(((hours % 24) + 24) % 24);
+        return `${String(whole % 24).padStart(2, '0')}h ${String(minutes).padStart(2, '0')}m ${seconds.padStart(4, '0')}s`;
+    },
+
+    /**
+     * Dec as "+49° 59′ 59.9″"
+     * @param {number} degrees - Dec in decimal degrees
+     * @param {string} minus - Sign shown for a negative Dec
+     */
+    formatDecDMS(degrees, minus = '−') {
+        const sign = degrees < 0 ? minus : '+';
+        const { whole, minutes, seconds } = this._sexagesimalParts(Math.abs(degrees));
+        return `${sign}${String(whole).padStart(2, '0')}° ${String(minutes).padStart(2, '0')}′ ${seconds.padStart(4, '0')}″`;
     }
 
 };

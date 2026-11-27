@@ -7,7 +7,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const { loadApp, get } = require('./lib/app-context');
 
-const context = loadApp(['js/config.js', 'js/fov-calculations.js', 'js/fov-canvas.js', 'js/fov-controller.js']);
+const context = loadApp(['js/config.js', 'js/utils-time.js', 'js/fov-calculations.js', 'js/fov-canvas.js', 'js/fov-controller.js']);
 const { FOVCanvas, FOVView } = get(context, '({ FOVCanvas, FOVView })');
 // The real sky projection, for the tests that don't stub FOVHips
 const FOVHipsReal = get(loadApp(['js/config.js', 'js/fov-hips.js']), 'FOVHips');
@@ -294,4 +294,11 @@ test('The target is placed in the frame by the frame image\'s projection (Issue 
     // The far side of the sky is never in the frame
     const far = FOVCalculations.getTargetFrameOffset({ raDeg: 0, decDeg: 0 }, { ra: 12, dec: 0 }, 0);
     assert.strictEqual(FOVCalculations.isInFrame(far, { fovWidthArcmin: 60, fovHeightArcmin: 40 }), false);
+});
+
+test('the Center box carries 60.0 seconds into the minutes and wraps RA at 24 h (Issue #403)', () => {
+    assert.deepStrictEqual({ ...FOVView.formatCenterCoords({ raDeg: 5.58332 * 15, decDeg: -5.3999917 }) },
+        { ra: '05h 35m 00.0s', dec: '-05° 24′ 00.0″' });
+    assert.deepStrictEqual({ ...FOVView.formatCenterCoords({ raDeg: 359.99999, decDeg: 22.5 }) },
+        { ra: '00h 00m 00.0s', dec: '+22° 30′ 00.0″' });
 });

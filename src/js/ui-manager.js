@@ -1748,32 +1748,14 @@ const UIManager = {
         }
     },
 
-    _raToHMS(h) {
-        const hh = Math.floor(h);
-        const mTotal = (h - hh) * 60;
-        const mm = Math.floor(mTotal);
-        const ss = ((mTotal - mm) * 60).toFixed(1);
-        return `${String(hh).padStart(2,'0')}h ${String(mm).padStart(2,'0')}m ${String(ss).padStart(4,'0')}s`;
-    },
-
-    _decToDMS(deg) {
-        const sign = deg < 0 ? '−' : '+';
-        const abs = Math.abs(deg);
-        const d = Math.floor(abs);
-        const mTotal = (abs - d) * 60;
-        const m = Math.floor(mTotal);
-        const s = ((mTotal - m) * 60).toFixed(1);
-        return `${sign}${String(d).padStart(2,'0')}° ${String(m).padStart(2,'0')}′ ${String(s).padStart(4,'0')}″`;
-    },
-
     formatRA(decimalHours, decimalDeg) {
         const precessed = TimeUtils.precessFromJ2000(decimalHours, decimalDeg);
-        return `${this._raToHMS(precessed.ra)} (${precessed.epochLabel})`;
+        return `${TimeUtils.formatRAHMS(precessed.ra)} (${precessed.epochLabel})`;
     },
 
     formatDec(decimalHours, decimalDeg) {
         const precessed = TimeUtils.precessFromJ2000(decimalHours, decimalDeg);
-        return `${this._decToDMS(precessed.dec)} (${precessed.epochLabel})`;
+        return `${TimeUtils.formatDecDMS(precessed.dec)} (${precessed.epochLabel})`;
     },
 
     /**
