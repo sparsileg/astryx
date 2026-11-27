@@ -2,7 +2,8 @@
  * dst-nights.test.js
  * Clock times on the nights the clocks change at the location: Daily
  * Visibility's hour labels (Issue #310), the To Do List's times
- * (Issue #335) and a Custom start time (Issue #385). Expected local times come from Intl in the location's zone,
+ * (Issue #335), a Custom start time (Issue #385) and the Sequence Planner
+ * timeline's hour labels (Issue #431). Expected local times come from Intl in the location's zone,
  * not from the app's own conversion.
  */
 
@@ -22,6 +23,7 @@ const context = loadApp([
     'js/daily-visibility-calculations.js',
     'js/todo-view.js',
     'js/seqplan-calculations.js',
+    'js/seqplan-timeline.js',
 ]);
 const { DailyVisibilityCalculations, ToDoView, SeqPlanCalculations, SettingsManager, TimeUtils, jdToDate } =
     get(context, '({ DailyVisibilityCalculations, ToDoView, SeqPlanCalculations, SettingsManager, TimeUtils, jdToDate })');
@@ -156,4 +158,36 @@ test('To Do and Daily Visibility give the same rise and set behind a horizon pro
     assert.strictEqual(card.setJD, daily.setJD);
     // Later than on a flat horizon
     assert.ok(card.riseJD > toDoNight('2026-11-26', SITES.home, m42, 15).observable[0].riseJD);
+});
+
+test('Sequence Planner timeline: each hour label is the clock time where it sits, on change nights both ways (Issue #431)', () => {
+    // A canvas that records the axis labels and where they are drawn
+    const labels = [];
+    const ctx = { beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, fillText: (text, x) => labels.push({ text, x }) };
+    const SeqPlanTimeline = get(context, 'SeqPlanTimeline');
+    Object.assign(SeqPlanTimeline, { canvas: { width: 1000 }, ctx });
+    context.document = { documentElement: {} };
+    context.getComputedStyle = () => ({ getPropertyValue: () => '' });
+    const savedScaledPx = SettingsManager.scaledPx;
+    SettingsManager.scaledPx = px => px;
+    try {
+        const nights = [['home', '2026-10-31', 1], ['home', '2027-03-13', 0], ['cerroTololo', '2026-04-04', 1], ['cerroTololo', '2026-09-05', 0]];
+        for (const [name, dateStr, repeats] of nights) {
+            const site = SITES[name];
+            const { duskJD, dawnJD } = SeqPlanCalculations.calculateSessionTiming(dateStr, site);
+            labels.length = 0;
+            SeqPlanTimeline.drawTimeAxis(duskJD, dawnJD, site);
+            const margin = SeqPlanTimeline.TIMELINE_MARGIN;
+            for (const { text, x } of labels) {
+                const jd = duskJD + (x - margin) / (1000 - 2 * margin) * (dawnJD - duskJD);
+                const shown = intlTime(jdToDate(jd), site);
+                assert.strictEqual(text, shown, `${name} ${dateStr}`);
+                assert.ok(text.endsWith(':00'), `${name} ${dateStr}: ${text} on a whole hour`);
+            }
+            const texts = labels.map(l => l.text);
+            assert.strictEqual(texts.length - new Set(texts).size, repeats, `${name} ${dateStr}: ${texts.join(' ')}`);
+        }
+    } finally {
+        SettingsManager.scaledPx = savedScaledPx;
+    }
 });
