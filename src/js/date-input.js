@@ -119,11 +119,13 @@ const DateInput = {
 
     /**
      * Make a button step the box's date by a number of days and call
-     * onStep(YYYY-MM-DD). Holding it down keeps stepping (issue #279)
+     * onStep(YYYY-MM-DD). Holding it down keeps stepping (issue #279), and
+     * the click its release fires doesn't step once more (issue #402)
      */
     attachStepButton(button, input, days, onStep) {
         let holdTimer = null;
         let repeatTimer = null;
+        let held = false;      // the press being released has stepped by repeating
         const step = () => {
             const date = this.value(input);
             if (!date) return;
@@ -133,10 +135,21 @@ const DateInput = {
             this.set(input, next);
             onStep(next);
         };
-        button.addEventListener('click', step);
+        // A click from the keyboard (detail 0) always steps
+        button.addEventListener('click', (e) => {
+            if (held && e.detail !== 0) {
+                held = false;
+                return;
+            }
+            step();
+        });
         button.addEventListener('mousedown', () => {
+            held = false;
             holdTimer = setTimeout(() => {
-                repeatTimer = setInterval(step, APP_CONFIG.DATE_STEP_REPEAT_MS);
+                repeatTimer = setInterval(() => {
+                    held = true;
+                    step();
+                }, APP_CONFIG.DATE_STEP_REPEAT_MS);
             }, APP_CONFIG.DATE_STEP_HOLD_DELAY_MS);
         });
         const cancel = () => {
