@@ -367,13 +367,6 @@ const SettingsManager = {
     },
 
     /**
-     * Get last best months calculation location
-     */
-    getLastBestMonthsLocation() {
-        return this.settings.lastBestMonthsLocation;
-    },
-
-    /**
      * Set last best months calculation location
      */
     async setLastBestMonthsLocation(locationName) {

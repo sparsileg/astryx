@@ -113,7 +113,6 @@ const APP_CONFIG = {
     DOWNLOAD_URL_REVOKE_DELAY_MS: 60000, // how long a web download's blob URL is kept, so the download can start (#312)
     TOOLTIP_POINTER_OFFSET_PX: 12, // gap between the pointer and its tooltip
     DROPDOWN_EDGE_MARGIN_PX: 8, // gap kept between an open dropdown menu and the edge it would cross
-    MAX_SEARCH_RESULTS: 101, // maximum search results you can set
     // Target Selection results (#338): the first batch shown, each batch
     // added on scrolling, the most kept, whether they're shuffled, and the
     // most an imaging program can be created from
@@ -345,7 +344,9 @@ const APP_CONFIG = {
     // deliberately NOT included here: focus temperature coefficient
     // (-20.2 steps/°C) and the critical focus zone (±20 steps = +6%) — both
     // are single-night measurements to trend against, not configurable
-    // bands, and don't belong alongside actual thresholds.
+    // bands, and don't belong alongside actual thresholds. Nor are the
+    // table's values no code reads (dither settle typical/slow, the RA/Dec
+    // ratio's upper bound, guide-star failures per night; Issue #452).
     //
     // Note: DEFAULT_SUB_GAP_S (5s, above) and DEFAULT_DITHER_DURATION_S
     // (25s, above) are pre-existing sequence-planner learned-value seeds,
@@ -367,12 +368,6 @@ const APP_CONFIG = {
         // RA/Dec RMS ratio — median 1.38 across the corpus; a Dec-worse-
         // than-RA night (ratio < 1.0) is itself an anomaly worth flagging.
         RA_DEC_RATIO_NORMAL_MIN: 1.2,
-        RA_DEC_RATIO_NORMAL_MAX: 1.6,
-
-        // Dither settle duration (seconds) — median 21s (n=815 successful
-        // settles), p90 33s.
-        DITHER_SETTLE_TYPICAL_S: 21,
-        DITHER_SETTLE_SLOW_S: 33,
 
         // Settle failure rate (fraction of dithers) — corpus baseline 1.5%.
         SETTLE_FAILURE_NORMAL_FRACTION: 0.02,
@@ -386,9 +381,6 @@ const APP_CONFIG = {
         // Autofocus (seconds / fraction)
         AF_DURATION_TYPICAL_S: 109,
         AF_FAILURE_ELEVATED_FRACTION: 0.10,
-
-        // Guide-star failures (combined starLost + selectFailed), per night.
-        GUIDE_STAR_FAILURES_ANOMALOUS_PER_NIGHT: 25,
 
         // PHD2 dropped-frame rate (fraction of frames) — corpus baseline
         // 1.18%.

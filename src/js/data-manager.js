@@ -624,13 +624,6 @@ const DataManager = {
     },
 
     /**
-     * Get a specific filter
-     */
-    getFilter(name) {
-        return this.filters[name];
-    },
-
-    /**
      * Save a filter
      */
     async saveFilter(name) {

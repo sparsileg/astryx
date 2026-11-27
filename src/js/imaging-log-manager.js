@@ -281,14 +281,6 @@ const ImagingLogManager = {
     },
 
     /**
-     * Check if a target designation matches a pattern-based program
-     * Handles case-insensitive matching, flexible spacing, and suffixes
-     */
-    matchesPattern(targetDesignation, catalogPrefix, maxNumber) {
-        return this.patternNumber(targetDesignation, catalogPrefix, maxNumber) !== null;
-    },
-
-    /**
      * The catalogue number a designation has in a pattern program, or null:
      * "NGC 5194", "NGC5194" and "NGC 5194A" are all 5194, and a number above
      * the program's maximum doesn't belong to it (Issue #306)

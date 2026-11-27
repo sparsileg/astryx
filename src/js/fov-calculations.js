@@ -43,16 +43,6 @@ const FOVCalculations = {
     },
 
     /**
-     * Calculate field of view in arcminutes
-     * @param {number} sensorSize - Sensor dimension in mm
-     * @param {number} effectiveFocalLength - Effective focal length in mm
-     * @returns {number} FOV in arcminutes
-     */
-    getFOVArcminutes(sensorSize, effectiveFocalLength) {
-        return this.getFOVDegrees(sensorSize, effectiveFocalLength) * 60;
-    },
-
-    /**
      * Calculate resolution in arcseconds per pixel
      * @param {number} pixelSize - Pixel size in micrometers
      * @param {number} effectiveFocalLength - Effective focal length in mm

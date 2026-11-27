@@ -230,30 +230,6 @@ const TargetFilter = {
     },
 
     /**
-     * Get current filter state (for presets)
-     */
-    getFilterState() {
-        return {
-            catalog: Array.from(this.filters.catalog.values),
-            type: Array.from(this.filters.type.values),
-            month: this.filters.month.value,
-            size: this.filters.size.value,
-            magnitude: this.filters.magnitude.value
-        };
-    },
-
-    /**
-     * Load filter state (from preset)
-     */
-    loadFilterState(state) {
-        this.filters.catalog.values = new Set(state.catalog || []);
-        this.filters.type.values = new Set(state.type || []);
-        this.filters.month.value = state.month ?? null;
-        this.filters.size.value = state.size ?? null;
-        this.filters.magnitude.value = state.magnitude ?? null;
-    },
-
-    /**
      * Reset all filters
      */
     resetFilters() {

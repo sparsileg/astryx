@@ -22,10 +22,10 @@ function progress(program, designations) {
 }
 
 test('A number above the program maximum does not match (Issue #306)', () => {
-    assert.strictEqual(ImagingLogManager.matchesPattern('NGC 7000', 'NGC', 110), false);
-    assert.strictEqual(ImagingLogManager.matchesPattern('NGC 110', 'NGC', 110), true);
-    assert.strictEqual(ImagingLogManager.matchesPattern('NGC 0', 'NGC', 110), false);
-    assert.strictEqual(ImagingLogManager.matchesPattern('IC 10', 'NGC', 110), false);
+    assert.strictEqual(ImagingLogManager.patternNumber('NGC 7000', 'NGC', 110), null);
+    assert.strictEqual(ImagingLogManager.patternNumber('NGC 110', 'NGC', 110), 110);
+    assert.strictEqual(ImagingLogManager.patternNumber('NGC 0', 'NGC', 110), null);
+    assert.strictEqual(ImagingLogManager.patternNumber('IC 10', 'NGC', 110), null);
 });
 
 test('Spacing and suffix variants are one catalogue number (Issue #306)', () => {

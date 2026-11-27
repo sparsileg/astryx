@@ -26,14 +26,6 @@ const ToDoManager = {
     },
 
     /**
-     * Get all To Do list entries
-     * @returns {Array} Array of To Do entries
-     */
-    getToDoList() {
-        return this.toDoList;
-    },
-
-    /**
      * Get To Do list target IDs only
      * @returns {Array} Array of target ID strings
      */
@@ -58,14 +50,6 @@ const ToDoManager = {
      */
     isInToDoList(targetId) {
         return this.toDoList.some(entry => entry.targetId === targetId);
-    },
-
-    /**
-     * Get To Do list count
-     * @returns {number}
-     */
-    getToDoCount() {
-        return this.toDoList.length;
     },
 
     /**
@@ -109,31 +93,5 @@ const ToDoManager = {
 
         // Dispatch event
         document.dispatchEvent(new CustomEvent('todo-list-updated'));
-    },
-
-    /**
-     * Clear entire To Do list
-     */
-    async clearToDoList() {
-        const store = APP_CONFIG.STORES.TODO_TARGETS;
-        const targetIds = this.getToDoTargetIds();
-
-        for (const targetId of targetIds) {
-            await DBManager.delete(store, targetId);
-        }
-
-        this.toDoList = [];
-
-        // Dispatch event
-        document.dispatchEvent(new CustomEvent('todo-list-updated'));
-    },
-
-    /**
-     * Get To Do list entry for a target
-     * @param {string} targetId - Target identifier
-     * @returns {Object|null}
-     */
-    getToDoEntry(targetId) {
-        return this.toDoList.find(entry => entry.targetId === targetId) || null;
     }
 };
