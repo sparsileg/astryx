@@ -342,7 +342,7 @@ const TUTORIAL_ADMIN_TOOLS = {
             id: 'complete',
             type: 'modal',
             title: 'Admin Tools Complete',
-            body: 'You now know how to configure your equipment and locations, compute best months for your observing sites, and keep your target database up to date. That completes all of the Astryx tutorials — happy imaging!',
+            body: 'You now know how to configure your equipment and locations, compute best months for your observing sites, and keep your target database up to date. Next comes Backup & Restore, so none of it is lost.',
             target: null,
             position: 'center',
             waitFor: 'next',

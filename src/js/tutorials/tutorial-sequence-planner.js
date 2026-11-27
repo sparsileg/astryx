@@ -183,7 +183,7 @@ const TUTORIAL_SEQUENCE_PLANNER = {
             id: 'drag-reorder',
             type: 'callout',
             title: 'Reordering Targets',
-            body: 'Use the <strong>up</strong> and <strong>down</strong> arrow buttons on the left of each row to change the imaging order. With two or three targets the planner tries every order; with four or more it images whichever target will be lost soonest next.<br><br>You can override the order with the arrows. The timeline and Imaging Plan update to reflect the new sequence, and the night\'s start and end move to suit the new first and last targets.',
+            body: `Use the <strong>up</strong> and <strong>down</strong> arrow buttons on the left of each row to change the imaging order. With up to ${APP_CONFIG.SEQ_PLAN_MAX_REORDER_TARGETS} targets the planner tries every order; with more it images whichever target will be lost soonest next.<br><br>You can override the order with the arrows. The timeline and Imaging Plan update to reflect the new sequence, and the night's start and end move to suit the new first and last targets.`,
             target: '.seq-plan-move-buttons',
             position: 'right',
             width: '400px',

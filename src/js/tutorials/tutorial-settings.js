@@ -1,7 +1,8 @@
 /**
  * tutorial-settings.js
  * "Configuring Settings" tutorial definition.
- * Covers: DST Mode, Minimum Altitude, Filter defaults, and Auto-backup.
+ * Covers: DST Mode, Minimum Altitude, Date Format, Filter defaults, Auto-backup
+ * and the Backup Folder.
  *
  * Modal — use when there's no specific element to point at (introductions,
  * transitions, instructions to navigate somewhere)
@@ -80,7 +81,7 @@ const TUTORIAL_SETTINGS = {
             id: 'filter-min-size',
             type: 'callout',
             title: 'Min Target Size',
-            body: 'The default minimum angular size in arcminutes applied when using the Target Filter. This value can be overwritten in the Target Selection filters. Valid range: 0.1 to 999.',
+            body: `The default minimum angular size in arcminutes applied when using the Target Filter. This value can be overwritten in the Target Selection filters. Valid range: ${APP_CONFIG.FILTER_MIN_SIZE_RANGE[0]} to ${APP_CONFIG.FILTER_MIN_SIZE_RANGE[1]}.`,
             target: '#filter-min-size',
             position: 'right',
             waitFor: 'next',
@@ -90,7 +91,7 @@ const TUTORIAL_SETTINGS = {
             id: 'filter-max-mag',
             type: 'callout',
             title: 'Limiting Magnitude',
-            body: 'The default maximum magnitude applied when using the Target Filter. This value can be overwritten in the Target Selection filters. Valid range: -5 to 20.',
+            body: `The default maximum magnitude applied when using the Target Filter. This value can be overwritten in the Target Selection filters. Valid range: ${APP_CONFIG.FILTER_MAX_MAG_RANGE[0]} to ${APP_CONFIG.FILTER_MAX_MAG_RANGE[1]}.`,
             target: '#filter-max-mag',
             position: 'left',
             waitFor: 'next',
@@ -117,6 +118,17 @@ const TUTORIAL_SETTINGS = {
             highlight: true
         },
         {
+            // Desktop only: on the web the row is hidden and the step is centered (Issue #416)
+            id: 'backup-folder',
+            type: 'callout',
+            title: 'Backup Folder',
+            body: 'On the desktop app, the folder every backup is saved to. With none chosen, automatic backups go to your Downloads folder and a manual backup asks where to save it.<br><br>The web app always saves backups to your browser\'s Downloads folder, so it has no Backup Folder.',
+            target: '#backup-folder-row',
+            position: 'right',
+            waitFor: 'next',
+            highlight: true
+        },
+        {
             id: 'backup-reminder',
             type: 'callout',
             title: 'Backup Reminder',
@@ -130,7 +142,7 @@ const TUTORIAL_SETTINGS = {
             id: 'complete',
             type: 'modal',
             title: 'Settings Complete',
-            body: 'You now know how to configure Astryx for your location, equipment, and workflow. Click <strong>Save Settings</strong> at the top of the dialog to keep your changes.',
+            body: 'You now know how to set DST Mode, the minimum altitude, the date format, the Target Filter defaults, and automatic backups. Click <strong>Save Settings</strong> at the top of the dialog to keep your changes.',
             target: null,
             position: 'center',
             waitFor: 'next',

@@ -141,7 +141,7 @@ const TUTORIAL_TARGET_SEARCH = {
             id: 'close-details',
             type: 'callout',
             title: 'Close the Target Details',
-            body: 'Close the window with the <strong>Close</strong> button or the <strong>Esc</strong> key. The results list is still there underneath.<br><br>Click <strong>Close</strong> now.',
+            body: 'Click <strong>Close</strong>. The results list is still there underneath.',
             target: '#modal-close',
             position: 'left',
             waitFor: 'click',
