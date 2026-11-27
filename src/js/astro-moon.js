@@ -299,7 +299,7 @@ function isMoonUpDuring(startJD, endJD, latitude, longitude, elevation) {
  * @returns {Object} { longitude: degrees 0-360, latitude: degrees }
  */
 function getEclipticCoordinates(raHours, decDeg) {
-    const obliquity = degreesToRadians(23.4393);
+    const obliquity = degreesToRadians(OBLIQUITY_J2000_DEG);
     const ra = hoursToRadians(raHours);
     const dec = degreesToRadians(decDeg);
     const lambda = Math.atan2(

@@ -179,6 +179,17 @@ test('Cancel stops the run in progress and the one waiting, not a later one (Iss
     assert.deepStrictEqual(locationsWithResults(store), ['B']);
 });
 
+test('All Locations cancelled during the second location counts only the first as processed (Issue #422)', async () => {
+    const { runs, store } = bestMonthsStore();
+    const result = await runs.calculateBestMonthsForAllLocations(30, 2, progress => {
+        if (progress.currentLocation === 'B' && progress.phase === 'target') runs.cancelCalculation();
+    });
+    assert.strictEqual(result.cancelled, true);
+    assert.strictEqual(result.locationsProcessed, 1);
+    assert.deepStrictEqual(Object.keys(result.locationResults), ['A']);
+    assert.deepStrictEqual(locationsWithResults(store), ['A']);
+});
+
 test('A failed Best Months run doesn\'t stop the next (Issue #371)', async () => {
     const { runs, store } = bestMonthsStore();
     const failing = runs.calculateBestMonths('A', 30, 2, () => { throw new Error('boom'); });

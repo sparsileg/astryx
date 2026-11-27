@@ -12,6 +12,14 @@
  *   measured or calibrated mag/arcsec^2 sky brightness value.
  */
 
+// Astronomical twilight: the sun this far below the horizon. Dusk and dawn
+// are found by stepping coarsely to bracket the crossing, then halving the
+// bracket to the refine tolerance (Issue #422)
+const ASTRONOMICAL_TWILIGHT_DEG = -18;
+const TWILIGHT_COARSE_STEP_DAYS = 10 / 1440;   // 10 minutes
+const TWILIGHT_COARSE_STEPS = 144;             // 24 hours of coarse steps
+const TWILIGHT_REFINE_DAYS = 1 / 1440;         // 1 minute
+
 /**
  * Calculate sun position
  * @param {number} jd - Julian Date
@@ -82,7 +90,7 @@ function solarBrightnessUltraSmooth(altitudeDeg) {
  * @param {number} targetAltitude - Target altitude in degrees
  * @param {number} separation - Angular separation between moon and target (degrees)
  * @param {number} moonIllumination - Moon illumination percentage (0-100)
- * @param {number} baseSkyBrightness - Base sky brightness (mag/arcsec�)
+ * @param {number} baseSkyBrightness - Base sky brightness (mag/arcsec²)
  * @param {number} sunAltitude - Sun altitude in degrees
  * @returns {number} Sky quality score (0-1, where 1 is best)
  */
@@ -90,7 +98,7 @@ function calculateSkyLight(moonAltitude, targetAltitude, separation, moonIllumin
     const moonPhase = moonIllumination / 100;
     let lunarBrightness = baseSkyBrightness;
 
-    // Smooth transition from -15� to +15� instead of hard cutoff at 0�
+    // Smooth transition from -15° to +15° instead of hard cutoff at 0°
     const moonFactor = Math.max(0, Math.min(1, (moonAltitude + 15) / 30));
 
     if (moonFactor > 0) {
@@ -134,7 +142,6 @@ function calculateSkyLight(moonAltitude, targetAltitude, separation, moonIllumin
  * @returns {number} JD of solar midnight
  */
 function findSolarMidnight(noonJD, longitude) {
-    const SIDEREAL_DAY_RATIO = 0.9972695663; // solar days per sidereal day
     // Start half a day on, then correct twice for the sun's motion in RA
     let jd = noonJD + 0.5;
     for (let pass = 0; pass < 2; pass++) {
@@ -167,33 +174,29 @@ function findAstronomicalDusk(localDate, latitude, longitude, timezone, isDST) {
     const utcNoon = new Date(Date.UTC(localDate.getFullYear(), localDate.getMonth(), localDate.getDate(), 12, 0, 0) - offsetHours * 3600000);
     const noonJD = dateToJD(utcNoon);
 
-    const targetAlt = -18;
-
     // Coarse-then-refine search (perf): scan at 10-minute steps to bracket
     // the -18 crossing, then binary-search within that bracket down to
     // 1-minute precision — same result as the old 1-minute linear scan
     // (to the minute), ~10x fewer getSunPosition/getAltitude evaluations.
-    const coarseStep = 10/1440;
-    const maxCoarseIterations = 144; // 24 hours / 10 min
 
     let jd = noonJD;
     let sunPos = getSunPosition(jd);
     let altitude = getAltitude(jd, sunPos.ra, sunPos.dec, latitude, longitude);
 
-    if (altitude <= targetAlt) {
+    if (altitude <= ASTRONOMICAL_TWILIGHT_DEG) {
         return jd; // Already below threshold at noon (edge case, e.g. polar)
     }
 
     let bracketStartJD = null;
     let bracketEndJD = null;
 
-    for (let i = 1; i <= maxCoarseIterations; i++) {
-        jd = noonJD + i * coarseStep;
+    for (let i = 1; i <= TWILIGHT_COARSE_STEPS; i++) {
+        jd = noonJD + i * TWILIGHT_COARSE_STEP_DAYS;
         sunPos = getSunPosition(jd);
         altitude = getAltitude(jd, sunPos.ra, sunPos.dec, latitude, longitude);
 
-        if (altitude <= targetAlt) {
-            bracketStartJD = jd - coarseStep;
+        if (altitude <= ASTRONOMICAL_TWILIGHT_DEG) {
+            bracketStartJD = jd - TWILIGHT_COARSE_STEP_DAYS;
             bracketEndJD = jd;
             break;
         }
@@ -204,23 +207,22 @@ function findAstronomicalDusk(localDate, latitude, longitude, timezone, isDST) {
         // (the first or last dark nights near the poles): check the sun's
         // lowest point. Dusk then lies between the last sample and it.
         const midnightJD = findSolarMidnight(noonJD, longitude);
-        if (sunAltitudeAt(midnightJD, latitude, longitude) > targetAlt) {
+        if (sunAltitudeAt(midnightJD, latitude, longitude) > ASTRONOMICAL_TWILIGHT_DEG) {
             return null; // No astronomical dusk (e.g., polar regions in summer)
         }
-        bracketStartJD = noonJD + Math.floor((midnightJD - noonJD) / coarseStep) * coarseStep;
+        bracketStartJD = noonJD + Math.floor((midnightJD - noonJD) / TWILIGHT_COARSE_STEP_DAYS) * TWILIGHT_COARSE_STEP_DAYS;
         bracketEndJD = midnightJD;
     }
 
     // Refine within the 10-minute bracket to 1-minute precision
-    let lowJD = bracketStartJD;  // altitude > targetAlt here
-    let highJD = bracketEndJD;   // altitude <= targetAlt here
-    const refineTolerance = 1/1440;
+    let lowJD = bracketStartJD;  // altitude > ASTRONOMICAL_TWILIGHT_DEG here
+    let highJD = bracketEndJD;   // altitude <= ASTRONOMICAL_TWILIGHT_DEG here
 
-    while ((highJD - lowJD) > refineTolerance) {
+    while ((highJD - lowJD) > TWILIGHT_REFINE_DAYS) {
         const midJD = (lowJD + highJD) / 2;
         const midSunPos = getSunPosition(midJD);
         const midAltitude = getAltitude(midJD, midSunPos.ra, midSunPos.dec, latitude, longitude);
-        if (midAltitude <= targetAlt) {
+        if (midAltitude <= ASTRONOMICAL_TWILIGHT_DEG) {
             highJD = midJD;
         } else {
             lowJD = midJD;
@@ -253,28 +255,24 @@ function findNextAstronomicalDawn(localDate, latitude, longitude, timezone, isDS
     const utcNoon = new Date(Date.UTC(localDate.getFullYear(), localDate.getMonth(), localDate.getDate(), 12, 0, 0) - offsetHours * 3600000);
     const noonJD = dateToJD(utcNoon);
 
-    const targetAlt = -18;
-
     // Coarse-then-refine search (perf): scan at 10-minute steps to bracket
     // the -18 crossing, then binary-search within that bracket down to
     // 1-minute precision — same result as the old 1-minute linear scan
     // (to the minute), ~10x fewer getSunPosition/getAltitude evaluations.
-    const coarseStep = 10/1440;
-    const maxCoarseIterations = 144; // 24 hours / 10 min
 
     let bracketStartJD = null;
     let bracketEndJD = null;
     let darkSeen = false;
 
-    for (let i = 0; i <= maxCoarseIterations; i++) {
-        const jd = noonJD + i * coarseStep;
+    for (let i = 0; i <= TWILIGHT_COARSE_STEPS; i++) {
+        const jd = noonJD + i * TWILIGHT_COARSE_STEP_DAYS;
         const sunPos = getSunPosition(jd);
         const altitude = getAltitude(jd, sunPos.ra, sunPos.dec, latitude, longitude);
 
-        if (altitude < targetAlt) {
+        if (altitude < ASTRONOMICAL_TWILIGHT_DEG) {
             darkSeen = true;
         } else if (darkSeen) {
-            bracketStartJD = jd - coarseStep;
+            bracketStartJD = jd - TWILIGHT_COARSE_STEP_DAYS;
             bracketEndJD = jd;
             break;
         }
@@ -285,9 +283,9 @@ function findNextAstronomicalDawn(localDate, latitude, longitude, timezone, isDS
         // check the sun's lowest point. Dawn then lies between it and the
         // next sample.
         const midnightJD = findSolarMidnight(noonJD, longitude);
-        if (sunAltitudeAt(midnightJD, latitude, longitude) < targetAlt) {
+        if (sunAltitudeAt(midnightJD, latitude, longitude) < ASTRONOMICAL_TWILIGHT_DEG) {
             bracketStartJD = midnightJD;
-            bracketEndJD = noonJD + Math.ceil((midnightJD - noonJD) / coarseStep) * coarseStep;
+            bracketEndJD = noonJD + Math.ceil((midnightJD - noonJD) / TWILIGHT_COARSE_STEP_DAYS) * TWILIGHT_COARSE_STEP_DAYS;
         }
     }
 
@@ -296,15 +294,14 @@ function findNextAstronomicalDawn(localDate, latitude, longitude, timezone, isDS
     }
 
     // Refine within the 10-minute bracket to 1-minute precision
-    let lowJD = bracketStartJD;  // altitude < targetAlt here
-    let highJD = bracketEndJD;   // altitude >= targetAlt here
-    const refineTolerance = 1/1440;
+    let lowJD = bracketStartJD;  // altitude < ASTRONOMICAL_TWILIGHT_DEG here
+    let highJD = bracketEndJD;   // altitude >= ASTRONOMICAL_TWILIGHT_DEG here
 
-    while ((highJD - lowJD) > refineTolerance) {
+    while ((highJD - lowJD) > TWILIGHT_REFINE_DAYS) {
         const midJD = (lowJD + highJD) / 2;
         const midSunPos = getSunPosition(midJD);
         const midAltitude = getAltitude(midJD, midSunPos.ra, midSunPos.dec, latitude, longitude);
-        if (midAltitude >= targetAlt) {
+        if (midAltitude >= ASTRONOMICAL_TWILIGHT_DEG) {
             highJD = midJD;
         } else {
             lowJD = midJD;

@@ -264,14 +264,16 @@ const BestMonths = {
                 isCancelled
             );
 
-            // Store results for this location
-            results.locationResults[locationName] = locationResult;
-            results.locationsProcessed++;
-
+            // A location cancelled partway has no results, so it isn't
+            // counted as processed (Issue #422)
             if (locationResult.cancelled) {
                 results.cancelled = true;
                 break;
             }
+
+            // Store results for this location
+            results.locationResults[locationName] = locationResult;
+            results.locationsProcessed++;
         }
         return results;
     },

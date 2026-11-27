@@ -322,7 +322,6 @@ function findTargetTransit(startJD, endJD, raHours, longitude) {
     // Transit: LST == RA. LST advances 24 sidereal hours per sidereal day,
     // i.e. 1 solar day advances LST by 24/0.9972695663 hours. Compute the
     // first transit at/after startJD directly — no scanning.
-    const SIDEREAL_DAY_RATIO = 0.9972695663; // solar days per sidereal day
     let dh = (raHours - getLST(startJD, longitude)) % 24;
     if (dh < 0) dh += 24;
     const transitJD = startJD + (dh / 24) * SIDEREAL_DAY_RATIO;

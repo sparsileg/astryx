@@ -21,6 +21,13 @@
  */
 
 // ============================================================================
+// Constants (Issue #422)
+// ============================================================================
+
+const SIDEREAL_DAY_RATIO = 0.9972695663; // solar days per sidereal day
+const OBLIQUITY_J2000_DEG = 23.4393;     // mean obliquity of the ecliptic at J2000
+
+// ============================================================================
 // Unit Conversion Functions
 // ============================================================================
 
@@ -49,15 +56,6 @@ function radiansToDegrees(radians) {
  */
 function hoursToRadians(hours) {
     return hours * Math.PI / 12;
-}
-
-/**
- * Convert radians to hours
- * @param {number} radians - Angle in radians
- * @returns {number} Time in hours
- */
-function radiansToHours(radians) {
-    return radians * 12 / Math.PI;
 }
 
 // ============================================================================
