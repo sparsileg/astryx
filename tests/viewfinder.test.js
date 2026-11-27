@@ -301,6 +301,11 @@ test('the Center box carries 60.0 seconds into the minutes and wraps RA at 24 h 
         { ra: '05h 35m 00.0s', dec: '-05° 24′ 00.0″' });
     assert.deepStrictEqual({ ...FOVView.formatCenterCoords({ raDeg: 359.99999, decDeg: 22.5 }) },
         { ra: '00h 00m 00.0s', dec: '+22° 30′ 00.0″' });
+    // Near a whole hour and a whole degree the carry reaches them (Issue #434)
+    assert.deepStrictEqual({ ...FOVView.formatCenterCoords({ raDeg: (6 - 0.01 / 3600) * 15, decDeg: 10 - 0.01 / 3600 }) },
+        { ra: '06h 00m 00.0s', dec: '+10° 00′ 00.0″' });
+    assert.deepStrictEqual({ ...FOVView.formatCenterCoords({ raDeg: (23 + 59 / 60 + 59.94 / 3600) * 15, decDeg: -(89 + 59 / 60 + 59.96 / 3600) }) },
+        { ra: '23h 59m 59.9s', dec: '-90° 00′ 00.0″' });
 });
 
 test('Every overlay drawn over the sky takes its color and blend from the theme (Issue #407)', () => {
