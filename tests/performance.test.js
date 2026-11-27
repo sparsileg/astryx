@@ -6,7 +6,8 @@
  * and runs that wait for each other (Issue #371),
  * the night's closest moon approach and peak altitude (Issue #317), and
  * altitude with azimuth in one call and a night's visibility in one pass
- * (Issue #315). What needs a real page is in tests/ui/checks.mjs.
+ * (Issue #315), and the sub gap of a night of thousands of short subs
+ * (Issue #409). What needs a real page is in tests/ui/checks.mjs.
  */
 
 const { test } = require('node:test');
@@ -382,4 +383,115 @@ test('One pass over a night gives every visible stretch, agreeing with the rise,
         }
     }
     assert.ok(dips > 0, 'no night had a dip');
+});
+
+// --- Sub gap (Issue #409) ---
+const logContext = loadApp(['js/asiair-log-parser.js', 'js/config.js', 'js/settings-manager.js', 'js/utils-time.js']);
+const AsiairLogParser = get(logContext, 'AsiairLogParser');
+
+// measureSubGap before Issue #409: every gap checked against every event
+function measureSubGapBefore(runs, includeSub = () => true) {
+    const cleanGaps = [];
+    const ditheredOverheads = [];
+    for (const run of runs.filter(r => r.kind === 'light')) {
+        const dithers = run.events.filter(e => e.type === 'dither' && e.start && e.end);
+        const otherEventTimes = run.events.filter(e => e.type !== 'dither')
+            .map(e => e.start ?? e.at ?? e.startedAt).filter(Boolean);
+        for (const block of run.blocks) {
+            for (let i = 0; i < block.subs.length - 1; i++) {
+                const a = block.subs[i], b = block.subs[i + 1];
+                if (!a.startedAt || !a.exposureS || !b.startedAt) continue;
+                if (a.exposureS !== b.exposureS) continue;
+                if (!includeSub(a) || !includeSub(b)) continue;
+                if (otherEventTimes.some(t => t >= a.startedAt && t < b.startedAt)) continue;
+                if (run.retargetTimes.some(t => t > a.startedAt && t <= b.startedAt)) continue;
+                const windowStart = new Date(a.startedAt.getTime() + a.exposureS * 1000);
+                const windowEnd = b.startedAt;
+                const gapS = (windowEnd.getTime() - windowStart.getTime()) / 1000;
+                if (gapS < 0 || gapS >= APP_CONFIG.ASIAIR_SUB_GAP_MAX_S) continue;
+                const dithersHere = dithers.filter(d => d.start >= windowStart && d.start < windowEnd);
+                if (dithersHere.length === 0) {
+                    cleanGaps.push(gapS);
+                } else if (dithersHere.every(d => d.outcome === 'done')) {
+                    ditheredOverheads.push(gapS - dithersHere.reduce((sum, d) => sum + d.durationS, 0));
+                }
+            }
+        }
+    }
+    const mean = (values) => values.reduce((sum, v) => sum + v, 0) / values.length;
+    const median = (values) => {
+        const sorted = [...values].sort((x, y) => x - y);
+        const mid = Math.floor(sorted.length / 2);
+        return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    };
+    const withoutPauses = (values) => values.filter(v => v <= median(values) + APP_CONFIG.ASIAIR_SUB_GAP_OUTLIER_S);
+    if (cleanGaps.length > 0) {
+        const kept = withoutPauses(cleanGaps);
+        return { meanS: mean(kept), n: kept.length, ditherEverySub: false };
+    }
+    if (ditheredOverheads.length > 0) {
+        const kept = withoutPauses(ditheredOverheads);
+        return { meanS: Math.max(0, mean(kept)), n: kept.length, ditherEverySub: true };
+    }
+    return null;
+}
+
+// An Autorun log of `runs` runs of `subs` subs each, with dithers every third
+// sub (some timing out), autofocus runs, re-targets and plan changes as the
+// seeded random numbers fall
+function autorunLog(runs, subs, { exposureS, dither, af, retarget, planChange }, seed) {
+    const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const stamp = ms => new Date(ms).toISOString().slice(0, 19).replace('T', ' ').replace(/-/g, '/');
+    const lines = [];
+    let t = Date.UTC(2026, 1, 3, 20, 0, 0);
+    for (let r = 0; r < runs; r++) {
+        let exposure = exposureS;
+        lines.push(`${stamp(t)} [Autorun|Begin] M ${r + 1} Start`,
+            `${stamp(t)} Mount slews to target position: RA:5h18m12s DEC:+34°22'57"`,
+            `${stamp(t)} Shooting ${subs} light frames, exposure ${exposure}.0s Bin1`);
+        t += 60000;
+        for (let i = 1; i <= subs; i++) {
+            if (random() < planChange) {
+                exposure = [2, 10, 30][Math.floor(random() * 3)];
+                lines.push(`${stamp(t)} Shooting ${subs} light frames, exposure ${exposure}.0s Bin1`);
+            }
+            lines.push(`${stamp(t)} Exposure ${exposure}.0s image ${i}#`);
+            const end = t + exposure * 1000;
+            t = end + Math.floor(random() * 3 + 1) * 1000;
+            if (i % 3 === 0 && random() < dither) {
+                const settleS = Math.floor(random() * 20 + 3);
+                lines.push(`${stamp(end)} [Guide] Dither`, `${stamp(end)} [Guide] Dither Settle`,
+                    `${stamp(end + settleS * 1000)} [Guide] Settle ${random() < 0.1 ? 'Timeout' : 'Done'}`);
+                t += settleS * 1000;
+            }
+            if (random() < af) {
+                lines.push(`${stamp(end + 500)} [AutoFocus|Begin] Run AF`, `${stamp(end + 20000)} [AutoFocus|End] Auto focus succeeded`);
+                t += 25000;
+            }
+            if (random() < retarget) lines.push(`${stamp(t)} Target RA:6h33m8s DEC:+4°57'0"`);
+        }
+        lines.push(`${stamp(t + 1000)} [Autorun|End] Finish Autorun`);
+        t += 120000;
+    }
+    return lines.join('\n');
+}
+
+test('Sub gap gives the same result as checking every gap against every event (Issue #409)', () => {
+    for (let seed = 1; seed <= 40; seed++) {
+        const runs = AsiairLogParser.parse(autorunLog(1 + seed % 3, 60 + seed * 3, {
+            exposureS: [2, 30, 300][seed % 3], dither: (seed % 5) / 4, af: 0.03, retarget: 0.03, planChange: seed % 2 ? 0.02 : 0,
+        }, seed)).runs;
+        for (const includeSub of [() => true, sub => sub.imageNo % 7 !== 0]) {
+            assert.deepStrictEqual({ ...AsiairLogParser.measureSubGap(runs, includeSub) }, { ...measureSubGapBefore(runs, includeSub) }, `seed ${seed}`);
+        }
+    }
+});
+
+test('Sub gap of 6,000 two-second subs takes a fraction of a second (Issue #409)', () => {
+    const MAX_MS = 200;  // about 2 s before Issue #409
+    const runs = AsiairLogParser.parse(autorunLog(1, 6000, { exposureS: 2, dither: 1, af: 0, retarget: 0, planChange: 0 }, 1)).runs;
+    const started = Date.now();
+    const subGap = AsiairLogParser.measureSubGap(runs);
+    assert.ok(Date.now() - started < MAX_MS, `${Date.now() - started} ms`);
+    assert.strictEqual(subGap.n > 3000, true);
 });

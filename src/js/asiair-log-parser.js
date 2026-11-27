@@ -1704,29 +1704,56 @@ const AsiairLogParser = {
         const cleanGaps = [];
         // A dithered gap less its dither's duration
         const ditheredOverheads = [];
+        // Each run's event times sorted once, and found by binary search, so a
+        // night of thousands of short subs isn't subs × events (issue #409).
+        // An unreadable time never matched a gap, so it's left out
+        const byTime = (x, y) => x - y;
+        // First index whose time is at or after t (after t when strict)
+        const firstFrom = (times, t, strict = false) => {
+            let lo = 0, hi = times.length;
+            while (lo < hi) {
+                const mid = (lo + hi) >> 1;
+                if (strict ? times[mid] <= t : times[mid] < t) lo = mid + 1; else hi = mid;
+            }
+            return lo;
+        };
         for (const run of runs.filter(r => r.kind === 'light')) {
-            const dithers = run.events.filter(e => e.type === 'dither' && e.start && e.end);
+            // Dithers keep their place in the run's events, so a gap's dithers sum in the same order
+            const dithers = run.events.filter(e => e.type === 'dither' && e.start && e.end)
+                .map((d, order) => ({ d, order, time: d.start.getTime() }))
+                .filter(x => !Number.isNaN(x.time))
+                .sort((x, y) => x.time - y.time || x.order - y.order);
+            const ditherTimes = dithers.map(x => x.time);
             const otherEventTimes = run.events.filter(e => e.type !== 'dither')
-                .map(e => e.start ?? e.at ?? e.startedAt).filter(Boolean);
+                .map(e => e.start ?? e.at ?? e.startedAt).filter(Boolean)
+                .map(t => t.getTime()).filter(t => !Number.isNaN(t)).sort(byTime);
+            const retargetTimes = run.retargetTimes.map(t => t.getTime()).filter(t => !Number.isNaN(t)).sort(byTime);
             for (const block of run.blocks) {
                 for (let i = 0; i < block.subs.length - 1; i++) {
                     const a = block.subs[i], b = block.subs[i + 1];
                     if (!a.startedAt || !a.exposureS || !b.startedAt) continue;
                     if (a.exposureS !== b.exposureS) continue;
                     if (!includeSub(a) || !includeSub(b)) continue;
-                    if (otherEventTimes.some(t => t >= a.startedAt && t < b.startedAt)) continue;
-                    if (run.retargetTimes.some(t => t > a.startedAt && t <= b.startedAt)) continue;
+                    const aStart = a.startedAt.getTime(), bStart = b.startedAt.getTime();
+                    const other = firstFrom(otherEventTimes, aStart);
+                    if (other < otherEventTimes.length && otherEventTimes[other] < bStart) continue;
+                    const retarget = firstFrom(retargetTimes, aStart, true);
+                    if (retarget < retargetTimes.length && retargetTimes[retarget] <= bStart) continue;
 
                     const windowStart = new Date(a.startedAt.getTime() + a.exposureS * 1000);
                     const windowEnd = b.startedAt;
                     const gapS = (windowEnd.getTime() - windowStart.getTime()) / 1000;
                     if (gapS < 0 || gapS >= APP_CONFIG.ASIAIR_SUB_GAP_MAX_S) continue;
 
-                    const dithersHere = dithers.filter(d => d.start >= windowStart && d.start < windowEnd);
+                    const dithersHere = [];
+                    for (let k = firstFrom(ditherTimes, windowStart.getTime()); k < dithers.length && ditherTimes[k] < windowEnd.getTime(); k++) {
+                        dithersHere.push(dithers[k]);
+                    }
+                    dithersHere.sort((x, y) => x.order - y.order);
                     if (dithersHere.length === 0) {
                         cleanGaps.push(gapS);
-                    } else if (dithersHere.every(d => d.outcome === 'done')) {
-                        ditheredOverheads.push(gapS - dithersHere.reduce((sum, d) => sum + d.durationS, 0));
+                    } else if (dithersHere.every(({ d }) => d.outcome === 'done')) {
+                        ditheredOverheads.push(gapS - dithersHere.reduce((sum, { d }) => sum + d.durationS, 0));
                     }
                 }
             }
