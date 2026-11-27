@@ -131,6 +131,9 @@ const APP_CONFIG = {
     FOV_CROSSHAIR_GAP_PX: 4,                  // from the center to each arm's inner end
     FOV_CROSSHAIR_DOT_RADIUS_PX: 2.5,
     FOV_NORTH_MARKER_INSET_PX: 12,            // from the frame edge to the N marker's center
+    // Holding ↺ or ↻ turns again after this delay, then at this interval (Issue #433)
+    FOV_ROTATE_HOLD_DELAY_MS: 500,
+    FOV_ROTATE_REPEAT_MS: 50,
 
     // Number of the top-ranked targets used to generate combinations
     TOP_RANKED_TARGETS: 37,

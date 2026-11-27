@@ -142,6 +142,11 @@
     outline: 1px solid var(--border-color);
 }
 
+/* In Wider, a touch on the canvas drags the frame instead of scrolling (Issue #433) */
+#fov-canvas.fov-canvas-draggable {
+    touch-action: none;
+}
+
 /* Over the canvas while a sky image downloads (Issue #342) */
 .fov-sky-loading {
     display: none;

@@ -148,6 +148,17 @@ const FOVCalculations = {
     },
 
     /**
+     * A camera rotation in the one range the Viewfinder shows, (−180°, 180°],
+     * whether set by typing, ↺/↻ or read for the caption (Issue #433)
+     * @param {number} deg
+     * @returns {number}
+     */
+    normalizeRotation(deg) {
+        const angle = ((deg % 360) + 360) % 360;
+        return angle > 180 ? angle - 360 : angle;
+    },
+
+    /**
      * Whether a frame offset (from getTargetFrameOffset) falls inside the frame
      */
     isInFrame(offset, fovData) {

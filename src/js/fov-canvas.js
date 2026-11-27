@@ -165,6 +165,7 @@ const FOVCanvas = {
         this.isDragging = false;
         this.largeImage = null;
         this.canvas.style.cursor = 'default';
+        this.canvas.classList.remove('fov-canvas-draggable');
     },
 
     /**
@@ -176,52 +177,55 @@ const FOVCanvas = {
         this._onDrag = onDragCallback;
         if (this._dragListenersOn === this.canvas) return;
         this._dragListenersOn = this.canvas;
+        // A touch on the canvas drags the frame instead of scrolling the page
+        this.canvas.classList.add('fov-canvas-draggable');
 
-        this.canvas.addEventListener('mousedown', (e) => {
+        // Pointer events, so the frame drags by mouse, pen or touch; the
+        // canvas captures the pointer, so a drag carries on outside it (Issue #433)
+        const toCanvas = (e) => {
+            const rect = this.canvas.getBoundingClientRect();
+            return {
+                mx: (e.clientX - rect.left) * (this.canvas.width / rect.width),
+                my: (e.clientY - rect.top) * (this.canvas.height / rect.height)
+            };
+        };
+        const inBox = ({ mx, my }) => {
+            const { x, y, width, height } = this.dragBox;
+            return mx >= x && mx <= x + width && my >= y && my <= y + height;
+        };
+
+        this.canvas.addEventListener('pointerdown', (e) => {
+            if (!this.dragBox || !e.isPrimary) return;
+            const point = toCanvas(e);
+            if (!inBox(point)) return;
+            this.isDragging = true;
+            this.dragOffsetX = point.mx - this.dragBox.x;
+            this.dragOffsetY = point.my - this.dragBox.y;
+            this.canvas.setPointerCapture(e.pointerId);
+            this.canvas.style.cursor = 'grabbing';
+        });
+
+        // Moves the frame while dragging; otherwise shows the grab cursor over it
+        this.canvas.addEventListener('pointermove', (e) => {
             if (!this.dragBox) return;
-            const rect = this.canvas.getBoundingClientRect();
-            const mx = (e.clientX - rect.left) * (this.canvas.width / rect.width);
-            const my = (e.clientY - rect.top) * (this.canvas.height / rect.height);
-            const { x, y, width, height } = this.dragBox;
-            if (mx >= x && mx <= x + width && my >= y && my <= y + height) {
-                this.isDragging = true;
-                this.dragOffsetX = mx - x;
-                this.dragOffsetY = my - y;
-                this.canvas.style.cursor = 'grabbing';
-
-                const onMouseMove = (e) => {
-                    if (!this.isDragging || !this.dragBox) return;
-                    const rect = this.canvas.getBoundingClientRect();
-                    const mx = (e.clientX - rect.left) * (this.canvas.width / rect.width);
-                    const my = (e.clientY - rect.top) * (this.canvas.height / rect.height);
-                    this.dragBox.x = mx - this.dragOffsetX;
-                    this.dragBox.y = my - this.dragOffsetY;
-                    this.clampDragBox();
-                    if (this._onDrag) this._onDrag();
-                };
-
-                const onMouseUp = () => {
-                    this.isDragging = false;
-                    this.canvas.style.cursor = 'grab';
-                    document.removeEventListener('mousemove', onMouseMove);
-                    document.removeEventListener('mouseup', onMouseUp);
-                };
-
-                document.addEventListener('mousemove', onMouseMove);
-                document.addEventListener('mouseup', onMouseUp);
+            const point = toCanvas(e);
+            if (this.isDragging) {
+                this.dragBox.x = point.mx - this.dragOffsetX;
+                this.dragBox.y = point.my - this.dragOffsetY;
+                this.clampDragBox();
+                if (this._onDrag) this._onDrag();
+                return;
             }
+            this.canvas.style.cursor = inBox(point) ? 'grab' : 'default';
         });
 
-        // Show grab cursor when hovering over box
-        this.canvas.addEventListener('mousemove', (e) => {
-            if (this.isDragging || !this.dragBox) return;
-            const rect = this.canvas.getBoundingClientRect();
-            const mx = (e.clientX - rect.left) * (this.canvas.width / rect.width);
-            const my = (e.clientY - rect.top) * (this.canvas.height / rect.height);
-            const { x, y, width, height } = this.dragBox;
-            this.canvas.style.cursor = (mx >= x && mx <= x + width && my >= y && my <= y + height)
-                ? 'grab' : 'default';
-        });
+        const endDrag = () => {
+            if (!this.isDragging) return;
+            this.isDragging = false;
+            this.canvas.style.cursor = 'grab';
+        };
+        this.canvas.addEventListener('pointerup', endDrag);
+        this.canvas.addEventListener('pointercancel', endDrag);
     },
 
     /**

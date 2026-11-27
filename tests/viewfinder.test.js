@@ -13,14 +13,14 @@ const { FOVCanvas, FOVView } = get(context, '({ FOVCanvas, FOVView })');
 const FOVHipsReal = get(loadApp(['js/config.js', 'js/fov-hips.js']), 'FOVHips');
 
 // A canvas that counts the listeners added to it
-const fakeCanvas = () => ({ added: [], addEventListener(type) { this.added.push(type); }, style: {} });
+const fakeCanvas = () => ({ added: [], addEventListener(type) { this.added.push(type); }, style: {}, classList: { add() {}, remove() {} } });
 
 test('Wider reloads keep one set of drag listeners on the canvas (Issue #331)', () => {
     const canvas = fakeCanvas();
     FOVCanvas.canvas = canvas;
     const calls = [];
     for (let i = 0; i < 5; i++) FOVCanvas.setupDragListeners(() => calls.push(i));
-    assert.deepStrictEqual([...canvas.added].sort(), ['mousedown', 'mousemove']);
+    assert.deepStrictEqual([...canvas.added].sort(), ['pointercancel', 'pointerdown', 'pointermove', 'pointerup']);
     FOVCanvas._onDrag();
     assert.deepStrictEqual(calls, [4], 'only the latest callback runs');
 
@@ -28,7 +28,7 @@ test('Wider reloads keep one set of drag listeners on the canvas (Issue #331)', 
     const next = fakeCanvas();
     FOVCanvas.canvas = next;
     FOVCanvas.setupDragListeners(() => {});
-    assert.deepStrictEqual([...next.added].sort(), ['mousedown', 'mousemove']);
+    assert.deepStrictEqual([...next.added].sort(), ['pointercancel', 'pointerdown', 'pointermove', 'pointerup']);
 });
 
 test('Field Coverage: a round target and a nearly round one differ by under 0.1% (Issue #331)', () => {
@@ -200,6 +200,84 @@ test('ticking an overlay checkbox redraws without building the sky image again (
         assert.strictEqual(FOVView.showTarget, true);
     } finally {
         Object.assign(FOVView, saved);
+    }
+});
+
+test('rotation stays in (−180°, 180°] whether typed or turned, and ↺/↻ turn one degree from the keyboard (Issue #433)', () => {
+    context.document = stubDocument();
+    const saved = { ...FOVView };
+    const savedAngle = FOVCanvas.dragBoxAngle;
+    Object.assign(FOVView, { drawActual() {}, largerMode: false });
+    try {
+        FOVView.setupEventListeners();
+        const { elements } = context.document;
+        const input = elements['fov-rotation-input'];
+        const keyClick = { detail: 0 };
+
+        FOVCanvas.dragBoxAngle = 179;
+        elements['fov-rotate-cw'].listeners.click(keyClick);
+        assert.strictEqual(FOVCanvas.dragBoxAngle, 180);
+        elements['fov-rotate-cw'].listeners.click(keyClick);
+        assert.strictEqual(FOVCanvas.dragBoxAngle, -179);
+        assert.strictEqual(input.value, -179);
+
+        // A pointer's click has already turned on pointerdown
+        elements['fov-rotate-ccw'].listeners.click({ detail: 1 });
+        assert.strictEqual(FOVCanvas.dragBoxAngle, -179);
+        elements['fov-rotate-ccw'].listeners.click(keyClick);
+        elements['fov-rotate-ccw'].listeners.click(keyClick);
+        assert.strictEqual(FOVCanvas.dragBoxAngle, 179);
+
+        input.value = '400';
+        input.listeners.input();
+        assert.strictEqual(FOVCanvas.dragBoxAngle, 40);
+        input.listeners.change();
+        assert.strictEqual(input.value, 40);
+        input.value = '-180';
+        input.listeners.input();
+        assert.strictEqual(FOVCanvas.dragBoxAngle, 180);
+        input.value = '';
+        input.listeners.input();
+        assert.strictEqual(FOVCanvas.dragBoxAngle, 0);
+    } finally {
+        Object.assign(FOVView, saved);
+        FOVCanvas.dragBoxAngle = savedAngle;
+    }
+});
+
+test('the snapshot closes on Escape and when the Viewfinder is left (Issue #433)', () => {
+    const doc = stubDocument();
+    const keydown = [];
+    let removed = 0;
+    const element = doc.createElement;
+    Object.assign(doc, {
+        addEventListener(type, handler) { if (type === 'keydown') keydown.push(handler); },
+        removeEventListener(type, handler) { if (type === 'keydown') keydown.splice(keydown.indexOf(handler), 1); },
+        body: { appendChild() {} },
+        createElement: () => ({
+            ...element(), getContext: () => ({ drawImage() {} }), toDataURL: () => '', remove() { removed++; },
+        }),
+    });
+    context.document = doc;
+    const saved = { ...FOVView };
+    const savedCanvas = FOVCanvas.canvas;
+    FOVCanvas.canvas = { width: 10, height: 10 };
+    Object.assign(FOVView, { drawSnapshotCaption() {}, snapshotCaptionLines: () => [], canCopySnapshot: () => false });
+    try {
+        FOVView.takeSnapshot();
+        keydown[0]({ key: 'Enter' });
+        assert.strictEqual(removed, 0);
+        keydown[0]({ key: 'Escape' });
+        assert.strictEqual(removed, 1);
+        assert.strictEqual(keydown.length, 0, 'the key listener goes with it');
+
+        FOVView.takeSnapshot();
+        FOVView.destroy();
+        assert.strictEqual(removed, 2);
+        assert.strictEqual(keydown.length, 0);
+    } finally {
+        Object.assign(FOVView, saved);
+        FOVCanvas.canvas = savedCanvas;
     }
 });
 

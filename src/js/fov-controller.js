@@ -393,67 +393,54 @@ const FOVView = {
             });
         }
 
-        // Rotation controls
+        // Rotation controls: one range, (−180°, 180°], whatever sets the angle (Issue #433)
         const rotInput = document.getElementById('fov-rotation-input');
+        const setRotation = (deg) => {
+            FOVCanvas.dragBoxAngle = FOVCalculations.normalizeRotation(deg);
+            if (this.largerMode) this.redrawLargeMode(this.largeFOVData);
+            else this.drawActual(this.lastFOVData);
+        };
         if (rotInput) {
             rotInput.addEventListener('input', () => {
-                FOVCanvas.dragBoxAngle = parseFloat(rotInput.value) || 0;
-                if (this.largerMode) this.redrawLargeMode(this.largeFOVData);
-                else this.drawActual(this.lastFOVData);
+                const typed = parseFloat(rotInput.value);
+                setRotation(Number.isFinite(typed) ? typed : 0);
             });
+            // Once typing is done, the field shows the angle in range (400 → 40)
+            rotInput.addEventListener('change', () => { rotInput.value = FOVCanvas.dragBoxAngle; });
         }
 
-        const rotateCCW = document.getElementById('fov-rotate-ccw');
-        if (rotateCCW) {
-            let ccwInterval = null;
-            let ccwTimeout = null;
-            const stepCCW = () => {
-                FOVCanvas.dragBoxAngle = ((FOVCanvas.dragBoxAngle - 1) % 360);
+        // ↺/↻ turn one degree on press, and keep turning while held, with
+        // mouse, pen or touch; Enter or Space on the focused button turns
+        // one degree, as a click with no pointer press (Issue #433)
+        const holdToRotate = (button, step) => {
+            if (!button) return;
+            let holdTimeout = null;
+            let repeatInterval = null;
+            const turn = () => {
+                setRotation(FOVCanvas.dragBoxAngle + step);
                 if (rotInput) rotInput.value = FOVCanvas.dragBoxAngle;
-                if (this.largerMode) this.redrawLargeMode(this.largeFOVData);
-                else this.drawActual(this.lastFOVData);
             };
-            const stopCCW = () => {
-                clearTimeout(ccwTimeout);
-                clearInterval(ccwInterval);
-                ccwTimeout = null;
-                ccwInterval = null;
+            const stop = () => {
+                clearTimeout(holdTimeout);
+                clearInterval(repeatInterval);
+                holdTimeout = null;
+                repeatInterval = null;
             };
-            rotateCCW.addEventListener('mousedown', () => {
-                stepCCW();
-                ccwTimeout = setTimeout(() => {
-                    ccwInterval = setInterval(stepCCW, 50);
-                }, 500);
+            button.addEventListener('pointerdown', (e) => {
+                if (e.button !== 0) return;
+                stop();
+                turn();
+                holdTimeout = setTimeout(() => {
+                    repeatInterval = setInterval(turn, APP_CONFIG.FOV_ROTATE_REPEAT_MS);
+                }, APP_CONFIG.FOV_ROTATE_HOLD_DELAY_MS);
             });
-            rotateCCW.addEventListener('mouseup', stopCCW);
-            rotateCCW.addEventListener('mouseleave', stopCCW);
-        }
-
-        const rotateCW = document.getElementById('fov-rotate-cw');
-        if (rotateCW) {
-            let cwInterval = null;
-            let cwTimeout = null;
-            const stepCW = () => {
-                FOVCanvas.dragBoxAngle = ((FOVCanvas.dragBoxAngle + 1) % 360);
-                if (rotInput) rotInput.value = FOVCanvas.dragBoxAngle;
-                if (this.largerMode) this.redrawLargeMode(this.largeFOVData);
-                else this.drawActual(this.lastFOVData);
-            };
-            const stopCW = () => {
-                clearTimeout(cwTimeout);
-                clearInterval(cwInterval);
-                cwTimeout = null;
-                cwInterval = null;
-            };
-            rotateCW.addEventListener('mousedown', () => {
-                stepCW();
-                cwTimeout = setTimeout(() => {
-                    cwInterval = setInterval(stepCW, 50);
-                }, 500);
+            ['pointerup', 'pointerleave', 'pointercancel'].forEach(type => button.addEventListener(type, stop));
+            button.addEventListener('click', (e) => {
+                if (e.detail === 0) turn();
             });
-            rotateCW.addEventListener('mouseup', stopCW);
-            rotateCW.addEventListener('mouseleave', stopCW);
-        }
+        };
+        holdToRotate(document.getElementById('fov-rotate-ccw'), -1);
+        holdToRotate(document.getElementById('fov-rotate-cw'), 1);
 
         // Snapshot button
         const snapshotBtn = document.getElementById('fov-snapshot-btn');
@@ -542,6 +529,10 @@ const FOVView = {
         const sensorName = SettingsManager.getSelectedSensor();
         const storedTelescope = telescopeName ? DataManager.getTelescope(telescopeName) : null;
         const storedSensor = sensorName ? DataManager.getSensor(sensorName) : null;
+
+        // Nothing to snapshot until there's a frame (Issue #433)
+        const snapshotBtn = document.getElementById('fov-snapshot-btn');
+        if (snapshotBtn) snapshotBtn.disabled = !storedTelescope || !storedSensor;
 
         if (!storedTelescope || !storedSensor) {
             this.clearResults();
@@ -1022,7 +1013,7 @@ ${targetRows}
             lines.push(target.common ? `${target.object} · ${target.common}` : target.object);
         }
 
-        const rotation = (((FOVCanvas.dragBoxAngle || 0) % 360) + 360) % 360;
+        const rotation = FOVCalculations.normalizeRotation(FOVCanvas.dragBoxAngle);
         const rotationText = `Rotation ${Number(rotation.toFixed(1))}°`;
         if (this._shownCenter) {
             const { ra, dec } = this.formatCenterCoords(this._shownCenter);
@@ -1086,6 +1077,7 @@ ${targetRows}
      * frame's few screen pixels.
      */
     takeSnapshot() {
+        this._closeSnapshot?.();
         const srcCanvas = FOVCanvas.canvas;
         const snapCanvas = document.createElement('canvas');
         snapCanvas.width = srcCanvas.width;
@@ -1097,7 +1089,17 @@ ${targetRows}
         // Show in modal overlay
         const overlay = document.createElement('div');
         overlay.className = 'fov-snapshot-overlay';
-        const close = () => overlay.remove();
+        // Escape closes it too, and so does leaving the view (Issue #433)
+        const onKeydown = (e) => {
+            if (e.key === 'Escape') close();
+        };
+        const close = () => {
+            overlay.remove();
+            document.removeEventListener('keydown', onKeydown);
+            this._closeSnapshot = null;
+        };
+        document.addEventListener('keydown', onKeydown);
+        this._closeSnapshot = close;
 
         const img = document.createElement('img');
         img.src = snapCanvas.toDataURL('image/jpeg', APP_CONFIG.FOV_SNAPSHOT_JPEG_QUALITY);
@@ -1206,6 +1208,7 @@ ${targetRows}
     destroy() {
         // A download still under way must not paint the next visit (Issue #391)
         this.dssRenderGeneration++;
+        this._closeSnapshot?.();
         if (this._telescopesHandler) {
             document.removeEventListener('telescopes-updated', this._telescopesHandler);
             this._telescopesHandler = null;

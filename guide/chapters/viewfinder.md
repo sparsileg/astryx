@@ -119,7 +119,13 @@ focuser. In Actual, the frame stays put and the sky turns inside it, as it
 would on the camera's screen; the N marker moves with the sky. Type an
 angle in degrees, or click ↺ and ↻ to turn the camera one degree at a time;
 hold a button down to keep turning. ↻ turns the camera clockwise, so the
-sky turns counterclockwise.
+sky turns counterclockwise. With a button selected (Tab to it), Enter or
+Space turns one degree too.
+
+The angle runs from −179° to 180°, the way capture software and plate
+solvers usually show it: turning past 180° carries on from −179°, and a
+typed angle outside the range is shown as its equivalent inside it, so 270
+becomes −90 and 400 becomes 40. The snapshot caption uses the same angle.
 
 Use it to fit a long target along the diagonal or the long side of the
 sensor, or to keep a bright star out of a corner. The angle starts at 0°
@@ -133,7 +139,8 @@ the canvas shows:
 - **Actual** shows your field, centered on the target, or on the center you
   chose in Wider.
 - **Wider** shows a sky image three times as wide, centered on the same
-  center as Actual, with your field as a dashed frame you can drag. The pointer becomes a hand over the frame.
+  center as Actual, with your field as a dashed frame you can drag with the
+  mouse, or with a finger on a touch screen. The pointer becomes a hand over the frame.
   The **Center:** coordinates beside the image follow the frame as you drag.
 
 To move the center:
@@ -180,13 +187,15 @@ and plate solving centers the mount on it.
 **Snapshot** shows the view as it is on screen. In Actual, that's the
 framing as the camera would record it. In Wider, it's the whole wider view
 with the dashed frame on it, so you can see the framing in its
-surroundings.
+surroundings. **Snapshot** can't be clicked until a telescope and a camera
+are chosen, since until then there's no frame to show.
 
 **Save** keeps it as a JPEG named after the target, e.g. `Sh_2-248.jpg`.
 The desktop app asks where to put it, starting in your Downloads folder;
 in a browser it downloads there. **Copy** puts it on the clipboard, to paste into an
-email, a chat or an image editor. Click **Close**, or click outside the
-image, to put it away.
+email, a chat or an image editor. Click **Close**, click outside the
+image or press Escape to put it away; leaving the Viewfinder puts it away
+too.
 
 A caption at the bottom left records how to frame it again: the target's
 designation and common name, the frame's center (as in the **Center** box)
