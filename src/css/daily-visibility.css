@@ -1,31 +1,37 @@
 /* Daily Visibility */
 
-/* Daily Visibility Timeline */
-.timeline-container {
+/* Daily Visibility Timeline (Issue #425): its height is set from the
+   view's TIMELINE_HEIGHT, which the drawing uses too */
+#timeline-gradient {
     position: relative;
-    width: 100%;
-    height: 200px;
-    margin: 2rem 0;
-    border: 1px solid var(--border-color);
+    height: var(--dv-timeline-height);
     border-radius: 8px;
-    overflow: hidden;
+    margin: 0;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: #666666;
 }
 
-.timeline-gradient {
-    width: 100%;
-    height: 100%;
-    display: block;
+#timeline-gradient.below-cloud-strip {
+    margin-top: var(--dv-cloud-strip-height);
 }
 
-.timeline-labels {
+.timeline-overlay {
     position: absolute;
-    bottom: 0;
+    top: 0;
     left: 0;
-    right: 0;
-    height: 30px;
-    display: flex;
-    align-items: flex-end;
-    padding: 0 1px;
+    width: 100%;
+    height: var(--dv-timeline-height);
+    pointer-events: none;
+}
+
+.time-marker {
+    position: absolute;
+    top: 0;
+    width: 5px;
+    height: var(--dv-timeline-height);
+    background: linear-gradient(to bottom, transparent 90%, rgba(255, 193, 7, 1) 90%);
+    transform: translateX(-50%);
+    z-index: 10;
 }
 
 
@@ -426,6 +432,7 @@
 }
 
 .timeline-visualization {
+    --dv-cloud-strip-height: 137px;
     position: relative;
     background: var(--card-bg);
     border: 1px solid var(--border-color);
@@ -467,7 +474,7 @@
     top: 0;
     left: 0;
     right: 0;
-    height: 137px;
+    height: var(--dv-cloud-strip-height);
     z-index: 5;
     border-radius: 8px 8px 0 0;
     overflow: hidden;
@@ -477,6 +484,17 @@
     position: relative;
     width: 100%;
     height: 45px;
+}
+
+.cloud-band-wind {
+    background: #000000;
+}
+
+.cloud-band-wind-svg {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 0;
 }
 
 .cloud-band-gap {
@@ -510,7 +528,7 @@
     top: 0;
     left: 0;
     right: 0;
-    height: 137px;
+    height: var(--dv-cloud-strip-height);
     display: flex;
     align-items: center;
     justify-content: center;

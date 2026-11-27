@@ -28,6 +28,10 @@
     margin-bottom: 1.5rem;
 }
 
+.yo-graph-svg {
+    display: block;
+}
+
 .yo-graph-placeholder {
     display: flex;
     align-items: center;

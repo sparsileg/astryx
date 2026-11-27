@@ -252,7 +252,7 @@ const DailyVisibilityView = {
 
         const midY = HEIGHT / 2;
 
-        return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${HEIGHT}" style="display:block;position:absolute;top:0;left:0;">
+        return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${HEIGHT}" class="cloud-band-wind-svg">
             <polygon points="${polygon}" fill="rgba(255,255,0,0.8)"/>
             <!-- Mid-scale reference line: black outline then yellow dashed on top -->
             <line x1="0" y1="${midY}" x2="${width}" y2="${midY}" stroke="#000000" stroke-width="3"/>
@@ -322,8 +322,7 @@ const DailyVisibilityView = {
             if (band.type === 'gradient') {
                 bandDiv.style.background = band.background;
             } else if (band.type === 'wind') {
-                bandDiv.style.background = '#000000';
-                bandDiv.style.position = 'relative';
+                bandDiv.classList.add('cloud-band-wind');
                 // SVG drawn after append when width is known
                 bandDiv.dataset.windBand = 'true';
             }
@@ -636,17 +635,12 @@ const DailyVisibilityView = {
             }
         };
 
-        // Create the timeline div with original styling
+        // The timeline div, styled in daily-visibility.css; its height, which
+        // the markers and overlays share, is the drawing's (Issue #425)
         const timelineDiv = document.createElement('div');
-        timelineDiv.className = 'timeline';
         timelineDiv.id = 'timeline-gradient';
-        timelineDiv.style.position = 'relative';
-        timelineDiv.style.height = this.TIMELINE_HEIGHT + 'px';
-        timelineDiv.style.borderRadius = '8px';
-        timelineDiv.style.margin = '0';
-        timelineDiv.style.marginTop = APP_CONFIG.FEATURES.CLOUD_COVER ? '137px' : '0';
-        timelineDiv.style.border = '1px solid rgba(255, 255, 255, 0.2)';
-        timelineDiv.style.background = '#666666'; // Default background
+        timelineDiv.style.setProperty('--dv-timeline-height', this.TIMELINE_HEIGHT + 'px');
+        timelineDiv.classList.toggle('below-cloud-strip', APP_CONFIG.FEATURES.CLOUD_COVER);
 
         // Store JD bounds as data attributes for other functions to use
         timelineDiv.dataset.startJd = timelineStartJD;
@@ -752,14 +746,7 @@ const DailyVisibilityView = {
 
             const marker = document.createElement('div');
             marker.className = 'time-marker';
-            marker.style.position = 'absolute';
-            marker.style.top = '0px';
-            marker.style.width = '5px';
-            marker.style.height = this.TIMELINE_HEIGHT + 'px';
-            marker.style.background = 'linear-gradient(to bottom, transparent 90%, rgba(255, 193, 7, 1) 90%)';
             marker.style.left = position + '%';
-            marker.style.transform = 'translateX(-50%)';
-            marker.style.zIndex = '10';
             marker.setAttribute('data-icon', icon);
             marker.setAttribute('data-time', timeString);
             marker.title = label;
@@ -837,12 +824,7 @@ const DailyVisibilityView = {
 
         // Create SVG overlay
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.style.position = 'absolute';
-        svg.style.top = '0';
-        svg.style.left = '0';
-        svg.style.width = '100%';
-        svg.style.height = this.TIMELINE_HEIGHT + 'px';
-        svg.style.pointerEvents = 'none';
+        svg.classList.add('timeline-overlay');
         svg.setAttribute('viewBox', '0 0 100 ' + this.TIMELINE_HEIGHT);
         svg.setAttribute('preserveAspectRatio', 'none');
 
@@ -951,12 +933,7 @@ const DailyVisibilityView = {
 
         // Create SVG for min altitude line
         const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.style.position = 'absolute';
-        svg.style.top = '0';
-        svg.style.left = '0';
-        svg.style.width = '100%';
-        svg.style.height = this.TIMELINE_HEIGHT + 'px';
-        svg.style.pointerEvents = 'none';
+        svg.classList.add('timeline-overlay');
         svg.setAttribute('viewBox', '0 0 100 ' + this.TIMELINE_HEIGHT);
         svg.setAttribute('preserveAspectRatio', 'none');
         // Create path

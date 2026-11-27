@@ -131,7 +131,7 @@ const DailyVisibilityCalculations = {
         return {
             ...dayResult,
             targetName: target.object,
-            commonName: target.common || '',
+            commonName: target.common ?? '',
             ra: target.ra,
             dec: target.dec,
             latitude: location.latitude,
