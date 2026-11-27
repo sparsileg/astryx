@@ -718,6 +718,21 @@ const CHECKS = [
         },
     },
     {
+        issue: 379, name: 'Yearly Observability: Back after changing the target elsewhere shows the current target',
+        run: async page => {
+            await addLocations(page, 'Test Site');
+            await selectLocation(page, 'Test Site');
+            await page.evaluate(() => VisibilityTargets.setCurrentTarget(DataManager.getTarget('M 31')));
+            await openView(page, 'yearly-observability');
+            assert.match(await page.textContent('#yo-target-name'), /^M 31\b/);
+            await openView(page, 'target-select');
+            await page.evaluate(() => VisibilityTargets.setCurrentTarget(DataManager.getTarget('M 42')));
+            await page.goBack();
+            await page.waitForTimeout(SETTLE_MS);
+            assert.match(await page.textContent('#yo-target-name'), /^M 42\b/, 'cached graph of the old target');
+        },
+    },
+    {
         issue: 337, name: 'A location named with quotes and HTML characters shows literally and can be edited and deleted',
         run: async page => {
             const name = 'A "q" & <b>';

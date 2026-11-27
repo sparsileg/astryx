@@ -84,6 +84,10 @@ const YearlyObservabilityView = {
      * Cleanup when view is destroyed
      */
     destroy() {
+        // The listeners go with the view, so a cached graph can't follow a
+        // change made elsewhere; render() recalculates unless
+        // createYearlyObservabilityChart cached one just now (Issue #379)
+        this.lastGraphData = null;
         if (this._resizeObserver) {
             this._resizeObserver.disconnect();
             this._resizeObserver = null;
