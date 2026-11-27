@@ -213,3 +213,15 @@ pub fn run() {
 }
 
 // ----------------------------------------------------------------------
+
+#[cfg(test)]
+mod tests {
+    use super::DATA_FOLDER;
+
+    /// `cargo test` builds with debug assertions, as `just dev` does: its
+    /// database stays out of the installed app's folder (Issue #446)
+    #[test]
+    fn a_debug_build_keeps_its_own_data_folder() {
+        assert_eq!(DATA_FOLDER, "Astryx-dev");
+    }
+}
