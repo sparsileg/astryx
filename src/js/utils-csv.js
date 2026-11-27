@@ -5,7 +5,8 @@
 
 const CSVUtils = {
     /**
-     * Parse a single CSV line handling quotes and delimiters
+     * Parse a single CSV line handling quotes and delimiters. A doubled
+     * quote inside a quoted field is one literal quote (RFC 4180, Issue #369).
      */
     parseCSVLine(line, delimiter = ',') {
         const fields = [];
@@ -16,15 +17,20 @@ const CSVUtils = {
             const char = line[i];
             
             if (char === '"') {
-                inQuotes = !inQuotes;
+                if (inQuotes && line[i + 1] === '"') {
+                    current += '"';
+                    i++;
+                } else {
+                    inQuotes = !inQuotes;
+                }
             } else if (char === delimiter && !inQuotes) {
-                fields.push(current.trim().replace(/^"|"$/g, ''));
+                fields.push(current.trim());
                 current = '';
             } else {
                 current += char;
             }
         }
-        fields.push(current.trim().replace(/^"|"$/g, ''));
+        fields.push(current.trim());
         return fields;
     },
     
@@ -39,11 +45,6 @@ const CSVUtils = {
         const lines = csvText.split('\n');
         const targets = [];
         const errors = [];
-        
-        if (lines.length === 0) {
-            errors.push('Empty CSV file');
-            return { targets, errors };
-        }
         
         // Detect delimiter (comma or tab)
         const sampleLine = lines[1] || lines[0];
@@ -124,10 +125,10 @@ const CSVUtils = {
                 continue;
             }
             
-            // Validate and convert RA value
-            const raValue = parseFloat(target.ra);
+            // Number, not parseFloat, which reads 5 off '05:35:17' (Issue #369)
+            const raValue = Number(target.ra);
             if (isNaN(raValue)) {
-                errors.push(`Line ${lineNumber}: Invalid RA value '${target.ra}' - must be numeric`);
+                errors.push(`Line ${lineNumber}: Invalid RA value '${target.ra}' - must be decimal hours`);
                 continue;
             }
             
@@ -137,9 +138,9 @@ const CSVUtils = {
             }
             
             // Validate and convert DEC value
-            const decValue = parseFloat(target.dec);
+            const decValue = Number(target.dec);
             if (isNaN(decValue)) {
-                errors.push(`Line ${lineNumber}: Invalid DEC value '${target.dec}' - must be numeric`);
+                errors.push(`Line ${lineNumber}: Invalid DEC value '${target.dec}' - must be decimal degrees`);
                 continue;
             }
             
