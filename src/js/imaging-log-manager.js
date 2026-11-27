@@ -475,10 +475,8 @@ const ImagingLogManager = {
         }
 
         // Manual list program
-        const imagedTargetSet = this.imagedDesignations(projects);
-        const imagedCount = program.targetDesignations.filter(designation =>
-            imagedTargetSet.has(designation)
-        ).length;
+        const isImaged = this.imagedTest(projects);
+        const imagedCount = program.targetDesignations.filter(designation => isImaged(designation)).length;
 
         return {
             total: program.targetDesignations.length,
@@ -494,6 +492,63 @@ const ImagingLogManager = {
      */
     imagedDesignations(projects) {
         return new Set(projects.flatMap(project => project.targetDesignations));
+    },
+
+    /**
+     * A test for whether a Manual List target is imaged in the projects: a
+     * project names it, a project's target lists it in Other (NGC 1976
+     * counts for M 42), or it lists a project's target in its own Other
+     * (Issue #394)
+     * @returns {function(string): boolean}
+     */
+    imagedTest(projects) {
+        const imaged = this.imagedDesignations(projects);
+        const counted = new Set(imaged);
+        imaged.forEach(designation => this.otherDesignations(designation).forEach(other => counted.add(other)));
+        // One pass over the catalogue, not a lookup per program target
+        DataManager.getTargets().forEach(target => {
+            if (target.other?.split(',').some(other => imaged.has(other.trim()))) counted.add(target.object);
+        });
+        return designation => counted.has(designation);
+    },
+
+    /**
+     * The designations of target records, one per object, the first given:
+     * a later target that repeats an earlier one, is listed in its Other
+     * field, or lists it in its own is left out, so "M 31" and "NGC 224"
+     * make one program target (Issue #394)
+     * @param {Array<{object: string, other: string}>} targets
+     */
+    onePerObject(targets) {
+        const kept = new Set();
+        const keptOrListed = new Set();
+        targets.forEach(target => {
+            const others = target.other ? target.other.split(',').map(d => d.trim()).filter(d => d.length > 0) : [];
+            if (keptOrListed.has(target.object) || others.some(other => kept.has(other))) return;
+            kept.add(target.object);
+            keptOrListed.add(target.object);
+            others.forEach(other => keptOrListed.add(other));
+        });
+        return [...kept];
+    },
+
+    /**
+     * The catalogs a Catalog Pattern program can use: each designation's
+     * stem (the designation without its number) that more than one target
+     * shares, leaving out stems that extend another ("NGC 4759 NED" is part
+     * of NGC). "Sh 2-155" gives "Sh 2-", which catalogNumber can match
+     * (Issue #395).
+     */
+    catalogPrefixes(targets) {
+        const counts = new Map();
+        targets.forEach(target => {
+            const stem = target.object?.match(/^(.*?)\d+[A-Za-z]*$/)?.[1].trim();
+            if (stem) counts.set(stem, (counts.get(stem) ?? 0) + 1);
+        });
+        const shared = [...counts].filter(([, count]) => count > 1).map(([stem]) => stem);
+        return shared
+            .filter(stem => !shared.some(other => stem.startsWith(`${other} `)))
+            .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
     },
 
     /**

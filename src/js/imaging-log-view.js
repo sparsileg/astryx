@@ -1314,14 +1314,7 @@ const ImagingLogView = {
             placeholder.textContent = 'Select catalog...';
             catalogPrefixMenu.appendChild(placeholder);
 
-            const prefixSet = new Set();
-            DataManager.targetDatabase.forEach(target => {
-                if (target.object) {
-                    const m = target.object.match(/^([A-Za-z]+)/);
-                    if (m) prefixSet.add(m[1].toUpperCase());
-                }
-            });
-            Array.from(prefixSet).sort().forEach(prefix => {
+            ImagingLogManager.catalogPrefixes(DataManager.targetDatabase).forEach(prefix => {
                 const item = document.createElement('div');
                 item.className = 'astryx-dropdown-item';
                 item.dataset.value = prefix;
@@ -1434,15 +1427,15 @@ const ImagingLogView = {
                 const results = await ImagingLogManager.matchProgramTargets(targetList);
                 this.displayImportResults(results);
                 if (results.matched.length > 0) {
-                    const targetDesignations = results.matched.map(m => m.target.object);
+                    const targetDesignations = ImagingLogManager.onePerObject(results.matched.map(m => m.target));
                     programData.targetDesignations = targetDesignations;
                     if (programId) {
                         await ImagingLogManager.updateProgram(programId, programData);
-                        UIManager.showToast(`Program "${name}" updated with ${results.matched.length} targets`, 'success');
+                        UIManager.showToast(`Program "${name}" updated with ${targetDesignations.length} targets`, 'success');
                         UIManager.markDataChanged();
                     } else {
                         await ImagingLogManager.createProgram(programData);
-                        UIManager.showToast(`Program "${name}" created with ${results.matched.length} targets`, 'success');
+                        UIManager.showToast(`Program "${name}" created with ${targetDesignations.length} targets`, 'success');
                         UIManager.markDataChanged();
                     }
                     await this.renderProgramsList();
@@ -1601,7 +1594,7 @@ const ImagingLogView = {
         }
 
         let html = '';
-        const imagedTargets = ImagingLogManager.imagedDesignations(projects);
+        const isImaged = ImagingLogManager.imagedTest(projects);
 
         for (const program of programs) {
             const progress = ImagingLogManager.programProgress(program, projects);
@@ -1619,9 +1612,10 @@ const ImagingLogView = {
                         .map(set => ({ label: [...set].join(', '), designations: [...set] }))
                         .sort(byName);
                 } else {
+                    // Under any of its designations (Issue #394)
                     completedTargets = program.targetDesignations
-                        .filter(t => imagedTargets.has(t))
-                        .map(t => ({ label: t, designations: [t] }))
+                        .filter(t => isImaged(t))
+                        .map(t => ({ label: t, designations: [t, ...ImagingLogManager.otherDesignations(t)] }))
                         .sort(byName);
                 }
 
@@ -1662,9 +1656,7 @@ const ImagingLogView = {
 
             let missingSection = '';
             if (!isPattern) {
-                const missingTargets = program.targetDesignations.filter(
-                    designation => !imagedTargets.has(designation)
-                );
+                const missingTargets = program.targetDesignations.filter(designation => !isImaged(designation));
 
                 if (missingTargets.length > 0) {
                     const sortedMissing = missingTargets.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));

@@ -1056,8 +1056,8 @@ const TargetFilter = {
             return;
         }
 
-        // Create program with target designations (names only)
-        const targetDesignations = this.allResults.map(target => target.object);
+        // Create program with target designations (names only), one per object (Issue #394)
+        const targetDesignations = ImagingLogManager.onePerObject(this.allResults);
 
         const programData = {
             name: programName,

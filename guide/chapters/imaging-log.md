@@ -182,14 +182,16 @@ Type**:
 
 - **Catalog Pattern** covers a numbered catalog: choose a **Catalog
   Prefix** and type the **Maximum Number**. For example, M and 110 make the
-  Messier catalog. Targets that don't exist in the database still count
+  Messier catalog, and Sh 2- and 313 the Sharpless catalog. Targets that don't exist in the database still count
   toward the total. Each number counts once: NGC 5194 and NGC 5194A are
   the same entry, and a number above the Maximum Number doesn't count, so
   a program never passes 100%.
 - **Manual List** takes a **Target List**, one designation per line. Astryx
   matches each line against the database, including other designations,
   and shows which lines **Matched** and which **Failed**. **Copy Missing
-  Targets as CSV** copies the failed lines so you can fix them.
+  Targets as CSV** copies the failed lines so you can fix them. An object
+  listed twice, or under two designations such as M 31 and NGC 224, becomes
+  one program target, under the first designation given.
 
 Click **Save Program**. To make a program from a filter in Target
 Selection instead, use **Create Imaging Program** (see [Finding
