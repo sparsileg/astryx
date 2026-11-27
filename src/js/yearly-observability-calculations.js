@@ -63,8 +63,9 @@ const YearlyObservabilityCalculations = {
                 const maxAltitude = getPeakAltitude(duskJD, dawnJD, inputs.ra, inputs.dec, inputs.latitude, inputs.longitude).altitude;
                 targetAltitude = maxAltitude;
 
-                // If target never rises above horizon, score is 0
-                if (maxAltitude < 0) {
+                // Below the horizon, or never above its type's altitude all
+                // year, where Best Months finds no Best Month (Issue #378)
+                if (maxAltitude < 0 || maxDarkHours === 0) {
                     observabilityScore = 0;
                 } else {
                     // Calculate observability score: Best Months' night

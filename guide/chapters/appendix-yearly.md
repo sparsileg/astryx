@@ -26,7 +26,9 @@ line says **Never meets criteria**.
 
 Each night gets a score from 0 to 1, which sets the shade of gray: 0 is
 white and 1 is black. A night is white, whatever its score, when the line is
-below your Minimum Altitude.
+below your Minimum Altitude. Every night is white for a target that never
+reaches the fixed altitude for its type (see Dark hours below) from this
+location, the same targets that have no Best Month.
 
 The score has three parts.
 

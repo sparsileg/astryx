@@ -372,6 +372,19 @@ test('Yearly Observability: a target that never rises reports its true peak, not
     assert.ok(yearly.data.every(d => d.observabilityScore === 0), 'shaded nights below the horizon');
 });
 
+test('Yearly Observability shades no nights for a target with no Best Month (Issue #378)', () => {
+    // A galaxy at Dec -25 peaks near 26° from home, under the galaxy altitude
+    const loc = location('home');
+    const target = { ra: 12, dec: -25, type: 'GALXY' };
+    assert.strictEqual(BestMonths.calculateBestMonth(target, loc, BestMonths.buildTwilightCache(loc)).bestMonth, null);
+    const yearly = Yearly.calculateYearlyAltitudeData({
+        ra: target.ra, dec: target.dec, targetType: target.type,
+        latitude: loc.latitude, longitude: loc.longitude, timezone: loc.timezone, minAltitude: 20,
+    });
+    assert.ok(yearly.maxAltitude > 20, `peak ${yearly.maxAltitude}`);
+    assert.ok(yearly.data.every(d => d.observabilityScore === 0), 'shaded nights');
+});
+
 test('Best Months and Yearly Observability score a night the same way (Issue #378)', () => {
     const config = BestMonths.getTypeConfiguration('GALXY');
     assert.strictEqual(BestMonths.nightScore(0, 6, 6, config), config.transitWeight + config.darkHoursWeight);
