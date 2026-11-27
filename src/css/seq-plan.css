@@ -63,9 +63,12 @@
     color: var(--text-secondary);
 }
 
-/* Keep custom time input in layout but invisible when not needed */
+/* Keep custom time input in layout but invisible when not needed (Issue #430) */
 #seq-plan-custom-time {
     width: var(--ss-time-width);
+}
+
+#seq-plan-custom-time.concealed {
     opacity: 0;
     pointer-events: none;
 }
@@ -77,6 +80,70 @@
    row's exposure sits right after it; the slider takes the rest of the width,
    rem so it scales with the font size (Issue #99).
    Columns: move buttons, name, exposure, slider, allocation */
+/* Exposure field and its unit in a target row (Issue #430) */
+.seq-plan-exposure-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+}
+
+.seq-plan-exposure-unit {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+/* Total images under the target rows (Issue #430) */
+#seq-plan-allocation-footer {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border-color);
+}
+
+#seq-plan-total-images {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+/* Timeline canvas; SeqPlanTimeline.init sets its height (Issue #430) */
+.seq-plan-timeline-body {
+    padding-bottom: 0.5rem;
+}
+
+#seq-plan-timeline {
+    width: 100%;
+}
+
+/* Imaging Plan card (Issue #430) */
+.seq-plan-summary {
+    display: flex;
+    gap: 2rem;
+    flex-wrap: wrap;
+}
+
+.seq-plan-sequence-heading {
+    margin-top: 1.5rem;
+}
+
+.seq-plan-sequence-entry {
+    margin-bottom: 0.5rem;
+}
+
+.seq-plan-constraint-warning {
+    color: var(--error-color);
+}
+
+/* Target detail modal (Issue #430) */
+.session-table .seq-plan-duration {
+    text-align: right;
+}
+
+.seq-plan-modal-actions {
+    margin-top: 1rem;
+}
+
 /* Target rows' placeholder when there's no plan (Issue #330) */
 .seq-plan-no-plan {
     color: var(--text-secondary);

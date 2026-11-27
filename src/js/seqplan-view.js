@@ -313,14 +313,12 @@ const SeqPlanView = {
             'seq-plan-start-time-label',
             (value) => {
                 if (value === 'custom') {
-                    customTimeInput.style.opacity = '1';
-                    customTimeInput.style.pointerEvents = 'auto';
+                    customTimeInput.classList.remove('concealed');
                     const date = DateInput.value(document.getElementById('seq-plan-date'));
                     const location = DataManager.getLocations()[this._getDropdownValue('seq-plan-location-menu')];
                     TimeInput.prefillDusk(customTimeInput, date, location);
                 } else {
-                    customTimeInput.style.opacity = '0';
-                    customTimeInput.style.pointerEvents = 'none';
+                    customTimeInput.classList.add('concealed');
                 }
                 this.debouncedGenerate();
             }
@@ -585,7 +583,7 @@ const SeqPlanView = {
                     <td>${typeLabel}</td>
                     <td>${startTime}</td>
                     <td>${endTime}</td>
-                    <td style="text-align: right;">${durationMin}m</td>
+                    <td class="seq-plan-duration">${durationMin}m</td>
                 </tr>`;
         });
 
@@ -597,7 +595,7 @@ const SeqPlanView = {
                         <th>Event</th>
                         <th>Start</th>
                         <th>End</th>
-                        <th style="text-align: right;">Duration</th>
+                        <th class="seq-plan-duration">Duration</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -614,7 +612,7 @@ const SeqPlanView = {
         const modalBody = document.getElementById('modal-body');
         if (modalBody) {
             modalBody.innerHTML = html + `
-                <div style="margin-top: 1rem;">
+                <div class="seq-plan-modal-actions">
                     <button class="btn btn-secondary btn-sm" data-action="download-pdf">Download PDF</button>
                 </div>`;
             const pdfBtn = modalBody.querySelector('[data-action="download-pdf"]');
@@ -644,12 +642,12 @@ const SeqPlanView = {
             <h3>Imaging Plan</h3>
         </div>
         <div class="card-body">
-            <p style="display: flex; gap: 2rem; flex-wrap: wrap;">
+            <p class="seq-plan-summary">
                 <span><strong>Date:</strong> ${TimeUtils.formatDisplayDate(this.currentSession.date)}</span>
                 <span><strong>Location:</strong> ${HtmlUtils.escapeHtml(this._getDropdownValue('seq-plan-location-menu'))}</span>
                 <span><strong>Session:</strong> ${this._localTime(startTime)} - ${this._localTime(endTime)} (${duration.toFixed(1)}h)</span>
             </p>
-            <h4 style="margin-top: 1.5rem;">Target Sequence:</h4>
+            <h4 class="seq-plan-sequence-heading">Target Sequence:</h4>
     `;
 
         this.calculatedResults.forEach((target, index) => {
@@ -659,7 +657,7 @@ const SeqPlanView = {
 
             // Main imaging entry (full window)
             html += `
-            <p style="margin-bottom: 0.5rem;">
+            <p class="seq-plan-sequence-entry">
                 <strong>${index + 1}. <a href="#" class="block-link" data-action="show-target-detail" data-target-id="${HtmlUtils.escapeHtml(target.targetId)}">${HtmlUtils.escapeHtml(target.name)}</a></strong> •
                 Start: ${this._localTime(targetStartTime)} •
                 End: ${this._localTime(targetEndTime)} (${target.imagingMinutes.toFixed(0)}m) •
@@ -688,8 +686,8 @@ const SeqPlanView = {
                         const violationEnd = constraint.validStartJD;
 
                         html += `
-            <p style="margin-bottom: 0.5rem; margin-left: 0rem;">
-                <span style="color: var(--error-color);">⚠ ${HtmlUtils.escapeHtml(target.name)} • Altitude constraint</span> •
+            <p class="seq-plan-sequence-entry">
+                <span class="seq-plan-constraint-warning">⚠ ${HtmlUtils.escapeHtml(target.name)} • Altitude constraint</span> •
                 Start: ${this._localTime(violationStart)} •
                 End: ${this._localTime(violationEnd)} (${violationMinutes.toFixed(0)}m)
             </p>
@@ -704,8 +702,8 @@ const SeqPlanView = {
                         const violationEnd = target.imagingEndJD;
 
                         html += `
-            <p style="margin-bottom: 0.5rem; margin-left: 0rem;">
-                <span style="color: var(--error-color);">⚠ ${HtmlUtils.escapeHtml(target.name)} • Altitude constraint</span> •
+            <p class="seq-plan-sequence-entry">
+                <span class="seq-plan-constraint-warning">⚠ ${HtmlUtils.escapeHtml(target.name)} • Altitude constraint</span> •
                 Start: ${this._localTime(violationStart)} •
                 End: ${this._localTime(violationEnd)} (${violationMinutes.toFixed(0)}m)
             </p>
@@ -724,8 +722,8 @@ const SeqPlanView = {
                     const violationEnd = violation.endJD;
 
                     html += `
-            <p style="margin-bottom: 0.5rem; margin-left: 0rem;">
-                <span style="color: var(--error-color);">⚠ ${HtmlUtils.escapeHtml(target.name)} • Horizon constraint</span> •
+            <p class="seq-plan-sequence-entry">
+                <span class="seq-plan-constraint-warning">⚠ ${HtmlUtils.escapeHtml(target.name)} • Horizon constraint</span> •
                 Start: ${this._localTime(violationStart)} •
                 End: ${this._localTime(violationEnd)} (${violationMinutes.toFixed(0)}m)
             </p>
@@ -779,13 +777,13 @@ const SeqPlanView = {
                     <button class="seq-plan-move-down" title="Move down">&#8964;</button>
                 </div>
                 <div class="seq-plan-target-name">${HtmlUtils.escapeHtml(target.name)}</div>
-                <div style="display: flex; align-items: center; gap: 0.3rem;">
+                <div class="seq-plan-exposure-cell">
                     <input type="number"
                         class="seq-plan-exposure-input"
                         id="exposure-${HtmlUtils.escapeHtml(target.targetId)}"
                         value="${target.exposureTime}"
                         min="1">
-                    <span style="font-size: 0.85rem; color: var(--text-secondary);">sec</span>
+                    <span class="seq-plan-exposure-unit">sec</span>
                 </div>
                 <div>
                     <input type="range"
@@ -808,12 +806,10 @@ const SeqPlanView = {
         this.attachTargetAllocationListeners();
 
         // Update footer with total image count
-        const footer = document.getElementById('seq-plan-allocation-footer');
         const totalImages = document.getElementById('seq-plan-total-images');
-        if (footer && totalImages) {
+        if (totalImages) {
             const total = this.calculatedResults.reduce((sum, t) => sum + t.exposureCount, 0);
             totalImages.textContent = `Total images: ${total}`;
-            footer.style.display = 'flex';
         }
     },
 
