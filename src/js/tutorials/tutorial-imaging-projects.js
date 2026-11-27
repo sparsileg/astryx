@@ -191,7 +191,7 @@ const TUTORIAL_IMAGING_PROJECTS = {
             type: 'callout',
             title: 'Acquisition Section',
             body: 'Records the exposure data collected during the session.<br><br><strong>Sub Length</strong> — the duration of each individual exposure in seconds.<br><br><strong>Original Exposures</strong> — how many frames you captured before any quality rejection.<br><br><strong>Used</strong> — how many frames you kept after rejection. Leave blank if you have not yet reviewed the frames.<br><br><strong>Integration Time</strong> is calculated automatically from Used × Sub Length and updates as you type. This is the value that accumulates toward the project total shown on the project card.<br><br>Note that if you leave the number of used subs blank, it will use the number of original exposures towards the integration shown in the project header. This will update if you enter the used subs in the future.',
-            target: '#new-session-acquisiton',
+            target: '#new-session-acquisition',
             position: 'top',
             width: '450px',
             waitFor: 'next',

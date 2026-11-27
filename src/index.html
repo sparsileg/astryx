@@ -3,7 +3,8 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <!-- CSP kept in sync with src-tauri/tauri.conf.json app.security.csp — Issue #181 -->
+    <!-- The CSP for web and desktop alike: tauri.conf.json's csp is null, so Tauri
+         adds none of its own; setting one there would inject nonces and hashes (Issues #181, #453) -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost https://app.astryx.tools https://api.open-meteo.com https://skies.esac.esa.int https://stpubdata.s3.us-east-1.amazonaws.com https://casda.csiro.au https://alasky.cds.unistra.fr https://hips.china-vo.org; img-src 'self' data: blob:; font-src 'self' data:; base-uri 'none'; form-action 'none'">
     <title id="app-title"></title>
     <link rel="stylesheet" href="css/backup-restore.css">
@@ -1459,7 +1460,7 @@
 
         <!-- Acquisition -->
         <div class="settings-section">
-          <div id="new-session-acquisiton">
+          <div id="new-session-acquisition">
             <h4>Acquisition</h4>
 
             <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 1rem;">

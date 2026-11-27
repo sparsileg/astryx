@@ -209,7 +209,10 @@ pub fn run() {
             commands::cli::cli_exit,
         ])
         .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        // A webview that can't start says so; a Windows GUI app has no console (Issue #453)
+        .unwrap_or_else(|e| {
+            cannot_start(&format!("Couldn't start the app window: {e}"), command_line)
+        });
 }
 
 // ----------------------------------------------------------------------
