@@ -131,17 +131,23 @@ const FOVCalculations = {
      * Where a target sits relative to a frame's center, in arcminutes.
      * sky: north up, east left (x right, y down), as the sky image is drawn
      * before the camera turns it. frame: the same point with the camera
-     * turned by cameraAngleDeg, so the sky turns the other way. Flat
-     * approximation, like the Wider drag (Issue #96)
+     * turned by cameraAngleDeg, so the sky turns the other way (Issue #96).
+     * Gnomonic, as the frame's sky image is projected (Issue #390)
      * @param {{raDeg: number, decDeg: number}} frameCenter
      * @param {{ra: number, dec: number}} target - RA in hours, Dec in degrees
      * @param {number} cameraAngleDeg
      * @returns {{skyX: number, skyY: number, frameX: number, frameY: number}}
      */
     getTargetFrameOffset(frameCenter, target, cameraAngleDeg) {
-        const dRA = ((target.ra * 15 - frameCenter.raDeg + 540) % 360) - 180;
-        const skyX = -dRA * Math.cos(frameCenter.decDeg * Math.PI / 180) * 60;
-        const skyY = -(target.dec - frameCenter.decDeg) * 60;
+        // The frame's sky image is a gnomonic projection about its center, so
+        // the target is placed by the same projection (Issue #390); one on
+        // the far side of the sky is nowhere in the frame
+        const rad = Math.PI / 180;
+        const plane = FOVHips.skyToTan(frameCenter.raDeg * rad, frameCenter.decDeg * rad, target.ra * 15 * rad, target.dec * rad);
+        if (!plane) return { skyX: Infinity, skyY: Infinity, frameX: Infinity, frameY: Infinity };
+        // Arcminutes, east left and north up as the canvas draws them
+        const skyX = -plane.xi / rad * 60;
+        const skyY = -plane.eta / rad * 60;
         const skyAngle = -cameraAngleDeg * Math.PI / 180;
         return {
             skyX,

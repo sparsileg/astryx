@@ -9,6 +9,8 @@ const { loadApp, get } = require('./lib/app-context');
 
 const context = loadApp(['js/config.js', 'js/fov-calculations.js', 'js/fov-canvas.js', 'js/fov-controller.js']);
 const { FOVCanvas, FOVView } = get(context, '({ FOVCanvas, FOVView })');
+// The real sky projection, for the tests that don't stub FOVHips
+const FOVHipsReal = get(loadApp(['js/config.js', 'js/fov-hips.js']), 'FOVHips');
 
 // A canvas that counts the listeners added to it
 const fakeCanvas = () => ({ added: [], addEventListener(type) { this.added.push(type); }, style: {} });
@@ -217,4 +219,79 @@ test('Wider can\'t be chosen without the DSS image, and unticking it in Wider go
         Object.assign(FOVView, saved);
         FOVCanvas.removeDragListeners = savedRemove;
     }
+});
+
+// Angular distance in arcminutes between two {raDeg, decDeg}
+const separationArcmin = (a, b) => {
+    const r = Math.PI / 180;
+    const cos = Math.sin(a.decDeg * r) * Math.sin(b.decDeg * r)
+        + Math.cos(a.decDeg * r) * Math.cos(b.decDeg * r) * Math.cos((a.raDeg - b.raDeg) * r);
+    return Math.acos(Math.min(1, cos)) / r * 60;
+};
+
+test('A frame placed in Wider opens in Actual where it was placed, at any declination (Issue #390)', () => {
+    const FOVHips = FOVHipsReal;
+    context.FOVHips = FOVHipsReal;
+    const r = Math.PI / 180;
+    // 400 mm on APS-C, the Wider image 3x the field each way
+    const fovData = { fovWidthArcmin: 3.36 * 60, fovHeightArcmin: 2.25 * 60 };
+    const canvas = { width: 900, height: 603 };
+    const box = { width: 300, height: 201 };
+    const saved = { canvas: FOVCanvas.canvas, dragBox: FOVCanvas.dragBox, widerCenter: FOVView._widerCenter };
+    // Put the frame's center on a sky position, through the image's projection
+    const placeOn = (center, spot) => {
+        const plane = FOVHips.skyToTan(center.raDeg * r, center.decDeg * r, spot.raDeg * r, spot.decDeg * r);
+        const xArcsec = plane.xi / r * 3600, yArcsec = plane.eta / r * 3600;
+        FOVCanvas.dragBox = {
+            ...box,
+            x: canvas.width / 2 - xArcsec / (fovData.fovWidthArcmin * 60 * 3 / canvas.width) - box.width / 2,
+            y: canvas.height / 2 - yArcsec / (fovData.fovHeightArcmin * 60 * 3 / canvas.height) - box.height / 2
+        };
+        FOVView._widerCenter = center;
+        return FOVView.dragBoxCenter(fovData);
+    };
+    try {
+        FOVCanvas.canvas = canvas;
+        // Heart to Soul, the issue's two-panel mosaic (catalog positions)
+        const heart = { raDeg: 2.545 * 15, decDeg: 61.457 };
+        const soul = { raDeg: 2.853 * 15, decDeg: 60.402 };
+        assert.ok(separationArcmin(placeOn(heart, soul), soul) < 0.1, 'IC 1805 to IC 1848');
+        // One frame north-east, and a corner of the Wider image, up to ±85°
+        for (const decDeg of [0, 30, 60, 70, 80, 85, -85]) {
+            const center = { raDeg: 100, decDeg };
+            for (const [east, north] of [[1, 1], [1.4, 1.4], [-1, 0]]) {
+                const plane = { xi: east * 3.36 * r, eta: north * 2.25 * r };
+                const { ra, dec } = FOVHips.tanToSky(center.raDeg * r, decDeg * r, plane.xi, plane.eta);
+                const spot = { raDeg: ((ra / r) + 360) % 360, decDeg: dec / r };
+                const got = placeOn(center, spot);
+                assert.ok(separationArcmin(got, spot) < 0.1, `Dec ${decDeg}, ${east}/${north} frames: ${separationArcmin(got, spot)}′`);
+            }
+        }
+    } finally {
+        FOVCanvas.canvas = saved.canvas;
+        FOVCanvas.dragBox = saved.dragBox;
+        FOVView._widerCenter = saved.widerCenter;
+    }
+});
+
+test('The target is placed in the frame by the frame image\'s projection (Issue #390)', () => {
+    const { FOVCalculations } = get(context, '({ FOVCalculations })');
+    context.FOVHips = FOVHipsReal;
+    // Same RA, 1° north: straight up the frame, 60′, at any declination
+    for (const dec of [0, 60, 80]) {
+        const offset = FOVCalculations.getTargetFrameOffset({ raDeg: 40, decDeg: dec }, { ra: 40 / 15, dec: dec + 1 }, 0);
+        assert.ok(Math.abs(offset.skyX) < 1e-9 && Math.abs(offset.skyY + Math.tan(Math.PI / 180) * 180 / Math.PI * 60) < 1e-6, `Dec ${dec}`);
+    }
+    // At Dec 80, 1h of RA east is 2.6° on the sky but the projection puts it at tan(2.6°)
+    const r = Math.PI / 180;
+    const center = { raDeg: 40, decDeg: 80 };
+    const offset = FOVCalculations.getTargetFrameOffset(center, { ra: 40 / 15 + 1 / 15, dec: 80 }, 0);
+    const xi = Math.cos(80 * r) * Math.sin(r) / (Math.sin(80 * r) ** 2 + Math.cos(80 * r) ** 2 * Math.cos(r));
+    assert.ok(Math.abs(offset.skyX + xi / r * 60) < 1e-6);
+    // Turning the camera moves the target around the center, never nearer or farther
+    const turned = FOVCalculations.getTargetFrameOffset(center, { ra: 40 / 15 + 1 / 15, dec: 80 }, 90);
+    assert.ok(Math.abs(Math.hypot(turned.frameX, turned.frameY) - Math.hypot(offset.skyX, offset.skyY)) < 1e-9);
+    // The far side of the sky is never in the frame
+    const far = FOVCalculations.getTargetFrameOffset({ raDeg: 0, decDeg: 0 }, { ra: 12, dec: 0 }, 0);
+    assert.strictEqual(FOVCalculations.isInFrame(far, { fovWidthArcmin: 60, fovHeightArcmin: 40 }), false);
 });

@@ -54,6 +54,24 @@ const FOVHips = {
     },
 
     /**
+     * Gnomonic projection, the inverse of tanToSky: RA/Dec in radians to the
+     * tangent plane at (ra0, dec0), in radians east (xi) and north (eta);
+     * null for a point 90° or more from the center, which the plane can't
+     * show (Issue #390)
+     */
+    skyToTan(ra0, dec0, ra, dec) {
+        const sinD0 = Math.sin(dec0), cosD0 = Math.cos(dec0);
+        const sinD = Math.sin(dec), cosD = Math.cos(dec);
+        const cosDRA = Math.cos(ra - ra0);
+        const cosC = sinD0 * sinD + cosD0 * cosD * cosDRA;
+        if (cosC <= 0) return null;
+        return {
+            xi: cosD * Math.sin(ra - ra0) / cosC,
+            eta: (cosD0 * sinD - sinD0 * cosD * cosDRA) / cosC
+        };
+    },
+
+    /**
      * RA/Dec (radians) to a HEALPix base face and a continuous position on it
      * at the given Nside: floor(x), floor(y) are the pixel's ix, iy in the
      * NESTED scheme (healpix_base loc2pix, without the near-pole refinement)

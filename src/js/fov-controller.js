@@ -936,11 +936,15 @@ ${targetRows}
         const offsetX = (canvas.width / 2 - (box.x + box.width / 2)) * arcSecPerPixelX;
         const offsetY = (canvas.height / 2 - (box.y + box.height / 2)) * arcSecPerPixelY;
 
+        // The offsets are tangent-plane coordinates of the Wider image, which
+        // was projected about its center, so the inverse projection is exact
+        // (Issue #390)
+        const rad = Math.PI / 180;
         const { raDeg, decDeg } = this._widerCenter;
-        const ra = raDeg + (offsetX / 3600) / Math.cos(decDeg * Math.PI / 180);
+        const { ra, dec } = FOVHips.tanToSky(raDeg * rad, decDeg * rad, offsetX / 3600 * rad, offsetY / 3600 * rad);
         return {
-            raDeg: ((ra % 360) + 360) % 360,
-            decDeg: Math.max(-90, Math.min(90, decDeg + offsetY / 3600))
+            raDeg: ((ra / rad % 360) + 360) % 360,
+            decDeg: dec / rad
         };
     },
 
