@@ -11,7 +11,7 @@ const App = {
      * Initialize application
      */
     async init() {
-        Log.debug('Initializing ' + APP_CONFIG.APP_NAME + '...');
+        console.log('Initializing ' + APP_CONFIG.APP_NAME + '...');
 
         let cliCommand = null;
         let targetsReloadPending = false;
@@ -147,7 +147,7 @@ const App = {
             }
         });
 
-        Log.debug(APP_CONFIG.APP_NAME + ' initialized successfully');
+        console.log(APP_CONFIG.APP_NAME + ' initialized successfully');
     },
 
     /**
