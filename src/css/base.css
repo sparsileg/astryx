@@ -410,16 +410,25 @@ textarea {
     padding: 1.5rem;
 }
 
-/* Toast notifications */
-.toast {
+/* Toast notifications, stacked newest first so none covers another (Issue #413) */
+.toast-stack {
     position: fixed;
-    top: 20px;
-    right: 20px;
+    top: 1.25rem;
+    right: 1.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5rem;
+    z-index: 9999;
+    pointer-events: none;
+}
+
+.toast {
     padding: 12px 20px;
     border-radius: 6px;
     color: white;
     font-weight: 500;
-    z-index: 9999;
+    pointer-events: auto;
     opacity: 0;
     transform: translateY(-20px);
     transition: all 0.3s ease;

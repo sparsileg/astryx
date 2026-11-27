@@ -1685,19 +1685,49 @@ const UIManager = {
 
 
     /**
-     * Show toast notification
+     * The stack toasts go in, newest at the top, so one never covers
+     * another (Issue #413)
+     */
+    _toastStack() {
+        let stack = document.getElementById('toast-stack');
+        if (!stack) {
+            stack = document.createElement('div');
+            stack.id = 'toast-stack';
+            stack.className = 'toast-stack';
+            document.body.appendChild(stack);
+        }
+        return stack;
+    },
+
+    /**
+     * Add a toast to the top of the stack and fade it in. Errors are
+     * announced at once by screen readers, the rest politely
+     */
+    _addToast(toast, type) {
+        toast.classList.add('toast', `toast-${type}`);
+        toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
+        this._toastStack().prepend(toast);
+        setTimeout(() => toast.classList.add('show'), APP_CONFIG.TOAST_SHOW_DELAY_MS);
+    },
+
+    /**
+     * Fade a toast out, then remove it
+     */
+    _removeToast(toast) {
+        toast.classList.remove('show');
+        setTimeout(() => toast.remove(), APP_CONFIG.TOAST_FADE_MS);
+    },
+
+    /**
+     * Show a toast that stays until dismissProgressToast, for a long task
      */
     showProgressToast(message) {
-        const existing = document.getElementById('progress-toast');
-        if (existing) existing.remove();
+        document.getElementById('progress-toast')?.remove();
 
         const toast = document.createElement('div');
         toast.id = 'progress-toast';
-        toast.className = 'toast toast-info';
         toast.textContent = message;
-
-        document.body.appendChild(toast);
-        setTimeout(() => toast.classList.add('show'), 10);
+        this._addToast(toast, 'info');
     },
 
     updateProgressToast(message) {
@@ -1707,27 +1737,14 @@ const UIManager = {
 
     dismissProgressToast() {
         const toast = document.getElementById('progress-toast');
-        if (toast) {
-            toast.classList.remove('show');
-            setTimeout(() => { if (toast.parentNode) toast.parentNode.removeChild(toast); }, 300);
-        }
+        if (toast) this._removeToast(toast);
     },
 
     showToast(message, type = 'info', duration = APP_CONFIG.TOAST_DURATION_MS) {
         const toast = document.createElement('div');
-        toast.className = `toast toast-${type}`;
         toast.textContent = message;
-
-        document.body.appendChild(toast);
-
-        // Trigger animation
-        setTimeout(() => toast.classList.add('show'), 10);
-
-        // Remove after duration
-        setTimeout(() => {
-            toast.classList.remove('show');
-            setTimeout(() => document.body.removeChild(toast), 300);
-        }, duration);
+        this._addToast(toast, type);
+        setTimeout(() => this._removeToast(toast), duration);
     },
 
     /**

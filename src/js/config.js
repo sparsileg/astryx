@@ -108,6 +108,8 @@ const APP_CONFIG = {
     MIN_CONTINUOUS_DARK_HOURS: 2, // longest dark run above min altitude for a target to count as observable (To-Do, Best Months)
     TOAST_DURATION_MS: 6000, // how long a toast stays up
     TOAST_LONG_DURATION_MS: 10000, // for toasts with more to read
+    TOAST_SHOW_DELAY_MS: 10,   // lets a new toast render hidden first, so it fades in (Issue #413)
+    TOAST_FADE_MS: 300,        // a toast's fade out, the .toast transition in base.css
     DOWNLOAD_URL_REVOKE_DELAY_MS: 60000, // how long a web download's blob URL is kept, so the download can start (#312)
     TOOLTIP_POINTER_OFFSET_PX: 12, // gap between the pointer and its tooltip
     DROPDOWN_EDGE_MARGIN_PX: 8, // gap kept between an open dropdown menu and the edge it would cross
