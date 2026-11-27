@@ -391,3 +391,14 @@ test('a rig that dithers every sub drops a long pause from its overhead', () => 
     assert.deepStrictEqual({ ...AsiairLogParser.measureSubGap(gapNight(gaps, { ditherS: 20 }).runs) },
         { meanS: 1, n: 30, ditherEverySub: true });
 });
+
+// Issue #396
+test('a log is dated by its night\'s evening, the Imaging Log\'s date, even when imaging starts after midnight', () => {
+    const dated = (enabled, start) => parse([`Log enabled at ${enabled}`, ...runStart(start)]).date;
+    assert.strictEqual(dated('2025/10/23 20:26:16', '2025/10/24 03:50:00'), '2025-10-23');
+    assert.strictEqual(dated('2026/06/20 23:40:00', '2026/06/21 00:05:00'), '2026-06-20');
+    assert.strictEqual(dated('2025/10/23 20:00:00', '2025/10/23 20:10:00'), '2025-10-23');
+    assert.strictEqual(dated('2025/10/23 12:05:00', '2025/10/23 21:00:00'), '2025-10-23', 'just after noon');
+    assert.strictEqual(dated('2025/11/01 00:30:00', '2025/11/01 01:00:00'), '2025-10-31', 'across a month');
+    assert.strictEqual(parse(flipNight(true)).date, '2025-10-23', 'no Log enabled line: the first sub\'s time');
+});

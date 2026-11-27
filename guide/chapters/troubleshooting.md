@@ -104,7 +104,7 @@ status **Completed** count as imaged.
 PHD2 Guide Log, from the same night.
 
 **There's no Meridian Flip Verification.** It needs the night's location,
-which comes from an Imaging Log session with the same date. Add the session,
+which comes from an Imaging Log session dated the night's evening. Add the session,
 then load the logs again.
 
 **The report doesn't know my telescope and sensor.** As above: record the

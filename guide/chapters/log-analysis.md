@@ -47,8 +47,9 @@ another log of the same kind replaces the one loaded, and rebuilds the
 Combined Report. If the guide log doesn't overlap the Session Log in time,
 Astryx warns you that they may be from different nights.
 
-If you recorded the night in the Imaging Log (a session with the same
-date), the Combined Report uses that session's telescope, sensor, and
+If you recorded the night in the Imaging Log (a session dated the
+night's evening, even when imaging starts after midnight), the Combined
+Report uses that session's telescope, sensor, and
 location. Without one, it uses your telescope and sensor if you have only
 one of each, and leaves out what needs a location.
 

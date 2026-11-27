@@ -24,7 +24,7 @@ const AsiairLogParser = {
         // its summary, events and parse failures.
         const lines = this._extractLightFrameLines(allLines);
         const target = this._extractTarget(lines);
-        const date = this._extractDate(lines);
+        const date = this._extractDate(allLines);
         const totalSubs = this._extractTotalSubs(lines);
         const { events, parseFailures } = this._extractEvents(lines);
         const wallClock = this._extractWallClock(lines);
@@ -228,10 +228,17 @@ const AsiairLogParser = {
         return 'Unknown';
     },
 
+    // The night's evening date, as the Imaging Log names it, from the log's
+    // first time ("Log enabled at" included): a log starting before
+    // NIGHT_BOUNDARY_HOUR belongs to the night before (Issue #396)
     _extractDate(lines) {
         for (const line of lines) {
-            const m = line.match(/^(\d{4}\/\d{2}\/\d{2})/);
-            if (m) return m[1].replace(/\//g, '-');
+            const m = line.match(/^(?:Log enabled at )?(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):/);
+            if (m) {
+                const [, year, month, day, hour] = m.map(Number);
+                const before = hour < APP_CONFIG.NIGHT_BOUNDARY_HOUR ? 1 : 0;
+                return new Date(Date.UTC(year, month - 1, day - before)).toISOString().slice(0, 10);
+            }
         }
         return '';
     },

@@ -40,6 +40,9 @@ const APP_CONFIG = {
     SIDEBAR_MAX_WIDTH_REM: 30,
 
     // Calculation constants
+    // A night runs from this local hour to the same hour next day, and is
+    // named by its evening date (Issue #396)
+    NIGHT_BOUNDARY_HOUR: 12,
     MOON_RISE_SET_EXTENSION_DAYS: 1, // search past a noon-to-noon window for the missing rise or set
     TARGET_SEARCH_STEP_SIZE: 1/1440,
     // Closest moon approach: every this many search steps first, then every
