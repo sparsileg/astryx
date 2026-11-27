@@ -30,6 +30,20 @@ const TutorialManager = {
     },
 
     /**
+     * The tutorials in the order they're meant to be taken: the nextTutorial
+     * chain from Getting Started, then any not on it, so a broken link can't
+     * hide one (Issue #448)
+     */
+    tutorialsInOrder() {
+        const tutorials = TUTORIAL_REGISTRY.tutorials;
+        const ordered = [];
+        for (let id = 'getting-started'; tutorials[id] && !ordered.includes(tutorials[id]); id = tutorials[id].nextTutorial) {
+            ordered.push(tutorials[id]);
+        }
+        return [...ordered, ...Object.values(tutorials).filter(t => !ordered.includes(t))];
+    },
+
+    /**
      * Find the most recently updated in-progress tutorial across all registered tutorials.
      * Returns the tutorial object or null if none are in progress.
      */

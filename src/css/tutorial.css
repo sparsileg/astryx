@@ -60,6 +60,11 @@
     line-height: 1.5;
 }
 
+/* The completion dialog's offer of the next tutorial (Issue #448) */
+.tutorial-modal-next {
+    margin-top: 0.5rem;
+}
+
 .tutorial-modal-footer {
     display: flex;
     justify-content: flex-end;

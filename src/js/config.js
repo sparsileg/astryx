@@ -162,6 +162,11 @@ const APP_CONFIG = {
     TOOLTIP_DELAY_MS: 500,         // hover time before a tooltip shows (Issue #444)
     SYSTEM_MENU_OFFSET_PX: 5,      // gap between the system menu button and its menu (Issue #444)
     TUTORIAL_RESUME_DELAY_MS: 500, // lets the reloaded app settle before a tutorial resumes (Issue #444)
+    TUTORIAL_ADVANCE_DELAY_MS: 600,   // after a click step's click, so its dialog or view can open (Issue #448)
+    TUTORIAL_SCROLL_SETTLE_MS: 400,   // a scrollTo step's smooth scroll, before its callout is placed (Issue #448)
+    TUTORIAL_PANEL_MARGIN_PX: 16,     // a tutorial panel's least distance from the window's edge (Issue #448)
+    TUTORIAL_CALLOUT_GAP_PX: 12,      // between a callout and its target (Issue #448)
+    TUTORIAL_HIGHLIGHT_PADDING_PX: 4, // the highlight's border outside its target (Issue #448)
     DROPDOWN_EDGE_MARGIN_PX: 8, // gap kept between an open dropdown menu and the edge it would cross
     // Target Selection results (#338): the first batch shown, each batch
     // added on scrolling, the most kept, whether they're shuffled, and the

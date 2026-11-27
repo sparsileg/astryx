@@ -114,3 +114,32 @@ test('After the restore\'s reload, Backup & Restore carries on at Restore Comple
         TutorialEngine._resumeTo = null;
     }
 });
+
+test('A click step\'s delayed advance is cancelled when the tutorial is left or another starts (Issue #448)', async () => {
+    const timers = new Map();
+    let nextTimer = 1;
+    context.setTimeout = (fn) => { timers.set(nextTimer, fn); return nextTimer++; };
+    context.clearTimeout = (id) => timers.delete(id);
+    const saved = { _showStep: TutorialEngine._showStep, _saveProgress: TutorialEngine._saveProgress };
+    const shown = [];
+    Object.assign(TutorialEngine, { _showStep: i => shown.push(i), _saveProgress: async () => {} });
+    try {
+        TutorialEngine._currentTutorial = tutorial('getting-started');
+        TutorialEngine._currentStepIndex = 0;
+        TutorialEngine._resumeTo = null;
+        TutorialEngine.advance(true);
+        assert.strictEqual(timers.size, 1, 'the next step waits');
+        TutorialEngine._teardown();
+        assert.strictEqual(timers.size, 0, 'teardown cancels it');
+
+        // Not torn down, it shows the next step
+        TutorialEngine.advance(true);
+        [...timers.values()].forEach(fn => fn());
+        assert.deepStrictEqual(shown, [2]);
+    } finally {
+        Object.assign(TutorialEngine, saved);
+        TutorialEngine._currentTutorial = null;
+        delete context.setTimeout;
+        delete context.clearTimeout;
+    }
+});

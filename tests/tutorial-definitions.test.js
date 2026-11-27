@@ -15,7 +15,7 @@ const { loadApp, get } = require('./lib/app-context');
 const ROOT = path.join(__dirname, '..');
 const SRC = path.join(ROOT, 'src');
 const tutorialFiles = fs.readdirSync(path.join(SRC, 'js', 'tutorials')).map(f => `js/tutorials/${f}`);
-const context = loadApp(['js/config.js', ...tutorialFiles, 'js/tutorial-registry.js']);
+const context = loadApp(['js/config.js', ...tutorialFiles, 'js/tutorial-registry.js', 'js/tutorial-manager.js']);
 const tutorials = JSON.parse(get(context, 'JSON.stringify(TUTORIAL_REGISTRY.tutorials)'));
 
 test('Every step has its fields, a known type and waitFor, and an id unique in its tutorial; a click step has a target (Issue #450)', () => {
@@ -29,7 +29,7 @@ test('Every step has its fields, a known type and waitFor, and an id unique in i
             const where = `${id} step ${i + 1} (${step.id})`;
             for (const field of ['id', 'type', 'title', 'body', 'waitFor']) if (!step[field]) problems.push(`${where}: no ${field}`);
             if (!['modal', 'callout'].includes(step.type)) problems.push(`${where}: type ${step.type}`);
-            if (!['next', 'click', 'event'].includes(step.waitFor)) problems.push(`${where}: waitFor ${step.waitFor}`);
+            if (!['next', 'click'].includes(step.waitFor)) problems.push(`${where}: waitFor ${step.waitFor}`);
             if (step.waitFor === 'click' && !step.target) problems.push(`${where}: a click with no target`);
             if (seen.has(step.id)) problems.push(`${where}: id repeated`);
             seen.add(step.id);
@@ -47,6 +47,14 @@ test('The nextTutorial chain from Getting Started visits every tutorial once and
     }
     assert.deepStrictEqual([...chain].sort(), Object.keys(tutorials).sort(), 'every tutorial is on the chain');
     assert.strictEqual(chain.at(-1), 'log-analysis');
+});
+
+test('The Tutorials menu lists every tutorial in the nextTutorial chain\'s order (Issue #448)', () => {
+    const ordered = get(context, 'TutorialManager.tutorialsInOrder().map(t => t.id)');
+    const chain = [];
+    for (let id = 'getting-started'; id; id = tutorials[id].nextTutorial) chain.push(id);
+    assert.deepStrictEqual([...ordered], chain);
+    assert.strictEqual(ordered.length, Object.keys(tutorials).length);
 });
 
 test('Every #id, .class and [attribute] a step targets appears in index.html or the app\'s scripts (Issue #450)', () => {

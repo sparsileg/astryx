@@ -12,6 +12,8 @@ const TutorialEngine = {
     _highlightEl: null,
     _panelEl: null,
     _removeWaitListener: null, // removes the listener a waitFor: click step added (Issue #338)
+    _stepTimer: null,          // a delayed advance or scroll settle, cancelled by _teardown (Issue #448)
+    _removeRepositionListeners: null, // the callout's scroll and resize listeners (Issue #448)
     _resumeTo: null,
 
     // -------------------------------------------------------------------------
@@ -69,7 +71,7 @@ const TutorialEngine = {
             this._showStep(this._currentStepIndex);
         };
         if (delayed) {
-            setTimeout(show, 600);
+            this._stepTimer = setTimeout(show, APP_CONFIG.TUTORIAL_ADVANCE_DELAY_MS);
         } else {
             show();
         }
@@ -195,7 +197,7 @@ const TutorialEngine = {
             return;
         }
 
-        const margin = 16;
+        const margin = APP_CONFIG.TUTORIAL_PANEL_MARGIN_PX;
         const pw = panel.offsetWidth;
         const ph = Math.min(panel.offsetHeight, window.innerHeight - margin * 2);
 
@@ -245,7 +247,8 @@ const TutorialEngine = {
         // Scroll target into view if explicitly requested, then wait for scroll to settle
         if (targetEl && step.scrollTo) {
             targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            setTimeout(() => this._renderCallout(step, index, total, targetEl), 400);
+            this._stepTimer = setTimeout(() => this._renderCallout(step, index, total, targetEl),
+                APP_CONFIG.TUTORIAL_SCROLL_SETTLE_MS);
             return;
         }
         this._renderCallout(step, index, total, targetEl);
@@ -254,7 +257,6 @@ const TutorialEngine = {
     _renderCallout(step, index, total, targetEl) {
         // Highlight border around target element — no overlay for callout steps
         if (step.highlight && targetEl) {
-            const rect = targetEl.getBoundingClientRect();
             const highlight = document.createElement('div');
             if (step.highlight === 'flash') {
                 highlight.className = 'tutorial-highlight-flash';
@@ -263,10 +265,7 @@ const TutorialEngine = {
                 highlight.className = 'tutorial-highlight';
                 this._highlightEl = highlight;
             }
-            highlight.style.top    = `${rect.top - 4}px`;
-            highlight.style.left   = `${rect.left - 4}px`;
-            highlight.style.width  = `${rect.width + 8}px`;
-            highlight.style.height = `${rect.height + 8}px`;
+            this._placeHighlight(highlight, targetEl);
             document.body.appendChild(highlight);
         }
 
@@ -298,8 +297,22 @@ const TutorialEngine = {
 
         if (step.width) panel.style.width = step.width;
 
-        // Position callout relative to target
+        // Position callout relative to target, and again when the view
+        // scrolls (capture: a modal body's scroll too) or the window
+        // resizes, so neither is left where the target was (Issue #448)
         this._positionCallout(panel, targetEl, step.position);
+        if (targetEl) {
+            const reposition = () => {
+                if (this._highlightEl) this._placeHighlight(this._highlightEl, targetEl);
+                if (this._panelEl) this._positionCallout(this._panelEl, targetEl, step.position);
+            };
+            document.addEventListener('scroll', reposition, true);
+            window.addEventListener('resize', reposition);
+            this._removeRepositionListeners = () => {
+                document.removeEventListener('scroll', reposition, true);
+                window.removeEventListener('resize', reposition);
+            };
+        }
 
         // waitFor: click — advance when user clicks the target element
         // If target doesn't exist, fall back to Next button
@@ -337,6 +350,16 @@ const TutorialEngine = {
         }
     },
 
+    /** The highlight's border around the target, where the target is now. */
+    _placeHighlight(highlight, targetEl) {
+        const rect = targetEl.getBoundingClientRect();
+        const pad = APP_CONFIG.TUTORIAL_HIGHLIGHT_PADDING_PX;
+        highlight.style.top    = `${rect.top - pad}px`;
+        highlight.style.left   = `${rect.left - pad}px`;
+        highlight.style.width  = `${rect.width + pad * 2}px`;
+        highlight.style.height = `${rect.height + pad * 2}px`;
+    },
+
     _positionCallout(panel, targetEl, position) {
         if (!targetEl) {
             // No target — center on screen using pixel values
@@ -349,7 +372,7 @@ const TutorialEngine = {
         }
 
         const rect = targetEl.getBoundingClientRect();
-        const gap  = 12;
+        const gap  = APP_CONFIG.TUTORIAL_CALLOUT_GAP_PX;
 
         // Temporarily place off-screen to measure panel size
         panel.style.visibility = 'hidden';
@@ -382,7 +405,7 @@ const TutorialEngine = {
         }
 
         // Clamp to viewport
-        const margin = 16;
+        const margin = APP_CONFIG.TUTORIAL_PANEL_MARGIN_PX;
         top  = Math.max(margin, Math.min(top,  window.innerHeight - ph - margin));
         left = Math.max(margin, Math.min(left, window.innerWidth  - pw - margin));
 
@@ -391,6 +414,13 @@ const TutorialEngine = {
     },
 
     _teardown() {
+        // A pending step from before can't show after this (Issue #448)
+        clearTimeout(this._stepTimer);
+        this._stepTimer = null;
+        if (this._removeRepositionListeners) {
+            this._removeRepositionListeners();
+            this._removeRepositionListeners = null;
+        }
         if (this._overlayEl) {
             this._overlayEl.remove();
             this._overlayEl = null;
@@ -435,7 +465,7 @@ const TutorialEngine = {
             </div>
             <div class="tutorial-modal-body">
                 <strong>${tutorialTitle}</strong> is complete. Well done!
-                ${nextTutorial ? `<p style="margin-top: 0.5rem;">Ready to continue? The next tutorial is <strong>${nextTutorial.title}</strong>.</p>` : ''}
+                ${nextTutorial ? `<p class="tutorial-modal-next">Ready to continue? The next tutorial is <strong>${nextTutorial.title}</strong>.</p>` : ''}
             </div>
             <div class="tutorial-modal-footer">
                 <button class="tutorial-btn-exit">Close</button>
@@ -536,8 +566,8 @@ const TutorialEngine = {
                     issueCount++;
                 }
 
-                // Valid waitFor
-                if (!['next', 'click', 'event'].includes(step.waitFor)) {
+                // Valid waitFor: the two the engine implements (Issue #448)
+                if (!['next', 'click'].includes(step.waitFor)) {
                     console.error(`${prefix}: unknown waitFor "${step.waitFor}"`);
                     issueCount++;
                 }
@@ -547,9 +577,9 @@ const TutorialEngine = {
                     if (!step.target) {
                         console.warn(`${prefix}: callout has no target — will center on screen`);
                     } else {
-                        const el = document.querySelector(step.target);
-                        if (!el) {
-                            console.warn(`${prefix}: target "${step.target}" not found in current DOM — may be in a modal`);
+                        // As the engine finds it: a hidden match is missing (Issue #448)
+                        if (!this._findTarget(step.target)) {
+                            console.warn(`${prefix}: target "${step.target}" not shown in the current DOM — may be in a modal`);
                         }
                     }
                     if (!step.position) {

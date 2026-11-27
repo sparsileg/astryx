@@ -110,7 +110,7 @@ const UIManager = {
             // Populate tutorials submenu dynamically
             const tutorialsSubmenu = document.getElementById('tutorials-submenu');
             if (tutorialsSubmenu) {
-                Object.values(TUTORIAL_REGISTRY.tutorials).forEach(tutorial => {
+                TutorialManager.tutorialsInOrder().forEach(tutorial => {
                     const item = document.createElement('div');
                     item.className = 'menu-item submenu-item';
                     item.dataset.action = `tutorial-${tutorial.id}`;
