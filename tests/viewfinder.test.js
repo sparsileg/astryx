@@ -125,9 +125,11 @@ test('a sky image still downloading from a previous visit never replaces the new
     context.Image = class { set src(url) { this.url = url; this.onload(); } };
     const saved = { ...FOVView };
     const savedCanvasInit = FOVCanvas.init;
+    context.DSSCache = {
+        get: async () => FOVView.currentTarget.cached ?? null,
+        save: async () => {},
+    };
     Object.assign(FOVView, {
-        getDSSFromCache: async () => FOVView.currentTarget.cached ?? null,
-        saveDSSToCache: async () => {},
         frameCenter: () => ({ raDeg: FOVView.currentTarget.ra * 15, decDeg: FOVView.currentTarget.dec }),
         drawActual() {}, populateTelescopeDropdown() {}, populateSensorDropdown() {},
         setupEventListeners() {}, syncSelections() {},
@@ -152,7 +154,33 @@ test('a sky image still downloading from a previous visit never replaces the new
         assert.strictEqual(FOVCanvas.dssImage.url, 'sky-of-m31', 'IC 1805 replaced M 31');
     } finally {
         Object.assign(FOVView, saved);
+        delete context.DSSCache;
         FOVCanvas.init = savedCanvasInit;
+        FOVCanvas.dssImage = null;
+    }
+});
+
+test('a target at RA 0h or Dec 0° still gets a sky image (Issue #433)', async () => {
+    context.document = stubDocument();
+    const builds = [];
+    context.FOVHips = { buildImage: ({ raDeg, decDeg }) => { builds.push([raDeg, decDeg]); return Promise.resolve('sky'); } };
+    context.Image = class { set src(url) { this.url = url; this.onload(); } };
+    context.DSSCache = { get: async () => null, save: async () => {} };
+    const saved = { ...FOVView };
+    Object.assign(FOVView, {
+        frameCenter: () => ({ raDeg: FOVView.currentTarget.ra * 15, decDeg: FOVView.currentTarget.dec }),
+        drawActual() {},
+    });
+    try {
+        const fov = { fovWidth: 1, fovHeight: 0.7 };
+        for (const target of [{ ra: 0, dec: 30 }, { ra: 5.5, dec: 0 }]) {
+            FOVView.currentTarget = target;
+            await FOVView.fetchAndRenderDSS(fov);
+        }
+        assert.deepStrictEqual(builds, [[0, 30], [82.5, 0]]);
+    } finally {
+        Object.assign(FOVView, saved);
+        delete context.DSSCache;
         FOVCanvas.dssImage = null;
     }
 });

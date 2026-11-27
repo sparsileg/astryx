@@ -9,7 +9,6 @@ const FOVCanvas = {
     showMoon: false,
     showCrosshair: false,
     dssImage: null,
-    largeMode: false,
     dragBox: null,       // {x, y, width, height} in canvas pixels
     dragBoxAngle: 0,     // rotation in degrees, 0 = north up
     isDragging: false,
@@ -149,7 +148,7 @@ const FOVCanvas = {
         this.ctx.restore();
 
         this.drawFOVBorder(width, height);
-        if (this.showCrosshair) this.drawCenterCrosshair();
+        if (this.showCrosshair) this.drawCrosshair(width / 2, height / 2, 0);
         this.drawNorthMarker(skyAngle);
     },
 
@@ -226,29 +225,33 @@ const FOVCanvas = {
     },
 
     /**
-     * Draw static crosshair at canvas center for Actual mode
+     * Draw the crosshair, in the markers' blend: at the canvas center in
+     * Actual, at the drag box's center and turned with it in Wider (Issue #433)
+     * @param {number} cx - Center X in canvas pixels
+     * @param {number} cy - Center Y in canvas pixels
+     * @param {number} angle - Rotation in radians
      */
-    drawCenterCrosshair() {
-        const cx = this.canvas.width / 2;
-        const cy = this.canvas.height / 2;
-        const armLen = 14;
-        const gapLen = 4;
+    drawCrosshair(cx, cy, angle) {
+        const armLen = APP_CONFIG.FOV_CROSSHAIR_ARM_PX;
+        const gapLen = APP_CONFIG.FOV_CROSSHAIR_GAP_PX;
         this.ctx.save();
+        this.ctx.translate(cx, cy);
+        this.ctx.rotate(angle);
         this.ctx.globalCompositeOperation = this.colors.markerBlend;
         this.ctx.strokeStyle = this.colors.marker;
         this.ctx.lineWidth = 2;
         this.ctx.beginPath();
-        this.ctx.moveTo(cx - armLen, cy);
-        this.ctx.lineTo(cx - gapLen, cy);
-        this.ctx.moveTo(cx + gapLen, cy);
-        this.ctx.lineTo(cx + armLen, cy);
-        this.ctx.moveTo(cx, cy - armLen);
-        this.ctx.lineTo(cx, cy - gapLen);
-        this.ctx.moveTo(cx, cy + gapLen);
-        this.ctx.lineTo(cx, cy + armLen);
+        this.ctx.moveTo(-armLen, 0);
+        this.ctx.lineTo(-gapLen, 0);
+        this.ctx.moveTo(gapLen, 0);
+        this.ctx.lineTo(armLen, 0);
+        this.ctx.moveTo(0, -armLen);
+        this.ctx.lineTo(0, -gapLen);
+        this.ctx.moveTo(0, gapLen);
+        this.ctx.lineTo(0, armLen);
         this.ctx.stroke();
         this.ctx.beginPath();
-        this.ctx.arc(cx, cy, 2.5, 0, 2 * Math.PI);
+        this.ctx.arc(0, 0, APP_CONFIG.FOV_CROSSHAIR_DOT_RADIUS_PX, 0, 2 * Math.PI);
         this.ctx.fillStyle = this.colors.marker;
         this.ctx.fill();
         this.ctx.restore();
@@ -259,7 +262,7 @@ const FOVCanvas = {
      * @param {number} skyAngle - Sky rotation in radians, 0 = north up
      */
     drawNorthMarker(skyAngle) {
-        const inset = 12;                 // pixels from the frame edge to the marker's center
+        const inset = APP_CONFIG.FOV_NORTH_MARKER_INSET_PX;
         const ux = Math.sin(skyAngle);
         const uy = -Math.cos(skyAngle);
         const halfW = this.canvas.width / 2 - inset;
@@ -363,34 +366,7 @@ const FOVCanvas = {
         this.ctx.setLineDash([]);
         this.ctx.restore();
 
-        // Crosshair at center — in the markers' blend, rotated with box
-        if (this.showCrosshair) {
-            const armLen = 14;
-            const gapLen = 4;
-            this.ctx.save();
-            this.ctx.translate(cx, cy);
-            this.ctx.rotate(angle);
-            this.ctx.globalCompositeOperation = this.colors.markerBlend;
-            this.ctx.strokeStyle = this.colors.marker;
-            this.ctx.lineWidth = 2;
-            this.ctx.beginPath();
-            this.ctx.moveTo(-armLen, 0);
-            this.ctx.lineTo(-gapLen, 0);
-            this.ctx.moveTo(gapLen, 0);
-            this.ctx.lineTo(armLen, 0);
-            this.ctx.moveTo(0, -armLen);
-            this.ctx.lineTo(0, -gapLen);
-            this.ctx.moveTo(0, gapLen);
-            this.ctx.lineTo(0, armLen);
-            this.ctx.stroke();
-
-            // Center dot
-            this.ctx.beginPath();
-            this.ctx.arc(0, 0, 2.5, 0, 2 * Math.PI);
-            this.ctx.fillStyle = this.colors.marker;
-            this.ctx.fill();
-            this.ctx.restore();
-        }
+        if (this.showCrosshair) this.drawCrosshair(cx, cy, angle);
     },
 
     /**

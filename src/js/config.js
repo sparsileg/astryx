@@ -126,6 +126,11 @@ const APP_CONFIG = {
     FOV_SNAPSHOT_CAPTION_BACKGROUND: 'rgba(0, 0, 0, 0.65)',
     FOV_SNAPSHOT_JPEG_QUALITY: 0.92,
     FOV_SNAPSHOT_DEFAULT_NAME: 'Astryx_snapshot', // file name when no target is selected
+    // Viewfinder center crosshair and N marker, in canvas pixels (Issue #433)
+    FOV_CROSSHAIR_ARM_PX: 14,                 // from the center to each arm's outer end
+    FOV_CROSSHAIR_GAP_PX: 4,                  // from the center to each arm's inner end
+    FOV_CROSSHAIR_DOT_RADIUS_PX: 2.5,
+    FOV_NORTH_MARKER_INSET_PX: 12,            // from the frame edge to the N marker's center
 
     // Number of the top-ranked targets used to generate combinations
     TOP_RANKED_TARGETS: 37,

@@ -110,14 +110,18 @@
     padding: 0.2rem;
 }
 
-/* Shown by fov-controller.js once there is a center to report; the RA and
-   Dec go on separate lines, values aligned */
+/* Shown by fov-controller.js, with .active, once there is a center to
+   report; the RA and Dec go on separate lines, values aligned */
 .fov-center-coords {
     display: none;
     font-family: monospace;
     font-size: 0.9rem;
     color: var(--text-color);
     white-space: pre;
+}
+
+.fov-center-coords.active {
+    display: block;
 }
 
 #fov-snapshot-btn {
@@ -193,6 +197,19 @@
     color: var(--text-secondary);
     font-size: 0.9rem;
     font-style: italic;
+}
+
+/* While Full moon is ticked (Issue #433) */
+.fov-moon-note.active {
+    display: block;
+}
+
+/* Labels and values of the results card (Issue #433) */
+.fov-results-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 0.5rem 1rem;
+    align-items: center;
 }
 
 .fov-results-card {

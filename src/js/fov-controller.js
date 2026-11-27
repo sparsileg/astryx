@@ -1,5 +1,5 @@
 /**
- * fov-main.js
+ * fov-controller.js
  * Field of View view controller
  */
 
@@ -641,7 +641,7 @@ const FOVView = {
 
         const moonNote = document.getElementById('fov-moon-note');
         if (moonNote) {
-            moonNote.style.display = FOVCanvas.showMoon ? 'block' : 'none';
+            moonNote.classList.toggle('active', FOVCanvas.showMoon);
         }
         this.showActualModeCoords();
     },
@@ -656,11 +656,11 @@ const FOVView = {
         // Target rows only while the frame is centered on a target with a size
         const targetRows = fieldCoverage !== null ? `
                 <strong>Target Size:</strong>
-                <span>${Math.round((this.currentTarget.size_max*60)/fovData.resolution)} x ${Math.round((this.currentTarget.size_min*60)/fovData.resolution)} pixels</span>
+                <span>${Math.round((this.currentTarget.size_max*60)/fovData.resolution)} × ${Math.round((this.currentTarget.size_min*60)/fovData.resolution)} pixels</span>
 ` : '';
 
         resultsDiv.innerHTML = `
-            <div style="display: grid; grid-template-columns: auto 1fr; gap: 0.5rem 1rem; align-items: center;">
+            <div class="fov-results-grid">
                 <strong class="tooltip-host has-tip" data-tooltip-key="fov_efl">Effective Focal Length:</strong>
                 <span>${fovData.effectiveFocalLength.toFixed(0)} mm</span>
 
@@ -694,34 +694,6 @@ ${targetRows}
      */
     getDSSLargeCacheKey(ra, dec, fovDeg, widthPx, heightPx) {
         return `dss_${ra.toFixed(4)}_${dec.toFixed(4)}_${fovDeg.toFixed(4)}_${widthPx}x${heightPx}${APP_CONFIG.DSS_LARGE_KEY_SUFFIX}`;
-    },
-
-    /**
-     * Get cached larger DSS image if still valid
-     */
-    async getDSSLargeFromCache(key) {
-        return DSSCache.get(key);
-    },
-
-    /**
-     * Store larger DSS image in cache
-     */
-    async saveDSSLargeToCache(key, dataUrl) {
-        return DSSCache.save(key, dataUrl);
-    },
-
-    /**
-     * Get cached DSS image if still valid
-     */
-    async getDSSFromCache(key) {
-        return DSSCache.get(key);
-    },
-
-    /**
-     * Store DSS image in cache
-     */
-    async saveDSSToCache(key, dataUrl) {
-        return DSSCache.save(key, dataUrl);
     },
 
     /**
@@ -780,7 +752,8 @@ ${targetRows}
      * Fetch DSS image and draw on canvas
      */
     async fetchAndRenderDSS(fovData) {
-        if (!this.currentTarget || !this.currentTarget.ra || !this.currentTarget.dec) {
+        // RA 0h and Dec 0° are coordinates too (Issue #433)
+        if (this.currentTarget?.ra == null || this.currentTarget?.dec == null) {
             console.warn('No target coordinates for DSS fetch');
             return;
         }
@@ -800,7 +773,7 @@ ${targetRows}
         const cacheKey = this.getDSSCacheKey(raDeg, decDeg, fovDeg, sizePx, sizePx);
 
         // Check cache first
-        let dataUrl = await this.getDSSFromCache(cacheKey);
+        let dataUrl = await DSSCache.get(cacheKey);
 
         if (myGeneration !== this.dssRenderGeneration) return;
 
@@ -809,7 +782,7 @@ ${targetRows}
             try {
                 dataUrl = await FOVHips.buildImage({ raDeg, decDeg, fovDeg, width: sizePx, height: sizePx },
                     this.skyLoadingProgress(myGeneration));
-                await this.saveDSSToCache(cacheKey, dataUrl);
+                await DSSCache.save(cacheKey, dataUrl);
             } catch (e) {
                 console.warn('DSS image failed:', e);
                 this.notifyDSSRenderFailure(cacheKey);
@@ -835,7 +808,7 @@ ${targetRows}
      * Fetch and render larger DSS image (3x FOV) for panning mode
      */
     async fetchAndRenderDSSLarge(fovData) {
-        if (!this.currentTarget || !this.currentTarget.ra || !this.currentTarget.dec) {
+        if (this.currentTarget?.ra == null || this.currentTarget?.dec == null) {
             console.warn('No target coordinates for large DSS fetch');
             return;
         }
@@ -857,7 +830,7 @@ ${targetRows}
 
         const cacheKey = this.getDSSLargeCacheKey(raDeg, decDeg, fovDeg, widthPx, heightPx);
 
-        let dataUrl = await this.getDSSLargeFromCache(cacheKey);
+        let dataUrl = await DSSCache.get(cacheKey);
 
         if (myGeneration !== this.dssRenderGeneration) return;
 
@@ -866,7 +839,7 @@ ${targetRows}
             try {
                 dataUrl = await FOVHips.buildImage({ raDeg, decDeg, fovDeg, width: widthPx, height: heightPx },
                     this.skyLoadingProgress(myGeneration));
-                await this.saveDSSLargeToCache(cacheKey, dataUrl);
+                await DSSCache.save(cacheKey, dataUrl);
             } catch (e) {
                 console.warn('Wider DSS image failed:', e);
                 this.notifyDSSRenderFailure(cacheKey);
@@ -983,7 +956,7 @@ ${targetRows}
         this._shownCenter = center;
         const { ra, dec } = this.formatCenterCoords(center);
         el.textContent = `Center:\nRA:  ${ra}\nDec: ${dec}`;
-        el.style.display = 'block';
+        el.classList.add('active');
     },
 
     /**

@@ -147,16 +147,20 @@ To keep going, click **Wider** again: Astryx fetches a new wider image
 around the new center, and you can drag on from there. Step by step, you
 can walk the frame as far across the sky as you like.
 
-Once you've moved the frame, its center is no longer the target, so the
-Current Target card goes blank, **Target size** is turned off and can't be
-ticked, and the results card drops **Target Size** and **Field Coverage**.
+Once you've moved the frame far enough that the target's center is outside
+it, the frame no longer shows the target, so the Current Target card goes
+blank, **Target size** is turned off and can't be ticked, and the results
+card drops **Target Size** and **Field Coverage**. A frame moved only a
+little, with the target's center still inside it, keeps all of these, and
+**Target size** draws the target where it now sits in the frame. Moving the
+frame back over the target brings them back.
 The **Center:** coordinates always show the center of what you're looking
 at. Choose a target again (from the Pinned Targets, for example) to start
 over from it; leaving the Viewfinder starts over too.
 
 **Target size** and **Full moon** are turned off in Wider. **Full moon**
-comes back when you return to Actual, and so does **Target size** if you
-haven't moved the frame.
+comes back when you return to Actual, and so does **Target size** if the
+target's center is still in the frame.
 
 ::: {.shot id="viewfinder-wider"}
 The Viewfinder in Wider mode: the larger sky image, the dashed frame moved
