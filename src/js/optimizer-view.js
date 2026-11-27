@@ -348,11 +348,11 @@ const OptimizerView = {
             const peakTime    = this._localTime(target.peakJD);
             const typeDisplay = OBJECT_TYPES?.[target.type] || target.type || 'Unknown';
             const commonDisplay = target.common ? target.common.split(',')[0].trim() : '';
-            const dipHTML = target.visibilityDip ? (() => {
-                const dipStart = this._localTime(target.visibilityDip.dipStartJD);
-                const dipEnd   = this._localTime(target.visibilityDip.dipEndJD);
-                return `<div class="optimizer-candidate-line1"><span class="opt-meta">Dips below min altitude ${dipStart}–${dipEnd}</span></div>`;
-            })() : '';
+            // The parts of the night the Window leaves out (Issue #380)
+            const alsoUpHTML = target.otherStretches.length > 0
+                ? `<div class="optimizer-candidate-line1"><span class="opt-meta">Also up ${target.otherStretches
+                    .map(s => `${this._localTime(s.startJD)}–${this._localTime(s.endJD)}`).join(', ')}</span></div>`
+                : '';
 
             html += `
                 <div class="optimizer-candidate-card" id="optimizer-card-${index}" data-index="${index}">
@@ -378,7 +378,7 @@ const OptimizerView = {
                             <span class="opt-sep">·</span><span class="opt-meta">Peak: ${target.peakAltitude.toFixed(1)}° at ${peakTime}</span>
                             <span class="opt-sep">·</span><span class="opt-meta">Moon: ${target.moonSeparation.toFixed(0)}°</span>
                         </div>
-                        ${dipHTML}
+                        ${alsoUpHTML}
                         <div class="optimizer-score-area">
                             <div class="optimizer-score-left">
                                 <div class="optimizer-score-values">

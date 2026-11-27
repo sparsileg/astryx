@@ -264,13 +264,44 @@ for (const [name, date, site] of [['home', '2026-10-15', 'home'], ['cerro tololo
 
         matchSnapshot(`optimizer ${name}`, {
             scored: scored.map(c => ({ id: c.id, window: [c.windowStartJD, c.windowEndJD], peak: c.peakAltitude,
-                transit: c.transitJD, moonSeparation: c.moonSeparation, dip: c.visibilityDip, scores: c.scores })),
+                transit: c.transitJD, moonSeparation: c.moonSeparation, also: c.otherStretches, scores: c.scores })),
             eliminated: scored._eliminationCounts,
             combos: Object.fromEntries(Object.entries(combos).map(([size, group]) =>
                 [size, group.map(c => [c.targets.map(t => t.id), c.comboScore])])),
         });
     });
 }
+
+test('Target Optimizer scores the longest stretch of a split window and lists the rest (Issue #380)', () => {
+    const score = (site, horizon, minAltitude, target) => {
+        const loc = location(site, horizon);
+        const timing = SeqPlan.calculateSessionTiming('2026-12-20', loc);
+        const session = { date: '2026-12-20', location: loc, minAltitude, duskJD: timing.duskJD,
+            sessionStartJD: timing.duskJD, sessionEndJD: timing.dawnJD };
+        const [scored] = Optimizer.scoreCandidates([{ id: 'x', name: 'x', common: '', type: 'GALXY', ...target }], session);
+        return { scored, session };
+    };
+    // NGC 7023 from London: up from dusk to about 02:13, back 03:51 to dawn
+    const iris = score('london', NOTIONAL_HORIZON, 30, { ra: 21.03, dec: 68.16 });
+    assert.strictEqual(iris.scored.windowStartJD, iris.session.sessionStartJD);
+    assert.ok(iris.scored.windowHours > 8, `window ${iris.scored.windowHours} h`);
+    assert.strictEqual(iris.scored.otherStretches.length, 1);
+    assert.ok(iris.scored.otherStretches[0].startJD > iris.scored.windowEndJD);
+    // NGC 7261 from Helsinki: hours up, then a dip, then minutes before dawn; not "Window too short"
+    const ngc7261 = score('helsinki', NOTIONAL_HORIZON, 30, { ra: 22.34, dec: 58.08 });
+    assert.ok(ngc7261.scored, 'eliminated');
+    assert.ok(ngc7261.scored.windowHours > 8, `window ${ngc7261.scored.windowHours} h`);
+    // M 41 at home behind a 45° tree due south: the hidden time isn't window
+    const tree = [
+        { azimuth: 0, elevation: 0 }, { azimuth: 164.9, elevation: 0 }, { azimuth: 165, elevation: 45 },
+        { azimuth: 195, elevation: 45 }, { azimuth: 195.1, elevation: 0 },
+    ];
+    const flat = score('home', NOTIONAL_HORIZON, 15, { ra: 6.767, dec: -20.75 }).scored;
+    const m41 = score('home', tree, 15, { ra: 6.767, dec: -20.75 }).scored;
+    assert.strictEqual(m41.otherStretches.length, 1);
+    const shown = m41.windowHours + (m41.otherStretches[0].endJD - m41.otherStretches[0].startJD) * 24;
+    assert.ok(flat.windowHours - shown > 1.5, `hidden ${(flat.windowHours - shown) * 60} min`);
+});
 
 test('usable hours: exclusive time in full, shared time split equally', () => {
     const hours = h => h / 24;

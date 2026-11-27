@@ -84,9 +84,10 @@ function findTargetSet(startJD, endJD, raHours, decDeg, latitude, longitude, min
 }
 
 /**
- * One pass over a window giving what findTargetRise, findTargetSet and
- * findVisibilityDip give, from the same samples, and whether the target is
- * visible at any of them (Issue #315)
+ * Every stretch of a window the target is visible (above minAltitude and the
+ * horizon profile), from one pass (Issue #315). A stretch under way at the
+ * start begins there, one still under way at the end ends there; a target
+ * that dips, or goes behind a horizon feature, has more than one (Issue #380).
  * @param {number} startJD - Search window start (Julian Date)
  * @param {number} endJD - Search window end (Julian Date)
  * @param {number} raHours - Target right ascension (hours)
@@ -95,46 +96,26 @@ function findTargetSet(startJD, endJD, raHours, decDeg, latitude, longitude, min
  * @param {number} longitude - Observer longitude (degrees)
  * @param {number} minAltitude - Minimum altitude threshold (degrees)
  * @param {Array} horizonArray - Optional horizon profile
- * @returns {{riseJD:number|null, setJD:number|null,
- *   dip:{dipStartJD:number, dipEndJD:number}|null, visible:boolean}}
+ * @returns {Array<{startJD:number, endJD:number}>} In time order; empty when
+ *   the target is never visible
  */
 function scanVisibility(startJD, endJD, raHours, decDeg, latitude, longitude, minAltitude, horizonArray = null) {
     const stepSize = APP_CONFIG.TARGET_SEARCH_STEP_SIZE;
     const isVisible = jd => isVisibleAt(jd, raHours, decDeg, latitude, longitude, minAltitude, horizonArray);
 
-    const visibleAtStart = isVisible(startJD);
-    let prevVisible = visibleAtStart;
-    let visible = false;
-    let riseJD = null;
-    let lastSetJD = null;
-    let dipStartJD = null;
-    let dipEndJD = null;
-
+    const stretches = [];
+    let stretchStartJD = null;
     for (let jd = startJD; jd <= endJD; jd += stepSize) {
-        const isVisibleNow = jd === startJD ? visibleAtStart : isVisible(jd);
-        if (isVisibleNow) visible = true;
-
-        if (!prevVisible && isVisibleNow) {
-            // First rise; the first rise after the first set ends a dip
-            if (riseJD === null) riseJD = jd;
-            if (dipStartJD !== null && dipEndJD === null) dipEndJD = jd;
-        } else if (prevVisible && !isVisibleNow) {
-            lastSetJD = jd;
-            if (dipStartJD === null) dipStartJD = jd;
+        const visibleNow = isVisible(jd);
+        if (visibleNow && stretchStartJD === null) {
+            stretchStartJD = jd;
+        } else if (!visibleNow && stretchStartJD !== null) {
+            stretches.push({ startJD: stretchStartJD, endJD: jd });
+            stretchStartJD = null;
         }
-        prevVisible = isVisibleNow;
     }
-
-    // As findTargetSet: still up at the end, an earlier set was an obstruction.
-    // As findVisibilityDip: a dip only between visible start and end.
-    const visibleAtEnd = isVisible(endJD);
-    const hasDip = visibleAtStart && visibleAtEnd && dipStartJD !== null && dipEndJD !== null;
-    return {
-        riseJD,
-        setJD: visibleAtEnd ? null : lastSetJD,
-        dip: hasDip ? { dipStartJD, dipEndJD } : null,
-        visible,
-    };
+    if (stretchStartJD !== null) stretches.push({ startJD: stretchStartJD, endJD });
+    return stretches;
 }
 
 /**

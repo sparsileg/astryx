@@ -68,7 +68,7 @@ are shown out of how many were checked, and why the rest were left out:
 | Reason | What it means |
 |:------------------------------------|:------------------------------------------|
 | never rises above minimum altitude | The target stays below your Min Altitude all night. |
-| window too short | The target is above your Min Altitude for less than an hour. |
+| window too short | The target is never above your Min Altitude and horizon for an hour at a stretch. |
 | below top 37 | The target qualified, but only the 37 best are shown. |
 
 ### A Result Card
@@ -77,15 +77,16 @@ The cards are ranked by **Composite Score**, best first. Each card has:
 
 - The target's designation, common name, type, and **Min/Max Size**, in
   arcminutes.
-- **Window**: when the target is above your Min Altitude during the night,
-  and for how many hours.
+- **Window**: when the target is above your Min Altitude and the horizon
+  profile during the night, and for how many hours. If that comes in more
+  than one part, it's the longest.
 - **Peak**: the highest it gets during the window, and when.
 - **Moon**: how close the Moon comes to the target, in degrees, while the
   Moon is up during the window. If the Moon is down all through the window,
   it's the distance at the middle of the window.
-- **Dips below min altitude**, with the times, if the target drops below
-  your Min Altitude and comes back up during the night. The Window covers
-  only one of the two parts.
+- **Also up**, with the times of each other part, if the target dips below
+  your Min Altitude or behind the horizon profile and comes back up during
+  the night. Only the Window counts in the scores.
 - Four scores from 0 to 100, **Window**, **Altitude**, **Centering**, and
   **Moon**, and the **Composite Score** that combines them.
 

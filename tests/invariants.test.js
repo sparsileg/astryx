@@ -186,9 +186,10 @@ test('circumpolar targets never set and never-rising targets never rise', () => 
         const end = start + 1;
         for (const ra of [0, 6, 12, 18]) {
             assert.strictEqual(A.findTargetSet(start, end, ra, circumpolar, site.latitude, site.longitude, 0), null, `${name} circumpolar ra=${ra}`);
-            assert.ok(A.scanVisibility(start, end, ra, circumpolar, site.latitude, site.longitude, 0).visible, `${name} circumpolar ra=${ra}`);
+            assert.deepStrictEqual([...A.scanVisibility(start, end, ra, circumpolar, site.latitude, site.longitude, 0)].map(s => ({ ...s })),
+                [{ startJD: start, endJD: end }], `${name} circumpolar ra=${ra}`);
             assert.strictEqual(A.findTargetRise(start, end, ra, neverRises, site.latitude, site.longitude, 0), null, `${name} never rises ra=${ra}`);
-            assert.ok(!A.scanVisibility(start, end, ra, neverRises, site.latitude, site.longitude, 0).visible, `${name} never rises ra=${ra}`);
+            assert.strictEqual(A.scanVisibility(start, end, ra, neverRises, site.latitude, site.longitude, 0).length, 0, `${name} never rises ra=${ra}`);
         }
     }
 });

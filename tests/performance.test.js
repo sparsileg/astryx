@@ -340,7 +340,7 @@ function firstVisibleBefore(startJD, endJD, ra, dec, latitude, longitude, minAlt
     return null;
 }
 
-test('One pass over a night gives the rise, set, dip and visibility of the separate searches (Issue #315)', () => {
+test('One pass over a night gives every visible stretch, agreeing with the rise, set and dip searches (Issues #315, #380)', () => {
     // A horizon that hides the east, so some targets dip behind it and come back
     const profile = [{ azimuth: 0, elevation: 5 }, { azimuth: 80, elevation: 45 }, { azimuth: 120, elevation: 45 }, { azimuth: 160, elevation: 5 }];
     let dips = 0;
@@ -349,19 +349,34 @@ test('One pass over a night gives the rise, set, dip and visibility of the separ
         for (const horizon of [null, profile]) {
             for (const minAltitude of [0, 30]) {
                 const where = `${name} month ${month + 1}, RA ${ra} Dec ${dec}, min ${minAltitude}°, ${horizon ? 'a' : 'no'} horizon`;
-                const scan = astro.scanVisibility(dusk, dawn, ra, dec, latitude, longitude, minAltitude, horizon);
-                assert.strictEqual(scan.riseJD, astro.findTargetRise(dusk, dawn, ra, dec, latitude, longitude, minAltitude, horizon), `${where}: rise`);
-                assert.strictEqual(scan.setJD, astro.findTargetSet(dusk, dawn, ra, dec, latitude, longitude, minAltitude, horizon), `${where}: set`);
-                const dip = astro.findVisibilityDip(dusk, dawn, ra, dec, latitude, longitude, minAltitude, horizon);
-                assert.deepStrictEqual(scan.dip && { ...scan.dip }, dip && { ...dip }, `${where}: dip`);
-                if (dip) dips++;
-                // Visible at some sample: up at the start, or rising
+                const stretches = astro.scanVisibility(dusk, dawn, ra, dec, latitude, longitude, minAltitude, horizon);
                 const upAtStart = astro.isVisibleAt(dusk, ra, dec, latitude, longitude, minAltitude, horizon);
-                assert.strictEqual(scan.visible, upAtStart || scan.riseJD !== null, `${where}: visible`);
+                const upAtEnd = astro.isVisibleAt(dawn, ra, dec, latitude, longitude, minAltitude, horizon);
+                // In order, apart, each with a start before its end
+                stretches.forEach((s, i) => {
+                    assert.ok(s.startJD <= s.endJD, `${where}: stretch ${i}`);
+                    if (i > 0) assert.ok(s.startJD > stretches[i - 1].endJD, `${where}: stretch ${i} overlaps`);
+                });
+                // The first rise is the first stretch not under way at dusk
+                const rises = stretches.map(s => s.startJD).filter((jd, i) => !(i === 0 && upAtStart && jd === dusk));
+                assert.strictEqual(rises[0] ?? null, astro.findTargetRise(dusk, dawn, ra, dec, latitude, longitude, minAltitude, horizon), `${where}: rise`);
+                // The set is the last stretch's end, unless it's up at dawn
+                const lastSet = stretches.length > 0 && !upAtEnd ? stretches[stretches.length - 1].endJD : null;
+                const set = astro.findTargetSet(dusk, dawn, ra, dec, latitude, longitude, minAltitude, horizon);
+                if (lastSet !== set) {
+                    // findTargetSet's last sample falls short of dawn by under a step
+                    assert.ok(lastSet !== null && dawn - lastSet < astro.APP_CONFIG.TARGET_SEARCH_STEP_SIZE, `${where}: set ${lastSet} vs ${set}`);
+                }
+                // A dip is the gap between the first two stretches, when up at both ends
+                const dip = astro.findVisibilityDip(dusk, dawn, ra, dec, latitude, longitude, minAltitude, horizon);
+                if (dip) {
+                    dips++;
+                    assert.deepStrictEqual([stretches[0].endJD, stretches[1].startJD], [dip.dipStartJD, dip.dipEndJD], `${where}: dip`);
+                }
                 // The old search agrees, except when only its sample after dawn saw the target
                 const firstBefore = firstVisibleBefore(dusk, dawn, ra, dec, latitude, longitude, minAltitude, horizon);
-                if (scan.visible !== (firstBefore !== null)) {
-                    assert.ok(!scan.visible && firstBefore > dawn, `${where}: visible, ${scan.visible} vs ${firstBefore}`);
+                if ((stretches.length > 0) !== (firstBefore !== null)) {
+                    assert.ok(stretches.length === 0 && firstBefore > dawn, `${where}: visible vs ${firstBefore}`);
                 }
             }
         }

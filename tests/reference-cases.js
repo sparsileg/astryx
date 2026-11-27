@@ -296,7 +296,7 @@ const REFERENCE_CASES = [
             dateToJD(new Date(Date.UTC(2026, 5, 21, 4, 0, 0))),
             dateToJD(new Date(Date.UTC(2026, 5, 22, 4, 0, 0))),
             12, 80, 38.991, -77.966, 20
-        ).visible,
+        ).length > 0,
         expected: true,
         tolerance: 0,
         source: 'geometric identity (dec=80° at lat=39.3° never dips below ~29° altitude, always ≥ 20° min)'
@@ -307,7 +307,7 @@ const REFERENCE_CASES = [
             dateToJD(new Date(Date.UTC(2026, 5, 21, 4, 0, 0))),
             dateToJD(new Date(Date.UTC(2026, 5, 22, 4, 0, 0))),
             12, -80, 38.991, -77.966, 0
-        ).visible,
+        ).length > 0,
         expected: false,
         tolerance: 0,
         source: 'geometric identity (dec=-80° at lat=39.3° peaks at ~-29° altitude, never above 0°)'

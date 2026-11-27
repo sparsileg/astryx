@@ -79,13 +79,10 @@ const OptimizerCalculations = {
         const eliminated = [];
 
         for (const candidate of candidates) {
-            // Rise, set, dip and visibility above minimum altitude within the
-            // session window, from one pass (Issue #315). The dip is a
-            // below-min-alt stretch between two visible segments (Issue #251):
-            // riseJD/setJD only represent a single window and silently drop
-            // the earlier segment in this case. Flag-only: display note, do
-            // not fold into windowHours or scoring (see #251 discussion).
-            const { riseJD, setJD, dip: visibilityDip, visible: isVisible } = scanVisibility(
+            // Every stretch above minimum altitude and the horizon in the
+            // session, from one pass (Issue #315). The window is the longest;
+            // the others are only shown on the card, not scored (Issues #251, #380)
+            const stretches = scanVisibility(
                 sessionStartJD, sessionEndJD,
                 candidate.ra, candidate.dec,
                 location.latitude, location.longitude,
@@ -93,16 +90,15 @@ const OptimizerCalculations = {
             );
 
             // Hard elimination: check if target is visible at all during session
-            if (!isVisible) {
+            if (stretches.length === 0) {
                 eliminated.push({ ...candidate, eliminationReason: 'Never rises above minimum altitude and horizon' });
                 continue;
             }
 
-            // Determine effective window start/end
-            // null riseJD = already above minimum at session start
-            // null setJD = stays above minimum through session end
-            const windowStartJD = riseJD !== null ? riseJD : sessionStartJD;
-            const windowEndJD   = setJD  !== null ? setJD  : sessionEndJD;
+            const longest = stretches.reduce((best, s) => (s.endJD - s.startJD > best.endJD - best.startJD ? s : best));
+            const otherStretches = stretches.filter(s => s !== longest);
+            const windowStartJD = longest.startJD;
+            const windowEndJD   = longest.endJD;
             const windowHours   = (windowEndJD - windowStartJD) * 24;
 
             // Hard elimination: less than 60 minutes of qualifying window
@@ -201,7 +197,7 @@ const OptimizerCalculations = {
                 peakAltitude,
                 peakJD,
                 transitJD,
-                visibilityDip,
+                otherStretches,
                 moonSeparation,
                 scores: {
                     window:    Math.round(windowScore),

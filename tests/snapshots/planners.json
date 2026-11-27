@@ -1596,7 +1596,7 @@
         "peak": 87.601613,
         "transit": 2461329.677621,
         "moonSeparation": 119.022837,
-        "dip": null,
+        "also": [],
         "scores": {
           "window": 100,
           "altitude": 96,
@@ -1614,7 +1614,7 @@
         "peak": 81.668964,
         "transit": 2461329.713024,
         "moonSeparation": 126.466264,
-        "dip": null,
+        "also": [],
         "scores": {
           "window": 100,
           "altitude": 85,
@@ -1632,7 +1632,7 @@
         "peak": 75.11467,
         "transit": 2461329.805521,
         "moonSeparation": 153.295567,
-        "dip": null,
+        "also": [],
         "scores": {
           "window": 83,
           "altitude": 73,
@@ -1650,7 +1650,7 @@
         "peak": 71.490665,
         "transit": 2461329.550386,
         "moonSeparation": 99.126742,
-        "dip": null,
+        "also": [],
         "scores": {
           "window": 83,
           "altitude": 66,
@@ -1668,7 +1668,7 @@
         "peak": 84.659856,
         "transit": 2461329.522546,
         "moonSeparation": 85.672419,
-        "dip": null,
+        "also": [],
         "scores": {
           "window": 65,
           "altitude": 90,
@@ -1686,7 +1686,7 @@
         "peak": 72.629361,
         "transit": null,
         "moonSeparation": 61.485413,
-        "dip": null,
+        "also": [],
         "scores": {
           "window": 39,
           "altitude": 68,
@@ -1704,7 +1704,7 @@
         "peak": 45.61893,
         "transit": 2461329.880233,
         "moonSeparation": 146.529588,
-        "dip": null,
+        "also": [],
         "scores": {
           "window": 30,
           "altitude": 19,
@@ -1842,7 +1842,7 @@
         "peak": 60.299881,
         "transit": 2461101.700175,
         "moonSeparation": 73.489966,
-        "dip": null,
+        "also": [],
         "scores": {
           "window": 100,
           "altitude": 46,
@@ -1860,7 +1860,7 @@
         "peak": 61.527514,
         "transit": null,
         "moonSeparation": 64.772779,
-        "dip": null,
+        "also": [],
         "scores": {
           "window": 21,
           "altitude": 48,
@@ -1878,7 +1878,7 @@
         "peak": 50.235183,
         "transit": null,
         "moonSeparation": 94.281312,
-        "dip": null,
+        "also": [],
         "scores": {
           "window": 39,
           "altitude": 28,

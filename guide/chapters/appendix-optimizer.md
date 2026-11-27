@@ -11,10 +11,11 @@ time) to astronomical dawn, at the location chosen in the sidebar. A
 target's **window** is the time it spends above both the Min Altitude from
 Settings and the location's horizon profile during the night.
 
-A target is left out if it never gets above them, or if its window is
-shorter than one hour. If a target dips below them and comes back up, the
-window is one of the two parts; the dip is shown on the card but doesn't
-change the scores.
+If a target's time above them comes in more than one part, because it dips
+below your Min Altitude or goes behind something in the horizon profile,
+the window is the longest part. The other parts are shown on the card but
+don't count in the scores. A target is left out if it never gets above
+them, or if its longest part is shorter than one hour.
 
 ## The Four Scores
 
