@@ -1674,7 +1674,6 @@ const AsiairLogParser = {
             imagingPct: totalTrackedS > 0 ? (imagingTotalS / totalTrackedS) * 100 : 0,
             afPct: totalTrackedS > 0 ? (afTotalS / totalTrackedS) * 100 : 0,
             calPct: totalTrackedS > 0 ? (calTotalS / totalTrackedS) * 100 : 0,
-            meridianPct: totalTrackedS > 0 ? (meridianTotalS / totalTrackedS) * 100 : 0,
         };
     },
 

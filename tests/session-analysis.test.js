@@ -276,7 +276,7 @@ test('the report says each finding\'s level and which settings to change, on scr
             : node && typeof node === 'object' ? ['text', 'stack', 'columns', 'table', 'body', 'ul', 'ol'].filter(k => k in node).map(k => pdfText(node[k])).join('|')
             : '';
         const pdf = pdfText(SessionReportPdf._docDefinition(fs, context).content);
-        for (const text of ['Critical — Guide star lost', 'Warning — Dither timed out',
+        for (const text of ['Critical — Guide star lost', 'Warning — Dither timed out', 'Warning — I5',
             'Sub Gap\nChange suggested', 'Min Move\nChange suggested']) {
             assert.ok(pdf.includes(text), `PDF: ${text}`);
         }
@@ -284,6 +284,65 @@ test('the report says each finding\'s level and which settings to change, on scr
     } finally {
         Object.assign(SessionRecommendations, { build, buildGuidingSettings });
     }
+});
+
+// Issue #401
+test('the Combined Report credits declination with a calibration rate change only through cos(dec)', () => {
+    const session = (startTime, decDeg) => ({ startTime, geometry: { decDeg } });
+    const cal = (startedAt, west, north) => ({ startedAt, west: { ratePxPerSec: west }, north: { ratePxPerSec: north },
+        orthogonalityErrorDeg: null, starLostDuringCalibration: 0 });
+    const notes = ([dec1, dec2], [west1, west2], [north1, north2]) => [...SessionReportView._calibrationNotes({
+        sessions: [session('2025-10-23 21:00:00', dec1), session('2025-10-23 23:00:00', dec2)],
+        calibrations: [cal('2025-10-23 20:59:00', west1, north1), cal('2025-10-23 22:59:00', west2, north2)],
+    })];
+    // Dec 10° to 25° moves the West rate 8%, not 40%
+    const [small] = notes([10, 25], [10, 6], [10, 10]);
+    assert.match(small, /^West calibration rate shifted 40% .* more than the move from Dec 10° to Dec 25°, for which cos\(dec\) predicts 8%; possible backlash/);
+    // Dec 55° to 70° moves it 40%
+    const [large] = notes([55, 70], [10, 5.96], [10, 10]);
+    assert.match(large, /explained by the move from Dec 55° to Dec 70°/);
+    // A North change is never explained
+    const both = notes([55, 70], [10, 5.96], [10, 6]);
+    assert.strictEqual(both.length, 2);
+    assert.match(both[1], /^North calibration rate shifted 40% .* does not depend on declination; possible backlash/);
+});
+
+test('the Combined Report has no § pointers, no arcseconds without a pixel scale, and names the log of each unmatched line (Issue #401)', () => {
+    const parsed = parse(flipNight(true));
+    const fs = SessionFusion.fuseNight(parsed);
+    fs.metrics.ditherCountMismatch = true;
+    fs.metrics.guideRmsUnreliable = true;
+    const verdict = SessionReportView._buildVerdictHtml(fs, { asiairParsed: parsed, phd2Parsed: null });
+    assert.ok(verdict.includes('(dither count mismatch — see Data Quality)') && !verdict.includes('§'), verdict);
+
+    const phd2 = { sessions: [{ ditherEvents: [{ dxPx: 3, dyPx: 0 }, { dxPx: 0, dyPx: 1 }] }], equipment: { pixelScale: null } };
+    assert.strictEqual(SessionReportView._ditherAmplitudeText({}, phd2), 'Dither amplitude: mean 2.00px, max 3.00px, n=2 — guide camera pixels');
+
+    const lines = (...lineNos) => ({ source: { unmatchedLines: lineNos.map(lineNo => ({ lineNo })) } });
+    assert.deepStrictEqual({ ...SessionReportView._unmatchedLines({ asiairParsed: lines(12, 40), phd2Parsed: lines(9) }) },
+        { total: 3, samples: 'Session Log line 12, 40; PHD2 Guide Log line 9' });
+    assert.deepStrictEqual({ ...SessionReportView._unmatchedLines({ asiairParsed: lines(1, 2, 3, 4, 5, 6), phd2Parsed: lines(9) }) },
+        { total: 7, samples: 'Session Log line 1, 2, 3, 4, 5' });
+    assert.deepStrictEqual({ ...SessionReportView._unmatchedLines({ asiairParsed: lines(), phd2Parsed: null }) }, { total: 0, samples: null });
+});
+
+test('the PDF\'s Summary has the screen\'s rows, with the meridian flip split in two (Issue #401)', () => {
+    const parsed = parse(flipNight(true));
+    const fs = SessionFusion.fuseNight(parsed);
+    const context = { asiairParsed: parsed, phd2Parsed: null };
+    const rows = [...SessionReportView._timeAccountingRows(context)];
+    assert.deepStrictEqual(rows.map(r => r.label).filter(l => l.startsWith('Meridian')), ['Meridian Flip — Waiting', 'Meridian Flip']);
+    const html = SessionReportView._buildTimeAccountingHtml(context);
+    const pdfText = node => typeof node === 'string' ? node
+        : Array.isArray(node) ? node.map(pdfText).join('|')
+        : node && typeof node === 'object' ? ['text', 'stack', 'columns', 'table', 'body', 'ul', 'ol'].filter(k => k in node).map(k => pdfText(node[k])).join('|')
+        : '';
+    const pdf = pdfText(SessionReportPdf._docDefinition(fs, context).content);
+    for (const row of rows) {
+        assert.ok(html.includes(`<td>${row.label}`) && html.includes(`<td>${row.time}</td><td>${row.pct}</td>`), `screen: ${row.label}`);
+        assert.ok(pdf.includes(`${row.label}|${row.time}|${row.pct}`), `PDF: ${row.label}`);
+    }
+    assert.ok(!pdf.includes('waiting + flip'));
 });
 
 // Issue #336: the PDF's Guiding Analysis carries every note the screen shows
@@ -328,7 +387,7 @@ test('the PDF has the screen\'s dither, SNR and calibration notes, and one plate
         ];
         assert.ok(notes[0].includes('biased +RA'), notes[0]);
         assert.ok(notes[1].includes('imaging sensor: mean 1.65px'), notes[1]);
-        assert.ok(notes.some(n => n.startsWith('Orthogonality error exceeded')) && notes.some(n => n.startsWith('Calibration rate shifted 40%')), notes.join(' / '));
+        assert.ok(notes.some(n => n.startsWith('Orthogonality error exceeded')) && notes.some(n => n.startsWith('West calibration rate shifted 40%')), notes.join(' / '));
         for (const note of notes) {
             assert.ok(html.includes(note), `screen: ${note}`);
             assert.ok(pdf.includes(note), `PDF: ${note}`);

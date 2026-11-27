@@ -208,6 +208,15 @@ and SNR; short sessions and locks near the frame edge are noted below it)
 and the **Calibrations** table (each PHD2 calibration: **West Rate**,
 **North Rate**, **Orthogonality**, and any **Star Lost**).
 
+Notes under the tables give the dither amplitude, in guide-camera pixels,
+and in arcseconds and imaging-sensor pixels when the PHD2 Guide Log gives
+its pixel scale. A note also flags a change of 15% or more in a
+calibration rate from one calibration to the next. The West Rate falls as
+the target's declination rises (it scales with cos(dec)), so a West change
+the declinations account for is called explained. The North Rate doesn't
+depend on declination, so a North change never is: look for backlash or
+slippage.
+
 ### Findings
 
 Every problem the analysis found, most severe first, each starting with
@@ -228,7 +237,8 @@ with temperature, or in star size over the night.
 How far to trust everything above:
 
 - how many internal checks passed and failed,
-- how many log lines Astryx didn't recognize,
+- how many log lines Astryx didn't recognize, with a few of their line
+  numbers and the log each is in,
 - how many subs have no guide data,
 - any settle scans that never ended in the log (left out of the
   durations rather than estimated),

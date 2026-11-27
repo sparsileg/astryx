@@ -177,8 +177,8 @@ const SessionReportView = {
         const m = fs.metrics;
         const bySeverity = this._findingCounts(fs, context);
         const rms = m.guideRmsSettled != null ? Phd2LogParser.fmtArcsec(m.guideRmsSettled) : '—';
-        const mismatchNote = m.ditherCountMismatch ? ' <span style="color:var(--text-secondary)">(dither count mismatch — see §9)</span>' : '';
-        const rmsUnreliableNote = m.guideRmsUnreliable ? ' <span style="color:var(--text-secondary)">(frame/duration mismatch — see §9)</span>' : '';
+        const mismatchNote = m.ditherCountMismatch ? ' <span style="color:var(--text-secondary)">(dither count mismatch — see Data Quality)</span>' : '';
+        const rmsUnreliableNote = m.guideRmsUnreliable ? ' <span style="color:var(--text-secondary)">(frame/duration mismatch — see Data Quality)</span>' : '';
 
         return `
             <h4 class="session-report-section">Verdict</h4>
@@ -482,11 +482,39 @@ const SessionReportView = {
             <table class="session-table">
                 <thead><tr><th>Event Type</th><th>Total Time</th><th>% of Session</th></tr></thead>
                 <tbody>
-                    <tr><td>Imaging</td><td>${AsiairLogParser.fmtMinutes(summary.imagingTotalS)}</td><td>${AsiairLogParser.fmtPct(summary.imagingPct)}</td></tr>
-                    <tr><td>Autofocus (incl. guide settle)</td><td>${AsiairLogParser.fmtMinutes(summary.afTotalS)}</td><td>${AsiairLogParser.fmtPct(summary.afPct)}</td></tr>
         `;
+            for (const row of this._timeAccountingRows(context)) {
+                const note = row.note ? ` <span class="session-report-note-inline">${HtmlUtils.escapeHtml(row.note)}</span>` : '';
+                html += `<tr><td>${HtmlUtils.escapeHtml(row.label)}${note}</td><td>${row.time}</td><td>${row.pct}</td></tr>`;
+            }
+            html += `<tr class="session-report-total-row"><td>Total tracked</td><td>~${AsiairLogParser.fmtMinutes(summary.totalTrackedS)}</td><td>100%</td></tr>`;
+            html += `</tbody></table>`;
+
+            if (summary.wallClockS != null) {
+                const unaccountedNote = summary.unaccountedS > 0
+                      ? `${AsiairLogParser.fmtMinutes(summary.unaccountedS)} unaccounted (${AsiairLogParser.fmtPct(summary.unaccountedS / summary.wallClockS * 100)} of wall clock)`
+                      : 'fully accounted for';
+                html += `<p class="session-report-note-small">Wall clock: ${AsiairLogParser.fmtMinutes(summary.wallClockS)} &nbsp;•&nbsp; Tracked: ${AsiairLogParser.fmtMinutes(summary.totalTrackedS)} &nbsp;•&nbsp; ${unaccountedNote}</p>`;
+            }
+            for (const note of this._ditherSummaryNotes(context)) {
+                html += `<p class="session-report-note-small">${HtmlUtils.escapeHtml(note)}</p>`;
+            }
+
+            return html;
+        },
+
+        // The Summary table's rows above Total tracked, as text: label, an
+        // optional note after it, time and percentage. Shared with the PDF
+        // so the two show the same rows (Issue #401)
+        _timeAccountingRows(context) {
+            const summary = context.asiairParsed.summary;
+            const { fmtMinutes, fmtPct } = AsiairLogParser;
+            const rows = [
+                { label: 'Imaging', time: fmtMinutes(summary.imagingTotalS), pct: fmtPct(summary.imagingPct) },
+                { label: 'Autofocus (incl. guide settle)', time: fmtMinutes(summary.afTotalS), pct: fmtPct(summary.afPct) },
+            ];
             if (summary.calCount > 0) {
-                html += `<tr><td>Guide Calibration (incl. settle)</td><td>${AsiairLogParser.fmtMinutes(summary.calTotalS)}</td><td>${AsiairLogParser.fmtPct(summary.calPct)}</td></tr>`;
+                rows.push({ label: 'Guide Calibration (incl. settle)', time: fmtMinutes(summary.calTotalS), pct: fmtPct(summary.calPct) });
             }
             if (summary.meridianTotalS > 0 && context.asiairParsed.runs) {
                 // Independently computed from run events rather than a
@@ -505,30 +533,19 @@ const SessionReportView = {
                         }
                     }
                 }
-                const pausePct = summary.totalTrackedS > 0 ? (pauseTotalS / summary.totalTrackedS) * 100 : 0;
-                const flipPct = summary.totalTrackedS > 0 ? (flipTotalS / summary.totalTrackedS) * 100 : 0;
-                html += `<tr><td>Meridian Flip — Waiting</td><td>${AsiairLogParser.fmtMinutes(pauseTotalS)}</td><td>${AsiairLogParser.fmtPct(pausePct)}</td></tr>`;
-                html += `<tr><td>Meridian Flip</td><td>${AsiairLogParser.fmtMinutes(flipTotalS)}</td><td>${AsiairLogParser.fmtPct(flipPct)}</td></tr>`;
+                const share = s => summary.totalTrackedS > 0 ? (s / summary.totalTrackedS) * 100 : 0;
+                rows.push({ label: 'Meridian Flip — Waiting', time: fmtMinutes(pauseTotalS), pct: fmtPct(share(pauseTotalS)) });
+                rows.push({ label: 'Meridian Flip', time: fmtMinutes(flipTotalS), pct: fmtPct(share(flipTotalS)) });
             }
             if (summary.ditherCount > 0) {
-                const cleanNote = summary.ditherCleanCount < summary.ditherCount
-                      ? ` <span class="session-report-note-inline">(${summary.ditherCleanCount} settled cleanly)</span>` : '';
-                html += `<tr><td>Dither (${summary.ditherCount} events)${cleanNote}</td><td>${AsiairLogParser.fmtMinutes(summary.ditherTotalS)}</td><td>${AsiairLogParser.fmtPct(summary.ditherShareOfImagingPct)} of imaging</td></tr>`;
+                rows.push({
+                    label: `Dither (${summary.ditherCount} events)`,
+                    note: summary.ditherCleanCount < summary.ditherCount ? `(${summary.ditherCleanCount} settled cleanly)` : null,
+                    time: fmtMinutes(summary.ditherTotalS),
+                    pct: `${fmtPct(summary.ditherShareOfImagingPct)} of imaging`,
+                });
             }
-            html += `<tr class="session-report-total-row"><td>Total tracked</td><td>~${AsiairLogParser.fmtMinutes(summary.totalTrackedS)}</td><td>100%</td></tr>`;
-            html += `</tbody></table>`;
-
-            if (summary.wallClockS != null) {
-                const unaccountedNote = summary.unaccountedS > 0
-                      ? `${AsiairLogParser.fmtMinutes(summary.unaccountedS)} unaccounted (${AsiairLogParser.fmtPct(summary.unaccountedS / summary.wallClockS * 100)} of wall clock)`
-                      : 'fully accounted for';
-                html += `<p class="session-report-note-small">Wall clock: ${AsiairLogParser.fmtMinutes(summary.wallClockS)} &nbsp;•&nbsp; Tracked: ${AsiairLogParser.fmtMinutes(summary.totalTrackedS)} &nbsp;•&nbsp; ${unaccountedNote}</p>`;
-            }
-            for (const note of this._ditherSummaryNotes(context)) {
-                html += `<p class="session-report-note-small">${HtmlUtils.escapeHtml(note)}</p>`;
-            }
-
-            return html;
+            return rows;
         },
 
         // Notes under the Summary table: how dithers ended, and that dither
@@ -929,17 +946,42 @@ const SessionReportView = {
             return FOVCalculations.getResolution((sen.pixelSizeX + sen.pixelSizeY) / 2, effectiveFocalLength);
         },
 
+        // The count of log lines no parser rule matched, and up to
+        // UNMATCHED_SAMPLE_COUNT of their line numbers, each named with its
+        // log, since the two logs' line numbers overlap (Issue #401).
+        // Shared with the PDF
+        _unmatchedLines(context) {
+            const logs = [
+                ['Session Log', context && context.asiairParsed],
+                ['PHD2 Guide Log', context && context.phd2Parsed],
+            ].map(([name, parsed]) => ({ name, lines: (parsed && parsed.source && parsed.source.unmatchedLines) ?? [] }));
+            const total = logs.reduce((n, log) => n + log.lines.length, 0);
+            let room = APP_CONFIG.LOG_ANALYSIS.UNMATCHED_SAMPLE_COUNT;
+            const parts = [];
+            for (const log of logs) {
+                const shown = log.lines.slice(0, room);
+                room -= shown.length;
+                if (shown.length > 0) parts.push(`${log.name} line ${shown.map(l => l.lineNo).join(', ')}`);
+            }
+            return { total, samples: parts.length > 0 ? parts.join('; ') : null };
+        },
+
         // Dither amplitude in guide-camera pixels and arcseconds, and in
         // imaging-sensor pixels when the night's telescope and sensor are
         // known (Issue #255 follow-up); null with no measured dithers.
+        // Without PHD2's pixel scale, pixels only (Issue #401).
         // Shared with the PDF (Issue #336)
         _ditherAmplitudeText(context, phd2) {
             const allDithers = phd2.sessions.flatMap(s => s.ditherEvents).filter(d => d.dxPx !== null);
             if (allDithers.length === 0) return null;
-            const pixelScale = (phd2.equipment && phd2.equipment.pixelScale) || 1;
+            const pixelScale = phd2.equipment ? phd2.equipment.pixelScale ?? null : null;
             const mags = allDithers.map(d => Math.sqrt(d.dxPx ** 2 + d.dyPx ** 2));
             const meanPx = mags.reduce((a, b) => a + b, 0) / mags.length;
             const maxPx = Math.max(...mags);
+            const counts = `n=${allDithers.length} — guide camera pixels`;
+            if (pixelScale === null) {
+                return `Dither amplitude: mean ${meanPx.toFixed(2)}px, max ${maxPx.toFixed(2)}px, ${counts}`;
+            }
             const meanArcsec = meanPx * pixelScale;
             const maxArcsec = maxPx * pixelScale;
 
@@ -948,7 +990,7 @@ const SessionReportView = {
             if (imagingScale) {
                 imagingNote = ` — imaging sensor: mean ${(meanArcsec / imagingScale).toFixed(2)}px, max ${(maxArcsec / imagingScale).toFixed(2)}px`;
             }
-            return `Dither amplitude: mean ${meanPx.toFixed(2)}px (${meanArcsec.toFixed(1)}"), max ${maxPx.toFixed(2)}px (${maxArcsec.toFixed(1)}"), n=${allDithers.length} — guide camera pixels${imagingNote}`;
+            return `Dither amplitude: mean ${meanPx.toFixed(2)}px (${meanArcsec.toFixed(1)}"), max ${maxPx.toFixed(2)}px (${maxArcsec.toFixed(1)}"), ${counts}${imagingNote}`;
         },
 
         // Per-session dither directional bias (Issue #255 follow-up): sums
@@ -1154,7 +1196,7 @@ const SessionReportView = {
             };
 
             const { CAL_ORTHO_ELEVATED_DEG: ORTHO_ELEVATED_DEG, CAL_ORTHO_CHANGE_DEG: ORTHO_CHANGE_DEG,
-                CAL_RATE_SWING_PCT: RATE_SWING_PCT, CAL_DEC_EXPLAINS_DEG: DEC_EXPLAINS_DEG } = APP_CONFIG.LOG_ANALYSIS;
+                CAL_RATE_SWING_PCT: RATE_SWING_PCT } = APP_CONFIG.LOG_ANALYSIS;
             const orthoElevated = cals.filter(c => c.orthogonalityErrorDeg != null && Math.abs(c.orthogonalityErrorDeg) > ORTHO_ELEVATED_DEG);
             if (orthoElevated.length > 0) {
                 notes.push(`Orthogonality error exceeded ${ORTHO_ELEVATED_DEG}° on ${orthoElevated.length} calibration(s) this session — check for cone error, polar misalignment, or looseness in the guide/OAG train.`);
@@ -1167,22 +1209,32 @@ const SessionReportView = {
                 }
             }
 
+            // Only the West (RA) rate scales with cos(dec), so a West change
+            // is explained only when cos(dec) accounts for it, and a North
+            // change never is (Issue #401)
+            const ratio = (a, b) => (a != null && b != null) ? b / a : null;
+            const pct = r => Math.abs(r - 1) * 100;
+            const toRad = deg => deg * Math.PI / 180;
             for (let i = 1; i < cals.length; i++) {
                 const prev = cals[i - 1], cur = cals[i];
-                if (prev.west.ratePxPerSec == null || cur.west.ratePxPerSec == null) continue;
-                const westSwing = Math.abs(cur.west.ratePxPerSec - prev.west.ratePxPerSec) / prev.west.ratePxPerSec * 100;
-                const northSwing = (prev.north.ratePxPerSec != null && cur.north.ratePxPerSec != null)
-                      ? Math.abs(cur.north.ratePxPerSec - prev.north.ratePxPerSec) / prev.north.ratePxPerSec * 100
-                      : 0;
-                const maxSwing = Math.max(westSwing, northSwing);
-                if (maxSwing < RATE_SWING_PCT) continue;
-
-                const decPrev = decFor(prev), decCur = decFor(cur);
-                const decDiff = (decPrev != null && decCur != null) ? Math.abs(decCur - decPrev) : null;
-                if (decDiff != null && decDiff >= DEC_EXPLAINS_DEG) {
-                    notes.push(`Calibration rate shifted ${maxSwing.toFixed(0)}% between calibrations ${i} and ${i + 1} — explained by a ${decDiff.toFixed(0)}° declination difference between calibrated targets (rate scales with cos(dec)).`);
-                } else {
-                    notes.push(`Calibration rate shifted ${maxSwing.toFixed(0)}% between calibrations ${i} and ${i + 1} with no comparable declination difference (${decDiff != null ? decDiff.toFixed(0) + '°' : 'unknown'}) — possible backlash or slippage worth checking.`);
+                const between = `between calibrations ${i} and ${i + 1}`;
+                const westRatio = ratio(prev.west.ratePxPerSec, cur.west.ratePxPerSec);
+                if (westRatio != null && pct(westRatio) >= RATE_SWING_PCT) {
+                    const decPrev = decFor(prev), decCur = decFor(cur);
+                    const decRatio = (decPrev != null && decCur != null) ? Math.cos(toRad(decCur)) / Math.cos(toRad(decPrev)) : null;
+                    const shift = `West calibration rate shifted ${pct(westRatio).toFixed(0)}% ${between}`;
+                    if (decRatio == null) {
+                        notes.push(`${shift}, and the declinations of the calibrated targets are unknown — possible backlash or slippage worth checking.`);
+                    } else {
+                        const move = `the move from Dec ${decPrev.toFixed(0)}° to Dec ${decCur.toFixed(0)}°, for which cos(dec) predicts ${pct(decRatio).toFixed(0)}%`;
+                        notes.push(pct(westRatio / decRatio) < RATE_SWING_PCT
+                            ? `${shift} — explained by ${move}.`
+                            : `${shift} — more than ${move}; possible backlash or slippage worth checking.`);
+                    }
+                }
+                const northRatio = ratio(prev.north.ratePxPerSec, cur.north.ratePxPerSec);
+                if (northRatio != null && pct(northRatio) >= RATE_SWING_PCT) {
+                    notes.push(`North calibration rate shifted ${pct(northRatio).toFixed(0)}% ${between} — the North rate does not depend on declination; possible backlash or slippage worth checking.`);
                 }
             }
 
@@ -1283,7 +1335,7 @@ const SessionReportView = {
                     parts.push(s.imageNo);
                 }
             }
-            html += `<p class="session-report-note-small">Frames worth a closer look for defects (marginal/reject tier): ${parts.join(', ')}. Log analysis can't see image-level quality directly — see §Data Quality.</p>`;
+            html += `<p class="session-report-note-small">Frames worth a closer look for defects (marginal/reject tier): ${parts.join(', ')}. Log analysis can't see image-level quality directly — see Data Quality.</p>`;
         }
 
             if (typeof SessionRecommendations === 'undefined') return html;
@@ -1391,14 +1443,9 @@ const SessionReportView = {
                 html += `</ul>`;
             }
 
-            const asiairUnmatched = (context && context.asiairParsed && context.asiairParsed.source && context.asiairParsed.source.unmatchedLines) || [];
-            const phd2Unmatched = (context && context.phd2Parsed && context.phd2Parsed.source && context.phd2Parsed.source.unmatchedLines) || [];
-            const totalUnmatched = asiairUnmatched.length + phd2Unmatched.length;
-            html += `<p class="session-report-note-small">Unmatched log lines: ${totalUnmatched}`;
-            if (totalUnmatched > 0) {
-                const samples = [...asiairUnmatched, ...phd2Unmatched].slice(0, 5);
-                html += ` — <span style="color:var(--text-secondary)">e.g. line ${samples.map(s => s.lineNo).join(', ')}</span>`;
-            }
+            const unmatched = this._unmatchedLines(context);
+            html += `<p class="session-report-note-small">Unmatched log lines: ${unmatched.total}`;
+            if (unmatched.samples) html += ` — <span style="color:var(--text-secondary)">e.g. ${unmatched.samples}</span>`;
             html += `</p>`;
 
             html += `<p class="session-report-note-small">Subs without guide data: ${fs.coverage.subsWithoutGuideData ?? '—'}</p>`;

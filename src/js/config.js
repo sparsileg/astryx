@@ -453,7 +453,7 @@ const APP_CONFIG = {
         CAL_ORTHO_ELEVATED_DEG: 1.0,          // calibration orthogonality error above this is noted
         CAL_ORTHO_CHANGE_DEG: 0.5,            // ... as is a change between calibrations above this
         CAL_RATE_SWING_PCT: 15,               // calibration rate change between calibrations, percent, that is noted
-        CAL_DEC_EXPLAINS_DEG: 15,             // a declination difference this large explains such a rate change
+        UNMATCHED_SAMPLE_COUNT: 5,            // unmatched log lines whose line numbers Data Quality lists
 
         // Behavior recommendations (session-recommendations.js, Issue #338):
         // a measured value further than this from the stored one suggests a change

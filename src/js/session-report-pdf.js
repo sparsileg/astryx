@@ -307,13 +307,8 @@ const SessionReportPdf = {
             const body = [[
                 { text: 'Event Type', style: 'tableHeader' }, { text: 'Total Time', style: 'tableHeader' }, { text: '% of Session', style: 'tableHeader' },
             ]];
-            body.push(['Imaging', AsiairLogParser.fmtMinutes(summary.imagingTotalS), AsiairLogParser.fmtPct(summary.imagingPct)]);
-            body.push(['Autofocus (incl. guide settle)', AsiairLogParser.fmtMinutes(summary.afTotalS), AsiairLogParser.fmtPct(summary.afPct)]);
-            if (summary.calCount > 0) body.push(['Guide Calibration (incl. settle)', AsiairLogParser.fmtMinutes(summary.calTotalS), AsiairLogParser.fmtPct(summary.calPct)]);
-            if (summary.meridianTotalS > 0) body.push(['Meridian Flip (waiting + flip)', AsiairLogParser.fmtMinutes(summary.meridianTotalS), AsiairLogParser.fmtPct(summary.meridianPct)]);
-            if (summary.ditherCount > 0) {
-                const cleanNote = summary.ditherCleanCount < summary.ditherCount ? ` (${summary.ditherCleanCount} settled cleanly)` : '';
-                body.push([`Dither (${summary.ditherCount} events)${cleanNote}`, AsiairLogParser.fmtMinutes(summary.ditherTotalS), `${AsiairLogParser.fmtPct(summary.ditherShareOfImagingPct)} of imaging`]);
+            for (const row of SessionReportView._timeAccountingRows(context)) {
+                body.push([row.note ? `${row.label} ${row.note}` : row.label, row.time, row.pct]);
             }
             body.push([
                 { text: 'Total tracked', bold: true, fillColor: colors.totalRowBg },
@@ -559,19 +554,14 @@ const SessionReportPdf = {
         content.push({ text: `${fs.invariants.length} invariant(s) checked, ${failedInvariants.length} failed.`, style: 'sectionNote' });
         if (failedInvariants.length > 0) {
             content.push({
-                ul: failedInvariants.map(inv => ({ text: [{ text: `${inv.id}: `, bold: true }, { text: inv.impact }], fontSize: 8 })),
+                ul: failedInvariants.map(inv => ({ text: [`${SessionReportView._severityLabel(inv.severity)} — `, { text: inv.id, bold: true }, `: ${inv.impact}`], fontSize: 8 })),
                 margin: [0, 0, 0, 4],
             });
         }
 
-        const asiairUnmatched = (context && context.asiairParsed && context.asiairParsed.source && context.asiairParsed.source.unmatchedLines) || [];
-        const phd2Unmatched = (context && context.phd2Parsed && context.phd2Parsed.source && context.phd2Parsed.source.unmatchedLines) || [];
-        const totalUnmatched = asiairUnmatched.length + phd2Unmatched.length;
-        let unmatchedText = `Unmatched log lines: ${totalUnmatched}`;
-        if (totalUnmatched > 0) {
-            const samples = [...asiairUnmatched, ...phd2Unmatched].slice(0, 5);
-            unmatchedText += ` — e.g. line ${samples.map(s => s.lineNo).join(', ')}`;
-        }
+        const unmatched = SessionReportView._unmatchedLines(context);
+        let unmatchedText = `Unmatched log lines: ${unmatched.total}`;
+        if (unmatched.samples) unmatchedText += ` — e.g. ${unmatched.samples}`;
         content.push({ text: unmatchedText, style: 'sectionNote' });
         content.push({ text: `Subs without guide data: ${fs.coverage.subsWithoutGuideData ?? '—'}`, style: 'sectionNote' });
         const settleScanText = SessionReportView._settleScanFailureText(context);
