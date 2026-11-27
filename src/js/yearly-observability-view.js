@@ -464,12 +464,9 @@ const YearlyObservabilityView = {
             const prevPoint = altitudeData.data[i - 1];
             const nextPoint = altitudeData.data[i + 1];
 
-            if (point.imagingScore !== null &&
-                prevPoint.imagingScore !== null &&
-                nextPoint.imagingScore !== null &&
-                point.imagingScore.moonIllum > 0.90 && // At least 90% illuminated
-                point.imagingScore.moonIllum >= prevPoint.imagingScore.moonIllum &&
-                point.imagingScore.moonIllum >= nextPoint.imagingScore.moonIllum) {
+            if (point.moonIllum > APP_CONFIG.YEARLY_FULL_MOON_ILLUMINATION &&
+                point.moonIllum >= prevPoint.moonIllum &&
+                point.moonIllum >= nextPoint.moonIllum) {
                 // This is a local maximum - a full moon peak
                 fullMoonPeaks.push(point);
             }

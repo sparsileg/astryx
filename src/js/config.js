@@ -75,6 +75,7 @@ const APP_CONFIG = {
         'SNREM': { altitude: 30, transitWeight: 0.55, darkHoursWeight: 0.45 }
     },
     BEST_MONTHS_DEFAULT_SCORING: { altitude: 30, transitWeight: 0.60, darkHoursWeight: 0.40 },
+    YEARLY_FULL_MOON_ILLUMINATION: 0.90, // Yearly circles a night's Moon this lit (0-1) at its peak (#425)
 
     // DSS background image cache duration in ms
     DSS_CACHE_DURATION: 15 * 24 * 60 * 60 * 1000,

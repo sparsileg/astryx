@@ -22,8 +22,8 @@ const YearlyObservabilityCalculations = {
 
         // Per-day twilight cache (perf): dusk/dawn depend only on date/location,
         // so compute each night once here and reuse it for both dark-hours
-        // passes, the transit time, calculateImagingScore, and the
-        // peak-altitude scan below. Keyed by dayOffset.
+        // passes, the transit time, the Moon and the peak-altitude scan
+        // below. Keyed by dayOffset.
         const twilightCache = new Map();
 
         // First pass: find max dark hours for normalization
@@ -58,6 +58,11 @@ const YearlyObservabilityCalculations = {
             let targetAltitude = null;
             let observabilityScore = 0;
 
+            // The night's Moon, sampled over dusk→dawn as Daily Visibility
+            // and the Imaging Log sample it; 0 on a night with no darkness.
+            // The graph circles full Moons from it (Issue #425)
+            const moonIllum = duskJD && dawnJD ? getNightMoonPhase(duskJD, dawnJD).illumination / 100 : 0;
+
             if (duskJD && dawnJD) {
                 // Peak altitude during darkness (Issue #317: found directly, not scanned)
                 const maxAltitude = getPeakAltitude(duskJD, dawnJD, inputs.ra, inputs.dec, inputs.latitude, inputs.longitude).altitude;
@@ -73,10 +78,6 @@ const YearlyObservabilityCalculations = {
                     const transitHour = getTransitHour(midnightJD, inputs.ra, inputs.longitude);
                     const darkHours = getHoursAboveAltitude(samples, inputs.ra, inputs.dec, inputs.latitude, typeAltitudeThreshold).totalHours;
                     const baseScore = BestMonths.nightScore(transitHour, darkHours, maxDarkHours, typeConfig);
-
-                    // Moon factor — sampled over this night's dusk→dawn, the
-                    // same way as Daily Visibility and the Imaging Log
-                    const moonIllum = getNightMoonPhase(duskJD, dawnJD).illumination / 100; // Convert to 0-1
 
                     // Closest moon approach while the target is above threshold;
                     // if it never gets that high, closest approach all night
@@ -101,17 +102,11 @@ const YearlyObservabilityCalculations = {
                 observabilityScore = 0;
             }
 
-            // Calculate imaging quality score (always computed — consumed by full-moon
-            // peak markers, which read imagingScore.moonIllum; not conditional/legacy)
-            // Reuses this day's cached dusk/dawn instead of recomputing.
-            let imagingScore = null;
-            imagingScore = this.calculateImagingScore(date, inputs, duskJD, dawnJD);
-
             data.push({
                 dayIndex: dayOffset,
                 date: date,
                 targetAltitude: targetAltitude,
-                imagingScore: imagingScore,
+                moonIllum: moonIllum,
                 observabilityScore: observabilityScore
             });
         }
@@ -124,85 +119,6 @@ const YearlyObservabilityCalculations = {
             data: data,
             maxAltitude: maxAltitude,
             startDate: startDate
-        };
-    },
-
-    /**
-     * Calculate imaging quality score for a given night
-     * Score = (observable_hours / 12) × (1 - moon_illum) × min(1, separation_deg / 90) × 100
-     * @param {number} [duskJD] - Pre-computed dusk JD (perf: see calculateYearlyAltitudeData's
-     *     per-day twilight cache). Falls back to computing it when omitted, so this
-     *     function remains usable standalone.
-     * @param {number} [dawnJD] - Pre-computed dawn JD, same as above.
-     */
-    calculateImagingScore(date, inputs, duskJD = null, dawnJD = null) {
-        if (duskJD === null || dawnJD === null) {
-            // Find astronomical dusk and dawn (sun at -18°) via the single
-            // canonical implementation in astro-sun.js, which builds its own
-            // timezone-independent noon/midnight instant internally — no
-            // manual noon/offset construction needed here anymore.
-            const isDST = SettingsManager.isDSTOnDate(date, inputs);
-            duskJD = findAstronomicalDusk(date, inputs.latitude, inputs.longitude, inputs.timezone, isDST);
-            dawnJD = findNextAstronomicalDawn(date, inputs.latitude, inputs.longitude, inputs.timezone, isDST);
-        }
-
-        if (!duskJD || !dawnJD) {
-            // No astronomical darkness on this night
-            return {
-                score: 0,
-                observableHours: 0,
-                moonIllum: 0,
-                minSeparation: 0
-            };
-        }
-
-        // Calculate moon illumination (always, regardless of observable hours)
-        const moonIllumination = getNightMoonPhase(duskJD, dawnJD).illumination / 100; // Convert to 0-1
-
-        // Observable hours as every view counts them (Issue #304: this
-        // counted 15-minute samples from dusk to dawn inclusive, one too many)
-        const observableHours = getHoursAboveAltitude(getNightSamples(duskJD, dawnJD, inputs.longitude),
-            inputs.ra, inputs.dec, inputs.latitude, inputs.minAltitude).totalHours;
-
-        // Sample every 15 minutes while the target is up to find the minimum separation
-        const count = Math.max(1, Math.round((dawnJD - duskJD) * 1440 / 15));
-        let minSeparation = 180; // Start with maximum possible
-        for (let i = 0; i <= count; i++) {
-            const currentJD = duskJD + i * (dawnJD - duskJD) / count;
-            const targetAlt = getAltitude(currentJD, inputs.ra, inputs.dec, inputs.latitude, inputs.longitude);
-
-            if (targetAlt >= inputs.minAltitude) {
-                // Get moon position and calculate separation
-                const moonPos = getMoonPosition(currentJD);
-                const separation = getAngularSeparation(inputs.ra, inputs.dec, moonPos.ra, moonPos.dec);
-
-                if (separation < minSeparation) {
-                    minSeparation = separation;
-                }
-            }
-        }
-
-        // If no observable time, return early but keep moon illumination
-        if (observableHours === 0) {
-            return {
-                score: 0,
-                observableHours: 0,
-                moonIllum: moonIllumination,
-                minSeparation: 0
-            };
-        }
-
-        // Calculate score: (observable_hours / 12) × (1 - moon_illum) × min(1, separation_deg / 90) × 100
-        const obsScore = observableHours / 12;
-        const moonScore = 1 - moonIllumination;
-        const separationScore = Math.min(1, minSeparation / 90);
-        const finalScore = obsScore * moonScore * separationScore * 100;
-
-        return {
-            score: finalScore,
-            observableHours: observableHours,
-            moonIllum: moonIllumination,
-            minSeparation: minSeparation
         };
     }
 };

@@ -452,7 +452,7 @@ test('Yearly Observability: altitude and scores through the year', () => {
         results[`${site} ${name}`] = {
             maxAltitude: yearly.maxAltitude,
             weekly: yearly.data.filter(d => d.dayIndex % 7 === 0)
-                .map(d => [d.dayIndex, d.targetAltitude, d.observabilityScore, d.imagingScore?.score ?? null]),
+                .map(d => [d.dayIndex, d.targetAltitude, d.observabilityScore, d.moonIllum]),
         };
     }
     matchSnapshot('yearly', results);
