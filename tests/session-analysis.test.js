@@ -468,3 +468,26 @@ test('a session that lost frames still fails I6, and one with a burst of long in
     const [finding] = SessionDetectors.D7_cadenceIrregularity({}, { phd2Parsed: { sessions: [session] } });
     assert.strictEqual(finding.title, 'Guide session 1: 20 irregular frame intervals');
 });
+
+// Issue #400
+test('the Per-Sub CSV names each sub\'s target and gives plain numbers, so a two-target night\'s rows stay apart', () => {
+    const night = [...runStart('2026/10/12 20:00:00', 'M 31')];
+    let t = Date.UTC(2026, 9, 12, 20, 1, 0);
+    const at = () => new Date(t).toISOString().replace('T', ' ').slice(0, 19).replace(/-/g, '/');
+    for (let image = 1; image <= 3; image++) { night.push(`${at()} Exposure 300.0s image ${image}#`); t += 301000; }
+    night.push(`${at()} [Autorun|End] Finish Autorun`);
+    t += 60000;
+    night.push(...runStart(at(), 'M 33'));
+    for (let image = 1; image <= 3; image++) { t += 60000; night.push(`${at()} Exposure 300.0s image ${image}#`); t += 241000; }
+    night.push(`${at()} [Autorun|End] Finish Autorun`);
+    const fused = SessionFusion.fuseNight(parse(night));
+    fused.subs[0].guide = { rmsRa: 0.5, rmsDec: 0.4, rmsTotal: 0.64, peakTotal: 1.234, droppedCount: 2 };
+    fused.subs[0].temperatureC = 12;
+
+    const [header, ...rows] = SessionReportView._perSubCsvRows(fused);
+    assert.deepStrictEqual([...header.slice(0, 2)], ['Target', 'Image #']);
+    const keys = rows.map(r => `${r[0]} ${r[1]}`);
+    assert.strictEqual(new Set(keys).size, 6, keys.join(', '));
+    assert.deepStrictEqual([...rows[0]], ['M 31', 1, 1, '2026-10-12', '20:01:00', 300, '0.50', '0.40', '0.64', '1.23', 12, 2, 'no', rows[0][13]]);
+    assert.deepStrictEqual([...rows[1].slice(6, 12)], ['', '', '', '', '', ''], 'missing values are empty');
+});

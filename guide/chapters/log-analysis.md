@@ -260,7 +260,11 @@ ASIAir wrote in its log.
   events, as the screen does with **Show all events** unticked, and each
   target's Per-Sub table starts on a new page.
 - **Download Per-Sub CSV** saves the Per-Sub Frame Quality table for a
-  spreadsheet.
+  spreadsheet, one row per sub: its target (image numbers start again
+  with each target), image and sequence numbers, date and start time,
+  exposure, guide RMS and peak in arcseconds, temperature, dropped
+  frames, whether it started before its dither settled, and tier. The
+  figures are plain numbers, and a cell with no figure is empty.
 
 ## What Log Analysis Can't See
 

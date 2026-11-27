@@ -639,21 +639,35 @@ const SessionReportView = {
             return map;
         },
 
+        // The Per-Sub CSV for a spreadsheet: its own columns, with the target
+        // (image numbers restart each run) and plain numbers, units in the
+        // header and empty cells for missing values; Sequence # is the sub's
+        // place in the night, from 1 (Issue #400)
+        _perSubCsvRows(fs) {
+            const number = v => v != null ? v.toFixed(2) : '';
+            const header = ['Target', 'Image #', 'Sequence #', 'Date', 'Start', 'Exposure (s)',
+                'RMS RA (arcsec)', 'RMS Dec (arcsec)', 'RMS Total (arcsec)', 'Peak (arcsec)', 'Temp (°C)', 'Dropped frames', 'Unsettled start', 'Tier'];
+            const rows = fs.subs.map(s => {
+                const g = s.guide;
+                const [date, time] = s.startedAt ? TimeUtils.formatWallClock(s.startedAt).split(' ') : ['', ''];
+                return [
+                    s.target, s.imageNo, s.sequenceNo + 1, date.replace(/\//g, '-'), time, s.exposureS ?? '',
+                    number(g?.rmsRa), number(g?.rmsDec), number(g?.rmsTotal), number(g?.peakTotal),
+                    s.temperatureC ?? '', g?.droppedCount ?? '', s.settledAtStart ? 'no' : 'yes', s.tier,
+                ];
+            });
+            return [header, ...rows];
+        },
+
         _downloadCsv(fs) {
-            const cols = this._perSubColumns();
-            const rows = fs.subs.map(s => this._perSubRow(s));
             const csvEscape = (v) => {
                 const str = String(v);
                 return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
             };
-            const lines = [cols.map(csvEscape).join(','), ...rows.map(r => r.map(csvEscape).join(','))];
+            const lines = this._perSubCsvRows(fs).map(row => row.map(csvEscape).join(','));
             const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `${fs.targets.join('_').replace(/\s+/g, '_')}_${this._formatNight(fs).replace(/[\s/]/g, '_')}_persub.csv`;
-            a.click();
-            URL.revokeObjectURL(url);
+            // Revoking the URL only after the download starts (Issue #400, as #312)
+            BackupManagerWeb.downloadBlob(blob, `${fs.targets.join('_').replace(/\s+/g, '_')}_${this._formatNight(fs).replace(/[\s/]/g, '_')}_persub.csv`);
         },
 
         // -------------------------------------------------------------------------
