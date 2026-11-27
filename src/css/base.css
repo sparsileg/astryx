@@ -397,10 +397,9 @@ textarea {
     gap: 0.15rem;
 }
 
-#modal-subtitle {
-    display: none;
-    font-size: 0.85rem;
-    color: var(--text-secondary);
+#modal-header-buttons {
+    display: flex;
+    gap: 0.5rem;
 }
 
 .modal-body {
@@ -838,6 +837,34 @@ input[type="number"] {
     align-items: center;
     gap: 0.5rem 2.5rem;
     margin-bottom: 0.5rem;
+}
+
+/* Settings rows of a label, control, label, control (Issue #444) */
+.settings-inline-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.settings-inline-row-spaced {
+    margin-top: 0.5rem;
+}
+
+.settings-inline-row label {
+    margin-bottom: 0;
+    display: inline;
+}
+
+.settings-inline-row label.settings-inline-spaced {
+    margin-left: 1rem;
+}
+
+.form-group .settings-input-short {
+    width: 5rem;
+}
+
+.form-group .settings-input-path {
+    width: 14rem;
 }
 
 /* Two-column settings row */

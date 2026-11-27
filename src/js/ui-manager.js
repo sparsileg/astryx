@@ -382,13 +382,6 @@ const UIManager = {
             modal.classList.remove('active');
             this.currentModal = null;
         }
-
-        // Hide subtitle
-        const subtitle = document.getElementById('modal-subtitle');
-        if (subtitle) {
-            subtitle.style.display = 'none';
-            subtitle.textContent = '';
-        }
     },
 
 
@@ -1150,8 +1143,8 @@ const UIManager = {
                 backupFolderInput.value = SettingsManager.getBackupFolder();
                 // Empty: automatic backups go to Downloads, a manual backup asks (Issue #288)
                 backupFolderInput.placeholder = 'Not set';
-                if (backupFolderBrowseBtn) backupFolderBrowseBtn.style.display = '';
-                if (backupFolderClearBtn) backupFolderClearBtn.style.display = '';
+                if (backupFolderBrowseBtn) backupFolderBrowseBtn.hidden = false;
+                if (backupFolderClearBtn) backupFolderClearBtn.hidden = false;
 
                 if (backupFolderBrowseBtn) {
                     backupFolderBrowseBtn.addEventListener('click', async () => {
@@ -1170,8 +1163,8 @@ const UIManager = {
                 }
             } else {
                 backupFolderInput.value = 'Your downloads folder';
-                if (backupFolderBrowseBtn) backupFolderBrowseBtn.style.display = 'none';
-                if (backupFolderClearBtn) backupFolderClearBtn.style.display = 'none';
+                if (backupFolderBrowseBtn) backupFolderBrowseBtn.hidden = true;
+                if (backupFolderClearBtn) backupFolderClearBtn.hidden = true;
             }
         }
 
@@ -1953,14 +1946,13 @@ const UIManager = {
             const newEl = el.cloneNode(true);
             el.parentNode.replaceChild(newEl, el);
 
+            // Only a target opens anything, so only it shows a pointer (Issue #444)
+            newEl.classList.toggle('has-target', !!targetName);
             if (targetName) {
-                newEl.style.cursor = 'pointer';
                 newEl.addEventListener('click', () => {
                     const target = DataManager.getTarget(targetName);
                     if (target) this.openObjectDetailModal(target);
                 });
-            } else {
-                newEl.style.cursor = 'default';
             }
         }
     },

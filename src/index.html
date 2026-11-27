@@ -223,9 +223,8 @@
           <div class="modal-header">
             <div class="modal-header-left">
               <h3 id="modal-title">Modal Title</h3>
-              <div id="modal-subtitle"></div>
             </div>
-            <div id="modal-header-buttons" style="display: flex; gap: 0.5rem;">
+            <div id="modal-header-buttons">
               <button id="modal-close" class="btn-secondary btn-small">Close</button>
             </div>
           </div>
@@ -623,18 +622,18 @@
           <div class="settings-two-col">
             <div class="form-group form-inline">
               <label for="filter-min-size" class="tooltip-host has-tip" data-tooltip-key="set_filterMinSize">Min Target Size (arcmin)</label>
-              <input type="text" id="filter-min-size" style="width: 5rem;">
+              <input type="text" id="filter-min-size" class="settings-input-short">
             </div>
             <div class="form-group form-inline">
               <label for="filter-max-mag" class="tooltip-host has-tip" data-tooltip-key="set_filterMaxMag">Limiting Magnitude</label>
-              <input type="text" id="filter-max-mag" style="width: 5rem;">
+              <input type="text" id="filter-max-mag" class="settings-input-short">
             </div>
           </div>
           <!-- Row 4: Automatic Backups | Minutes before backup -->
-          <div style="display: flex; align-items: center; gap: 0.5rem;">
-            <label for="auto-backup-enabled" style="margin-bottom: 0; display: inline;" class="tooltip-host has-tip" data-tooltip-key="set_autoBU">Automatic backups on change</label>
+          <div class="settings-inline-row">
+            <label for="auto-backup-enabled" class="tooltip-host has-tip" data-tooltip-key="set_autoBU">Automatic backups on change</label>
             <input type="checkbox" id="auto-backup-enabled">
-            <label style="margin-bottom: 0; display: inline; margin-left: 1rem;" class="tooltip-host has-tip" data-tooltip-key="set_backupDelay">Minutes before backup</label>
+            <label class="settings-inline-spaced tooltip-host has-tip" data-tooltip-key="set_backupDelay">Minutes before backup</label>
             <div class="astryx-dropdown" id="backup-delay-dropdown">
               <div class="astryx-dropdown-trigger" id="backup-delay-trigger">
                 <span id="backup-delay-label">60</span>
@@ -651,13 +650,13 @@
           <!-- Row: Backup Folder (Tauri only; web shows fixed read-only text) -->
           <div class="form-group form-inline" id="backup-folder-row">
             <label for="backup-folder-input" class="tooltip-host has-tip" data-tooltip-key="set_backupFolder">Backup Folder</label>
-            <input type="text" id="backup-folder-input" readonly style="width: 14rem;">
+            <input type="text" id="backup-folder-input" class="settings-input-path" readonly>
             <button type="button" class="btn btn-sm btn-secondary" id="backup-folder-browse">Browse</button>
             <button type="button" class="btn btn-sm btn-secondary" id="backup-folder-clear">Clear</button>
           </div>
           <!-- Row 5: Backup reminder interval -->
-          <div style="display: flex; align-items: center; gap: 0.5rem; margin-top: 0.5rem;">
-            <label style="margin-bottom: 0; display: inline;" class="tooltip-host has-tip" data-tooltip-key="set_backupReminder">Backup reminder every</label>
+          <div class="settings-inline-row settings-inline-row-spaced">
+            <label class="tooltip-host has-tip" data-tooltip-key="set_backupReminder">Backup reminder every</label>
             <div class="astryx-dropdown" id="backup-reminder-dropdown">
               <div class="astryx-dropdown-trigger" id="backup-reminder-trigger">
                 <span id="backup-reminder-label">7</span>

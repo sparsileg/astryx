@@ -208,6 +208,11 @@
 
 #sidebar-current-target {
     width: 100%;
+    cursor: default;
+}
+
+#sidebar-current-target.has-target {
+    cursor: pointer;
 }
 
 /* Sidebar dropdowns show their choice centered, arrow at the right */
