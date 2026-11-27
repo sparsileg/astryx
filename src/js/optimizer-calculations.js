@@ -64,18 +64,10 @@ const OptimizerCalculations = {
         // (the session runs to dawn but may start after dusk)
         const moonIllum = getNightMoonPhase(duskJD, sessionEndJD).illumination / 100;
 
-        // Precompute moon position/altitude on a session-anchored 15-min grid —
-        // moon data is candidate-independent (perf: O(samples) instead of
-        // O(candidates x samples), Issue #215). Per-candidate loops below filter
-        // this table to their own [windowStartJD, windowEndJD] range rather than
-        // regenerating a per-candidate sample grid.
-        const sampleInterval = 15 / 1440; // 15 minutes in JD
-        const moonTable = new Map();
-        for (let jd = sessionStartJD; jd <= sessionEndJD; jd += sampleInterval) {
-            const pos = getMoonPosition(jd);
-            const alt = getAltitude(jd, pos.ra, pos.dec, location.latitude, location.longitude);
-            moonTable.set(jd, { pos, alt });
-        }
+        // Moon samples on a session-anchored 15-min grid, made once for every
+        // candidate (Issue #215); each candidate uses those in its own window
+        const moonSamples = getMoonSamples(sessionStartJD, sessionEndJD, 15 / 1440,
+            location.latitude, location.longitude, location.elevation);
 
         const scored = [];
         const eliminated = [];
@@ -116,50 +108,31 @@ const OptimizerCalculations = {
                 location.longitude
             );
 
-            // Find true peak altitude by scanning the visible window
-            let peakAltitude = -90;
-            let peakJD = transitJD || sessionMidJD;
-            const scanStep = 1 / 144; // 10-minute steps
-            for (let scanJD = windowStartJD; scanJD <= windowEndJD; scanJD += scanStep) {
-                const alt = getAltitude(scanJD, candidate.ra, candidate.dec,
-                    location.latitude, location.longitude);
-                if (alt > peakAltitude) {
-                    peakAltitude = alt;
-                    peakJD = scanJD;
-                }
-            }
+            // The exact peak in the window (Issue #428)
+            const peak = getPeakAltitude(windowStartJD, windowEndJD, candidate.ra, candidate.dec,
+                location.latitude, location.longitude);
+            const peakAltitude = peak.altitude;
+            const peakJD = peak.jd;
+
+            // The card's Moon figure: the closest approach in the window, as
+            // the Imaging Log and Yearly find it (Issue #428)
+            const moonSeparation = getMinMoonSeparation(windowStartJD, windowEndJD, candidate.ra, candidate.dec,
+                location.latitude, location.longitude, -90);
 
             // Time-weighted moon score across target's visible window
             // Moon-down periods contribute 1.0, moon-up periods contribute illumination × separation factor
             let moonScoreSamples = 0;
             let moonScoreSum = 0;
-            // Calculate actual moon separation at window midpoint for display purposes
-            const windowMidJD = (windowStartJD + windowEndJD) / 2;
-            const moonPosAtMid = getMoonPosition(windowMidJD);
-            let moonSeparation = getAngularSeparation(
-                candidate.ra, candidate.dec,
-                moonPosAtMid.ra, moonPosAtMid.dec
-            );
-
-            for (const [jd, m] of moonTable) {
-                if (jd < windowStartJD || jd > windowEndJD) continue;
-
-                const sep = getAngularSeparation(
-                    candidate.ra, candidate.dec,
-                    m.pos.ra, m.pos.dec
-                );
-
-                if (m.alt <= 0) {
+            for (const m of moonSamples) {
+                if (m.jd < windowStartJD || m.jd > windowEndJD) continue;
+                if (m.up) {
+                    // Moon above horizon - apply illumination and separation penalty
+                    const sep = getAngularSeparation(candidate.ra, candidate.dec, m.ra, m.dec);
+                    moonScoreSum += (1 - moonIllum) * Math.min(1, sep / 90);
+                } else {
                     // Moon below horizon - full score for this sample
                     moonScoreSum += 1.0;
-                } else {
-                    // Moon above horizon - apply illumination and separation penalty
-                    const sepFactor = Math.min(1, sep / 90);
-                    moonScoreSum += (1 - moonIllum) * sepFactor;
-                    // Track minimum separation for display purposes
-                    if (sep < moonSeparation) moonSeparation = sep;
                 }
-
                 moonScoreSamples++;
             }
 

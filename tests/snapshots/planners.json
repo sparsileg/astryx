@@ -1593,9 +1593,9 @@
           2461329.501302,
           2461329.883941
         ],
-        "peak": 87.601613,
+        "peak": 87.721,
         "transit": 2461329.677621,
-        "moonSeparation": 119.022837,
+        "moonSeparation": 117.146676,
         "also": [],
         "scores": {
           "window": 100,
@@ -1611,9 +1611,9 @@
           2461329.525608,
           2461329.901302
         ],
-        "peak": 81.668964,
+        "peak": 81.669,
         "transit": 2461329.713024,
-        "moonSeparation": 126.466264,
+        "moonSeparation": 124.373018,
         "also": [],
         "scores": {
           "window": 100,
@@ -1629,9 +1629,9 @@
           2461329.629774,
           2461329.912326
         ],
-        "peak": 75.11467,
+        "peak": 75.129,
         "transit": 2461329.805521,
-        "moonSeparation": 153.295567,
+        "moonSeparation": 151.639333,
         "also": [],
         "scores": {
           "window": 83,
@@ -1647,9 +1647,9 @@
           2461329.501302,
           2461329.783941
         ],
-        "peak": 71.490665,
+        "peak": 71.491,
         "transit": 2461329.550386,
-        "moonSeparation": 99.126742,
+        "moonSeparation": 98.339603,
         "also": [],
         "scores": {
           "window": 83,
@@ -1665,9 +1665,9 @@
           2461329.501302,
           2461329.733941
         ],
-        "peak": 84.659856,
+        "peak": 84.661,
         "transit": 2461329.522546,
-        "moonSeparation": 85.672419,
+        "moonSeparation": 84.920481,
         "also": [],
         "scores": {
           "window": 65,
@@ -1685,7 +1685,7 @@
         ],
         "peak": 72.629361,
         "transit": null,
-        "moonSeparation": 61.485413,
+        "moonSeparation": 60.932112,
         "also": [],
         "scores": {
           "window": 39,
@@ -1701,9 +1701,9 @@
           2461329.783247,
           2461329.912326
         ],
-        "peak": 45.61893,
+        "peak": 45.619,
         "transit": 2461329.880233,
-        "moonSeparation": 146.529588,
+        "moonSeparation": 146.455712,
         "also": [],
         "scores": {
           "window": 30,
@@ -1839,9 +1839,9 @@
           2461101.52691,
           2461101.884115
         ],
-        "peak": 60.299881,
+        "peak": 60.3,
         "transit": 2461101.700175,
-        "moonSeparation": 73.489966,
+        "moonSeparation": 73.468367,
         "also": [],
         "scores": {
           "window": 100,
@@ -1877,7 +1877,7 @@
         ],
         "peak": 50.235183,
         "transit": null,
-        "moonSeparation": 94.281312,
+        "moonSeparation": 94.26577,
         "also": [],
         "scores": {
           "window": 39,

@@ -27,8 +27,7 @@ Each score runs from 0 to 100.
 window = (window hours − 1) ÷ 7 × 100, at most 100
 ```
 
-**Altitude.** The peak is the highest altitude during the window, checked
-every 10 minutes:
+**Altitude.** The peak is the highest altitude during the window:
 
 ```
 altitude = (peak − Min Altitude) ÷ (90° − Min Altitude) × 100
@@ -44,7 +43,8 @@ centering = (1 − |transit − middle of night| ÷ half the night's length) × 
 A target that doesn't cross the meridian during the night scores 0.
 
 **Moon.** The window is checked every 15 minutes. Each check scores 1 if
-the Moon is below the horizon, and otherwise:
+the Moon is below the horizon (the same horizon the Moon's rise and set
+times use), and otherwise:
 
 ```
 (1 − illumination) × separation ÷ 90°, with separation capped at 90°
@@ -53,6 +53,10 @@ the Moon is below the horizon, and otherwise:
 *Illumination* is the Moon's illuminated fraction for the night, from 0 at
 new Moon to 1 at full; *separation* is the angle between the Moon and the
 target. The Moon score is the average of the checks, times 100.
+
+The **Moon** figure on each card is the closest the Moon comes to the target
+during its window, whether the Moon is up or not, found as the Imaging Log
+and Yearly Observability find it.
 
 ## The Composite Score
 

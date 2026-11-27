@@ -293,6 +293,28 @@ function isMoonUpDuring(startJD, endJD, latitude, longitude, elevation) {
 }
 
 /**
+ * The moon's position at even steps through a window, and whether it is up
+ * at each, by the same horizon threshold as isMoonUpDuring (Issue #428).
+ * Target-independent, so one table serves every target scored that night.
+ * @param {number} startJD - Window start
+ * @param {number} endJD - Window end
+ * @param {number} stepJD - Days between samples
+ * @param {number} latitude - Observer latitude (degrees)
+ * @param {number} longitude - Observer longitude (degrees, West is negative)
+ * @param {number} elevation - Observer elevation (meters)
+ * @returns {Array<{jd:number, ra:number, dec:number, up:boolean}>}
+ */
+function getMoonSamples(startJD, endJD, stepJD, latitude, longitude, elevation) {
+    const horizonDepression = calculateHorizonDepression(elevation);
+    const samples = [];
+    for (let jd = startJD; jd <= endJD; jd += stepJD) {
+        const { ra, dec } = getMoonPosition(jd);
+        samples.push({ jd, ra, dec, up: getAltitude(jd, ra, dec, latitude, longitude) >= horizonDepression });
+    }
+    return samples;
+}
+
+/**
  * Ecliptic coordinates of an equatorial position (J2000 obliquity).
  * @param {number} raHours - Right ascension (hours)
  * @param {number} decDeg - Declination (degrees)
