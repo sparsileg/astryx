@@ -65,6 +65,11 @@ build-exe:
 guide:
     guide/build-guide.sh
 
+# Print the Target Database appendix's figures from the shipped database (Issue #417);
+# paste them into guide/chapters/appendix-target-database.md after each database update
+guide-stats:
+    python3 guide/target-stats.py
+
 # Headless-browser smoke test (Playwright is installed outside the repo)
 ui-test:
     PLAYWRIGHT_DIR=$HOME/.local/share/astryx-playwright node tests/ui/smoke.mjs

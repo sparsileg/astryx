@@ -87,7 +87,7 @@ A few things about the filters aren't obvious:
   nebulae, so a strict magnitude limit doesn't hide them.
 
 ::: why
-The database is mostly small galaxies: about 11,400 of its 14,000 targets
+The database is mostly small galaxies: about 11,400 of its over 14,000 targets
 are galaxies, and most of those are under 3′ across. With every type ticked
 and no size limit, the list is a wall of faint smudges. Ticking only the
 types you image and setting a minimum size that suits your field of view

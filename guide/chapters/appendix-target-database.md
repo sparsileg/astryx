@@ -1,8 +1,8 @@
 # The Target Database {.appendix}
 
 This appendix describes where Astryx's targets come from and what the
-database holds. The statistics are based on target database t1783038311,
-generated on July 3, 2026, which holds 14,009 targets.
+database holds. The statistics are based on target database t1795404695,
+generated on November 23, 2026, which holds 14,027 targets.
 
 ## Sources
 
@@ -30,16 +30,17 @@ other. Those targets look circular, with the same minimum and maximum size.
 | Catalog | Targets |
 |:-------------|-------:|
 | NGC | 8,228 |
-| IC | 4,746 |
+| IC | 4,747 |
 | Sharpless | 313 |
 | Barnard | 169 |
 | LDN (Lynds Dark Nebulae) | 134 |
+| Messier | 110 |
 | Caldwell | 109 |
-| Messier | 109 |
 | Abell | 108 |
-| Extra | 72 |
+| Extra | 73 |
 | Arp | 19 |
-| Exotic | 2 |
+| Minor Planet | 13 |
+| Exotic | 4 |
 
 ## Types
 
@@ -53,9 +54,11 @@ other. Those targets look circular, with the same minimum and maximum size.
 | Globular cluster | 273 |
 | Planetary nebula | 230 |
 | Cluster with nebulosity | 79 |
-| Stars | 57 |
-| Reflection nebula | 53 |
+| Stars | 59 |
+| Reflection nebula | 55 |
 | Supernova remnant | 22 |
+| Minor planet | 13 |
+| Quasar | 1 |
 
 ## Sizes
 
@@ -67,23 +70,23 @@ Most targets are small, and most small targets are galaxies:
 
 | Size (arcminutes) | Targets | Share | Galaxies |
 |:-----------|-------:|-------:|-------:|
-| Under 1 | 4,777 | 34.1% | 93.5% |
-| 1 to 2 | 5,307 | 37.9% | 91.2% |
+| Under 1 | 4,793 | 34.2% | 93.2% |
+| 1 to 2 | 5,307 | 37.8% | 91.2% |
 | 2 to 3 | 1,414 | 10.1% | 87.1% |
 | 3 to 4 | 600 | 4.3% | 72.5% |
 | 4 to 10 | 1,034 | 7.4% | 36.8% |
 | 10 to 30 | 512 | 3.7% | 16.0% |
-| 30 to 100 | 253 | 1.8% | 0.8% |
+| 30 to 100 | 255 | 1.8% | 0.8% |
 | 100 and over | 112 | 0.8% | 2.7% |
 
-82% of targets are under 3′. At the default Min Size of 4′, 1,911 targets
+82% of targets are under 3′. At the default Min Size of 4′, 1,913 targets
 remain. Above 10′, most targets are nebulae and star clusters, but 117
 galaxies and galaxy clusters are larger than that, and some of them are
 superb imaging targets.
 
 ## Magnitudes
 
-4,862 targets, about a third, have no magnitude. They include 3,762
+4,864 targets, about a third, have no magnitude. They include 3,762
 galaxies, 442 of the 533 emission nebulae, and all of the dark nebulae. The
 Limiting Mag filter always keeps targets that have no magnitude.
 

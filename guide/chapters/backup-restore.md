@@ -15,7 +15,7 @@ A backup is one of two kinds:
 | Kind | What it holds | How often |
 |:----------------|:------------------------------------------------------|:------------------|
 | User data | **Settings**, **Locations**, **Telescopes**, **Sensors**, **Filters**, **Pinned Targets**, your **To Do List**, **Imaging Projects / Sessions**, and **Imaging Programs**. | After every imaging night, or at least weekly. |
-| Targets | The **Target/Best Months Database**: the ~14,600 targets and the Best Months you calculated for each location. | Once, and again after you calculate Best Months for a new location. |
+| Targets | The **Target/Best Months Database**: the over 14,000 targets and the Best Months you calculated for each location. | Once, and again after you calculate Best Months for a new location. |
 
 The target database is large and rarely changes, which is why it has its
 own backup.
