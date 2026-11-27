@@ -127,13 +127,6 @@ tr:nth-child(even) {
     border-radius: 3px !important;
 }
 
-/* info-box-wrapper and form-group */
-#target-info-display .form-group,
-.info-box-wrapper {
-    background: rgba(255, 255, 255, 0.04);
-    border: none !important;
-}
-
 /* Logo */
 .logo-ring {
     filter: drop-shadow(0 0 10px rgba(212, 152, 46, 0.4));

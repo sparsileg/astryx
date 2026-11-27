@@ -34,7 +34,6 @@
     z-index: 10;
 }
 
-
 /* Daily Visibilty Info */
 .detail-item {
     display: flex;
@@ -338,22 +337,6 @@
     height: 20px;
     border: 1px solid var(--border-color);
     border-radius: 3px;
-}
-
-.gradient-legend #legend-target-altitude {
-    width: 30px;
-    height: 5px;
-    background: #ffffff;
-    border: 1px solid #000000;
-    border-radius: 1px;
-}
-
-.gradient-legend #legend-minimum-altitude {
-    width: 30px;
-    height: 5px;
-    background: repeating-linear-gradient(to right, #ffffff 0, #ffffff 5px, transparent 5px, transparent 10px);
-    border: 1px solid #000000;
-    border-radius: 1px;
 }
 
 .time-marker::before {

@@ -131,7 +131,6 @@
     flex-wrap: wrap;
 }
 
-
 /* ============================================================================
    Status Badges - these are dynamically constructed so they are not explicitly
    visible in the source code. DO NOT DELETE.
@@ -486,10 +485,6 @@
     cursor: pointer;
 }
 
-.project-card-integration {
-    cursor: pointer;
-}
-
 .project-sessions-container {
     max-height: 0;
     overflow: hidden;
@@ -501,7 +496,6 @@
     /* max-height set dynamically in sessionToggle method */
     overflow: hidden;
 }
-
 
 /* ============================================================================
    Session Modal Form Fields - Consistent Styling
