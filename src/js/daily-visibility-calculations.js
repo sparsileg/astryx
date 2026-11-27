@@ -93,41 +93,11 @@ const DailyVisibilityCalculations = {
         // window is still found (the timeline skips it, the Moon Details card shows it)
         const moonRiseSet = calculateMoonRiseSetForNight(noonWindow.startJD, noonWindow.endJD, latitude, longitude, elevation);
 
-        // Calculate blocked time if horizon is being used
-        let blockedMinutes = 0;
-        Log.debug('Blocked time calculation:', {
-            horizonArray: horizonArray,
-            riseJD: riseJD,
-            setJD: setJD,
-            hasHorizon: !!horizonArray,
-            hasRise: !!riseJD,
-            hasSet: !!setJD
-        });
-
-        if (horizonArray && riseJD && setJD) {
-            const stepSize = APP_CONFIG.TARGET_SEARCH_STEP_SIZE;
-            let jd = riseJD;
-            let blockedSteps = 0;
-
-            while (jd <= setJD) {
-                const { altitude, azimuth } = getAltAz(jd, ra, dec, latitude, longitude);
-
-                // Check if blocked: above min altitude but below horizon
-                if (altitude >= minAltitude && altitude < getHorizonElevationAtAzimuth(azimuth, horizonArray)) {
-                    blockedSteps++;
-                }
-
-                jd += stepSize;
-            }
-
-            // Convert steps to minutes
-            blockedMinutes = Math.round(blockedSteps * stepSize * 1440); // 1440 minutes per day
-            Log.debug('Blocked time result:', {
-                blockedSteps: blockedSteps,
-                stepSize: stepSize,
-                blockedMinutes: blockedMinutes
-            });
-        }
+        // Darkness lost behind the horizon profile, over dusk to dawn rather
+        // than between the horizon-aware rise and set (Issue #377)
+        const blockedMinutes = horizonArray
+            ? getBlockedMinutes(duskJD, dawnJD, ra, dec, latitude, longitude, minAltitude, horizonArray)
+            : 0;
 
         return {
             date: dateStr,

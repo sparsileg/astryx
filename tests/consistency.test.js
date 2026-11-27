@@ -68,3 +68,20 @@ test('Daily Visibility, Sequence Planner, and Best Months use the same dusk and 
         assertSameTime(seqPlan?.dawnJD ?? null, daily.dawnJD, `${name} ${dateStr} session dawn`);
     });
 });
+
+test('Daily Visibility Blocked counts the darkness the horizon profile hides (Issue #377)', () => {
+    // 25° trees from azimuth 45° to 135°, open elsewhere; Min Alt 15°
+    const trees = [
+        { azimuth: 0, elevation: 0 }, { azimuth: 44.9, elevation: 0 }, { azimuth: 45, elevation: 25 },
+        { azimuth: 135, elevation: 25 }, { azimuth: 135.1, elevation: 0 }, { azimuth: 270, elevation: 0 },
+    ];
+    const home = { ...location(SITES.home), horizon: trees };
+    const blocked = (ra, dec, dateStr) => {
+        const { duskJD, dawnJD } = Daily.calculateTwilightTimes(dateStr, home);
+        return Daily.calculateSingleDay(dateStr, duskJD, dawnJD, ra, dec, home, 15, trees).blockedMinutes;
+    };
+    const m42 = blocked(5.588, -5.39, '2026-11-26');
+    assert.ok(Math.abs(m42 - 57) <= 2, `M 42 blocked ${m42} min`);
+    // Polaris stays in the north, clear of the trees
+    assert.strictEqual(blocked(2.53, 89.26, '2026-11-26'), 0);
+});

@@ -274,6 +274,31 @@ function findVisibilityDip(startJD, endJD, raHours, decDeg, latitude, longitude,
 }
 
 /**
+ * Minutes of darkness the horizon profile costs: between dusk and dawn, the
+ * target at or above minAltitude but behind the horizon (Issue #377)
+ * @param {number} duskJD - Astronomical dusk
+ * @param {number} dawnJD - Astronomical dawn
+ * @param {number} raHours - Right ascension (hours)
+ * @param {number} decDeg - Declination (degrees)
+ * @param {number} latitude - Observer latitude (degrees)
+ * @param {number} longitude - Observer longitude (degrees)
+ * @param {number} minAltitude - Minimum altitude threshold (degrees)
+ * @param {Array} horizonArray - Horizon profile
+ * @returns {number} Whole minutes
+ */
+function getBlockedMinutes(duskJD, dawnJD, raHours, decDeg, latitude, longitude, minAltitude, horizonArray) {
+    const stepSize = APP_CONFIG.TARGET_SEARCH_STEP_SIZE;
+    let blockedSteps = 0;
+    for (let jd = duskJD; jd < dawnJD; jd += stepSize) {
+        const { altitude, azimuth } = getAltAz(jd, raHours, decDeg, latitude, longitude);
+        if (altitude >= minAltitude && altitude < getHorizonElevationAtAzimuth(azimuth, horizonArray)) {
+            blockedSteps++;
+        }
+    }
+    return Math.round(blockedSteps * stepSize * 1440); // minutes per day
+}
+
+/**
  * Calculate noon-to-noon JD window for a given date
  * @param {string} dateStr - Date string in YYYY-MM-DD format
  * @param {number} timezone - Timezone offset in standard time (hours)
