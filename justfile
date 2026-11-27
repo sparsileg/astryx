@@ -61,7 +61,7 @@ dev:
 build-exe:
     cargo tauri build --no-bundle
 
-# Build the User Guide PDF into src/help/ (needs pandoc and typst)
+# Build the User Guide PDF into guide/build/astryx-guide.pdf (needs pandoc and typst)
 guide:
     guide/build-guide.sh
 

@@ -4,12 +4,9 @@ Living reference for building Astryx locally, producing installers for
 Linux/Windows/macOS, and shipping releases (manually or via CI). Update
 this doc whenever the build setup changes.
 
-Grounded in `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json` as of
-this writing — not carried over from Photyx's doc by find-and-replace.
-Astryx doesn't process FITS frames (it reads ASIAir/PHD2 logs, not image
-data), has no Cargo workspace, and has no native C library dependency
-comparable to Photyx's `cfitsio`, so none of that machinery appears
-here.
+Grounded in `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`,
+`src/js/config.js` and `.github/workflows/release.yml`. When a value here
+and one of those files disagree, the file is right; fix this doc.
 
 ---
 
@@ -20,9 +17,10 @@ astryx/                     <- repo root
     src/                     <- vanilla JS/HTML/CSS frontend — no bundler,
                                  no build step, served as-is
     src-tauri/                <- single crate (no [workspace] in Cargo.toml)
-        Cargo.toml            <- [package] version — THE version (1.4.0)
+        Cargo.toml            <- [package] version (one of the two
+                                   version numbers, see below)
         tauri.conf.json        <- no "version" field — falls back to
-                                   Cargo.toml, same pattern Photyx uses
+                                   Cargo.toml
         src/
         icons/
 ```
@@ -31,28 +29,31 @@ astryx/                     <- repo root
 
 **No Cargo workspace.** `Cargo.toml` has no `[workspace]` section — it's
 a single crate. `cargo build`/`cargo tauri build` output lands at
-**`astryx/src-tauri/target/release/astryx`**, not the repo root (that's
-where Photyx's output lands, because Photyx *is* a workspace — don't
-carry that assumption over).
+**`astryx/src-tauri/target/release/astryx`**, not the repo root.
 
 **No `package.json`, and none needed.** `tauri.conf.json`'s `build`
-block has no `beforeBuildCommand`/`beforeDevCommand` — there's no
-frontend build step to run. `frontendDist` points straight at `../src`
-(i.e. the repo's `src/` directory, served as static files), and `devUrl`
-is `http://localhost:1420`, matching the existing dev workflow of
-serving `src/` directly (`npx serve src --listen 1420`) with no
-compilation step in between. Every command below uses `cargo tauri`
+block has no `beforeBuildCommand` — there's no frontend build step to
+run. `frontendDist` points straight at `../src` (i.e. the repo's `src/`
+directory, served as static files). Its `beforeDevCommand`,
+`npx serve src --listen 1420`, only starts a static server on `devUrl`
+(`http://localhost:1420`) for `cargo tauri dev` (see §1); nothing is
+compiled. Every command below uses `cargo tauri`
 directly rather than an `npm run tauri` wrapper, because there is no
 `npm` layer to wrap.
 
-**One version number, one place.** Unlike Photyx (which needed Issue
-161 to stop `tauri.conf.json` and `Cargo.toml` disagreeing),
-`tauri.conf.json` here simply has no `version` field at all, so there's
-only one number to keep in sync: `src-tauri/Cargo.toml`'s `[package]
-version`, currently `1.7.0`. This is already valid SemVer — no
-letter-suffix cleanup needed before wiring up tag-based releases.
+**One version number, two places.** The version (currently `1.102.4`)
+lives in both of these, and every bump edits both (Issue #414):
 
-**MSRV:** `Cargo.toml` pins `rust-version = "1.77.2"`. Any Rust
+- `src-tauri/Cargo.toml`'s `[package] version` — the desktop app's
+  version, which the installers and the release tag carry;
+- `APP_CONFIG.APP_VERSION` in `src/js/config.js` — what About, the
+  sidebar and backup file names show, on the web and the desktop.
+
+`tauri.conf.json` has no `version` field, so it can't disagree with
+either. Forgetting `config.js` ships an app whose About shows the old
+version.
+
+**MSRV:** `Cargo.toml` pins `rust-version = "1.89"`. Any Rust
 toolchain at or above that works; `stable` channel is well above it as
 of this writing.
 
@@ -62,8 +63,24 @@ of this writing.
 | -------------------------------- | ----------------------------------------------------------------------- |
 | Package name (`Cargo.toml`)      | `astryx`                                                                |
 | Product name (`tauri.conf.json`) | `Astryx`                                                                |
-| Bundle identifier                | `com.sparsile.astryx`                                                   |
+| Bundle identifier                | `tools.astryx.astryx` (permanent, see below)                            |
 | Default binary name              | `astryx` (no `mainBinaryName` override, so it follows the package name) |
+
+**The bundle identifier never changes.** It keys the OS's app identity
+and the webview's data folder (localStorage, the DSS image cache, window
+state); changing it orphans that data.
+
+**Where the desktop app keeps its data:**
+
+- **The database** (`astryx.db`) is in the system data folder + `Astryx`,
+  not under the identifier: `~/.local/share/Astryx/astryx.db` on Linux
+  (`dirs_next::data_dir()`, so `%APPDATA%\Astryx` on Windows and
+  `~/Library/Application Support/Astryx` on macOS). A debug build
+  (`just dev`) uses `Astryx-dev` instead, so a dev build's migration never
+  touches the installed app's database (`lib.rs`, `DATA_FOLDER`).
+- **The webview's data** (localStorage, DSS cache, window state) is under
+  the bundle identifier, e.g. `~/.local/share/tools.astryx.astryx` on
+  Linux, and is shared by the installed app and a dev build.
 
 ---
 
@@ -117,21 +134,20 @@ yet.
 
 ## 2. Platform-specific bundled builds
 
-`tauri.conf.json`'s `bundle.targets` is `"all"` — a plain `cargo tauri
-build` produces every installer type Tauri supports for the host
-platform, with no extra flags:
+`tauri.conf.json`'s `bundle.targets` is an explicit list,
+`["deb", "rpm", "appimage", "nsis", "app", "dmg"]`, so a plain
+`cargo tauri build` produces, for the host platform:
 
 - **Linux:** `.deb`, `.rpm`, `.AppImage`
-- **Windows:** both `.msi` and NSIS `.exe` — see the version caveat
-  below, since this differs from Photyx (which dropped `.msi` entirely)
+- **Windows:** an NSIS `.exe`
 - **macOS:** `.app` and `.dmg`
 
 **Cross-compilation:** Tauri bundles are platform-native installers —
 build Windows on a Windows machine (or `windows-latest` CI runner) and
 macOS on a Mac or a native-arch CI runner. Stan has no local Mac for
-Astryx, so macOS builds are CI-only in practice — see §4's matrix,
-adapted from Photyx's already-proven `macos-latest` (Apple Silicon) /
-`macos-15-intel` (Intel) split. **Not yet enabled**: the live workflow
+Astryx, so macOS builds are CI-only in practice — see §4's reference
+matrix, with its `macos-latest` (Apple Silicon) / `macos-15-intel`
+(Intel) split. **Not yet enabled**: the live workflow
 (§4) currently only builds Linux `.deb` and Windows NSIS `.exe` — see
 the scope note there.
 
@@ -148,33 +164,7 @@ platform — no system SQLite package, no vcpkg, no dynamic-linking
 DLL-staging steps anywhere in this doc. All it needs is a C compiler,
 which every platform's standard Tauri toolchain already provides
 (`build-essential` on Linux, MSVC on Windows, Xcode Command Line Tools
-on macOS). This is the whole reason Photyx's doc has an entire section
-on `cfitsio` linking strategy and this one doesn't — Astryx has nothing
-comparable to link.
-
-### Windows MSI and prerelease version strings
-
-WiX (Tauri's MSI bundler) only accepts a *numeric-only* prerelease
-identifier in the version string. A stable tag like `1.4.0` is fine.
-But if a beta/RC tag uses a label like `1.4.0-beta.1` — the natural
-convention, and the one used later in this doc — **the MSI bundle will
-fail to build** on that tag, since `"beta"` isn't numeric. The NSIS
-`.exe` bundle has no such restriction and will build fine regardless.
-
-Since `bundle.targets` is `"all"` today, this will surface the first
-time a `-beta`/`-rc` tag is pushed and the Windows job hits the MSI
-step. Options, not yet decided:
-
-- Accept that MSI only builds successfully for stable tags, and either
-  let that job step fail harmlessly on betas or explicitly exclude
-  `msi` from `bundle.targets` for beta builds (not straightforward,
-  since `bundle.targets` isn't currently conditional).
-- Switch to a numeric-only prerelease scheme (`1.4.0-1` instead of
-  `1.4.0-beta.1`) — loses the readable label.
-- Drop `msi` from `bundle.targets` entirely and ship NSIS-only, same
-  choice Photyx made — but for Astryx that would be a deliberate
-  simplification, not a forced one, since there's no native-linking
-  reason behind it.
+on macOS).
 
 ### Linux (primary dev platform)
 
@@ -209,9 +199,7 @@ only a C compiler, which MSVC already provides.
 cargo tauri build
 ```
 
-Produces both `.msi` and an NSIS `.exe` under
-`src-tauri/target/release/bundle/` — see the MSI/prerelease caveat
-above for beta/RC tags specifically.
+Produces an NSIS `.exe` under `src-tauri/target/release/bundle/nsis/`.
 
 ### macOS
 
@@ -260,9 +248,9 @@ Releases are built on **git tags**, using `gh`.
 - Beta: `v1.4.0-beta.1` ↔ `1.4.0-beta.1`
 - Release candidate: `v1.4.0-rc.1` ↔ `1.4.0-rc.1`
 
-Keep the tag and `src-tauri/Cargo.toml`'s version in agreement — bump
-`Cargo.toml` first, commit, *then* tag. (See §2 for why a `-beta`/`-rc`
-tag specifically affects the Windows MSI build.)
+Keep the tag and the version in agreement — bump `src-tauri/Cargo.toml`
+and `APP_CONFIG.APP_VERSION` in `src/js/config.js` together (§0), commit,
+*then* tag.
 
 The User Guide PDF isn't part of the app. Help → User Guide opens
 `APP_CONFIG.USER_GUIDE_URL` on astryx.tools, served from the astryx-home
@@ -277,9 +265,10 @@ the whole ~10 MB file to astryx-home's history.
 ```bash
 cd ~/github/astryx
 
-# Bump the version first
+# Bump the version first, in both places (§0)
 #   edit src-tauri/Cargo.toml -> version = "1.4.0-beta.1"
-git add src-tauri/Cargo.toml
+#   edit src/js/config.js     -> APP_VERSION: '1.4.0-beta.1'
+git add src-tauri/Cargo.toml src/js/config.js
 git commit -m "Bump version to 1.4.0-beta.1"
 git push
 
@@ -343,9 +332,7 @@ deliberately narrow first cut — nothing has ever actually been built
 via CI for Astryx, so start small and verified rather than shipping
 four untested platforms at once. It scopes each platform to one bundle
 target explicitly via `tauri build --bundles <deb|nsis>`, rather than
-relying on `tauri.conf.json`'s `bundle.targets: "all"`. This also
-sidesteps §2's MSI/prerelease-string problem entirely, since MSI is
-never built. rpm, AppImage, and both macOS targets (matrix shown below
+building every target in `tauri.conf.json`'s `bundle.targets`. rpm, AppImage, and both macOS targets (matrix shown below
 for reference) can be added back to the matrix once the two enabled
 platforms are proven out over a few real releases.
 
@@ -446,10 +433,6 @@ Notes specific to this workflow:
   pre-release; a plain `v1.4.0` doesn't.
 - **`releaseDraft: true`** — creates a draft, not a published release
   (`gh release edit <tag> --draft=false` to publish).
-- **The Windows job would attempt an MSI build on every tag**, including
-  betas, if `bundle.targets` were left at `"all"` — see §2's caveat.
-  Not currently an issue: the enabled workflow scopes Windows to
-  `--bundles nsis` only, so MSI is never built.
 - **Linux runner pinned to `ubuntu-22.04`**, not `ubuntu-latest`, to
   avoid surprises when GitHub rolls the default image forward.
 - `github.ref_name` on a manual `workflow_dispatch` run falls back to
@@ -460,7 +443,7 @@ Notes specific to this workflow:
 ### Triggering it
 
 ```bash
-# Bump src-tauri/Cargo.toml's version and commit first, then:
+# Bump the version in Cargo.toml and config.js (§0) and commit first, then:
 git tag v1.4.0-beta.1
 git push origin v1.4.0-beta.1
 ```
@@ -574,9 +557,10 @@ GitHub's side.
 ```bash
 cd ~/github/astryx
 
-# 1. Bump the version, dropping the prerelease suffix entirely
+# 1. Bump the version in both places (§0), dropping the prerelease suffix
 #    edit src-tauri/Cargo.toml -> version = "1.4.0"
-git add src-tauri/Cargo.toml
+#    edit src/js/config.js     -> APP_VERSION: '1.4.0'
+git add src-tauri/Cargo.toml src/js/config.js
 git commit -m "Bump version to 1.4.0"
 git push
 
@@ -588,9 +572,7 @@ git push origin v1.4.0
 The `release.yml` workflow handles the rest: `prerelease: ${{
 contains(github.ref_name, '-beta') || contains(github.ref_name, '-rc')
 }}` evaluates to `false` for a plain `v1.4.0` tag, so the release is
-created as stable (still a draft, per `releaseDraft: true`). This is
-also the point at which the Windows MSI build stops being an issue —
-see §2 — since a bare `1.4.0` has no non-numeric prerelease identifier.
+created as stable (still a draft, per `releaseDraft: true`).
 
 **Publish it:**
 
@@ -679,12 +661,8 @@ Notes on this addition:
 - `gh` is pre-installed on GitHub-hosted runners; `GH_TOKEN` (not
   `GITHUB_TOKEN` — that's the variable name `gh` itself looks for) is
   set the same way as `tauri-action`'s own auth.
-- Windows step deliberately picks only the NSIS `.exe`, not the `.msi`
-  — the fixed-name "latest" URL is meant to be one unambiguous download
-  per OS, and NSIS is the one guaranteed to build on every tag (see
-  §2's MSI/prerelease caveat). If you want a fixed-name MSI URL too,
-  add it as a separate named asset once the MSI-on-beta question in §2
-  is resolved.
+- The Windows step picks the NSIS `.exe`, the only Windows installer
+  Astryx builds.
 - **The Windows NSIS output path/filename pattern here is inferred from
   Tauri's documented bundle layout, not directly confirmed against a
   successful Astryx Windows CI run as of this writing** — verify
@@ -726,5 +704,5 @@ link updates needed on future releases.
 | macOS: specific arch (CI-only today)  | `cargo tauri build --target aarch64-apple-darwin`                                             |
 | Cut a beta/RC release (manual)        | `gh release create vX.Y.Z-beta.N --prerelease --generate-notes`                               |
 | Cut a beta/RC release (CI)            | `git tag vX.Y.Z-beta.N && git push origin vX.Y.Z-beta.N`                                      |
-| Promote beta → stable                 | Bump Cargo.toml, drop suffix, tag `vX.Y.Z`, push, then `gh release edit vX.Y.Z --draft=false` |
+| Promote beta → stable                 | Bump Cargo.toml + config.js, drop suffix, tag `vX.Y.Z`, push, then `gh release edit vX.Y.Z --draft=false` |
 | Publish a draft release               | `gh release edit vTAG --draft=false`                                                          |
