@@ -150,9 +150,8 @@ const YearlyObservabilityView = {
     /**
      * Calculate and display yearly altitude
      */
-    calculateYearly(providedInputs = null) {
-        // Use provided inputs or get from DOM
-        const inputs = providedInputs || this.getYearlyInputs();
+    calculateYearly() {
+        const inputs = this.getYearlyInputs();
 
         // Validate yearly-specific inputs (no date needed)
         if (!inputs.targetName) {

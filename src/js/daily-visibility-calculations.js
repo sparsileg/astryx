@@ -25,8 +25,8 @@ const DailyVisibilityCalculations = {
     },
 
     /**
-     * Calculate astronomical twilight times for a given date
-     * Uses the same algorithm as the original app
+     * Astronomical dusk and the next dawn for a YYYY-MM-DD date; both null
+     * on a night with no darkness
      */
     calculateTwilightTimes(date, location) {
         // Parse the date string into a local-noon Date object — findAstronomicalDusk/
@@ -44,20 +44,7 @@ const DailyVisibilityCalculations = {
         const duskJD = findAstronomicalDusk(localDate, location.latitude, location.longitude, location.timezone, isDST);
         const dawnJD = findNextAstronomicalDawn(localDate, location.latitude, location.longitude, location.timezone, isDST);
 
-        // Convert JD to local time strings
-        if (duskJD && dawnJD) {
-            const duskUTC = jdToDate(duskJD);
-            const dawnUTC = jdToDate(dawnJD);
-
-            return {
-                duskJD: duskJD,
-                dawnJD: dawnJD,
-                dusk: TimeUtils.formatLocalTimeWithDate(duskUTC, location),
-                dawn: TimeUtils.formatLocalTimeWithDate(dawnUTC, location)
-            };
-        }
-
-        return { duskJD: null, dawnJD: null, dusk: null, dawn: null };
+        return duskJD && dawnJD ? { duskJD, dawnJD } : { duskJD: null, dawnJD: null };
     },
 
 
@@ -111,7 +98,6 @@ const DailyVisibilityCalculations = {
             moonUp: isMoonUpDuring(duskJD, dawnJD, latitude, longitude, elevation),
             timezone: location.timezone,
             timeZone: location.timeZone,
-            locationName: this.currentLocationName,
             blockedMinutes: blockedMinutes
         };
     },

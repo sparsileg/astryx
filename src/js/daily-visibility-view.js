@@ -441,19 +441,6 @@ const DailyVisibilityView = {
         document.getElementById('info-cards-container').style.display = 'grid';
         document.getElementById('timeline-section').style.display = 'block';
 
-        // Set title with target name and common name
-        const dateParts = data.date.split('-');
-        const date = new Date(
-            parseInt(dateParts[0]),
-            parseInt(dateParts[1]) - 1,
-            parseInt(dateParts[2])
-        );
-        const dateStr = date.toLocaleDateString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric'
-        });
-
         // Build title — target name and common name only, no date
         let titleText = data.targetName;
         if (data.commonName && data.commonName.trim()) {
@@ -693,17 +680,11 @@ const DailyVisibilityView = {
         if (APP_CONFIG.FEATURES.CLOUD_COVER) {
             const location = DataManager.getLocation(data.locationName);
             if (location) {
-                const duskPct = timelineData.jdToTimelinePercent(timelineData.duskJD) ?? 50;
-                const dawnPct = timelineData.jdToTimelinePercent(timelineData.dawnJD) ?? 50;
                 const requestId = ++this._cloudRequestId;
                 this.fetchCloudData(location.latitude, location.longitude, data.date)
                     .then(cloudData => {
                         // A newer timeline has been drawn since; its own request fills the strip (Issue #308)
                         if (requestId !== this._cloudRequestId) return;
-                        if (cloudData) {
-                            cloudData.duskPct = duskPct;
-                            cloudData.dawnPct = dawnPct;
-                        }
                         this.renderCloudStrip(container, cloudData);
                     });
             }
@@ -725,7 +706,7 @@ const DailyVisibilityView = {
             return;
         }
 
-        // Generate strategic gradient stops (original uses 200 points)
+        // Gradient stops across the timeline
         const strategicPoints = [];
         for (let i = 0; i <= 100; i++) {
             const fraction = i / 100;
