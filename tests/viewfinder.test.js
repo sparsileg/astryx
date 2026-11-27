@@ -97,3 +97,78 @@ test('the Viewfinder follows its telescope and sensor being edited or deleted (I
         FOVView._telescopesHandler = FOVView._sensorsHandler = null;
     }
 });
+
+// A stub DOM whose elements keep their listeners, for the Viewfinder's own code
+const stubDocument = () => {
+    const elements = {};
+    const element = () => ({
+        textContent: '', innerHTML: '', value: '', checked: false, dataset: {}, style: {}, listeners: {},
+        classList: { add() {}, remove() {}, toggle() {} },
+        appendChild() {}, querySelectorAll: () => [],
+        addEventListener(type, handler) { this.listeners[type] = handler; },
+    });
+    return {
+        elements,
+        getElementById: id => (elements[id] ??= element()),
+        createElement: element, querySelector: () => null,
+        addEventListener() {}, removeEventListener() {}, dispatchEvent() {},
+    };
+};
+
+test('a sky image still downloading from a previous visit never replaces the new one (Issue #391)', async () => {
+    context.document = stubDocument();
+    context.window = { addEventListener() {}, removeEventListener() {} };
+    const builds = [];
+    context.FOVHips = { buildImage: ({ raDeg }) => new Promise(resolve => builds.push(() => resolve(`sky-of-ra-${raDeg}`))) };
+    context.Image = class { set src(url) { this.url = url; this.onload(); } };
+    const saved = { ...FOVView };
+    const savedCanvasInit = FOVCanvas.init;
+    Object.assign(FOVView, {
+        getDSSFromCache: async () => FOVView.currentTarget.cached ?? null,
+        saveDSSToCache: async () => {},
+        frameCenter: () => ({ raDeg: FOVView.currentTarget.ra * 15, decDeg: FOVView.currentTarget.dec }),
+        drawActual() {}, populateTelescopeDropdown() {}, populateSensorDropdown() {},
+        setupEventListeners() {}, syncSelections() {},
+    });
+    FOVCanvas.init = () => {};
+    try {
+        const fov = { fovWidth: 1, fovHeight: 0.7 };
+        FOVView.currentTarget = { ra: 2.545, dec: 61.45 };       // IC 1805, not cached
+        const slow = FOVView.fetchAndRenderDSS(fov);
+        await new Promise(setImmediate);
+        assert.strictEqual(builds.length, 1);
+
+        // Leave the view and come back to M 31, whose image is cached
+        FOVView.destroy();
+        FOVView.init();
+        FOVView.currentTarget = { ra: 0.712, dec: 41.27, cached: 'sky-of-m31' };
+        await FOVView.fetchAndRenderDSS(fov);
+        assert.strictEqual(FOVCanvas.dssImage.url, 'sky-of-m31');
+
+        builds[0]();
+        await slow;
+        assert.strictEqual(FOVCanvas.dssImage.url, 'sky-of-m31', 'IC 1805 replaced M 31');
+    } finally {
+        Object.assign(FOVView, saved);
+        FOVCanvas.init = savedCanvasInit;
+        FOVCanvas.dssImage = null;
+    }
+});
+
+test('ticking an overlay checkbox redraws without building the sky image again (Issue #391)', () => {
+    context.document = stubDocument();
+    const saved = { ...FOVView };
+    let calculations = 0, draws = 0;
+    Object.assign(FOVView, { calculate() { calculations++; }, drawActual() { draws++; }, largerMode: false });
+    try {
+        FOVView.setupEventListeners();
+        for (const id of ['fov-show-target', 'fov-show-moon', 'fov-show-crosshair']) {
+            context.document.elements[id].listeners.change({ target: { checked: true } });
+        }
+        assert.strictEqual(calculations, 0);
+        assert.strictEqual(draws, 3);
+        assert.strictEqual(FOVView.showTarget, true);
+    } finally {
+        Object.assign(FOVView, saved);
+    }
+});

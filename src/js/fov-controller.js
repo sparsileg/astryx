@@ -50,7 +50,8 @@ const FOVView = {
         this.showTarget = true;
         this.lastToastKey = null;
         this.largerMode = false;
-        this.dssRenderGeneration = 0;
+        // Never reset: a download from an earlier visit must stay stale (Issue #391)
+        this.dssRenderGeneration++;
         this.actualModeState = null;
         this._offsetCenter = null;
         this._widerCenter = null;
@@ -283,8 +284,9 @@ const FOVView = {
         if (showMoonCheckbox) {
             showMoonCheckbox.addEventListener('change', (e) => {
                 FOVCanvas.setShowMoon(e.target.checked);
+                // Overlays only redraw; the sky image doesn't change (Issue #391)
                 if (this.largerMode) this.redrawLargeMode(this.largeFOVData);
-                else this.calculate();
+                else this.drawActual(this.lastFOVData);
             });
         }
 
@@ -294,7 +296,7 @@ const FOVView = {
             showTargetCheckbox.addEventListener('change', (e) => {
                 this.showTarget = e.target.checked;
                 if (this.largerMode) this.redrawLargeMode(this.largeFOVData);
-                else this.calculate();
+                else this.drawActual(this.lastFOVData);
             });
         }
 
@@ -304,7 +306,7 @@ const FOVView = {
             showCrosshairCheckbox.addEventListener('change', (e) => {
                 FOVCanvas.showCrosshair = e.target.checked;
                 if (this.largerMode) this.redrawLargeMode(this.largeFOVData);
-                else this.calculate();
+                else this.drawActual(this.lastFOVData);
             });
         }
 
@@ -1210,6 +1212,8 @@ ${targetRows}
      * Cleanup when view is destroyed
      */
     destroy() {
+        // A download still under way must not paint the next visit (Issue #391)
+        this.dssRenderGeneration++;
         if (this._telescopesHandler) {
             document.removeEventListener('telescopes-updated', this._telescopesHandler);
             this._telescopesHandler = null;
