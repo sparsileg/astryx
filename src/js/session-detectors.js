@@ -51,30 +51,27 @@ const SessionDetectors = {
     // D3 — Unsettled exposure start
     // -------------------------------------------------------------------------
 
-    // FusedSub.settledAtStart is already resolved by fusion (#234, joining
-    // each sub against its run's preceding dither outcome) — this detector
-    // is a rate comparison, not new computation. Reuses the settle-failure
-    // bands from LOG_ANALYSIS rather than adding D3-specific ones, since
-    // "sub started before its dither settled" and "dither failed to
-    // terminate cleanly" are the same underlying event viewed from two
-    // angles — the design doc's own D3 baseline (1.5% corpus-wide, 8.3% on
-    // 2026-07-23) is literally the settle-failure rate reused.
+    // The rate is dithers that timed out or failed over all the night's
+    // dithers, the settle-failure bands' own measure (threshold-calibration.md
+    // §3), so dithering every N subs doesn't divide it by N (Issue #398).
+    // The subs that started unsettled (fusion's settledAtStart, #234) are
+    // the evidence.
     D3_unsettledStart(fusedSession) {
-        const total = fusedSession.subs.length;
-        if (total === 0) return [];
-        const unsettled = fusedSession.subs.filter(s => !s.settledAtStart);
-        const rate = unsettled.length / total;
+        const { ditherCount, ditherFailures } = fusedSession.metrics;
+        if (!ditherCount) return [];
+        const rate = ditherFailures / ditherCount;
         const normal = APP_CONFIG.LOG_ANALYSIS.SETTLE_FAILURE_NORMAL_FRACTION;
         const anomalous = APP_CONFIG.LOG_ANALYSIS.SETTLE_FAILURE_ANOMALOUS_FRACTION;
 
         if (rate <= normal) return [];
 
+        const unsettled = fusedSession.subs.filter(s => !s.settledAtStart);
         return [SessionInvariants.createFinding({
             code: 'D3_UNSETTLED_START',
             severity: rate > anomalous ? 'warning' : 'info',
             confidence: 'measured',
-            title: `${(rate * 100).toFixed(1)}% of subs started before their dither settled`,
-            detail: `${unsettled.length} of ${total} subs (corpus baseline: 1.5%, elevated ${(normal * 100).toFixed(0)}%, anomalous ${(anomalous * 100).toFixed(0)}%).`,
+            title: `${ditherFailures} of ${ditherCount} dithers (${(rate * 100).toFixed(1)}%) didn't settle before the next sub`,
+            detail: `${unsettled.length} ${unsettled.length === 1 ? 'sub' : 'subs'} started before the dither settled (elevated over ${(normal * 100).toFixed(0)}%, anomalous over ${(anomalous * 100).toFixed(0)}% of dithers).`,
             evidence: unsettled.map(s => ({ source: 'computed', value: s.imageNo })),
             affectedSubs: unsettled.map(s => s.imageNo),
         })];

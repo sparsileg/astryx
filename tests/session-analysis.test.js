@@ -28,8 +28,8 @@ const context = loadApp([
     'js/session-report-pdf.js',
     'js/fov-calculations.js',
 ]);
-const { APP_CONFIG, SessionReportView, SessionReportPdf, AsiairLogParser, SettingsManager, TimeUtils, SessionFusion, SessionRecommendations, dateToJD, jdToDate, findTargetTransit } =
-    get(context, '({ APP_CONFIG, SessionReportView, SessionReportPdf, AsiairLogParser, SettingsManager, TimeUtils, SessionFusion, SessionRecommendations, dateToJD, jdToDate, findTargetTransit })');
+const { APP_CONFIG, SessionReportView, SessionReportPdf, AsiairLogParser, SettingsManager, TimeUtils, SessionFusion, SessionDetectors, SessionRecommendations, dateToJD, jdToDate, findTargetTransit } =
+    get(context, '({ APP_CONFIG, SessionReportView, SessionReportPdf, AsiairLogParser, SettingsManager, TimeUtils, SessionFusion, SessionDetectors, SessionRecommendations, dateToJD, jdToDate, findTargetTransit })');
 
 // Arrays made in the app's context are spread into this one before deepStrictEqual
 const parse = lines => AsiairLogParser.parse(lines.join('\n'));
@@ -401,4 +401,39 @@ test('a log is dated by its night\'s evening, the Imaging Log\'s date, even when
     assert.strictEqual(dated('2025/10/23 12:05:00', '2025/10/23 21:00:00'), '2025-10-23', 'just after noon');
     assert.strictEqual(dated('2025/11/01 00:30:00', '2025/11/01 01:00:00'), '2025-10-31', 'across a month');
     assert.strictEqual(parse(flipNight(true)).date, '2025-10-23', 'no Log enabled line: the first sub\'s time');
+});
+
+// A night of 300 s subs dithering every `every` subs; the dithers numbered
+// in `timingOut` (from 1) time out
+const ditheredNight = (subs, every, timingOut) => {
+    const lines = [...runStart('2026/10/12 20:00:00')];
+    let t = Date.UTC(2026, 9, 12, 20, 1, 0);
+    const at = () => new Date(t).toISOString().replace('T', ' ').slice(0, 19).replace(/-/g, '/');
+    for (let image = 1; image <= subs; image++) {
+        lines.push(`${at()} Exposure 300.0s image ${image}#`);
+        t += 301000;
+        if (image % every === 0) {
+            lines.push(`${at()} [Guide] Dither`);
+            t += 30000;
+            lines.push(`${at()} [Guide] ${timingOut.includes(image / every) ? 'Settle Timeout' : 'Settle Done'}`);
+            t += 1000;
+        }
+    }
+    lines.push(`${at()} [Autorun|End] Finish Autorun`);
+    return SessionFusion.fuseNight(parse(lines));
+};
+
+// Issue #398
+test('D3 compares failed dithers with all dithers, so dithering every 3 subs still warns at 10.5%', () => {
+    const [finding] = SessionDetectors.D3_unsettledStart(ditheredNight(57, 3, [1, 10]));
+    assert.strictEqual(finding.severity, 'warning');
+    assert.strictEqual(finding.title, "2 of 19 dithers (10.5%) didn't settle before the next sub");
+    assert.deepStrictEqual([...finding.affectedSubs], [4, 31]);
+});
+
+// Issue #398
+test('D3 on a night that dithers every sub gives the same rate as counting subs', () => {
+    const [finding] = SessionDetectors.D3_unsettledStart(ditheredNight(12, 1, [5]));
+    assert.strictEqual(finding.title, "1 of 12 dithers (8.3%) didn't settle before the next sub");
+    assert.deepStrictEqual([...finding.affectedSubs], [6]);
 });

@@ -53,6 +53,11 @@ const SessionFusion = {
         const span = this._computeSpan(subs);
         const coverage = this._computeCoverage(asiairParsed, phd2Parsed, subs);
         const metrics = this._computeMetrics(subs, phd2Parsed);
+        // The light runs' dithers, and those that timed out or failed: D3's
+        // rate is per dither, as its calibration is (Issue #398)
+        const dithers = lightRuns.flatMap(r => r.events).filter(e => e.type === 'dither');
+        metrics.ditherCount = dithers.length;
+        metrics.ditherFailures = dithers.filter(d => d.outcome !== 'done').length;
 
         const fusedSession = {
             night: asiairParsed.date || null,

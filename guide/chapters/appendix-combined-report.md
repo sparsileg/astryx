@@ -42,7 +42,7 @@ and **Info** is for the record.
 |:--------------------------|:---------------------------------------------------------|
 | Guide-star swap | PHD2 jumping to a different star mid-session without saying so. |
 | Cloud or transparency loss | A burst of guide failures: at least 3 in 5 minutes. |
-| Unsettled start | Subs that started before the dither settled. Warning above 5% of the subs. |
+| Unsettled start | Dithers that timed out or failed, so the next sub started before the dither settled. Info above 2% of the dithers, Warning above 5%. |
 | Truncated exposure | A sub that ended before its exposure time. |
 | Manual intervention | An autorun stopped or an autofocus cancelled by hand, Plan Tonight paused, or a gap in the log. |
 | Mount disconnect | The mount dropping its connection. |
