@@ -579,17 +579,16 @@ const DailyVisibilityView = {
         // End: target set if it's before dawn, otherwise dawn
         const setTime = (data.setJD && data.setJD <= data.dawnJD) ? data.setJD : data.dawnJD;
 
-        const separationAt = (jd) => {
-            const moonPos = getMoonPosition(jd);
-            return getAngularSeparation(moonPos.ra, moonPos.dec, data.ra, data.dec);
-        };
-        const separationRise = separationAt(riseTime);
-        const separationSet = separationAt(setTime);
+        // Closest approach over the target's stretch of the night, found as
+        // the Imaging Log and Yearly find it; the whole night when the
+        // stretch falls outside it (Issue #425)
+        const [startJD, endJD] = riseTime <= setTime ? [riseTime, setTime] : [data.duskJD, data.dawnJD];
+        const separation = getMinMoonSeparation(startJD, endJD, data.ra, data.dec, data.latitude, data.longitude, -90);
 
         const moonPhase = getNightMoonPhase(data.duskJD, data.dawnJD);
         const night = {
             moonUp: data.moonUp,
-            separation: Math.min(separationRise, separationSet),
+            separation: separation,
             // Sampled at the same point of every night so the dial steps evenly
             longitudeOffset: getMoonLongitudeOffset((riseTime + setTime) / 2, data.ra, data.dec),
             eclipticLatitude: getEclipticCoordinates(data.ra, data.dec).latitude,
@@ -908,101 +907,11 @@ const DailyVisibilityView = {
         timeline.appendChild(svg);
     },
 
-    /**
-     * Build (jd, horizonElevation) samples whose straight-line connection
-     * reproduces the horizon profile exactly, with no fixed-rate sampling.
-     *
-     * The drawn line max(minAltitude, horizonElevation(azimuth(t))) only has
-     * kinks at: (a) times when the target azimuth crosses a horizon-array
-     * breakpoint azimuth, and (b) times when horizon elevation crosses
-     * minAltitude. A single shared coarse azimuth scan brackets every (a)
-     * crossing; bisection (coarse-then-refine, same pattern as the rise/set
-     * searches) pins each to its exact time with the exact breakpoint
-     * elevation. (b) crossings are then solved between adjacent samples that
-     * straddle minAltitude. The coarse scan doubles as the base grid for the
-     * smooth curvature between kinks.
-     *
-     * Known limitation: a target transiting within ~1° of zenith swings
-     * azimuth ~180° in minutes; such a swing inside one coarse step is
-     * indistinguishable from the 0/360 wrap jump and is skipped. The old
-     * fixed-sampling code had the same blind spot.
-     */
-    buildHorizonLineSamples(horizonArray, minAltitude, startJD, endJD, ra, dec, latitude, longitude) {
-        const wrap180 = d => ((d % 360) + 540) % 360 - 180;
-        const azAt = jd => getAzimuth(jd, ra, dec, latitude, longitude);
-        const elevAt = jd => getHorizonElevationAtAzimuth(azAt(jd), horizonArray);
-        const BISECT_ITERS = 30;
-
-        // 1. Shared coarse scan — also serves as the base grid
-        const coarseSteps = 288; // every 5 minutes across the 24h window
-        const scan = [];
-        for (let i = 0; i <= coarseSteps; i++) {
-            const jd = startJD + (i / coarseSteps) * (endJD - startJD);
-            scan.push({ jd, az: azAt(jd) });
-        }
-
-        const samples = scan.map(s => ({
-            jd: s.jd,
-            elev: getHorizonElevationAtAzimuth(s.az, horizonArray)
-        }));
-
-        // 2. Exact breakpoint crossings: for each horizon point, every time
-        // the target azimuth crosses it, refined by bisection, pinned to the
-        // exact breakpoint elevation.
-        for (const hp of horizonArray) {
-            for (let i = 1; i < scan.length; i++) {
-                const d1 = wrap180(scan[i - 1].az - hp.azimuth);
-                const d2 = wrap180(scan[i].az - hp.azimuth);
-                if (d1 === 0) {
-                    samples.push({ jd: scan[i - 1].jd, elev: hp.elevation });
-                    continue;
-                }
-                // Sign change that is NOT the antipodal 0/360 wrap jump
-                if (Math.sign(d1) !== Math.sign(d2) && Math.abs(d2 - d1) < 180) {
-                    let lo = scan[i - 1].jd, hi = scan[i].jd, dLo = d1;
-                    for (let iter = 0; iter < BISECT_ITERS; iter++) {
-                        const mid = (lo + hi) / 2;
-                        const dm = wrap180(azAt(mid) - hp.azimuth);
-                        if (dm === 0) { lo = mid; hi = mid; break; }
-                        if (Math.sign(dm) === Math.sign(dLo)) { lo = mid; dLo = dm; }
-                        else { hi = mid; }
-                    }
-                    samples.push({ jd: (lo + hi) / 2, elev: hp.elevation });
-                }
-            }
-        }
-
-        samples.sort((a, b) => a.jd - b.jd);
-
-        // 3. Exact max() switch points: where adjacent samples straddle
-        // minAltitude, bisect so the drawn corner sits exactly on the line.
-        const switches = [];
-        for (let i = 1; i < samples.length; i++) {
-            const g1 = samples[i - 1].elev - minAltitude;
-            const g2 = samples[i].elev - minAltitude;
-            if ((g1 < 0 && g2 > 0) || (g1 > 0 && g2 < 0)) {
-                let lo = samples[i - 1].jd, hi = samples[i].jd, gLo = g1;
-                for (let iter = 0; iter < BISECT_ITERS; iter++) {
-                    const mid = (lo + hi) / 2;
-                    const gm = elevAt(mid) - minAltitude;
-                    if (gm === 0) { lo = mid; hi = mid; break; }
-                    if (Math.sign(gm) === Math.sign(gLo)) { lo = mid; gLo = gm; }
-                    else { hi = mid; }
-                }
-                switches.push({ jd: (lo + hi) / 2, elev: minAltitude });
-            }
-        }
-
-        samples.push(...switches);
-        samples.sort((a, b) => a.jd - b.jd);
-        return samples;
-    },
-
 
     /**
      * Draw merged minimum altitude and horizon line
      * Shows the effective minimum: max(minAltitude, horizonElevation) at each azimuth.
-     * Point list is built geometrically (see buildHorizonLineSamples) rather than
+     * Point list is built geometrically (see getHorizonLineSamples in astro-target.js) rather than
      * by fixed-rate sampling, so narrow horizon features are never missed.
      */
     drawMinimumAltitudeLine(timeline, minAltitude, data) {
@@ -1029,7 +938,7 @@ const DailyVisibilityView = {
                 { jd: timelineEndJD, elev: minAltitude }
             ];
         } else {
-            samples = this.buildHorizonLineSamples(
+            samples = getHorizonLineSamples(
                 horizonArray, minAltitude,
                 timelineStartJD, timelineEndJD,
                 targetRA, targetDEC, latitude, longitude

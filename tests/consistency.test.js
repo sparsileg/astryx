@@ -22,6 +22,7 @@ const context = loadApp([
     'js/astro-sun.js',
     'js/astro-target.js',
     'js/daily-visibility-calculations.js',
+    'js/daily-visibility-view.js',
     'js/seqplan-calculations.js',
 ], [], { now: '2026-01-01T12:00:00Z' });
 const { BestMonths, Daily, SeqPlan } = get(context, `({
@@ -157,4 +158,31 @@ test('Daily Visibility Blocked comes from the location\'s horizon profile only w
     assert.strictEqual(without.blockedMinutes, 0);
     // Behind the trees the target isn't visible, so it rises later with the horizon on
     assert.ok(withHorizon.riseJD > without.riseJD);
+});
+
+test('Daily Visibility\'s separation is the closest approach over the target\'s night, as the Imaging Log and Yearly find it (Issue #425)', () => {
+    const DailyView = get(context, 'DailyVisibilityView');
+    // The Pleiades, which the Moon passes within 2° on 23 February 2026
+    const m45 = { object: 'M 45', ra: 3.79, dec: 24.1 };
+    const separationAt = get(context, `jd => {
+        const moon = getMoonPosition(jd);
+        return getAngularSeparation(${m45.ra}, ${m45.dec}, moon.ra, moon.dec);
+    }`);
+    let shown;
+    context.DVMoonDial = { update: (element, night) => { shown = night.separation; }, interferenceLevel: () => '' };
+    context.document = { getElementById: () => ({}) };
+    context.DataManager = { getLocation: () => location(SITES.home) };
+    const closerBetween = [];
+    for (let day = 1; day <= 28; day++) {
+        const dateStr = isoDate(new Date(2026, 1, day));
+        const data = Daily.assembleSkyglowData(m45, dateStr, 'Home', 15, false);
+        DailyView.populateSeparationDetails(data);
+        const start = Math.max(data.riseJD ?? data.duskJD, data.duskJD);
+        const end = Math.min(data.setJD ?? data.dawnJD, data.dawnJD);
+        const ends = Math.min(separationAt(start), separationAt(end));
+        assert.ok(shown <= ends + 1e-9, `${dateStr}: ${shown} beyond the ends' ${ends}`);
+        if (ends - shown > 0.2) closerBetween.push(dateStr);
+    }
+    // That night the Moon is closest between the target's rise and set
+    assert.deepStrictEqual(closerBetween, ['2026-02-23']);
 });

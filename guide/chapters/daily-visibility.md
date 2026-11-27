@@ -142,8 +142,8 @@ A dial shows where the Moon is in relation to your target:
   approaching the target; on the right it has passed it. Near 12 o'clock it's
   at its closest, and at 6 o'clock it's on the far side of the sky.
 - **The number** beside the dial is how far apart the Moon and the target
-  are, in degrees: the closer of the separations at the start and end of
-  the target's night.
+  are, in degrees: their closest approach during the target's night, from
+  when it rises (or dusk) to when it sets (or dawn).
 
 The Moon moves about 13° a day against the stars, so as you step through the
 nights with ▶, it travels clockwise round the dial, once a month. Many
