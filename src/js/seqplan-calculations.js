@@ -427,10 +427,10 @@ const SeqPlanCalculations = {
 
         if (optimizedTargets.length > 0) {
             const firstTarget = optimizedTargets[0];
-            const initialAlt = getAltitude(initialStartJD, firstTarget.ra, firstTarget.dec,
-                                           location.latitude, location.longitude);
 
-            if (initialAlt < minAltitude) {
+            // The horizon profile counts too, as it does for the end (Issue #388)
+            if (!isVisibleAt(initialStartJD, firstTarget.ra, firstTarget.dec,
+                             location.latitude, location.longitude, minAltitude, location.horizon)) {
                 const riseJD = findTargetRise(
                     initialStartJD,
                     dawnJD,
@@ -445,7 +445,7 @@ const SeqPlanCalculations = {
                 if (riseJD) {
                     sessionStartJD = riseJD;
                 } else {
-                    console.warn(`First target ${firstTarget.name} never rises above ${minAltitude}°`);
+                    Log.debug(`First target ${firstTarget.name} never rises above ${minAltitude}° and the horizon profile`);
                 }
             }
         }

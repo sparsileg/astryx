@@ -33,10 +33,10 @@ const context = loadApp([
     'js/optimizer-calculations.js',
 ], [], { now: '2026-01-01T12:00:00Z' });
 get(context, `SettingsManager.settings.dstConfig.mode = 'never'`);
-const { SeqPlan, SeqPlanOptimizer, Optimizer, BestMonths, Yearly, SettingsManager, NOTIONAL_HORIZON } = get(context, `({
+const { SeqPlan, SeqPlanOptimizer, Optimizer, BestMonths, Yearly, SettingsManager, NOTIONAL_HORIZON, isVisibleAt, APP_CONFIG } = get(context, `({
     SeqPlan: SeqPlanCalculations, SeqPlanOptimizer, Optimizer: OptimizerCalculations,
     BestMonths, Yearly: YearlyObservabilityCalculations, SettingsManager,
-    NOTIONAL_HORIZON: APP_CONFIG.NOTIONAL_HORIZON
+    NOTIONAL_HORIZON: APP_CONFIG.NOTIONAL_HORIZON, isVisibleAt, APP_CONFIG
 })`);
 
 const TARGETS = {
@@ -173,6 +173,22 @@ for (const [name, [date, loc, names, overrides]] of Object.entries(PLANS)) {
         matchSnapshot(`seqplan ${name}`, planSummary(plan));
     });
 }
+
+test('Sequence Planner: the session waits for the first target to clear the horizon profile, not only Min Alt (Issue #388)', () => {
+    // A 40° tree line from azimuth 45° to 135°: M 31 is above Min Alt but behind it at dusk
+    const trees = [
+        { azimuth: 0, elevation: 0 }, { azimuth: 44, elevation: 0 }, { azimuth: 45, elevation: 40 },
+        { azimuth: 135, elevation: 40 }, { azimuth: 136, elevation: 0 }, { azimuth: 359, elevation: 0 },
+    ];
+    const loc = location('home', trees);
+    const targets = planTargets(['M31', 'M33']);
+    const { session, results } = generatePlan(targets, sessionConfig('2026-08-19', loc, { minAltitude: 20 }));
+    const first = TARGETS[results[0].targetId];
+    const visible = jd => isVisibleAt(jd, first.ra, first.dec, loc.latitude, loc.longitude, 20, loc.horizon);
+    assert.ok(session.sessionStartJD > session.duskJD, 'start delayed past dusk');
+    assert.ok(visible(session.sessionStartJD), 'first target clear at the start');
+    assert.ok(!visible(session.sessionStartJD - 2 * APP_CONFIG.TARGET_SEARCH_STEP_SIZE), 'and not before');
+});
 
 // More than SEQ_PLAN_MAX_REORDER_TARGETS targets: targets that are too low
 // are skipped, and no slot pays for a meridian flip it could avoid
