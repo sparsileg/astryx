@@ -191,20 +191,17 @@ const SeqPlanTimeline = {
         const yOffset = this.LABEL_AREA_HEIGHT;
         const blockHeight = this.BLOCK_HEIGHT;
 
-        // Get target data for altitude calculations
+        // Each target's span, drawn from the coordinates the plan used, so a
+        // pin the target database renamed or moved still has its curve (Issue #430)
         const targets = new Map();
         events.filter(e => e.type === 'imaging').forEach(event => {
             if (!targets.has(event.targetId)) {
-                // Get target from DataManager - use targetId which contains the name
-                const target = DataManager.getTarget(event.targetId);
-                if (target) {
-                    targets.set(event.targetId, {
-                        ra: target.ra,
-                        dec: target.dec,
-                        startJD: event.startJD,
-                        endJD: event.endJD
-                    });
-                }
+                targets.set(event.targetId, {
+                    ra: event.ra,
+                    dec: event.dec,
+                    startJD: event.startJD,
+                    endJD: event.endJD
+                });
             } else {
                 // Expand time range
                 const t = targets.get(event.targetId);
@@ -282,7 +279,6 @@ const SeqPlanTimeline = {
             }
         });
 
-        let markerCount = 0;
         // Draw transit markers - only if transit occurs during imaging window
         targetTransits.forEach((transitJD, targetId) => {
             const imagingWindow = targetWindows.get(targetId);

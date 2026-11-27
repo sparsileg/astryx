@@ -65,10 +65,7 @@ const SeqPlanOptimizer = {
                 transitJD: transitJD,
                 riseJD: riseJD,
                 setJD: setJD,
-                nearestTransitJD: nearestTransitJD,
-                suggestedOrder: 0,
-                userOrder: 0,
-                orderOverridden: false
+                nearestTransitJD: nearestTransitJD
             };
         });
 
@@ -77,12 +74,6 @@ const SeqPlanOptimizer = {
             (a.riseJD ?? session.sessionStartJD) - (b.riseJD ?? session.sessionStartJD) ||
             a.nearestTransitJD - b.nearestTransitJD ||
             a.name.localeCompare(b.name));
-
-        // Assign suggested order
-        scoredTargets.forEach((target, index) => {
-            target.suggestedOrder = index + 1;
-            target.userOrder = index + 1; // Initialize to suggested
-        });
 
         return scoredTargets;
     },

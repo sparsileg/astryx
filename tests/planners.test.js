@@ -80,7 +80,6 @@ function planTargets(names, exposureTime = 300, catalog = TARGETS) {
     return names.map(name => ({
         targetId: name, name, ra: catalog[name].ra, dec: catalog[name].dec, common: '',
         exposureTime, allocatedPercent: 100 / names.length,
-        userOrder: 0, suggestedOrder: 0, orderOverridden: false,
     }));
 }
 
@@ -128,6 +127,11 @@ function checkPlanRules(name, targets, { session, ordered, results, skipped, eve
         if (i > 0 && events[i].targetId === events[i - 1].targetId) {
             assert.ok(events[i].startJD >= events[i - 1].startJD - 1e-9, `${name}: event ${i} out of order`);
         }
+    }
+    // The timeline's altitude curve draws from the plan's coordinates (Issue #430)
+    for (const e of events.filter(e => e.type === 'imaging')) {
+        const t = targets.find(t => t.targetId === e.targetId);
+        assert.deepStrictEqual([e.ra, e.dec], [t.ra, t.dec], `${name}: ${e.targetId} imaging event coordinates`);
     }
 
     // The optimizer must do at least as well as the set-time order with an equal split

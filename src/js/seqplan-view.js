@@ -103,10 +103,7 @@ const SeqPlanView = {
             dec: target.dec,
             common: target.common || '',
             exposureTime: SettingsManager.getSeqPlanExposure(target.name),
-            allocatedPercent: 0, // Will be set to equal division
-            userOrder: 0,
-            suggestedOrder: 0,
-            orderOverridden: false
+            allocatedPercent: 0 // Will be set to equal division
         }));
 
         // Set equal allocation
@@ -881,8 +878,6 @@ const SeqPlanView = {
                 if (index <= 0) return;
                 [this.calculatedResults[index - 1], this.calculatedResults[index]] =
                     [this.calculatedResults[index], this.calculatedResults[index - 1]];
-                this.calculatedResults[index].orderOverridden = true;
-                this.calculatedResults[index - 1].orderOverridden = true;
                 this._afterReorder();
             });
         });
@@ -896,8 +891,6 @@ const SeqPlanView = {
                 if (index >= this.calculatedResults.length - 1) return;
                 [this.calculatedResults[index], this.calculatedResults[index + 1]] =
                     [this.calculatedResults[index + 1], this.calculatedResults[index]];
-                this.calculatedResults[index].orderOverridden = true;
-                this.calculatedResults[index + 1].orderOverridden = true;
                 this._afterReorder();
             });
         });

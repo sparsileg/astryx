@@ -204,9 +204,11 @@ const SeqPlanCalculations = {
                             startJD: segmentStart,
                             endJD: afStart,
                             description: target.name,
+                            ra: target.ra,
+                            dec: target.dec,
                             transitJD: target.transitJD,
                             altitudeConstraint: target.altitudeConstraint,
-                            horizonViolations: target.horizonViolations || []
+                            horizonViolations: target.horizonViolations ?? []
                         });
 
                         const afEnd = afStart + (session.autofocusDuration / 1440);
@@ -231,9 +233,11 @@ const SeqPlanCalculations = {
                         startJD: segmentStart,
                         endJD: pauseBeforeJD,
                         description: target.name,
+                        ra: target.ra,
+                        dec: target.dec,
                         transitJD: target.transitJD,
                         altitudeConstraint: target.altitudeConstraint,
-                        horizonViolations: target.horizonViolations || []
+                        horizonViolations: target.horizonViolations ?? []
                     });
                 }
 
@@ -288,9 +292,11 @@ const SeqPlanCalculations = {
                             startJD: segmentStart,
                             endJD: afStart,
                             description: target.name,
+                            ra: target.ra,
+                            dec: target.dec,
                             transitJD: target.transitJD,
                             altitudeConstraint: target.altitudeConstraint,
-                            horizonViolations: target.horizonViolations || []
+                            horizonViolations: target.horizonViolations ?? []
                         });
 
                         const afEnd = afStart + (session.autofocusDuration / 1440);
@@ -314,9 +320,11 @@ const SeqPlanCalculations = {
                     startJD: segmentStart,
                     endJD: target.imagingEndJD,
                     description: target.name,
+                    ra: target.ra,
+                    dec: target.dec,
                     transitJD: target.transitJD,
                     altitudeConstraint: target.altitudeConstraint,
-                    horizonViolations: target.horizonViolations || []
+                    horizonViolations: target.horizonViolations ?? []
                 });
 
             } else {
@@ -334,9 +342,11 @@ const SeqPlanCalculations = {
                             startJD: segmentStart,
                             endJD: afStart,
                             description: target.name,
+                            ra: target.ra,
+                            dec: target.dec,
                             transitJD: target.transitJD,
                             altitudeConstraint: target.altitudeConstraint,
-                            horizonViolations: target.horizonViolations || []
+                            horizonViolations: target.horizonViolations ?? []
                         });
 
                         const afEnd = afStart + (session.autofocusDuration / 1440);
@@ -360,9 +370,11 @@ const SeqPlanCalculations = {
                     startJD: segmentStart,
                     endJD: target.imagingEndJD,
                     description: target.name,
+                    ra: target.ra,
+                    dec: target.dec,
                     transitJD: target.transitJD,
                     altitudeConstraint: target.altitudeConstraint,
-                    horizonViolations: target.horizonViolations || []
+                    horizonViolations: target.horizonViolations ?? []
                 });
             }
         }
