@@ -31,8 +31,7 @@ const OptimizerView = {
     init() {
         Log.debug('Initializing Target Optimizer view');
 
-        // Set default date to today
-        DateInput.set(document.getElementById('optimizer-date'), TimeUtils.getTodayString());
+        DateInput.set(document.getElementById('optimizer-date'), TimeUtils.getTonightString());
 
         this.updateFilterSourceOption();
         this.attachEventHandlers();

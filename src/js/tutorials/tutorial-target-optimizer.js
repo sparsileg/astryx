@@ -56,7 +56,7 @@ const TUTORIAL_TARGET_OPTIMIZER = {
             id: 'date',
             type: 'callout',
             title: 'Observation Date',
-            body: 'Set the date you are planning to image. The Optimizer calculates dusk and dawn for your selected location on this date and uses that window as the basis for all scoring.<br><br>The field defaults to today each time you open the view.',
+            body: 'Set the date you are planning to image. The Optimizer calculates dusk and dawn for your selected location on this date and uses that window as the basis for all scoring.<br><br>The field defaults to tonight each time you open the view; before noon, that is the night you are in.',
             target: '#optimizer-date',
             position: 'bottom',
             waitFor: 'next',

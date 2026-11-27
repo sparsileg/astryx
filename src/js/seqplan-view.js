@@ -24,8 +24,7 @@ const SeqPlanView = {
         await this.loadPinnedTargets();
         // Populate dropdowns
         this.populateLocationDropdown();
-        // Set default date to today (using local date, not UTC)
-        DateInput.set(document.getElementById('seq-plan-date'), TimeUtils.getTodayString());
+        DateInput.set(document.getElementById('seq-plan-date'), TimeUtils.getTonightString());
 
         this.loadSettings();
         this.attachEventHandlers();

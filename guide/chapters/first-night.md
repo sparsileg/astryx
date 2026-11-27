@@ -49,7 +49,7 @@ picks the ones that suit *tonight*.
 
 1. In the Results card, click **Send to Optimizer**.
 2. Open **Target Optimizer** (see [Target Optimizer](target-optimizer.md)).
-   The date starts at today.
+   The date starts at tonight.
 3. In the source list, choose **Filter Targets**, which now shows how many
    targets you sent. The results update as soon as you choose.
 
