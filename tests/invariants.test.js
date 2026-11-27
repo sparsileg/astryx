@@ -22,7 +22,7 @@ const A = get(context, `({
     dateToJD, jdToDate, getLST, getAltitude, getAzimuth, getAngularSeparation,
     getHorizonElevationAtAzimuth, getSunPosition, getMoonPhase, getNightMoonPhase, calculateMoonRiseSet,
     findAstronomicalDusk, findNextAstronomicalDawn, findTargetRise, findTargetSet, findNightVisibility,
-    findTargetTransit, scanVisibility, findSolarMidnight, getTransitHour, getNightSamples, getHoursAboveAltitude,
+    findTargetTransit, scanVisibility, getLowestAltitude, findSolarMidnight, getTransitHour, getNightSamples, getHoursAboveAltitude,
     STEP: APP_CONFIG.TARGET_SEARCH_STEP_SIZE
 })`);
 
@@ -189,6 +189,19 @@ test('circumpolar targets never set and never-rising targets never rise', () => 
             assert.ok(A.scanVisibility(start, end, ra, circumpolar, site.latitude, site.longitude, 0).visible, `${name} circumpolar ra=${ra}`);
             assert.strictEqual(A.findTargetRise(start, end, ra, neverRises, site.latitude, site.longitude, 0), null, `${name} never rises ra=${ra}`);
             assert.ok(!A.scanVisibility(start, end, ra, neverRises, site.latitude, site.longitude, 0).visible, `${name} never rises ra=${ra}`);
+        }
+    }
+});
+
+test('the lowest altitude is the lowest a target reaches in a day (Issue #375)', () => {
+    for (const [name, site] of Object.entries(SITES)) {
+        for (let dec = -85; dec <= 85; dec += 17) {
+            let lowest = 90;
+            for (let jd = YEAR_START_JD; jd < YEAR_START_JD + 1; jd += MINUTE) {
+                lowest = Math.min(lowest, A.getAltitude(jd, 3, dec, site.latitude, site.longitude));
+            }
+            // Near the nadir a 1-minute step can miss the lowest point by a few hundredths
+            assert.ok(Math.abs(A.getLowestAltitude(dec, site.latitude) - lowest) < 0.1, `${name} dec ${dec}: ${lowest}`);
         }
     }
 });

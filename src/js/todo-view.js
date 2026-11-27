@@ -381,21 +381,8 @@ const ToDoView = {
             const { riseJD, setJD } = findNightVisibility(duskJD, target.ra, target.dec,
                                                   location.latitude, location.longitude, minAltitude);
 
-            // Check if target is truly circumpolar (never sets below minAltitude over 24 hours)
-            let isCircumpolar = false;
-            let lowestAltitude = 90;
-
-            // Sample over 24 hours to find minimum altitude
-            const fullDayStart = duskJD - 0.5; // Start 12 hours before dusk
-            for (let h = 0; h < 24; h += 0.5) {
-                const testJD = fullDayStart + h / 24;
-                const alt = getAltitude(testJD, target.ra, target.dec, location.latitude, location.longitude);
-                if (alt < lowestAltitude) lowestAltitude = alt;
-            }
-
-            if (lowestAltitude >= minAltitude) {
-                isCircumpolar = true;
-            }
+            // Never below minAltitude, from its lower culmination (Issue #375)
+            const isCircumpolar = getLowestAltitude(target.dec, location.latitude) >= minAltitude;
 
             // Longest unbroken stretch above altitude in darkness
             const darkHours = getHoursAboveAltitude(nightSamples, target.ra, target.dec, location.latitude, minAltitude).longestHours;
@@ -426,7 +413,8 @@ const ToDoView = {
                 isCircumpolar: isCircumpolar
             };
 
-            if (darkHours >= minDarkHours || isCircumpolar) {
+            // Circumpolar too: a night under minDarkHours suits no target (Issue #375)
+            if (darkHours >= minDarkHours) {
                 observable.push(targetInfo);
             } else {
                 notObservable.push(targetInfo);

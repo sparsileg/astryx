@@ -128,3 +128,14 @@ test('A Custom start in a fall-back night\'s repeated hour is its first reading,
     assert.strictEqual(first('london', '2026-03-28', '01:30'), null);
     assert.strictEqual(first('cerroTololo', '2026-09-05', '00:30'), null);
 });
+
+test('To Do lists no target as observable on a night under the minimum dark hours, circumpolar or not (Issue #375)', () => {
+    // Helsinki, mid-April: about an hour of astronomical darkness
+    const polaris = { name: 'Polaris', object: 'Polaris', ra: 2.53, dec: 89.26 };
+    const night = toDoNight('2026-04-20', SITES.helsinki, polaris);
+    assert.ok(night.dawnJD - night.duskJD < 2 / 24, 'night too long for the check');
+    assert.strictEqual(night.observable.length, 0);
+    assert.strictEqual(night.notObservable[0].isCircumpolar, true);
+    // A long night keeps it
+    assert.strictEqual(toDoNight('2026-11-20', SITES.helsinki, polaris).observable.length, 1);
+});

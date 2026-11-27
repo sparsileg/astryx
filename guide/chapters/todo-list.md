@@ -53,8 +53,10 @@ in two:
 
 - **Observable** holds the targets that spend at least two unbroken
   hours above your minimum altitude between astronomical dusk and dawn.
-  Targets that never drop below your minimum altitude (circumpolar targets)
-  always count.
+  That applies to targets that never drop below your minimum altitude
+  (circumpolar targets) too: on a night with under two hours of
+  astronomical darkness, as near midsummer at high latitudes, nothing is
+  Observable.
 - **Not Observable** holds the rest.
 
 The minimum altitude here is the **Min Altitude** in Settings.

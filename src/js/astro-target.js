@@ -274,6 +274,17 @@ function findVisibilityDip(startJD, endJD, raHours, decDeg, latitude, longitude,
 }
 
 /**
+ * A target's lowest altitude in a day, at lower culmination: |lat + dec| − 90.
+ * At or above minAltitude, it never sets below it (Issue #375).
+ * @param {number} decDeg - Declination (degrees)
+ * @param {number} latitude - Observer latitude (degrees)
+ * @returns {number} Altitude (degrees)
+ */
+function getLowestAltitude(decDeg, latitude) {
+    return Math.abs(latitude + decDeg) - 90;
+}
+
+/**
  * Minutes of darkness the horizon profile costs: between dusk and dawn, the
  * target at or above minAltitude but behind the horizon (Issue #377)
  * @param {number} duskJD - Astronomical dusk
