@@ -36,6 +36,11 @@ const FOVView = {
             this._targetChangedHandler = () => this.render();
             document.addEventListener('current-target-changed', this._targetChangedHandler);
         }
+        // The canvas labels are sized by the font size when drawn (Issue #443)
+        if (!this._appearanceHandler) {
+            this._appearanceHandler = () => this.refit();
+            document.addEventListener('appearance-changed', this._appearanceHandler);
+        }
 
         // Dispatch view loaded event
         document.dispatchEvent(new CustomEvent('fov-view-loaded'));
@@ -1239,6 +1244,10 @@ ${targetRows}
         if (this._targetChangedHandler) {
             document.removeEventListener('current-target-changed', this._targetChangedHandler);
             this._targetChangedHandler = null;
+        }
+        if (this._appearanceHandler) {
+            document.removeEventListener('appearance-changed', this._appearanceHandler);
+            this._appearanceHandler = null;
         }
         if (this._resizeObserver) {
             this._resizeObserver.disconnect();

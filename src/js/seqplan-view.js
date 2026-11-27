@@ -47,6 +47,8 @@ const SeqPlanView = {
                 }, 250);
             };
             window.addEventListener('resize', this._redrawTimeline);
+            // and on a theme or font size change (Issue #443)
+            document.addEventListener('appearance-changed', this._redrawTimeline);
             this.resizeListenerAdded = true;
         }
 
@@ -1207,6 +1209,7 @@ const SeqPlanView = {
     destroy() {
         if (this._redrawTimeline) {
             window.removeEventListener('resize', this._redrawTimeline);
+            document.removeEventListener('appearance-changed', this._redrawTimeline);
             this._redrawTimeline = null;
             this.resizeListenerAdded = false;
         }

@@ -127,22 +127,28 @@ const SettingsManager = {
     },
 
     /**
-     * Update theme
+     * Update theme. Applied before it's saved, so a failed save still
+     * leaves it on screen (Issue #443)
      */
     async updateTheme(theme) {
         this.settings.theme = theme;
-        await this.saveSettings();
         this.applyTheme(theme);
+        await this.saveSettings();
     },
 
     /**
-     * Apply theme to DOM
+     * Apply theme to DOM. Once the new stylesheet has loaded, views that
+     * draw with theme colors are told to redraw (Issue #443)
      */
     applyTheme(theme) {
         const themeLink = document.getElementById('theme-css');
         if (themeLink) {
-            const themeFile = (theme || APP_CONFIG.DEFAULT_THEME).toLowerCase();
-            themeLink.href = `css/themes/${themeFile}.css`;
+            const themeFile = (theme ?? APP_CONFIG.DEFAULT_THEME).toLowerCase();
+            const href = `css/themes/${themeFile}.css`;
+            if (themeLink.getAttribute('href') !== href) {
+                themeLink.addEventListener('load', () => document.dispatchEvent(new CustomEvent('appearance-changed')), { once: true });
+                themeLink.href = href;
+            }
         }
 
         // Update theme dropdown label if it exists
@@ -163,17 +169,19 @@ const SettingsManager = {
      */
     async updateFontSize(px) {
         this.settings.fontSizePx = px;
-        await this.saveSettings();
         this.applyFontSize(px);
+        await this.saveSettings();
     },
 
     /**
-     * Set the root font size, which every rem in the app follows (issue #272)
+     * Set the root font size, which every rem in the app follows (issue #272),
+     * and tell views that draw text sized by scaledPx to redraw (Issue #443)
      */
     applyFontSize(px) {
         document.documentElement.style.fontSize = `${px}px`;
         const label = document.getElementById('font-size-dropdown-label');
         if (label) label.textContent = `${px} px`;
+        document.dispatchEvent(new CustomEvent('appearance-changed'));
     },
 
     /**

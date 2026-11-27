@@ -51,6 +51,14 @@ const ToDoView = {
             this._locationChangedHandler = () => this.renderToDoList();
             document.addEventListener('selected-location-changed', this._locationChangedHandler);
         }
+        // A chart takes the theme's colors and font size when drawn: redraw
+        // it from the night already worked out (Issue #443)
+        if (!this._appearanceHandler) {
+            this._appearanceHandler = () => {
+                if (document.getElementById('todo-rise-chart')) this.renderCurrentSort();
+            };
+            document.addEventListener('appearance-changed', this._appearanceHandler);
+        }
         if (!this._minAltitudeChangedHandler) {
             this._minAltitudeChangedHandler = () => this.renderToDoList();
             document.addEventListener('min-altitude-changed', this._minAltitudeChangedHandler);
@@ -157,6 +165,13 @@ const ToDoView = {
         if (this.currentSort === 'rise' || this.riseTimeViewMode === 'chart') {
             this.calculateNight();
         }
+        this.renderCurrentSort();
+    },
+
+    /**
+     * Show the list in its current sort, from the night already worked out
+     */
+    renderCurrentSort() {
         if (this.currentSort === 'month') {
             this.renderByMonth();
         } else if (this.currentSort === 'rise') {
@@ -1026,6 +1041,10 @@ const ToDoView = {
         if (this._minAltitudeChangedHandler) {
             document.removeEventListener('min-altitude-changed', this._minAltitudeChangedHandler);
             this._minAltitudeChangedHandler = null;
+        }
+        if (this._appearanceHandler) {
+            document.removeEventListener('appearance-changed', this._appearanceHandler);
+            this._appearanceHandler = null;
         }
     },
 

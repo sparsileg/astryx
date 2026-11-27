@@ -66,6 +66,14 @@ const YearlyObservabilityView = {
             this._locationChangedHandler = () => this.calculateYearly();
             document.addEventListener('selected-location-changed', this._locationChangedHandler);
         }
+        // The graph takes the theme's colors when drawn (Issue #443)
+        if (!this._appearanceHandler) {
+            this._appearanceHandler = () => {
+                const cached = this.lastGraphData;
+                if (cached) this.renderYearlyObservabilityGraph(cached.altitudeData, cached.inputs);
+            };
+            document.addEventListener('appearance-changed', this._appearanceHandler);
+        }
         if (!this._targetChangedHandler) {
             this._targetChangedHandler = () => this.calculateYearly();
             document.addEventListener('current-target-changed', this._targetChangedHandler);
@@ -95,6 +103,10 @@ const YearlyObservabilityView = {
         if (this._locationChangedHandler) {
             document.removeEventListener('selected-location-changed', this._locationChangedHandler);
             this._locationChangedHandler = null;
+        }
+        if (this._appearanceHandler) {
+            document.removeEventListener('appearance-changed', this._appearanceHandler);
+            this._appearanceHandler = null;
         }
         if (this._targetChangedHandler) {
             document.removeEventListener('current-target-changed', this._targetChangedHandler);

@@ -47,33 +47,7 @@ const UIManager = {
             themeLabel.textContent = item.textContent;
             themeDropdown.classList.remove('open');
             await SettingsManager.updateTheme(value);
-
-            // Wait for CSS to load before re-rendering
-            const themeLink = document.getElementById('theme-css');
-            if (themeLink) {
-                themeLink.addEventListener('load', () => this.redrawCanvasCharts(), { once: true });
-            }
         });
-    },
-
-    /**
-     * Redraw the canvas charts on screen, whose colors and text sizes are read at draw time
-     */
-    redrawCanvasCharts() {
-        // Re-render sequence planner timeline if it's currently displayed
-        const seqPlanTimeline = document.getElementById('seq-plan-timeline');
-        if (seqPlanTimeline && SeqPlanView.calculatedResults?.length > 0 && SeqPlanView.currentSession) {
-            const events = SeqPlanCalculations.generateTimelineEvents(
-                SeqPlanView.calculatedResults,
-                SeqPlanView.currentSession
-            );
-            SeqPlanTimeline.render(events, SeqPlanView.currentSession.sessionStartJD, SeqPlanView.currentSession.sessionEndJD, SeqPlanView.currentSession);
-        }
-        // Re-render the To Do chart if it's displayed, in its current sort
-        const todoRiseChart = document.getElementById('todo-rise-chart');
-        if (todoRiseChart && typeof ToDoView !== 'undefined' && ToDoView.riseTimeData) {
-            ToDoView.renderToDoList();
-        }
     },
 
     /**
@@ -104,7 +78,6 @@ const UIManager = {
             if (!item) return;
             dropdown.classList.remove('open');
             await SettingsManager.updateFontSize(Number(item.dataset.value));
-            this.redrawCanvasCharts();
         });
     },
 
