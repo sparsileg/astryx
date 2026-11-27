@@ -252,37 +252,36 @@ const SeqPlanView = {
     },
 
     /**
+     * Each overhead dropdown, the setting it is saved as, and its default,
+     * so loading, saving and planning read them the same way (Issue #430)
+     */
+    _overheadDropdowns() {
+        return [
+            { field: 'autofocusInterval',    id: 'seq-plan-af-interval',   setting: 'seqPlanAutofocusInterval',    fallback: APP_CONFIG.SEQ_PLAN_DEFAULT_AF_INTERVAL_MINUTES },
+            { field: 'autofocusDuration',    id: 'seq-plan-af-duration',   setting: 'seqPlanAutofocusDuration',    fallback: APP_CONFIG.SEQ_PLAN_DEFAULT_AF_DURATION_MINUTES },
+            { field: 'calibrationDuration',  id: 'seq-plan-cal-duration',  setting: 'seqPlanCalibrationDuration',  fallback: APP_CONFIG.SEQ_PLAN_DEFAULT_CALIBRATION_MINUTES },
+            { field: 'meridianFlipPause',    id: 'seq-plan-flip-pause',    setting: 'seqPlanMeridianFlipPause',    fallback: APP_CONFIG.SEQ_PLAN_DEFAULT_FLIP_PAUSE_MINUTES },
+            { field: 'meridianFlipDuration', id: 'seq-plan-flip-duration', setting: 'seqPlanMeridianFlipDuration', fallback: APP_CONFIG.SEQ_PLAN_DEFAULT_FLIP_DURATION_MINUTES },
+            { field: 'meridianFlipOffset',   id: 'seq-plan-flip-offset',   setting: 'seqPlanMeridianFlipOffset',   fallback: APP_CONFIG.SEQ_PLAN_DEFAULT_FLIP_OFFSET_MINUTES },
+        ];
+    },
+
+    /** An overhead dropdown's minutes, or its default if none is selected (Issue #430) */
+    _overheadValue({ id, fallback }) {
+        return parseInt(this._getDropdownValue(`${id}-menu`, String(fallback)));
+    },
+
+    /**
      * Load saved settings from SettingsManager
      */
     loadSettings() {
         const globalMinAlt = SettingsManager.getGlobalMinAltitude();
         this._setDropdownValue('seq-plan-min-altitude-menu', 'seq-plan-min-altitude-label', globalMinAlt);
 
-
-        this._setDropdownValue(
-            'seq-plan-af-interval-menu', 'seq-plan-af-interval-label',
-            SettingsManager.getSetting('seqPlanAutofocusInterval', 60)
-        );
-        this._setDropdownValue(
-            'seq-plan-af-duration-menu', 'seq-plan-af-duration-label',
-            SettingsManager.getSetting('seqPlanAutofocusDuration', 2)
-        );
-        this._setDropdownValue(
-            'seq-plan-flip-pause-menu', 'seq-plan-flip-pause-label',
-            SettingsManager.getSetting('seqPlanMeridianFlipPause', APP_CONFIG.SEQ_PLAN_DEFAULT_FLIP_PAUSE_MINUTES)
-        );
-        this._setDropdownValue(
-            'seq-plan-flip-duration-menu', 'seq-plan-flip-duration-label',
-            SettingsManager.getSetting('seqPlanMeridianFlipDuration', 2)
-        );
-        this._setDropdownValue(
-            'seq-plan-flip-offset-menu', 'seq-plan-flip-offset-label',
-            SettingsManager.getSetting('seqPlanMeridianFlipOffset', 0)
-        );
-        this._setDropdownValue(
-            'seq-plan-cal-duration-menu', 'seq-plan-cal-duration-label',
-            SettingsManager.getSetting('seqPlanCalibrationDuration', 5)
-        );
+        for (const dropdown of this._overheadDropdowns()) {
+            this._setDropdownValue(`${dropdown.id}-menu`, `${dropdown.id}-label`,
+                SettingsManager.getSetting(dropdown.setting, dropdown.fallback));
+        }
 
         const framesPerDither = SettingsManager.getFramesPerDither();
         this._setDropdownValue(
@@ -297,27 +296,16 @@ const SeqPlanView = {
     },
 
     /**
-     * Save settings to SettingsManager
+     * Save settings to SettingsManager, in one write (Issue #430)
      */
     async saveSettings() {
-        await SettingsManager.saveSetting('seqPlanAutofocusEnabled',
-            document.getElementById('seq-plan-af-enabled').checked);
-        await SettingsManager.saveSetting('seqPlanAutofocusInterval',
-            parseFloat(this._getDropdownValue('seq-plan-af-interval-menu', '60')));
-        await SettingsManager.saveSetting('seqPlanAutofocusDuration',
-            parseFloat(this._getDropdownValue('seq-plan-af-duration-menu', '2')));
-
-        await SettingsManager.saveSetting('seqPlanMeridianFlipPause',
-            parseFloat(this._getDropdownValue('seq-plan-flip-pause-menu', '4')));
-        await SettingsManager.saveSetting('seqPlanMeridianFlipDuration',
-            parseFloat(this._getDropdownValue('seq-plan-flip-duration-menu', '2')));
-        await SettingsManager.saveSetting('seqPlanMeridianFlipOffset',
-            parseFloat(this._getDropdownValue('seq-plan-flip-offset-menu', '0')));
-
-        await SettingsManager.saveSetting('seqPlanCalibrationDuration',
-            parseFloat(this._getDropdownValue('seq-plan-cal-duration-menu', '5')));
-        await SettingsManager.setFramesPerDither(
-            parseInt(this._getDropdownValue('seq-plan-frames-per-dither-menu', '3')));
+        const values = {
+            seqPlanAutofocusEnabled: document.getElementById('seq-plan-af-enabled').checked,
+            framesPerDither: parseInt(this._getDropdownValue('seq-plan-frames-per-dither-menu',
+                String(APP_CONFIG.DEFAULT_FRAMES_PER_DITHER))),
+        };
+        for (const dropdown of this._overheadDropdowns()) values[dropdown.setting] = this._overheadValue(dropdown);
+        await SettingsManager.saveSettingValues(values);
     },
 
     /**
@@ -570,21 +558,17 @@ const SeqPlanView = {
         const locationName = this._getDropdownValue('seq-plan-location-menu');
         const location = DataManager.getLocations()[locationName];
 
+        const overheads = Object.fromEntries(this._overheadDropdowns().map(d => [d.field, this._overheadValue(d)]));
         return {
             date: date,
             location: location,
             // Location records don't hold their own name (Issue #330)
             locationName,
-            minAltitude: parseInt(this._getDropdownValue('seq-plan-min-altitude-menu', '35')),
+            minAltitude: parseInt(this._getDropdownValue('seq-plan-min-altitude-menu', String(APP_CONFIG.DEFAULT_MIN_ALTITUDE_DEG))),
             startTimeMode: this._getDropdownValue('seq-plan-start-time-menu', 'dusk'),
             customStartTime: TimeInput.value(document.getElementById('seq-plan-custom-time')),
             autofocusEnabled: document.getElementById('seq-plan-af-enabled').checked,
-            autofocusInterval: parseInt(this._getDropdownValue('seq-plan-af-interval-menu', '60')),
-            autofocusDuration: parseInt(this._getDropdownValue('seq-plan-af-duration-menu', '2')),
-            calibrationDuration: parseInt(this._getDropdownValue('seq-plan-cal-duration-menu', '5')),
-            meridianFlipPause: parseInt(this._getDropdownValue('seq-plan-flip-pause-menu', '4')),
-            meridianFlipDuration: parseInt(this._getDropdownValue('seq-plan-flip-duration-menu', '2')),
-            meridianFlipOffset: parseInt(this._getDropdownValue('seq-plan-flip-offset-menu', '0')),
+            ...overheads,
             // Not rounded: the learned values are in tenths (issue #295)
             interExposureTime: SettingsManager.getFramesPerDither() === 0
                 ? SettingsManager.getLearnedSubGapS()

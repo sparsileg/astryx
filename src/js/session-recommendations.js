@@ -326,7 +326,7 @@ const SessionRecommendations = {
         if (!derived) return null;
 
         const pauseSettingS = SettingsManager.getSetting('seqPlanMeridianFlipPause', APP_CONFIG.SEQ_PLAN_DEFAULT_FLIP_PAUSE_MINUTES) * 60;
-        const offsetSettingS = (SettingsManager.getSetting('seqPlanMeridianFlipOffset', 0)) * 60;
+        const offsetSettingS = (SettingsManager.getSetting('seqPlanMeridianFlipOffset', APP_CONFIG.SEQ_PLAN_DEFAULT_FLIP_OFFSET_MINUTES)) * 60;
         const subExposureS = this._lastSubExposureS(run, event.pauseStartedAt);
         return { derived, subExposureS, pauseSettingS, offsetSettingS, subFitWaitS: this._subFitWaitS(derived, subExposureS, pauseSettingS) };
     },

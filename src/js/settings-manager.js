@@ -77,6 +77,15 @@ const SettingsManager = {
     },
 
     /**
+     * Set several settings and save them in one write (Issue #430)
+     * @param {Object} values - Setting keys and their values
+     */
+    async saveSettingValues(values) {
+        Object.assign(this.settings, values);
+        await this.saveSettings();
+    },
+
+    /**
      * Save settings to IndexedDB
      */
     async saveSettings() {
@@ -567,11 +576,6 @@ const SettingsManager = {
 
     getFramesPerDither() {
         return this.settings.framesPerDither ?? APP_CONFIG.DEFAULT_FRAMES_PER_DITHER;
-    },
-
-    async setFramesPerDither(value) {
-        this.settings.framesPerDither = value;
-        await this.saveSettings();
     }
 
 };

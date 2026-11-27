@@ -290,6 +290,12 @@ const APP_CONFIG = {
     SEQ_PLAN_DEFAULT_EXPOSURE_S: 300,         // Exposure a target starts with until one is typed for it (issue #264)
     SEQ_PLAN_EXPOSURE_INPUT_DELAY_MS: 300,    // Wait after the last keystroke in an exposure field before recalculating
     SEQ_PLAN_MAX_EARLY_START_MINUTES: 60,     // A Custom start may be up to this long before astronomical dusk
+    // Overheads until one is set (Issue #430)
+    SEQ_PLAN_DEFAULT_AF_INTERVAL_MINUTES: 60,
+    SEQ_PLAN_DEFAULT_AF_DURATION_MINUTES: 2,
+    SEQ_PLAN_DEFAULT_FLIP_DURATION_MINUTES: 2,
+    SEQ_PLAN_DEFAULT_FLIP_OFFSET_MINUTES: 0,
+    SEQ_PLAN_DEFAULT_CALIBRATION_MINUTES: 5,
     SEQ_PLAN_DEFAULT_FLIP_PAUSE_MINUTES: 4,   // Meridian Flip Pause until one is set; Log Analysis checks flips against it too (#338)
 
     // External data APIs

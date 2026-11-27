@@ -298,3 +298,41 @@ test('The Optimizer\'s summary keeps the scored count and why the rest were left
         OptimizerView.currentResults = null;
     }
 });
+
+test('A Sequence Plan saves its settings in one write, with the defaults the plan uses (Issue #430)', async () => {
+    // A context of its own: earlier tests stub the planner's saveSettings and buildSessionConfig
+    const writes = [];
+    const planner = loadApp(['js/config.js', 'js/settings-manager.js', 'js/data-manager.js', 'js/seqplan-view.js'], [], {
+        globals: {
+            DBManager: { put: async (store, record) => { writes.push(record.data); } },
+            // No dropdown has a selection, so every value is its default
+            document: { getElementById: id => (id === 'seq-plan-af-enabled' ? { checked: true } : null) },
+            DateInput: { value: () => '2026-10-17' },
+            TimeInput: { value: () => null },
+        },
+    });
+    const { View, Settings, Data, c } = get(planner, '({ View: SeqPlanView, Settings: SettingsManager, Data: DataManager, c: APP_CONFIG })');
+    Settings.settings = {};
+    Data.getLocations = () => ({});
+
+    await View.saveSettings();
+    assert.strictEqual(writes.length, 1, 'one settings write');
+    const saved = writes[0];
+    assert.deepStrictEqual({ ...saved }, {
+        seqPlanAutofocusEnabled: true,
+        framesPerDither: c.DEFAULT_FRAMES_PER_DITHER,
+        seqPlanAutofocusInterval: c.SEQ_PLAN_DEFAULT_AF_INTERVAL_MINUTES,
+        seqPlanAutofocusDuration: c.SEQ_PLAN_DEFAULT_AF_DURATION_MINUTES,
+        seqPlanCalibrationDuration: c.SEQ_PLAN_DEFAULT_CALIBRATION_MINUTES,
+        seqPlanMeridianFlipPause: c.SEQ_PLAN_DEFAULT_FLIP_PAUSE_MINUTES,
+        seqPlanMeridianFlipDuration: c.SEQ_PLAN_DEFAULT_FLIP_DURATION_MINUTES,
+        seqPlanMeridianFlipOffset: c.SEQ_PLAN_DEFAULT_FLIP_OFFSET_MINUTES,
+    });
+    const session = View.buildSessionConfig();
+    assert.deepStrictEqual(
+        [session.autofocusInterval, session.autofocusDuration, session.calibrationDuration,
+            session.meridianFlipPause, session.meridianFlipDuration, session.meridianFlipOffset],
+        [saved.seqPlanAutofocusInterval, saved.seqPlanAutofocusDuration, saved.seqPlanCalibrationDuration,
+            saved.seqPlanMeridianFlipPause, saved.seqPlanMeridianFlipDuration, saved.seqPlanMeridianFlipOffset],
+        'the plan uses the saved defaults');
+});
