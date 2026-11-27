@@ -52,7 +52,8 @@ With **Rise Time**, Astryx works out the darkness on the night in the
 in two:
 
 - **Observable** holds the targets that spend at least two unbroken
-  hours above your minimum altitude between astronomical dusk and dawn.
+  hours above your minimum altitude, and clear of the location's horizon
+  profile, between astronomical dusk and dawn.
   That applies to targets that never drop below your minimum altitude
   (circumpolar targets) too: on a night with under two hours of
   astronomical darkness, as near midsummer at high latitudes, nothing is
@@ -79,7 +80,9 @@ they rise. Each row shows:
 - a pin and a gold background behind the name if the target is pinned,
 - the designation, type, and up to two common names,
 - **Rise** and **Set**: the times the target climbs above and sinks below
-  your minimum altitude, in the location's local time. Circumpolar targets
+  your minimum altitude, or the location's horizon profile where that's
+  higher, in the location's local time. They match Daily Visibility with
+  **Horizon** ticked. Circumpolar targets
   show "Circumpolar" for both. If the target is already above your minimum
   altitude at dusk, Rise is when it climbed above it that afternoon. "N/A"
   means the target never climbs above your minimum altitude that day.

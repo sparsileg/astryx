@@ -378,14 +378,16 @@ const ToDoView = {
 
         // Calculate rise/set times for each target
         toDoTargets.forEach(target => {
+            // Clearing the horizon profile too, as Daily Visibility does with Horizon ticked (Issue #375)
             const { riseJD, setJD } = findNightVisibility(duskJD, target.ra, target.dec,
-                                                  location.latitude, location.longitude, minAltitude);
+                                                  location.latitude, location.longitude, minAltitude, location.horizon);
 
             // Never below minAltitude, from its lower culmination (Issue #375)
             const isCircumpolar = getLowestAltitude(target.dec, location.latitude) >= minAltitude;
 
             // Longest unbroken stretch above altitude in darkness
-            const darkHours = getHoursAboveAltitude(nightSamples, target.ra, target.dec, location.latitude, minAltitude).longestHours;
+            const darkHours = getHoursAboveAltitude(nightSamples, target.ra, target.dec, location.latitude, minAltitude,
+                                                    location.horizon).longestHours;
 
             // Format rise/set times
             let riseTimeStr = 'N/A';

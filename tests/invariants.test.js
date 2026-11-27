@@ -22,7 +22,7 @@ const A = get(context, `({
     dateToJD, jdToDate, getLST, getAltitude, getAzimuth, getAngularSeparation,
     getHorizonElevationAtAzimuth, getSunPosition, getMoonPhase, getNightMoonPhase, calculateMoonRiseSet,
     findAstronomicalDusk, findNextAstronomicalDawn, findTargetRise, findTargetSet, findNightVisibility,
-    findTargetTransit, scanVisibility, getLowestAltitude, findSolarMidnight, getTransitHour, getNightSamples, getHoursAboveAltitude,
+    findTargetTransit, scanVisibility, getLowestAltitude, isVisibleAt, findSolarMidnight, getTransitHour, getNightSamples, getHoursAboveAltitude,
     STEP: APP_CONFIG.TARGET_SEARCH_STEP_SIZE
 })`);
 
@@ -202,6 +202,35 @@ test('the lowest altitude is the lowest a target reaches in a day (Issue #375)',
             }
             // Near the nadir a 1-minute step can miss the lowest point by a few hundredths
             assert.ok(Math.abs(A.getLowestAltitude(dec, site.latitude) - lowest) < 0.1, `${name} dec ${dec}: ${lowest}`);
+        }
+    }
+});
+
+test('dark hours with a horizon profile: a flat one changes nothing, trees match a minute-by-minute scan (Issue #375)', () => {
+    const flat = [0, 90, 180, 270].map(azimuth => ({ azimuth, elevation: 0 }));
+    const trees = [
+        { azimuth: 0, elevation: 0 }, { azimuth: 44.9, elevation: 0 }, { azimuth: 45, elevation: 25 },
+        { azimuth: 135, elevation: 25 }, { azimuth: 135.1, elevation: 0 }, { azimuth: 270, elevation: 0 },
+    ];
+    for (const [name, site] of Object.entries(SITES)) {
+        const date = new Date(2026, 10, 26);
+        const duskJD = A.findAstronomicalDusk(date, site.latitude, site.longitude, site.timezone, false);
+        const dawnJD = A.findNextAstronomicalDawn(date, site.latitude, site.longitude, site.timezone, false);
+        if (duskJD === null || dawnJD === null) continue;
+        const samples = A.getNightSamples(duskJD, dawnJD, site.longitude);
+        for (let ra = 0; ra < 24; ra += 2.3) {
+            for (const dec of [-60, -20, 0, 20, 60]) {
+                const plain = A.getHoursAboveAltitude(samples, ra, dec, site.latitude, 15);
+                const level = A.getHoursAboveAltitude(samples, ra, dec, site.latitude, 15, flat);
+                assert.ok(Math.abs(plain.totalHours - level.totalHours) < 1e-9, `${name} ${ra} ${dec} flat`);
+                let visibleMinutes = 0;
+                for (let jd = duskJD; jd < dawnJD; jd += MINUTE) {
+                    if (A.isVisibleAt(jd, ra, dec, site.latitude, site.longitude, 15, trees)) visibleMinutes++;
+                }
+                const hidden = A.getHoursAboveAltitude(samples, ra, dec, site.latitude, 15, trees).totalHours;
+                // To the 10-minute sampling step, at each edge of the trees
+                assert.ok(Math.abs(hidden * 60 - visibleMinutes) <= 20, `${name} ra ${ra} dec ${dec}: ${hidden * 60} vs ${visibleMinutes}`);
+            }
         }
     }
 });

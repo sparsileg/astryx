@@ -419,10 +419,12 @@ function getNightSamples(duskJD, dawnJD, longitude) {
  * @param {number} decDeg - Target declination (degrees)
  * @param {number} latitude - Observer latitude (degrees)
  * @param {number} minAltitude - Minimum altitude (degrees)
+ * @param {Array} [horizonArray] - Horizon profile; the target must clear it
+ *   as well as minAltitude (Issue #375)
  * @returns {Object} { totalHours, longestHours }: all time above, and the
  *   longest unbroken stretch
  */
-function getHoursAboveAltitude(samples, raHours, decDeg, latitude, minAltitude) {
+function getHoursAboveAltitude(samples, raHours, decDeg, latitude, minAltitude, horizonArray = null) {
     // sin(alt) = sin(dec)sin(lat) + cos(dec)cos(lat)cos(LST - RA)
     const dec = degreesToRadians(decDeg);
     const lat = degreesToRadians(latitude);
@@ -435,7 +437,19 @@ function getHoursAboveAltitude(samples, raHours, decDeg, latitude, minAltitude) 
     const { stepHours } = samples;
 
     // How far above minAltitude the target is at sample i (in sin(alt))
-    const above = i => a + b * (samples.cosLST[i] * cosRA + samples.sinLST[i] * sinRA) - sinMin;
+    const aboveMin = i => a + b * (samples.cosLST[i] * cosRA + samples.sinLST[i] * sinRA) - sinMin;
+
+    // With a horizon profile, how far above the higher of minAltitude and
+    // the profile at the target's azimuth; Best Months never passes one
+    const aboveHorizon = i => {
+        const cosHA = samples.cosLST[i] * cosRA + samples.sinLST[i] * sinRA;
+        const sinHA = samples.sinLST[i] * cosRA - samples.cosLST[i] * sinRA;
+        const azimuth = (radiansToDegrees(Math.atan2(-Math.cos(dec) * sinHA,
+            Math.sin(dec) * Math.cos(lat) - Math.cos(dec) * Math.sin(lat) * cosHA)) + 360) % 360;
+        const floor = Math.max(minAltitude, getHorizonElevationAtAzimuth(azimuth, horizonArray));
+        return a + b * cosHA - Math.sin(degreesToRadians(floor));
+    };
+    const above = horizonArray === null ? aboveMin : aboveHorizon;
 
     // Each slice counts the part of it the target is up, its rise or set
     // found between the slice's two samples, so a run is measured to the

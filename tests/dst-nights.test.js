@@ -16,6 +16,7 @@ const context = loadApp([
     'js/settings-manager.js',
     'js/utils-time.js',
     'js/astro-core.js',
+    'js/astro-moon.js',
     'js/astro-sun.js',
     'js/astro-target.js',
     'js/daily-visibility-calculations.js',
@@ -70,11 +71,11 @@ test('Daily Visibility labels: each sits where its clock hour occurs, both hemis
 });
 
 // To Do's night for one target at a site, as calculateNight works it out
-function toDoNight(dateStr, site, target) {
+function toDoNight(dateStr, site, target, minAltitude = 30) {
     context.ToDoManager = { getToDoTargets: () => [target] };
     context.DataManager = { getLocation: () => site };
     SettingsManager.settings.selectedLocation = 'test';
-    SettingsManager.settings.globalMinAltitude = 30;
+    SettingsManager.settings.globalMinAltitude = minAltitude;
     ToDoView.selectedDate = dateStr;
     ToDoView.calculateNight();
     return ToDoView.riseTimeData;
@@ -138,4 +139,21 @@ test('To Do lists no target as observable on a night under the minimum dark hour
     assert.strictEqual(night.notObservable[0].isCircumpolar, true);
     // A long night keeps it
     assert.strictEqual(toDoNight('2026-11-20', SITES.helsinki, polaris).observable.length, 1);
+});
+
+test('To Do and Daily Visibility give the same rise and set behind a horizon profile (Issue #375)', () => {
+    const trees = [
+        { azimuth: 0, elevation: 0 }, { azimuth: 44.9, elevation: 0 }, { azimuth: 45, elevation: 25 },
+        { azimuth: 135, elevation: 25 }, { azimuth: 135.1, elevation: 0 }, { azimuth: 270, elevation: 0 },
+    ];
+    const home = { ...SITES.home, horizon: trees };
+    const m42 = { name: 'M 42', object: 'M 42', ra: 5.588, dec: -5.39 };
+    const toDo = toDoNight('2026-11-26', home, m42, 15);
+    const { duskJD, dawnJD } = DailyVisibilityCalculations.calculateTwilightTimes('2026-11-26', home);
+    const daily = DailyVisibilityCalculations.calculateSingleDay('2026-11-26', duskJD, dawnJD, m42.ra, m42.dec, home, 15, trees);
+    const [card] = toDo.observable;
+    assert.strictEqual(card.riseJD, daily.riseJD);
+    assert.strictEqual(card.setJD, daily.setJD);
+    // Later than on a flat horizon
+    assert.ok(card.riseJD > toDoNight('2026-11-26', SITES.home, m42, 15).observable[0].riseJD);
 });
