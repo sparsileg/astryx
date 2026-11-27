@@ -1142,6 +1142,17 @@ const Phd2LogParser = {
         return `${start} – ${end}`;
     },
 
+    // A session's typical time between guide frames, in seconds: the
+    // exposure plus the camera's download and processing, a fixed fraction
+    // of a second that's a large share of a 1 s exposure (Issue #399)
+    medianFrameIntervalS(session) {
+        const intervals = session.frames.slice(1).map((frame, i) => frame.t - session.frames[i].t).filter(d => d > 0);
+        if (intervals.length === 0) return null;
+        const sorted = intervals.sort((a, b) => a - b);
+        const mid = Math.floor(sorted.length / 2);
+        return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+    },
+
     _parsePhd2Time(timeStr) {
         if (!timeStr) return null;
         return TimeUtils.parseWallClock(timeStr);

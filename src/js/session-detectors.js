@@ -153,13 +153,15 @@ const SessionDetectors = {
         const factor = APP_CONFIG.LOG_ANALYSIS.CADENCE_IRREGULAR_FACTOR;
 
         for (const session of context.phd2Parsed.sessions) {
-            const exposureS = session.equipment.guideExposureMs ? session.equipment.guideExposureMs / 1000 : null;
-            if (!exposureS || session.frames.length < 2) continue;
+            // Against the session's own median interval, so the camera's
+            // per-frame overhead at a short exposure isn't irregular (Issue #399)
+            const typicalS = Phd2LogParser.medianFrameIntervalS(session);
+            if (typicalS == null) continue;
 
             let irregularCount = 0;
             for (let i = 1; i < session.frames.length; i++) {
                 const interval = session.frames[i].t - session.frames[i - 1].t;
-                if (interval > exposureS * factor) irregularCount++;
+                if (interval > typicalS * factor) irregularCount++;
             }
 
             if (irregularCount > anomalousCount) {
@@ -168,7 +170,7 @@ const SessionDetectors = {
                     severity: 'warning',
                     confidence: 'measured',
                     title: `Guide session ${session.num}: ${irregularCount} irregular frame intervals`,
-                    detail: `Intervals exceeding ${factor}x guide exposure (corpus baseline: 0-6 clean, 59/33 on known-bad sessions). Anomalous threshold: ${anomalousCount}.`,
+                    detail: `Intervals over ${factor}× the session's median frame interval (corpus baseline: 0-6 clean, 59/33 on known-bad sessions). Anomalous threshold: ${anomalousCount}.`,
                     evidence: [{ source: 'phd2', value: irregularCount }],
                     timeRange: { from: session.startTime, to: session.endTime },
                 }));

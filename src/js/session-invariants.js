@@ -294,14 +294,19 @@ const SessionInvariants = {
         let worst = null;
 
         for (const session of phd2Parsed.sessions) {
-            if (!session.startTime || !session.endTime || !session.equipment.guideExposureMs) continue;
+            if (!session.startTime || !session.endTime) continue;
             if (session.frames.length < shortSessionFrames) continue;
             const start = Phd2LogParser._parsePhd2Time(session.startTime);
             const end = Phd2LogParser._parsePhd2Time(session.endTime);
             if (!start || !end) continue;
             const durationS = (end - start) / 1000;
             if (durationS <= 0) continue;
-            const expectedS = session.frames.length * (session.equipment.guideExposureMs / 1000);
+            // Against the session's own frame interval, not the nominal
+            // exposure, whose share of the interval falls with a short
+            // exposure (Issue #399); lost frames still lengthen the session
+            const intervalS = Phd2LogParser.medianFrameIntervalS(session);
+            if (intervalS == null) continue;
+            const expectedS = session.frames.length * intervalS;
             const deltaFraction = Math.abs(durationS - expectedS) / durationS;
             if (deltaFraction > toleranceFraction && (!worst || deltaFraction > worst.deltaFraction)) {
                 worst = { session, durationS, expectedS, deltaFraction };
@@ -310,7 +315,7 @@ const SessionInvariants = {
 
         return this._result({
             id: 'I6',
-            expected: worst ? `~${worst.durationS.toFixed(0)}s (session duration)` : 'frame count × exposure ≈ session duration',
+            expected: worst ? `~${worst.durationS.toFixed(0)}s (session duration)` : 'frame count × median frame interval ≈ session duration',
             actual: worst ? `${worst.expectedS.toFixed(0)}s from ${worst.session.frames.length} frames (session ${worst.session.num})` : 'within tolerance on all sessions',
             tolerance: toleranceFraction,
             passed: !worst,

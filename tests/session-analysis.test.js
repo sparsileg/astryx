@@ -28,8 +28,8 @@ const context = loadApp([
     'js/session-report-pdf.js',
     'js/fov-calculations.js',
 ]);
-const { APP_CONFIG, SessionReportView, SessionReportPdf, AsiairLogParser, SettingsManager, TimeUtils, SessionFusion, SessionDetectors, SessionRecommendations, dateToJD, jdToDate, findTargetTransit } =
-    get(context, '({ APP_CONFIG, SessionReportView, SessionReportPdf, AsiairLogParser, SettingsManager, TimeUtils, SessionFusion, SessionDetectors, SessionRecommendations, dateToJD, jdToDate, findTargetTransit })');
+const { APP_CONFIG, SessionReportView, SessionReportPdf, AsiairLogParser, SettingsManager, TimeUtils, SessionFusion, SessionDetectors, SessionInvariants, SessionRecommendations, dateToJD, jdToDate, findTargetTransit } =
+    get(context, '({ APP_CONFIG, SessionReportView, SessionReportPdf, AsiairLogParser, SettingsManager, TimeUtils, SessionFusion, SessionDetectors, SessionInvariants, SessionRecommendations, dateToJD, jdToDate, findTargetTransit })');
 
 // Arrays made in the app's context are spread into this one before deepStrictEqual
 const parse = lines => AsiairLogParser.parse(lines.join('\n'));
@@ -436,4 +436,35 @@ test('D3 on a night that dithers every sub gives the same rate as counting subs'
     const [finding] = SessionDetectors.D3_unsettledStart(ditheredNight(12, 1, [5]));
     assert.strictEqual(finding.title, "1 of 12 dithers (8.3%) didn't settle before the next sub");
     assert.deepStrictEqual([...finding.affectedSubs], [6]);
+});
+
+// A PHD2 session of `count` frames every `everyS` seconds at a nominal
+// `exposureMs`, starting 22:00; `skip` frames are lost after the 100th
+const guideSession = (exposureMs, everyS, count = 600, skip = 0) => {
+    const frames = [];
+    for (let i = 0; i < count; i++) frames.push({ n: i + 1, t: (i + (i >= 100 ? skip : 0)) * everyS });
+    const endS = frames[frames.length - 1].t;
+    const clock = s => `2026-10-12 ${String(22 + Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(Math.floor(s) % 60).padStart(2, '0')}`;
+    return { num: 1, startTime: clock(0), endTime: clock(endS), equipment: { guideExposureMs: exposureMs }, frames, drops: [] };
+};
+
+// Issue #399
+test('I6 and D7 measure guide frames against the session\'s own interval, so a short exposure\'s overhead passes', () => {
+    for (const [exposureMs, everyS] of [[2000, 2.4], [1000, 1.2], [1000, 1.3], [500, 0.7]]) {
+        const phd2Parsed = { sessions: [guideSession(exposureMs, everyS)] };
+        assert.strictEqual(SessionInvariants._checkI6({}, phd2Parsed).passed, true, `${exposureMs} ms every ${everyS} s`);
+        assert.deepStrictEqual([...SessionDetectors.D7_cadenceIrregularity({}, { phd2Parsed })], [], `${exposureMs} ms every ${everyS} s`);
+    }
+});
+
+// Issue #399
+test('a session that lost frames still fails I6, and one with a burst of long intervals still fires D7', () => {
+    // 200 of 600 frames lost: the session runs a third longer than its frames
+    assert.strictEqual(SessionInvariants._checkI6({}, { sessions: [guideSession(1000, 1.2, 600, 200)] }).passed, false);
+
+    const session = guideSession(1000, 1.2);
+    // 20 intervals of 2.5 s, as on a cloudy stretch
+    for (let i = 300; i < session.frames.length; i++) session.frames[i].t += Math.min(i - 299, 20) * 1.3;
+    const [finding] = SessionDetectors.D7_cadenceIrregularity({}, { phd2Parsed: { sessions: [session] } });
+    assert.strictEqual(finding.title, 'Guide session 1: 20 irregular frame intervals');
 });

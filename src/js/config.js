@@ -433,7 +433,7 @@ const APP_CONFIG = {
         CLOUD_WINDOW_S: 300,                  // D2: window the guide-failure density is counted over
         CLOUD_MIN_FAILURES: 3,                // D2: guide failures in one window that flag it
         CLOUD_COOLING_SEARCH_MIN: 30,         // D2: look this far either side of a window for a cooling reversal (AF runs about hourly)
-        CADENCE_IRREGULAR_FACTOR: 1.5,        // D7: a frame interval over this multiple of the guide exposure is irregular (§10)
+        CADENCE_IRREGULAR_FACTOR: 1.5,        // D7: a frame interval over this multiple of the session's median interval is irregular (§10, Issue #399)
         ORTHOGONALITY_OUTLIER_DEG: 3.5,       // D10: just outside the corpus range of -3.40° to 2.40°
         AF_DURATION_OUTLIER_FACTOR: 1.5,      // D11: an AF cycle over this multiple of AF_DURATION_TYPICAL_S is slow
         AF_STAR_SIZE_GROWTH_FACTOR: 1.3,      // D11: last third's mean achieved star size over the first third's by this factor
