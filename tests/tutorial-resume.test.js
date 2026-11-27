@@ -69,3 +69,48 @@ test('With no way-in step, a saved step whose control is missing restarts the tu
     showing = new Set([steps[saved].target]);
     assert.deepStrictEqual(plan('admin-tools', saved), { index: saved, resumeTo: null });
 });
+
+test('After the restore\'s reload, Backup & Restore carries on at Restore Complete, not at the menu (Issue #415)', async () => {
+    showing = new Set();
+    const steps = tutorial('backup-restore').steps;
+    const complete = stepIndex('backup-restore', 'restore-complete');
+    const saved = { _loadProgress: TutorialEngine._loadProgress, _showStep: TutorialEngine._showStep,
+        _teardown: TutorialEngine._teardown, _saveProgress: TutorialEngine._saveProgress };
+    const progress = {};
+    const stored = {};
+    context.localStorage = { setItem: (key, value) => { stored[key] = value; } };
+    Object.assign(TutorialEngine, {
+        _loadProgress: async id => progress[id] ?? null,
+        _saveProgress: async (id, currentStep, completed) => { progress[id] = { currentStep, completed }; },
+        _showStep: () => {},
+        _teardown: () => {},
+    });
+    try {
+        // The click on Restore has moved the tutorial on, but its delayed save
+        // hasn't run when the restore reloads Astryx
+        TutorialEngine._currentTutorial = tutorial('backup-restore');
+        TutorialEngine._currentStepIndex = complete;
+        progress['backup-restore'] = { currentStep: stepIndex('backup-restore', 'restore-targets'), completed: false };
+        await TutorialEngine.saveForReload();
+        assert.strictEqual(progress['backup-restore'].currentStep, complete);
+        assert.strictEqual(stored[TutorialEngine.RESUME_AFTER_RELOAD_KEY], 'backup-restore');
+
+        await TutorialEngine.start('backup-restore', { atSavedStep: true });
+        assert.strictEqual(steps[TutorialEngine._currentStepIndex].id, 'restore-complete');
+        assert.strictEqual(TutorialEngine._resumeTo, null);
+
+        // Resume from the menu still goes through the way-in step (#327)
+        await TutorialEngine.start('backup-restore');
+        assert.strictEqual(steps[TutorialEngine._currentStepIndex].target, '#system-menu-btn');
+        assert.strictEqual(TutorialEngine._resumeTo, complete);
+
+        // A saved step whose control isn't showing falls back to the way-in step
+        progress['backup-restore'] = { currentStep: stepIndex('backup-restore', 'restore-targets'), completed: false };
+        await TutorialEngine.start('backup-restore', { atSavedStep: true });
+        assert.strictEqual(steps[TutorialEngine._currentStepIndex].target, '#system-menu-btn');
+    } finally {
+        Object.assign(TutorialEngine, saved);
+        TutorialEngine._currentTutorial = null;
+        TutorialEngine._resumeTo = null;
+    }
+});

@@ -18,7 +18,18 @@ const TutorialEngine = {
     // Public API
     // -------------------------------------------------------------------------
 
-    async start(tutorialId) {
+    // The tutorial to resume after a reload it caused (Issue #415)
+    RESUME_AFTER_RELOAD_KEY: 'resumeTutorialAfterReload',
+
+    /**
+     * Start a tutorial, or resume it from its saved progress
+     * @param {string} tutorialId
+     * @param {object} [options]
+     * @param {boolean} [options.atSavedStep] - resume at the saved step itself,
+     *   not the way-in step before it: after a reload the tutorial caused,
+     *   when the saved step needs no view or dialog (Issue #415)
+     */
+    async start(tutorialId, { atSavedStep = false } = {}) {
         const tutorial = TUTORIAL_REGISTRY.tutorials[tutorialId];
         if (!tutorial) {
             console.error(`TutorialEngine: unknown tutorial "${tutorialId}"`);
@@ -34,7 +45,9 @@ const TutorialEngine = {
 
         const progress = await this._loadProgress(tutorialId);
         const saved = (progress && !progress.completed) ? progress.currentStep : 0;
-        const { index, resumeTo } = this._resumePlan(tutorial, saved);
+        const { index, resumeTo } = (atSavedStep && this._stepReady(tutorial.steps[saved]))
+            ? { index: saved, resumeTo: null }
+            : this._resumePlan(tutorial, saved);
         this._currentStepIndex = index;
         this._resumeTo = resumeTo;
 
@@ -60,6 +73,17 @@ const TutorialEngine = {
         } else {
             show();
         }
+    },
+
+    /**
+     * Before a reload the tutorial causes (a restore): save the step it's on,
+     * which a click step's delayed advance may not have saved yet, and flag
+     * the tutorial to resume there after the reload (Issue #415)
+     */
+    async saveForReload() {
+        if (!this._currentTutorial) return;
+        await this._saveProgress(this._currentTutorial.id, this._currentStepIndex, false);
+        localStorage.setItem(this.RESUME_AFTER_RELOAD_KEY, this._currentTutorial.id);
     },
 
     skipStep() {

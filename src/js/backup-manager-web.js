@@ -968,10 +968,7 @@ const BackupManagerWeb = {
         }
 
         // Reload at once; the success message shows after it (App.init)
-        const activeTutorial = TutorialEngine._currentTutorial?.id;
-        if (activeTutorial) {
-            localStorage.setItem('resumeTutorialAfterReload', activeTutorial);
-        }
+        await TutorialEngine.saveForReload();
         localStorage.setItem(this.RESTORED_MESSAGE_KEY, `Successfully restored ${selectedStores.length} data stores`);
         location.reload();
     },

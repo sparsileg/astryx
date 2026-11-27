@@ -120,10 +120,10 @@ const App = {
 
         await this.startupStep('Tutorials', async () => {
             // Resume tutorial if flagged before a reload
-            const resumeTutorial = localStorage.getItem('resumeTutorialAfterReload');
+            const resumeTutorial = localStorage.getItem(TutorialEngine.RESUME_AFTER_RELOAD_KEY);
             if (resumeTutorial) {
-                localStorage.removeItem('resumeTutorialAfterReload');
-                setTimeout(() => TutorialEngine.start(resumeTutorial), 500);
+                localStorage.removeItem(TutorialEngine.RESUME_AFTER_RELOAD_KEY);
+                setTimeout(() => TutorialEngine.start(resumeTutorial, { atSavedStep: true }), 500);
             }
 
             // Check for in-progress tutorial and update menu accordingly

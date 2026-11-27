@@ -263,7 +263,7 @@ const TUTORIAL_BACKUP_RESTORE = {
             id: 'restore-targets',
             type: 'callout',
             title: 'Restore Targets',
-            body: 'Click <strong>Restore</strong> to proceed.<br><br><strong>Note:</strong> After clicking Restore, Astryx will reload automatically — this will interrupt the tutorial. To resume the tutorial, open the <strong>≡</strong> menu, go to <strong>Tutorials → Backup & Restore</strong> and resume — it will pick up where you left off.',
+            body: 'Click <strong>Restore</strong> to proceed.<br><br><strong>Note:</strong> After clicking Restore, Astryx reloads and the tutorial carries on.',
             target: '#modal-save-btn',
             position: 'left',
             waitFor: 'click',
