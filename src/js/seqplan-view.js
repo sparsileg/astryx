@@ -520,7 +520,7 @@ const SeqPlanView = {
         if (session.startTimeMode === 'custom' && session.customStartTime) {
             const customStartJD = SeqPlanCalculations.customStartJD(session);
             if (customStartJD === null) {
-                UIManager.showToast(`Start time ${session.customStartTime} is more than ${APP_CONFIG.SEQ_PLAN_MAX_EARLY_START_MINUTES} min before dusk or after dawn; the plan starts at dusk`, 'warning', APP_CONFIG.TOAST_LONG_DURATION_MS);
+                UIManager.showToast(`Start time ${session.customStartTime} isn't on the clock between ${APP_CONFIG.SEQ_PLAN_MAX_EARLY_START_MINUTES} min before dusk and dawn; the plan starts at dusk`, 'warning', APP_CONFIG.TOAST_LONG_DURATION_MS);
             } else {
                 // Whole minutes, so typing dusk's own minute doesn't warn
                 const minutes = Math.floor((session.duskJD - customStartJD) * 1440);

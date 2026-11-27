@@ -373,22 +373,33 @@ const SeqPlanCalculations = {
      * location reads HH:MM, so "01:30" means after midnight and a time a
      * little before dusk is used as typed. The Sequence Planner and Target
      * Optimizer both start sessions with this.
+     * On a clock-change night a time after the change is read with the
+     * offset in force then: each candidate is tried with the standard and
+     * the daylight offset and kept only where the location's clock has
+     * that offset, so a fall-back night's repeated hour is its first
+     * reading and a spring-forward night's skipped hour is refused (Issue #385).
      * @param {string} customStartTime - Local time (HH:MM)
      * @param {number} duskJD - Astronomical dusk
      * @param {number} dawnJD - Astronomical dawn
-     * @param {Object} location - Location data (timezone)
-     * @returns {number|null} JD, or null if that time is after dawn (so
-     *     also when it is too long before dusk)
+     * @param {Object} location - Location data (timezone, timeZone)
+     * @returns {number|null} JD, or null if the clock doesn't read that time
+     *     between the earliest allowed start and dawn
      */
     resolveCustomStartJD(customStartTime, duskJD, dawnJD, location) {
         const [hours, minutes] = customStartTime.split(':').map(Number);
-        const isDST = SettingsManager.isDSTActive(jdToDate(duskJD), location);
-        const offsetHours = isDST ? location.timezone + 1 : location.timezone;
-        const duskLocal = new Date(jdToDate(duskJD).getTime() + offsetHours * 3600000);
-        let startJD = TimeUtils.localWallClockToJD(duskLocal.getUTCFullYear(), duskLocal.getUTCMonth(),
-            duskLocal.getUTCDate(), hours, location.timezone, isDST) + minutes / 1440;
         const earliestJD = duskJD - APP_CONFIG.SEQ_PLAN_MAX_EARLY_START_MINUTES / 1440;
-        startJD -= Math.floor(startJD - earliestJD);
+        const duskLocal = new Date(jdToDate(duskJD).getTime() + TimeUtils.locationOffsetHours(jdToDate(duskJD), location) * 3600000);
+        const candidates = [];
+        for (const dayOffset of [-1, 0, 1]) {
+            const wallClockMs = Date.UTC(duskLocal.getUTCFullYear(), duskLocal.getUTCMonth(), duskLocal.getUTCDate() + dayOffset, hours, minutes);
+            for (const offsetHours of [location.timezone, location.timezone + 1]) {
+                const instant = new Date(wallClockMs - offsetHours * 3600000);
+                if (TimeUtils.locationOffsetHours(instant, location) !== offsetHours) continue;
+                const jd = dateToJD(instant);
+                if (jd >= earliestJD) candidates.push(jd);
+            }
+        }
+        const startJD = Math.min(...candidates);
         return startJD <= dawnJD ? startJD : null;
     },
 

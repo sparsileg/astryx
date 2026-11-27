@@ -1,8 +1,8 @@
 /**
  * dst-nights.test.js
  * Clock times on the nights the clocks change at the location: Daily
- * Visibility's hour labels (Issue #310) and the To Do List's times
- * (Issue #335). Expected local times come from Intl in the location's zone,
+ * Visibility's hour labels (Issue #310), the To Do List's times
+ * (Issue #335) and a Custom start time (Issue #385). Expected local times come from Intl in the location's zone,
  * not from the app's own conversion.
  */
 
@@ -20,9 +20,10 @@ const context = loadApp([
     'js/astro-target.js',
     'js/daily-visibility-calculations.js',
     'js/todo-view.js',
+    'js/seqplan-calculations.js',
 ]);
-const { DailyVisibilityCalculations, ToDoView, SettingsManager, TimeUtils, jdToDate } =
-    get(context, '({ DailyVisibilityCalculations, ToDoView, SettingsManager, TimeUtils, jdToDate })');
+const { DailyVisibilityCalculations, ToDoView, SeqPlanCalculations, SettingsManager, TimeUtils, jdToDate } =
+    get(context, '({ DailyVisibilityCalculations, ToDoView, SeqPlanCalculations, SettingsManager, TimeUtils, jdToDate })');
 
 // The location's clock hour (0-23) at an instant, from Intl
 const intlHour = (date, site) => Number(new Intl.DateTimeFormat('en-US', { timeZone: site.timeZone, hour: 'numeric', hourCycle: 'h23' }).format(date));
@@ -89,4 +90,41 @@ test('To Do times after the clock change use the offset in force then (Issue #33
         assert.strictEqual(info.riseTime, intlTime(rise, SITES.home), `${dateStr} rise`);
         if (info.setTime !== 'N/A') assert.strictEqual(info.setTime, intlTime(jdToDate(info.setJD), SITES.home), `${dateStr} set`);
     }
+});
+
+test('A Custom start on a clock-change night starts when the clock reads it, both directions and hemispheres (Issue #385)', () => {
+    const cases = [
+        ['home', '2026-10-31', ['22:00', '01:30', '03:00', '04:00']],
+        ['home', '2026-03-07', ['22:00', '01:30', '03:00', '04:00']],
+        ['london', '2026-10-24', ['22:00', '01:30', '03:00']],
+        ['london', '2026-03-28', ['22:00', '03:00', '04:00']],
+        ['cerroTololo', '2026-04-04', ['22:00', '23:30', '01:00']],
+        ['cerroTololo', '2026-09-05', ['22:00', '01:30']],
+    ];
+    for (const [name, date, times] of cases) {
+        const site = SITES[name];
+        const { duskJD, dawnJD } = SeqPlanCalculations.calculateSessionTiming(date, site);
+        for (const time of times) {
+            const startJD = SeqPlanCalculations.resolveCustomStartJD(time, duskJD, dawnJD, site);
+            assert.ok(startJD !== null, `${name} ${date} ${time} refused`);
+            assert.strictEqual(intlTime(jdToDate(startJD), site), time, `${name} ${date} ${time}`);
+            assert.ok(startJD > duskJD && startJD < dawnJD, `${name} ${date} ${time} within the night`);
+        }
+    }
+});
+
+test('A Custom start in a fall-back night\'s repeated hour is its first reading, and one the clock skips is refused (Issue #385)', () => {
+    const first = (name, date, time) => {
+        const site = SITES[name];
+        const { duskJD, dawnJD } = SeqPlanCalculations.calculateSessionTiming(date, site);
+        const startJD = SeqPlanCalculations.resolveCustomStartJD(time, duskJD, dawnJD, site);
+        return startJD === null ? null : jdToDate(startJD).toISOString().slice(0, 16);
+    };
+    // Still daylight time at the first 01:30, 23:30
+    assert.strictEqual(first('home', '2026-10-31', '01:30'), '2026-11-01T05:30');
+    assert.strictEqual(first('london', '2026-10-24', '01:30'), '2026-10-25T00:30');
+    assert.strictEqual(first('cerroTololo', '2026-04-04', '23:30'), '2026-04-05T02:30');
+    assert.strictEqual(first('home', '2026-03-07', '02:30'), null);
+    assert.strictEqual(first('london', '2026-03-28', '01:30'), null);
+    assert.strictEqual(first('cerroTololo', '2026-09-05', '00:30'), null);
 });

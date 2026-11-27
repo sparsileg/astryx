@@ -46,7 +46,10 @@ Allocation with three rows, the Timeline, and the Imaging Plan.
 A Custom time can be up to 60 minutes before dusk; Astryx uses it as you
 typed it and warns you it's before dusk. Later times, such as 01:30, mean
 that time after midnight. A time more than 60 minutes before dusk or after
-dawn can't be used, so Astryx says so and starts at dusk.
+dawn can't be used, so Astryx says so and starts at dusk. On the night the clocks change, a time is read
+as the clock shows it then: 03:00 after the clocks go back is 03:00 on
+the new time, a time in the repeated hour is its first reading, and a
+time the clocks skip can't be used.
 
 The plan never starts before the first target is above your minimum
 altitude, and ends when the last target sets or at astronomical dawn,

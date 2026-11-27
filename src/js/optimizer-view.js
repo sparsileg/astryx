@@ -233,7 +233,7 @@ const OptimizerView = {
         if (startTimeMode === 'custom' && customStartTime) {
             const customStartJD = SeqPlanCalculations.resolveCustomStartJD(customStartTime, timing.duskJD, timing.dawnJD, location);
             if (customStartJD === null) {
-                UIManager.showToast(`Start time ${customStartTime} is more than ${APP_CONFIG.SEQ_PLAN_MAX_EARLY_START_MINUTES} min before dusk or after dawn; starting at dusk`, 'warning', APP_CONFIG.TOAST_LONG_DURATION_MS);
+                UIManager.showToast(`Start time ${customStartTime} isn't on the clock between ${APP_CONFIG.SEQ_PLAN_MAX_EARLY_START_MINUTES} min before dusk and dawn; starting at dusk`, 'warning', APP_CONFIG.TOAST_LONG_DURATION_MS);
             } else {
                 // Whole minutes, so typing dusk's own minute doesn't warn
                 const minutes = Math.floor((timing.duskJD - customStartJD) * 1440);
