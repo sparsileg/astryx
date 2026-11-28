@@ -1,12 +1,11 @@
 # Your First Night
 
-::: {.note title="At a glance"}
-A clear night is coming and you want to make the most of it. This chapter
-follows one night from start to finish, through the views you'll use most.
-Each step points to the chapter that covers that view in full.
-:::
+It's a moonless Saturday in October, the forecast is clear, and you have
+one night to make count. Here's how that night goes with Astryx, from
+picking a target in the afternoon to reading the logs the next morning.
+Each step points to the chapter that covers its view in full.
 
-Planning a night with Astryx follows the same path every time:
+The path is the same every time:
 
 **Find → Choose → Check → Frame → Plan → Image → Review**
 
@@ -15,7 +14,8 @@ Before you start, make sure your location is chosen in the sidebar (see
 
 ## 1. Find Candidates
 
-Open **Target Selection**. If you already know what you want to image, type
+It's early afternoon, and the question is what's worth the trouble of
+setting up. Open **Target Selection**. If you already know what you want to image, type
 its name in the search bar (M 31, Rosette, NGC 7000) and skip to step 3,
 Check the Night.
 
@@ -44,8 +44,8 @@ justice to.
 
 ## 2. Choose Tonight's Targets
 
-A filtered list can still hold hundreds of targets. The Target Optimizer
-picks the ones that suit *tonight*.
+A filtered list can still hold hundreds of targets, and you have one night.
+The Target Optimizer picks the ones that suit *tonight*.
 
 1. In the Results card, click **Send to Optimizer**.
 2. Open **Target Optimizer** (see [Target Optimizer](target-optimizer.md)).
@@ -76,7 +76,9 @@ instead of filtering each time.
 
 ## 3. Check the Night
 
-For the individual target view, click **Daily Visibility** on a Target
+Before you carry anything outside, look at the night your target will
+actually have: when it clears the trees, and what the Moon and the clouds
+are doing. For the individual target view, click **Daily Visibility** on a Target
 Optimizer result card (see [Daily Visibility](daily-visibility.md)). Or click the
 target's name under **Pinned Targets** in the sidebar, which makes it the
 Current Target and opens its details. Close them, then click **Daily
@@ -101,7 +103,8 @@ Clouds strip shows cloud coming and going through the night.
 
 ## 4. Frame the Target
 
-Open **Viewfinder** (see [Viewfinder](viewfinder.md)), which shows the
+It's better to find out now that the galaxy sits in a corner of the frame
+than at midnight. Open **Viewfinder** (see [Viewfinder](viewfinder.md)), which shows the
 Current Target. Choose your telescope and sensor, and tick **DSS image**.
 The frame is your field of view over a real sky survey image. Rotate it to fit the target, or switch to **Wider** and drag the frame
 to move the center. The Center coordinates below the image tell you where to
@@ -109,7 +112,8 @@ point the mount.
 
 ## 5. Plan the Night
 
-Open **Sequence Planner** (see [Sequence Planner](sequence-planner.md)). It builds a plan from your pinned targets as soon
+With the targets chosen and framed, the last question is how to share the
+dark hours between them. Open **Sequence Planner** (see [Sequence Planner](sequence-planner.md)). It builds a plan from your pinned targets as soon
 as it opens:
 
 1. In **Session Settings**, check the date, location, and start time.
@@ -137,13 +141,14 @@ Plan.
 
 ## 6. Image
 
-Go image. Astryx doesn't control your equipment; the Imaging Plan is your
-guide for setting up the sequence in your capture software.
+Dusk. Set up, polar align, and start the sequence. Astryx doesn't control
+your equipment; the Imaging Plan is your guide for setting up the sequence
+in your capture software.
 
 ## 7. Review
 
-As soon as you start imaging, record the night's conditions. After the
-session, learn from it:
+As soon as you start imaging, record the night's conditions while you
+still remember them. The next morning, with coffee, learn from the night:
 
 - **Imaging Log.** Create a project for the target (**+ New Project**),
   then click **+ Add Session** and fill in what you know now: the date,
