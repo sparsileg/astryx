@@ -137,6 +137,19 @@ tr:nth-child(even) {
     --tutorial-accent-text: #2a2018;
     --todo-altitude-graph-color: rgba(255, 235, 180, 0.9);
     --dv-moon-haze: #e0604a;             /* Daily Visibility moon dial haze */
+    /* Sequence Planner timeline (Issue #406) */
+    --seqplan-block-odd: #4444ff;
+    --seqplan-block-even: #9999cc;
+    --seqplan-autofocus: #ffff00;
+    --seqplan-transit: #ff8800;
+    --seqplan-altitude-line: #ffffff;
+    --seqplan-altitude-outline: #000000;
+    --seqplan-altitude-violation-fill: rgba(255, 0, 0, 0.15);
+    --seqplan-altitude-violation-line: rgba(255, 0, 0, 0.6);
+    --seqplan-horizon-violation-fill: rgba(255, 165, 0, 0.3);
+    --seqplan-horizon-violation-line: rgba(255, 140, 0, 0.8);
+    --seqplan-label-band: rgba(0, 0, 0, 0.3);
+    --seqplan-label: rgba(255, 255, 255, 0.7);
     /* Viewfinder overlays drawn over the sky image (Issue #407) */
     --fov-background: #000000;
     --fov-frame: #ffffff;

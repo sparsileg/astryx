@@ -157,7 +157,8 @@ ends and the next begins. Inside each block:
 - Orange hatching marks time when the target is behind your horizon
   profile.
 
-The legend below the timeline names each of these.
+The legend below the timeline names each of these. These are the
+default colours; the Night theme draws them all in shades of red.
 
 ::: {.shot id="sequence-planner-timeline"}
 The Timeline for a two-target night: two shades of blue, the altitude

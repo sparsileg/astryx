@@ -15,11 +15,8 @@ const SeqPlanTimeline = {
     LABEL_AREA_HEIGHT: 50,  // Space above blocks for event labels
     AXIS_AREA_HEIGHT: 30,   // Space below blocks for axis and legend
 
-    // Imaging block colours, alternating by target, as the legend shows them (Issue #430)
-    COLORS: {
-        imaging1: '#4444ff',      // Blue for odd targets
-        imaging2: '#9999cc'       // Lighter blue for even targets
-    },
+    // The theme's timeline colours, read once per render (Issue #406)
+    colors: null,
 
     /**
      * Initialize timeline canvas
@@ -44,12 +41,35 @@ const SeqPlanTimeline = {
     },
 
     /**
+     * The timeline's colours from the current theme's --seqplan-* variables
+     * (Issue #406)
+     */
+    readThemeColors() {
+        const style = getComputedStyle(document.documentElement);
+        const get = name => style.getPropertyValue(name).trim();
+        return {
+            blockOdd: get('--seqplan-block-odd'),
+            blockEven: get('--seqplan-block-even'),
+            autofocus: get('--seqplan-autofocus'),
+            transit: get('--seqplan-transit'),
+            altitudeLine: get('--seqplan-altitude-line'),
+            altitudeOutline: get('--seqplan-altitude-outline'),
+            altitudeViolationFill: get('--seqplan-altitude-violation-fill'),
+            altitudeViolationLine: get('--seqplan-altitude-violation-line'),
+            horizonViolationFill: get('--seqplan-horizon-violation-fill'),
+            horizonViolationLine: get('--seqplan-horizon-violation-line'),
+            labelBand: get('--seqplan-label-band'),
+            label: get('--seqplan-label')
+        };
+    },
+
+    /**
      * Draw autofocus marker icon
      */
-    drawAutofocusMarker(x, y, color = "#ffff00") {
+    drawAutofocusMarker(x, y) {
         this.ctx.save();
         this.ctx.translate(x, y);
-        this.ctx.strokeStyle = color;
+        this.ctx.strokeStyle = this.colors.autofocus;
         this.ctx.lineWidth = 2; // Thicker for visibility
         this.ctx.lineCap = "square";
 
@@ -79,10 +99,10 @@ const SeqPlanTimeline = {
     /**
      * Draw meridian transit marker icon
      */
-    drawTransitMarker(x, y, color = "#ff8800") {
+    drawTransitMarker(x, y) {
         this.ctx.save();
         this.ctx.translate(x, y);
-        this.ctx.strokeStyle = color;
+        this.ctx.strokeStyle = this.colors.transit;
         this.ctx.lineWidth = 2;
         this.ctx.lineCap = "round";
 
@@ -113,6 +133,7 @@ const SeqPlanTimeline = {
         this.init();
         if (!this.canvas || !this.ctx) return;
 
+        this.colors = this.readThemeColors();
         this.clear();
 
         // Draw imaging blocks first (background layer)
@@ -170,7 +191,7 @@ const SeqPlanTimeline = {
                 currentTarget = event.targetId;
             }
 
-            const color = colorIndex % 2 === 1 ? this.COLORS.imaging1 : this.COLORS.imaging2;
+            const color = colorIndex % 2 === 1 ? this.colors.blockOdd : this.colors.blockEven;
             const x1 = this.jdToX(event.startJD, sessionStartJD, sessionEndJD);
             const x2 = this.jdToX(event.endJD, sessionStartJD, sessionEndJD);
             const width = x2 - x1;
@@ -229,8 +250,8 @@ const SeqPlanTimeline = {
                 points.push({ x, y });
             }
 
-            // Draw black outline
-            this.ctx.strokeStyle = '#000000';
+            // Outline, then the line itself
+            this.ctx.strokeStyle = this.colors.altitudeOutline;
             this.ctx.lineWidth = 3;
             this.ctx.beginPath();
             points.forEach((p, i) => {
@@ -239,8 +260,7 @@ const SeqPlanTimeline = {
             });
             this.ctx.stroke();
 
-            // Draw white fill
-            this.ctx.strokeStyle = '#FFFFFF';
+            this.ctx.strokeStyle = this.colors.altitudeLine;
             this.ctx.lineWidth = 1.5;
             this.ctx.beginPath();
             points.forEach((p, i) => {
@@ -407,8 +427,8 @@ const SeqPlanTimeline = {
               .getPropertyValue('--text-color').trim();
 
         const items = [
-            { color: this.COLORS.imaging1, label: 'Target (odd)' },
-            { color: this.COLORS.imaging2, label: 'Target (even)' }
+            { color: this.colors.blockOdd, label: 'Target (odd)' },
+            { color: this.colors.blockEven, label: 'Target (even)' }
         ];
 
         let x = legendX;
@@ -429,10 +449,10 @@ const SeqPlanTimeline = {
         this.ctx.rect(x, legendY, 14, 14);
         this.ctx.clip();
 
-        this.ctx.fillStyle = 'rgba(255, 0, 0, 0.15)';
+        this.ctx.fillStyle = this.colors.altitudeViolationFill;
         this.ctx.fillRect(x, legendY, 14, 14);
 
-        this.ctx.strokeStyle = 'rgba(255, 0, 0, 0.6)';
+        this.ctx.strokeStyle = this.colors.altitudeViolationLine;
         this.ctx.lineWidth = 1.5;
         const spacing = 6;
         for (let offset = -14; offset < 28; offset += spacing) {
@@ -460,10 +480,10 @@ const SeqPlanTimeline = {
         this.ctx.rect(x, legendY, 14, 14);
         this.ctx.clip();
 
-        this.ctx.fillStyle = 'rgba(255, 165, 0, 0.3)';
+        this.ctx.fillStyle = this.colors.horizonViolationFill;
         this.ctx.fillRect(x, legendY, 14, 14);
 
-        this.ctx.strokeStyle = 'rgba(255, 140, 0, 0.8)';
+        this.ctx.strokeStyle = this.colors.horizonViolationLine;
         this.ctx.lineWidth = 1.5;
 
         // Draw diagonal lines (single direction)
@@ -544,13 +564,12 @@ const SeqPlanTimeline = {
             const bgWidth = textWidth + (padding * 2);
             const bgHeight = textHeight + (padding * 2);
 
-            // Draw semi-transparent dark background
-            this.ctx.fillStyle = 'rgba(0, 0, 0, 0.3)'; // 30% opaque black
+            // Semi-transparent band behind the name
+            this.ctx.fillStyle = this.colors.labelBand;
             this.ctx.fillRect(bgX, bgY, bgWidth, bgHeight);
 
             // Draw text on top
-            this.ctx.fillStyle = '#ffffff';
-            this.ctx.fillStyle = 'rgba(255, 255, 255, 0.7)'; // 70% opaque white
+            this.ctx.fillStyle = this.colors.label;
             this.ctx.textAlign = 'left';
             this.ctx.fillText(span.name, x + 10, yOffset + this.BLOCK_HEIGHT - 15);
         });
@@ -617,12 +636,12 @@ const SeqPlanTimeline = {
         this.ctx.rect(x, y, width, height);
         this.ctx.clip();
 
-        // Semi-transparent red background
-        this.ctx.fillStyle = 'rgba(255, 0, 0, 0.15)';
+        // Semi-transparent background
+        this.ctx.fillStyle = this.colors.altitudeViolationFill;
         this.ctx.fillRect(x, y, width, height);
 
-        // Red diagonal lines for crosshatch
-        this.ctx.strokeStyle = 'rgba(255, 0, 0, 0.6)';
+        // Diagonal lines for crosshatch
+        this.ctx.strokeStyle = this.colors.altitudeViolationLine;
         this.ctx.lineWidth = 1.5;
 
         const spacing = 6; // Space between diagonal lines
@@ -679,12 +698,12 @@ const SeqPlanTimeline = {
         this.ctx.rect(x, y, width, height);
         this.ctx.clip();
 
-        // Semi-transparent orange background
-        this.ctx.fillStyle = 'rgba(255, 165, 0, 0.3)';
+        // Semi-transparent background
+        this.ctx.fillStyle = this.colors.horizonViolationFill;
         this.ctx.fillRect(x, y, width, height);
 
-        // Orange diagonal lines (single direction for distinction from crosshatch)
-        this.ctx.strokeStyle = 'rgba(255, 140, 0, 0.8)';
+        // Diagonal lines (single direction for distinction from crosshatch)
+        this.ctx.strokeStyle = this.colors.horizonViolationLine;
         this.ctx.lineWidth = 1.5;
 
         const spacing = 6; // Space between diagonal lines
