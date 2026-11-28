@@ -570,7 +570,7 @@ const SessionReportPdf = {
                 'Image-level quality (transparency within a sub, gradients, FWHM, focus at the sensor) is invisible to log analysis. Log-based rejection is not a complete keeper/reject list.',
                 'Guide-star mass is not a usable transparency proxy — it stays roughly flat within a single guide-star lock even through known cloud, and isn\'t comparable across star re-selections.',
                 'A detector finds what it was written to find. Novel failure modes surface only as invariant failures or unaccounted time, not as a named finding.',
-                'All thresholds in this report are calibrated against one reference rig (AM5 / AT115EDT / ASI120MM Mini) over its logs — not universal defaults. Figures a finding calls "reference" come from it (Issue #410).',
+                'All thresholds in this report are calibrated against one reference rig (AM5 / AT115EDT / ASI120MM Mini) over its logs — not universal defaults. Figures a finding calls "reference" come from it.',
             ],
             fontSize: 8,
             color: colors.noteText,
