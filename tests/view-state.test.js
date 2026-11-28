@@ -103,6 +103,52 @@ test('The Optimizer reuses its last run only for the same location, Min Altitude
     }
 });
 
+test('An Optimizer run for tonight follows tonight to a new location or a new day; a picked date stays (Issue #367)', () => {
+    const TimeUtils = get(context, 'TimeUtils');
+    const savedTonight = TimeUtils.getTonightString;
+    const listeners = new Map();
+    const savedDocument = context.document;
+    const dateInput = { value: '' };
+    context.document = {
+        getElementById: id => id === 'optimizer-date' ? dateInput : null,
+        addEventListener: (type, fn) => listeners.set(type, fn),
+        removeEventListener: (type, fn) => { if (listeners.get(type) === fn) listeners.delete(type); }
+    };
+    context.DateInput = { value: el => el.value, set: (el, v) => { el.value = v; } };
+    const savedExecute = OptimizerView.execute;
+    const ranFor = [];
+    OptimizerView.execute = () => ranFor.push(dateInput.value);
+    let tonight = '2026-11-28';
+    TimeUtils.getTonightString = () => tonight;
+    try {
+        OptimizerView.resultsInputs = { date: '2026-11-28', dateIsTonight: true };
+        assert.strictEqual(OptimizerView._dateToShow(OptimizerView.resultsInputs), '2026-11-28');
+        tonight = '2026-11-27';
+        assert.strictEqual(OptimizerView._dateToShow(OptimizerView.resultsInputs), '2026-11-27', 'another location or day');
+
+        OptimizerView.resultsInputs = { date: '2026-12-05', dateIsTonight: false };
+        assert.strictEqual(OptimizerView._dateToShow(OptimizerView.resultsInputs), '2026-12-05', 'a picked date');
+
+        // Open: a location change moves a run for tonight on, before ranking
+        OptimizerView.attachDocumentListeners();
+        OptimizerView.resultsInputs = { date: '2026-11-28', dateIsTonight: true };
+        dateInput.value = '2026-11-28';
+        listeners.get('selected-location-changed')();
+        assert.deepStrictEqual(ranFor, ['2026-11-27']);
+        OptimizerView.resultsInputs = { date: '2026-12-05', dateIsTonight: false };
+        dateInput.value = '2026-12-05';
+        listeners.get('selected-location-changed')();
+        assert.deepStrictEqual(ranFor, ['2026-11-27', '2026-12-05'], 'a picked date stays');
+        OptimizerView.destroy();
+    } finally {
+        TimeUtils.getTonightString = savedTonight;
+        OptimizerView.execute = savedExecute;
+        OptimizerView.resultsInputs = null;
+        context.document = savedDocument;
+        delete context.DateInput;
+    }
+});
+
 test('The open Optimizer ranks again on a location, Min Altitude, location, target or To Do change, and stops when left (Issue #382)', () => {
     const listeners = new Map();
     let sourceLabel = 'To Do List';

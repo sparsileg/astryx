@@ -73,9 +73,20 @@ const OptimizerView = {
         const inputs = this.resultsInputs;
         const locationName = SettingsManager.getSelectedLocation();
         return inputs?.locationName === locationName
+            && inputs.date === this._dateToShow(inputs)
             && inputs.minAltitude === SettingsManager.getGlobalMinAltitude()
             && inputs.locationKey === JSON.stringify(DataManager.getLocations()[locationName])
             && inputs.poolKey === JSON.stringify(OptimizerCalculations.assembleCandidatePool(this._source(inputs.sourceLabel)));
+    },
+
+    /**
+     * The date to show for the last run: a run for the night that was
+     * tonight then moves on to tonight now, at the selected location, so a
+     * new location or a new day doesn't leave it on an old night; a date
+     * the user picked stays (Issue #367)
+     */
+    _dateToShow(inputs) {
+        return inputs.dateIsTonight ? TimeUtils.getTonightString() : inputs.date;
     },
 
     /** The candidate source a Source label names */
@@ -90,7 +101,14 @@ const OptimizerView = {
      */
     attachDocumentListeners() {
         if (this._rerunHandler) return;
-        this._rerunHandler = () => this.execute();
+        this._rerunHandler = () => {
+            // Issue #367: a run for tonight follows tonight to the new location
+            const dateInput = document.getElementById('optimizer-date');
+            if (this.resultsInputs && DateInput.value(dateInput) === this.resultsInputs.date) {
+                DateInput.set(dateInput, this._dateToShow(this.resultsInputs));
+            }
+            this.execute();
+        };
         this._todoUpdatedHandler = () => {
             if (this._source(document.getElementById('optimizer-source-label')?.textContent) === 'todo') this.execute();
         };
@@ -119,7 +137,7 @@ const OptimizerView = {
     restoreResultsInputs() {
         const inputs = this.resultsInputs;
         if (!inputs) return;
-        DateInput.set(document.getElementById('optimizer-date'), inputs.date);
+        DateInput.set(document.getElementById('optimizer-date'), this._dateToShow(inputs));
         document.getElementById('optimizer-start-label').textContent = inputs.startLabel;
         document.getElementById('optimizer-custom-time').value = inputs.customStartTime;
         this.showCustomTime(inputs.startLabel === 'Custom');
@@ -248,6 +266,7 @@ const OptimizerView = {
 
         this.resultsInputs = {
             date,
+            dateIsTonight: date === TimeUtils.getTonightString(),
             startLabel,
             customStartTime,
             sourceLabel,

@@ -164,7 +164,10 @@ The results stay while Astryx is open, so you can look at a target in Daily
 Visibility or the Viewfinder and come back to them. The **Date**,
 **Start**, and **Source** come back too, as they were when you ran the
 Optimizer, and the card's **Daily Visibility** button always opens the
-night the results are for. Change any of them for new results.
+night the results are for. Change any of them for new results. If the
+results were for tonight, the Date moves on with tonight: choose another
+location, or come back the next evening, and it shows tonight there. A
+date you picked yourself stays.
 
 The Optimizer ranks the targets again, at once if it's open or when you
 come back, when anything it ranked with changes: the location chosen in the
