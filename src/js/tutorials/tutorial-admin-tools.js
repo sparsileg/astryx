@@ -13,7 +13,6 @@
 const TUTORIAL_ADMIN_TOOLS = {
     id: 'admin-tools',
     title: 'Admin Tools',
-    version: 2,
     nextTutorial: 'backup-restore',
     steps: [
         {

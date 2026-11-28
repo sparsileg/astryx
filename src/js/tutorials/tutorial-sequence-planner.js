@@ -14,7 +14,6 @@
 const TUTORIAL_SEQUENCE_PLANNER = {
     id: 'sequence-planner',
     title: 'Sequence Planner',
-    version: 2,
     nextTutorial: 'imaging-projects',
     steps: [
 

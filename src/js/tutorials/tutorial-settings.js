@@ -12,7 +12,6 @@
 const TUTORIAL_SETTINGS = {
     id: 'settings',
     title: 'Configuring Settings',
-    version: 1,
     nextTutorial: 'admin-tools',
     steps: [
         {

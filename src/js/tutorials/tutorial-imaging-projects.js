@@ -14,7 +14,6 @@
 const TUTORIAL_IMAGING_PROJECTS = {
     id: 'imaging-projects',
     title: 'Imaging Projects',
-    version: 1,
     nextTutorial: 'imaging-programs-reports',
     steps: [
 

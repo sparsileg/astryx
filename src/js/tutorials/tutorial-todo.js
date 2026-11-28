@@ -12,7 +12,6 @@
 const TUTORIAL_TODO = {
     id: 'todo',
     title: 'To Do List',
-    version: 2,
     nextTutorial: 'yearly-observability',
     steps: [
         {

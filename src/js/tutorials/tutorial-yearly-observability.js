@@ -15,7 +15,6 @@
 const TUTORIAL_YEARLY_OBSERVABILITY = {
     id: 'yearly-observability',
     title: 'Yearly Observability',
-    version: 2,
     nextTutorial: 'daily-visibility',
     steps: [
 

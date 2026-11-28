@@ -11,8 +11,8 @@ const path = require('node:path');
 const { loadApp, get } = require('./lib/app-context');
 
 const tutorialFiles = fs.readdirSync(path.join(__dirname, '..', 'src', 'js', 'tutorials')).map(f => `js/tutorials/${f}`);
-const context = loadApp(['js/config.js', ...tutorialFiles, 'js/tutorial-registry.js', 'js/tutorial-engine.js']);
-const { TutorialEngine, TUTORIAL_REGISTRY } = get(context, '({ TutorialEngine, TUTORIAL_REGISTRY })');
+const context = loadApp(['js/config.js', ...tutorialFiles, 'js/tutorial-registry.js', 'js/tutorial-manager.js', 'js/tutorial-engine.js']);
+const { TutorialEngine, TutorialManager, TUTORIAL_REGISTRY } = get(context, '({ TutorialEngine, TutorialManager, TUTORIAL_REGISTRY })');
 
 // A page showing only the given selectors
 let showing = new Set();
@@ -141,5 +141,55 @@ test('A click step\'s delayed advance is cancelled when the tutorial is left or 
         TutorialEngine._currentTutorial = null;
         delete context.setTimeout;
         delete context.clearTimeout;
+    }
+});
+
+test('Saved progress is found by its step id: steps added or removed before it don\'t move it, and a step that\'s gone starts from step 1 (Issue #447)', async () => {
+    const steps = tutorial('sequence-planner').steps;
+    const date = stepIndex('sequence-planner', 'date');
+    const stored = {};
+    context.DBManager = { put: async (store, record) => { stored[record.id] = record; } };
+    await TutorialManager.saveProgress('sequence-planner', date, false);
+    assert.strictEqual(stored['sequence-planner'].stepId, 'date');
+    assert.strictEqual(stored['sequence-planner'].currentStep, date);
+
+    // An update removes a step before it, and adds one: the same step
+    const updated = { ...tutorial('sequence-planner'), steps: [{ id: 'new-step' }, ...steps.slice(0, 1), ...steps.slice(2)] };
+    assert.strictEqual(updated.steps[TutorialManager.savedStepIndex(updated, stored['sequence-planner'])].id, 'date');
+
+    // The step is removed or renamed: step 1
+    const gone = { ...tutorial('sequence-planner'), steps: steps.filter(s => s.id !== 'date') };
+    assert.strictEqual(TutorialManager.savedStepIndex(gone, stored['sequence-planner']), 0);
+
+    // Completed, or no progress: step 1
+    assert.strictEqual(TutorialManager.savedStepIndex(tutorial('sequence-planner'), { stepId: 'date', completed: true }), 0);
+    assert.strictEqual(TutorialManager.savedStepIndex(tutorial('sequence-planner'), null), 0);
+    delete context.DBManager;
+});
+
+test('An old record with no step id keeps its index while it\'s in the tutorial; past the end it starts from step 1 without an error, and isn\'t offered for Resume (Issue #447)', async () => {
+    showing = new Set();
+    const admin = tutorial('admin-tools');
+    assert.strictEqual(TutorialManager.savedStepIndex(admin, { currentStep: 3, completed: false }), 3);
+    assert.strictEqual(TutorialManager.savedStepIndex(admin, { currentStep: admin.steps.length, completed: false }), 0);
+
+    const progress = { 'admin-tools': { currentStep: admin.steps.length + 5, completed: false, updatedAt: 1 } };
+    const saved = { _loadProgress: TutorialEngine._loadProgress, _showStep: TutorialEngine._showStep,
+        _teardown: TutorialEngine._teardown, loadProgress: TutorialManager.loadProgress };
+    const shown = [];
+    Object.assign(TutorialEngine, { _loadProgress: async id => progress[id] ?? null, _showStep: i => shown.push(i), _teardown: () => {} });
+    TutorialManager.loadProgress = async id => progress[id] ?? null;
+    try {
+        await TutorialEngine.start('admin-tools');
+        assert.deepStrictEqual(shown, [0]);
+        assert.strictEqual(await TutorialManager.findInProgressTutorial(), null);
+
+        progress['admin-tools'] = { currentStep: 2, stepId: admin.steps[2].id, completed: false, updatedAt: 1 };
+        assert.strictEqual(await TutorialManager.findInProgressTutorial(), admin);
+    } finally {
+        Object.assign(TutorialEngine, { _loadProgress: saved._loadProgress, _showStep: saved._showStep, _teardown: saved._teardown });
+        TutorialManager.loadProgress = saved.loadProgress;
+        TutorialEngine._currentTutorial = null;
+        TutorialEngine._resumeTo = null;
     }
 });

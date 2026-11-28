@@ -13,7 +13,6 @@
 const TUTORIAL_UTILITIES = {
     id: 'utilities',
     title: 'Utilities',
-    version: 1,
     nextTutorial: 'log-analysis',
     steps: [
 

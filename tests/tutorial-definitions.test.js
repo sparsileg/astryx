@@ -23,7 +23,7 @@ test('Every step has its fields, a known type and waitFor, and an id unique in i
     const problems = [];
     for (const [id, tutorial] of Object.entries(tutorials)) {
         if (tutorial.id !== id) problems.push(`${id}: registered as ${id}, id ${tutorial.id}`);
-        for (const field of ['title', 'version']) if (!tutorial[field]) problems.push(`${id}: no ${field}`);
+        if (!tutorial.title) problems.push(`${id}: no title`);
         const seen = new Set();
         tutorial.steps.forEach((step, i) => {
             const where = `${id} step ${i + 1} (${step.id})`;

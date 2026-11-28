@@ -15,7 +15,6 @@
 const TUTORIAL_TARGET_OPTIMIZER = {
     id: 'target-optimizer',
     title: 'Target Optimizer',
-    version: 1,
     nextTutorial: 'sequence-planner',
     steps: [
 

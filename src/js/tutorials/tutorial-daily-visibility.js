@@ -13,7 +13,6 @@
 const TUTORIAL_DAILY_VISIBILITY = {
     id: 'daily-visibility',
     title: 'Daily Visibility',
-    version: 4,
     nextTutorial: 'viewfinder',
     steps: [
 

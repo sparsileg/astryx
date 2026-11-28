@@ -6,7 +6,6 @@
 const TUTORIAL_GETTING_STARTED = {
     id: 'getting-started',
     title: 'Getting Started with Astryx',
-    version: 3,
     nextTutorial: 'settings',
     steps: [
         {

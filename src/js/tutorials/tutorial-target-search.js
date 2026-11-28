@@ -13,7 +13,6 @@
 const TUTORIAL_TARGET_SEARCH = {
     id: 'target-search',
     title: 'Target Search',
-    version: 3,
     nextTutorial: 'target-filtering',
     steps: [
         {

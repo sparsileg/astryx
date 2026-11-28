@@ -11,7 +11,6 @@
 const TUTORIAL_SIDEBAR = {
     id: 'sidebar',
     title: 'The Sidebar',
-    version: 1,
     nextTutorial: 'target-search',
     steps: [
         {

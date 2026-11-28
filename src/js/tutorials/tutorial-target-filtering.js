@@ -12,7 +12,6 @@
 const TUTORIAL_TARGET_FILTERING = {
     id: 'target-filtering',
     title: 'Filter Targets',
-    version: 3,
     nextTutorial: 'todo',
     steps: [
         {

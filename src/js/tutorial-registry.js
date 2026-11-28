@@ -11,7 +11,6 @@
  */
 
 const TUTORIAL_REGISTRY = {
-    version: '1.0',
     tutorials: {
         'admin-tools':              TUTORIAL_ADMIN_TOOLS,
         'backup-restore':           TUTORIAL_BACKUP_RESTORE,

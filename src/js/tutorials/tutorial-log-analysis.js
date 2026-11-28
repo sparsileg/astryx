@@ -12,7 +12,6 @@
 const TUTORIAL_LOG_ANALYSIS = {
     id: 'log-analysis',
     title: 'Log Analysis',
-    version: 1,
     nextTutorial: null,
     steps: [
 

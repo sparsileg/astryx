@@ -46,7 +46,7 @@ const TutorialEngine = {
         this._currentTutorial = tutorial;
 
         const progress = await this._loadProgress(tutorialId);
-        const saved = (progress && !progress.completed) ? progress.currentStep : 0;
+        const saved = TutorialManager.savedStepIndex(tutorial, progress);
         const { index, resumeTo } = (atSavedStep && this._stepReady(tutorial.steps[saved]))
             ? { index: saved, resumeTo: null }
             : this._resumePlan(tutorial, saved);
@@ -535,7 +535,7 @@ const TutorialEngine = {
             console.group(`[Tutorial] Validating: "${id}"`);
 
             // Check required top-level fields
-            ['id', 'title', 'version', 'steps'].forEach(field => {
+            ['id', 'title', 'steps'].forEach(field => {
                 if (!tutorial[field]) {
                     console.error(`  Missing field: "${field}"`);
                     issueCount++;

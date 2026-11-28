@@ -6,7 +6,8 @@
 
 const TutorialManager = {
     /**
-     * Save progress for a tutorial
+     * Save progress for a tutorial: the step's index and its id, so an
+     * update that adds or removes steps still finds it (Issue #447)
      * @param {string} tutorialId
      * @param {number} currentStep
      * @param {boolean} completed
@@ -15,9 +16,26 @@ const TutorialManager = {
         await DBManager.put(APP_CONFIG.STORES.TUTORIAL_PROGRESS, {
             id: tutorialId,
             currentStep,
+            stepId: TUTORIAL_REGISTRY.tutorials[tutorialId]?.steps[currentStep]?.id ?? null,
             completed,
             updatedAt: Date.now()
         });
+    },
+
+    /**
+     * The index of the step a tutorial's progress was saved at, in the
+     * tutorial as it is now: found by the step's id, so steps added or
+     * removed before it don't move it. A step that's gone, or an old record
+     * (no stepId) whose index is past the end, starts from step 1 (Issue #447)
+     * @param {Object} tutorial
+     * @param {Object|null} progress
+     * @returns {number}
+     */
+    savedStepIndex(tutorial, progress) {
+        if (!progress || progress.completed) return 0;
+        if (progress.stepId) return Math.max(0, tutorial.steps.findIndex(s => s.id === progress.stepId));
+        const index = progress.currentStep;
+        return Number.isInteger(index) && index >= 0 && index < tutorial.steps.length ? index : 0;
     },
 
     /**
@@ -53,7 +71,7 @@ const TutorialManager = {
 
         for (const id of ids) {
             const progress = await this.loadProgress(id);
-            if (progress && !progress.completed && progress.currentStep > 0) {
+            if (this.savedStepIndex(TUTORIAL_REGISTRY.tutorials[id], progress) > 0) {
                 if (!best || progress.updatedAt > best.progress.updatedAt) {
                     best = { tutorial: TUTORIAL_REGISTRY.tutorials[id], progress };
                 }
