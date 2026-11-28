@@ -144,29 +144,30 @@
     font-weight: 500;
 }
 
+/* Project status badges, coloured by the theme (Issue #418) */
 .status-planning {
-    background: rgba(100, 150, 255, 0.2);
-    color: rgb(100, 150, 255);
+    background: color-mix(in srgb, var(--status-planning) 20%, transparent);
+    color: var(--status-planning);
 }
 
 .status-acquiring-data {
-    background: rgba(251, 191, 36, 0.2);
-    color: rgb(251, 191, 36);
+    background: color-mix(in srgb, var(--status-acquiring) 20%, transparent);
+    color: var(--status-acquiring);
 }
 
 .status-acquisition-complete {
-    background: rgba(139, 92, 246, 0.2);
-    color: rgb(139, 92, 246);
+    background: color-mix(in srgb, var(--status-acquisition-complete) 20%, transparent);
+    color: var(--status-acquisition-complete);
 }
 
 .status-processing {
-    background: rgba(34, 197, 94, 0.2);
-    color: rgb(34, 197, 94);
+    background: color-mix(in srgb, var(--status-processing) 20%, transparent);
+    color: var(--status-processing);
 }
 
 .status-completed {
-    background: rgba(34, 197, 94, 0.3);
-    color: rgb(34, 197, 94);
+    background: color-mix(in srgb, var(--status-completed) 30%, transparent);
+    color: var(--status-completed);
     font-weight: 600;
 }
 

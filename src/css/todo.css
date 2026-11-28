@@ -123,7 +123,7 @@
 
 .btn-remove-todo {
     background: var(--error-color);
-    color: white;
+    color: var(--on-error-color);
     border: none;
     border-radius: 4px;
     padding: 0.15rem 0.5rem;
@@ -139,7 +139,7 @@
 /* highlighting pinned targets in the todo lists */
 
 .todo-target-pinned {
-    background-color: rgba(251, 191, 36, 0.2); /* Gold tint */
+    background-color: color-mix(in srgb, var(--todo-bar-pinned) 20%, transparent); /* the pinned bar's colour, tinted (Issue #418) */
     padding: 2px 6px;
     border-radius: 3px;
     font-weight: 500;

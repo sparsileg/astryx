@@ -642,11 +642,17 @@ const ToDoView = {
         canvas.height = totalHeight;
 
         const styles = getComputedStyle(document.documentElement);
-        const bgColor = styles.getPropertyValue('--card-bg').trim() || '#1a1a1a';
-        const textColor = styles.getPropertyValue('--text-color').trim() || '#ffffff';
-        const textSecondary = styles.getPropertyValue('--text-secondary').trim() || '#888888';
-        const borderColor = styles.getPropertyValue('--border-color').trim() || '#444444';
-        const accentColor = styles.getPropertyValue('--primary-color').trim() || '#3b82f6';
+        const bgColor = styles.getPropertyValue('--card-bg').trim();
+        const textColor = styles.getPropertyValue('--text-color').trim();
+        const textSecondary = styles.getPropertyValue('--text-secondary').trim();
+        const borderColor = styles.getPropertyValue('--border-color').trim();
+        // The bars' colours and the text drawn on them, from the theme (Issue #418)
+        const barColors = {
+            bar: styles.getPropertyValue('--todo-bar').trim(),
+            pinned: styles.getPropertyValue('--todo-bar-pinned').trim(),
+            text: styles.getPropertyValue('--todo-chart-text').trim(),
+            labelBand: styles.getPropertyValue('--todo-chart-label-band').trim()
+        };
 
         ctx.fillStyle = bgColor;
         ctx.fillRect(0, 0, totalWidth, totalHeight);
@@ -697,7 +703,7 @@ const ToDoView = {
             if (!info) { currentY += rowHeight; return; }
 
             const y = currentY;
-            this._drawTargetBar(ctx, info, y, { chartLeft, chartWidth, duskJD, dawnJD, location, accentColor });
+            this._drawTargetBar(ctx, info, y, { chartLeft, chartWidth, duskJD, dawnJD, location, barColors });
 
             // Row separator
             ctx.strokeStyle = borderColor;
@@ -732,7 +738,7 @@ const ToDoView = {
      * Draw one target's bar in a chart row starting at y: altitude graph,
      * rise and set times, imaging status, and label (Issue #335)
      */
-    _drawTargetBar(ctx, info, y, { chartLeft, chartWidth, duskJD, dawnJD, location, accentColor }) {
+    _drawTargetBar(ctx, info, y, { chartLeft, chartWidth, duskJD, dawnJD, location, barColors }) {
         const startJD = Math.max(info.riseJD, duskJD);
         const endJD = Math.min(info.setJD, dawnJD);
         if (endJD > startJD) {
@@ -747,7 +753,7 @@ const ToDoView = {
             this._chartHitRegions.push({ x: barX, y: barY, w: barWidth, h: barHeight, targetId: info.target.object });
 
             const isPinned = this.isTargetPinned(info.target.object);
-            const barColor = isPinned ? '#fbbf24' : accentColor;
+            const barColor = isPinned ? barColors.pinned : barColors.bar;
 
             ctx.fillStyle = barColor;
             ctx.globalAlpha = 0.7;
@@ -761,7 +767,7 @@ const ToDoView = {
             // Draw altitude graph inside bar
             this.drawAltitudeGraph(ctx, info.target, barX, barY, barWidth, barHeight, duskJD, dawnJD, location);
 
-            ctx.fillStyle = '#ffffff';
+            ctx.fillStyle = barColors.text;
             ctx.font = `${SettingsManager.scaledPx(12)}px sans-serif`;
 
             let labelX = barX + 5;
@@ -782,20 +788,20 @@ const ToDoView = {
             ctx.beginPath();
             ctx.arc(circleX, circleY, circleR, 0, Math.PI * 2);
             if (status === 'complete') {
-                ctx.fillStyle = '#ffffff';
+                ctx.fillStyle = barColors.text;
                 ctx.fill();
             } else if (status === 'active') {
-                ctx.strokeStyle = '#ffffff';
+                ctx.strokeStyle = barColors.text;
                 ctx.lineWidth = 1.5;
                 ctx.stroke();
                 ctx.beginPath();
                 ctx.arc(circleX, circleY, circleR, -Math.PI * 0.5, Math.PI * 0.5);
                 ctx.lineTo(circleX, circleY);
                 ctx.closePath();
-                ctx.fillStyle = '#ffffff';
+                ctx.fillStyle = barColors.text;
                 ctx.fill();
             } else {
-                ctx.strokeStyle = '#ffffff';
+                ctx.strokeStyle = barColors.text;
                 ctx.lineWidth = 1.5;
                 ctx.stroke();
             }
@@ -814,9 +820,9 @@ const ToDoView = {
             const labelTextY = barY + 20;
             const labelTextWidth = ctx.measureText(chartLabel).width;
             const backingPad = 3;
-            ctx.fillStyle = 'rgba(0,0,0,0.5)';
+            ctx.fillStyle = barColors.labelBand;
             ctx.fillRect(labelTextX - backingPad, labelTextY - 13, labelTextWidth + backingPad * 2, 16);
-            ctx.fillStyle = '#ffffff';
+            ctx.fillStyle = barColors.text;
             ctx.fillText(chartLabel, labelTextX, labelTextY);
 
             if (info.setJD <= dawnJD) {
@@ -846,7 +852,7 @@ const ToDoView = {
         const lineWidth = APP_CONFIG.TODO_ALTITUDE_GRAPH_LINE_WIDTH;
 
         const cssStyles = getComputedStyle(document.documentElement);
-        const graphColor = cssStyles.getPropertyValue('--todo-altitude-graph-color').trim() || 'rgba(255,255,255,0.35)';
+        const graphColor = cssStyles.getPropertyValue('--todo-altitude-graph-color').trim();
 
         // Sample altitude across dusk-dawn window
         const points = [];

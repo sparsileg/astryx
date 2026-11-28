@@ -294,32 +294,32 @@
     margin: 0.25rem 0;
 }
 
-/* Age-specific warning colors */
+/* Age-specific warning colors, from the theme (Issue #418) */
 .backup-restore-warning.age-30 {
-    background: rgba(251, 191, 36, 0.1);
-    border-color: #fbbf24;
+    background: color-mix(in srgb, var(--age-notice) 10%, transparent);
+    border-color: var(--age-notice);
 }
 
 .backup-restore-warning.age-30 .backup-restore-warning-title {
-    color: #fbbf24;
+    color: var(--age-notice);
 }
 
 .backup-restore-warning.age-90 {
-    background: rgba(249, 115, 22, 0.1);
-    border-color: #f97316;
+    background: color-mix(in srgb, var(--age-warning) 10%, transparent);
+    border-color: var(--age-warning);
 }
 
 .backup-restore-warning.age-90 .backup-restore-warning-title {
-    color: #f97316;
+    color: var(--age-warning);
 }
 
 .backup-restore-warning.age-180 {
-    background: rgba(239, 68, 68, 0.1);
-    border-color: #ef4444;
+    background: color-mix(in srgb, var(--age-critical) 10%, transparent);
+    border-color: var(--age-critical);
 }
 
 .backup-restore-warning.age-180 .backup-restore-warning-title {
-    color: #ef4444;
+    color: var(--age-critical);
 }
 
 /* ============================================================================

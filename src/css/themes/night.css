@@ -57,6 +57,21 @@
     --tutorial-accent-text: #000000;
     --todo-altitude-graph-color: rgba(204, 85, 85, 0.8);
     --dv-moon-haze: #ff6a6a;             /* Daily Visibility moon dial haze */
+    /* To Do chart, project status badges, restore age warnings (Issue #418):
+       dark red bars so the dim red text on them reads */
+    --todo-bar: #661a1a;
+    --todo-bar-pinned: #883322;
+    --todo-chart-text: #cc5555;
+    --todo-chart-label-band: rgba(0, 0, 0, 0.5);
+    --on-error-color: #000000;           /* text on an --error-color background */
+    --status-planning: #994444;
+    --status-acquiring: #dd6644;
+    --status-acquisition-complete: #bb4466;
+    --status-processing: #cc5555;
+    --status-completed: #cc5555;
+    --age-notice: #cc5555;
+    --age-warning: #dd6644;
+    --age-critical: #dd3333;
     /* Sequence Planner timeline (Issue #406): dark red blocks, brighter red
        marks, the violations told apart by their hatching */
     --seqplan-block-odd: #441111;

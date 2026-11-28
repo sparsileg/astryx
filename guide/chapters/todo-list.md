@@ -103,7 +103,8 @@ altitude to when it sets below it, cut off at dusk and dawn:
 - The line inside the bar is the target's altitude through the night, from
   the horizon at the bottom of the bar to straight overhead at the top. The
   peak of the line is when the target is highest.
-- A gold bar with 📌 before the name is a pinned target.
+- A gold bar with 📌 before the name is a pinned target. In the Night
+  theme the bars are dark red, a pinned one a browner red.
 - The circle before the name is the imaging status.
 
 Click a bar to make that target the Current Target.
