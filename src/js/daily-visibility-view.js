@@ -578,8 +578,8 @@ const DailyVisibilityView = {
     },
 
     /**
-     * Populate Target-Moon Separation card: the moon dial at the closer of
-     * the separations at the start and end of the target's night
+     * Populate Target-Moon Separation card: the moon dial at the Moon's
+     * closest approach to the target during the target's night (Issue #425)
      */
     populateSeparationDetails(data) {
         // Start: target rise if it's after dusk, otherwise dusk
