@@ -137,6 +137,15 @@ tr:nth-child(even) {
     --tutorial-accent-text: #2a2018;
     --todo-altitude-graph-color: rgba(255, 235, 180, 0.9);
     --dv-moon-haze: #e0604a;             /* Daily Visibility moon dial haze */
+    /* Daily Visibility and Yearly Observability lines, Yearly's nights,
+       full Moons and today (Issue #404) */
+    --dv-altitude-line: #ffffff;
+    --dv-line-outline: #000000;
+    --dv-min-alt-line: rgba(255, 255, 0, 0.5);
+    --yo-night-best: #000000;
+    --yo-night-worst: #ffffff;
+    --yo-full-moon: #ffd700;
+    --yo-today: #ffa726;
     /* Tooltip, text on success/error, Activity heatmap (Issue #411) */
     --tooltip-bg: #1a1a1a;
     --tooltip-text: #ffffff;

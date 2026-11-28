@@ -305,6 +305,16 @@ const YearlyObservabilityView = {
         const bgColor = computedStyle.getPropertyValue('--bg-color').trim();
         const textColor = computedStyle.getPropertyValue('--text-color').trim();
         const textSecondary = computedStyle.getPropertyValue('--text-secondary').trim();
+        // The graph's colours from the theme (Issue #404)
+        const colors = {
+            nightBest: computedStyle.getPropertyValue('--yo-night-best').trim(),
+            nightWorst: computedStyle.getPropertyValue('--yo-night-worst').trim(),
+            line: computedStyle.getPropertyValue('--dv-altitude-line').trim(),
+            outline: computedStyle.getPropertyValue('--dv-line-outline').trim(),
+            minAlt: computedStyle.getPropertyValue('--dv-min-alt-line').trim(),
+            fullMoon: computedStyle.getPropertyValue('--yo-full-moon').trim(),
+            today: computedStyle.getPropertyValue('--yo-today').trim()
+        };
         const borderColor = computedStyle.getPropertyValue('--border-color').trim();
 
         // Use actual container width for responsive rendering — Issue #87;
@@ -406,14 +416,13 @@ const YearlyObservabilityView = {
         altitudeData.data.forEach((point) => {
             const stop = document.createElementNS('http://www.w3.org/2000/svg', 'stop');
             const position = (point.dayIndex / dayCount) * 100;
-            // Force white when target is below minimum altitude — Issue #88
+            // The worst-night colour when the target is below minimum altitude — Issue #88
             let stopColor;
             if (point.targetAltitude === null || point.targetAltitude < inputs.minAltitude) {
-                stopColor = 'rgb(255,255,255)';
+                stopColor = colors.nightWorst;
             } else {
-                // Convert score (0-1) to grayscale (0-255) where higher score = darker (better)
-                const grayValue = Math.round(255 * (1 - point.observabilityScore));
-                stopColor = `rgb(${grayValue},${grayValue},${grayValue})`;
+                // A higher score is nearer the best-night colour (darker in every theme)
+                stopColor = ColorUtils.mix(colors.nightBest, colors.nightWorst, 1 - point.observabilityScore);
             }
             stop.setAttribute('offset', `${position}%`);
             stop.setAttribute('stop-color', stopColor);
@@ -436,23 +445,23 @@ const YearlyObservabilityView = {
         // Draw minimum altitude line
         const minAltY = graphHeight - (inputs.minAltitude / 90) * graphHeight;
 
-        // Black outline — solid, no dash — Issue #87
+        // Outline — solid, no dash — Issue #87
         const minAltOutline = document.createElementNS('http://www.w3.org/2000/svg', 'line');
         minAltOutline.setAttribute('x1', 0);
         minAltOutline.setAttribute('y1', minAltY);
         minAltOutline.setAttribute('x2', graphWidth);
         minAltOutline.setAttribute('y2', minAltY);
-        minAltOutline.setAttribute('stroke', '#000000');
+        minAltOutline.setAttribute('stroke', colors.outline);
         minAltOutline.setAttribute('stroke-width', '5');
         graphGroup.appendChild(minAltOutline);
 
-        // Yellow dashed line on top — matches Daily Visibility style — Issue #87
+        // Dashed line on top — matches Daily Visibility style — Issue #87
         const minAltLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
         minAltLine.setAttribute('x1', 0);
         minAltLine.setAttribute('y1', minAltY);
         minAltLine.setAttribute('x2', graphWidth);
         minAltLine.setAttribute('y2', minAltY);
-        minAltLine.setAttribute('stroke', 'rgba(255,255,0,0.5)');
+        minAltLine.setAttribute('stroke', colors.minAlt);
         minAltLine.setAttribute('stroke-width', '3');
         minAltLine.setAttribute('stroke-dasharray', '5,5');
         graphGroup.appendChild(minAltLine);
@@ -474,7 +483,7 @@ const YearlyObservabilityView = {
             }
         }
 
-        // Draw yellow circles for full moon peaks
+        // Draw circles for full moon peaks
         fullMoonPeaks.forEach((point) => {
             const x = (point.dayIndex / dayCount) * graphWidth;
 
@@ -482,8 +491,8 @@ const YearlyObservabilityView = {
             moonCircle.setAttribute('cx', x);
             moonCircle.setAttribute('cy', 10); // delta-y from top in pixels
             moonCircle.setAttribute('r', 7);   // radius in pixels
-            moonCircle.setAttribute('fill', '#ffd700'); // Gold/yellow color
-            moonCircle.setAttribute('stroke', '#000000');
+            moonCircle.setAttribute('fill', colors.fullMoon);
+            moonCircle.setAttribute('stroke', colors.outline);
             moonCircle.setAttribute('stroke-width', '0.5');
             graphGroup.appendChild(moonCircle);
         });
@@ -521,19 +530,19 @@ const YearlyObservabilityView = {
                 return `${i === 0 ? 'M' : 'L'} ${point.x} ${point.y}`;
             }).join(' ');
 
-            // Black outline for target — Issue #87
+            // Outline for target — Issue #87
             const targetOutline = document.createElementNS('http://www.w3.org/2000/svg', 'path');
             targetOutline.setAttribute('d', targetPath);
             targetOutline.setAttribute('fill', 'none');
-            targetOutline.setAttribute('stroke', '#000000');
+            targetOutline.setAttribute('stroke', colors.outline);
             targetOutline.setAttribute('stroke-width', '5');
             graphGroup.appendChild(targetOutline);
 
-            // White line on top — matches Daily Visibility style — Issue #87
+            // Line on top — matches Daily Visibility style — Issue #87
             const targetLine = document.createElementNS('http://www.w3.org/2000/svg', 'path');
             targetLine.setAttribute('d', targetPath);
             targetLine.setAttribute('fill', 'none');
-            targetLine.setAttribute('stroke', '#FFFFFF');
+            targetLine.setAttribute('stroke', colors.line);
             targetLine.setAttribute('stroke-width', '2');
             graphGroup.appendChild(targetLine);
         });
@@ -551,7 +560,7 @@ const YearlyObservabilityView = {
             todayLine.setAttribute('y1', 0);
             todayLine.setAttribute('x2', x);
             todayLine.setAttribute('y2', height);
-            todayLine.setAttribute('stroke', '#ffa726');
+            todayLine.setAttribute('stroke', colors.today);
             todayLine.setAttribute('stroke-width', '3');
             todayLine.setAttribute('opacity', '0.8');
             svg.appendChild(todayLine);

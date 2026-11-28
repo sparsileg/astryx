@@ -97,21 +97,21 @@
 .yo-legend-target-line {
     width: 30px;
     height: 5px;
-    background: #000000;
-    border-top: 2px solid #FFFFFF;
+    background: var(--dv-line-outline);
+    border-top: 2px solid var(--dv-altitude-line);
 }
 
 .yo-legend-min-alt-line {
     width: 30px;
     height: 5px;
-    background: #000000;
-    border-top: 2px dashed rgba(255,255,0,0.8);
+    background: var(--dv-line-outline);
+    border-top: 2px dashed var(--dv-min-alt-line);
 }
 
 .yo-legend-observability-box {
     width: 30px;
     height: 12px;
-    background: linear-gradient(to right, #000000, #888888, #ffffff);
+    background: linear-gradient(to right, var(--yo-night-best), var(--yo-night-worst));
     border: 1px solid var(--border-color);
 }
 
@@ -119,13 +119,13 @@
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: #ffd700;
-    border: 1px solid #000;
+    background: var(--yo-full-moon);
+    border: 1px solid var(--dv-line-outline);
 }
 
 .yo-legend-current-day-line {
     width: 3px;
     height: 20px;
-    background: #ffa726;
+    background: var(--yo-today);
     opacity: 0.8;
 }

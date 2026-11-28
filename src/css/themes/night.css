@@ -57,6 +57,15 @@
     --tutorial-accent-text: #000000;
     --todo-altitude-graph-color: rgba(204, 85, 85, 0.8);
     --dv-moon-haze: #ff6a6a;             /* Daily Visibility moon dial haze */
+    /* Daily Visibility and Yearly Observability lines, Yearly's nights,
+       full Moons and today (Issue #404): the worst night a dim red, not white */
+    --dv-altitude-line: #cc5555;
+    --dv-line-outline: #000000;
+    --dv-min-alt-line: rgba(153, 51, 51, 0.8);
+    --yo-night-best: #000000;
+    --yo-night-worst: #4d1111;
+    --yo-full-moon: #aa3333;
+    --yo-today: #dd3333;
     /* Tooltip, text on success/error, Activity heatmap (Issue #411): the
        heatmap keeps one hue, a lightness ramp, just dimmer */
     --tooltip-bg: #0f0000;

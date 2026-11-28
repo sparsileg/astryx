@@ -74,6 +74,15 @@ body {
     --tutorial-accent-text: #ffffff;
     --todo-altitude-graph-color: rgba(0, 0, 0, 0.7);
     --dv-moon-haze: #d32f2f;             /* Daily Visibility moon dial haze */
+    /* Daily Visibility and Yearly Observability lines, Yearly's nights,
+       full Moons and today (Issue #404) */
+    --dv-altitude-line: #ffffff;
+    --dv-line-outline: #000000;
+    --dv-min-alt-line: rgba(255, 255, 0, 0.5);
+    --yo-night-best: #000000;
+    --yo-night-worst: #ffffff;
+    --yo-full-moon: #ffd700;
+    --yo-today: #ffa726;
     /* Tooltip, text on success/error, Activity heatmap (Issue #411) */
     --tooltip-bg: #1a1a1a;
     --tooltip-text: #ffffff;

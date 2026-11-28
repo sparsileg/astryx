@@ -52,6 +52,9 @@ the bottom to straight overhead at the top.
 | Gold circles along the top | Full Moons. |
 | Orange vertical line | Today. |
 
+These are the default colours. The Night theme draws the graph in reds,
+with the worst nights a dim red instead of white.
+
 The background shading takes three things into account for each night:
 
 - how close to midnight the target crosses the meridian (its highest point),
