@@ -165,7 +165,6 @@ const OptimizerView = {
             startTrigger.addEventListener('click', (e) => {
                 e.stopPropagation();
                 startDropdown.classList.toggle('open');
-                document.getElementById('optimizer-source-dropdown')?.classList.remove('open');
             });
             startMenu.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -198,7 +197,6 @@ const OptimizerView = {
             sourceTrigger.addEventListener('click', (e) => {
                 e.stopPropagation();
                 sourceDropdown.classList.toggle('open');
-                document.getElementById('optimizer-start-dropdown')?.classList.remove('open');
             });
             sourceMenu.addEventListener('click', (e) => {
                 e.stopPropagation();

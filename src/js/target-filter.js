@@ -481,9 +481,6 @@ const TargetFilter = {
             catalogTrigger.addEventListener('click', (e) => {
                 e.stopPropagation();
                 catalogDropdown.classList.toggle('open');
-                // Close type and month dropdowns
-                document.querySelector('#target-filter-type-trigger')?.parentElement.classList.remove('open');
-                document.querySelector('#target-filter-month-trigger')?.parentElement.classList.remove('open');
             });
         }
 
@@ -494,9 +491,6 @@ const TargetFilter = {
             typeTrigger.addEventListener('click', (e) => {
                 e.stopPropagation();
                 typeDropdown.classList.toggle('open');
-                // Close catalog and month dropdowns
-                document.querySelector('#target-filter-catalog-trigger')?.parentElement.classList.remove('open');
-                document.querySelector('#target-filter-month-trigger')?.parentElement.classList.remove('open');
             });
         }
 
@@ -574,8 +568,6 @@ const TargetFilter = {
             monthTrigger.addEventListener('click', (e) => {
                 e.stopPropagation();
                 monthDropdown.classList.toggle('open');
-                document.querySelector('#target-filter-catalog-trigger')?.parentElement.classList.remove('open');
-                document.querySelector('#target-filter-type-trigger')?.parentElement.classList.remove('open');
             });
         }
 

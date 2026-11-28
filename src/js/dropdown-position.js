@@ -5,16 +5,32 @@
  * opens upward instead; one that fits neither way opens on the roomier side,
  * shortened to fit. Views open their own dropdowns, so this checks after
  * every click and none of them need to call it.
+ *
+ * Also the one place open dropdowns close: a click anywhere closes every
+ * open dropdown it isn't inside, so opening one closes the others, and
+ * Escape closes them all (Issue #412).
  */
 
 const DropdownPosition = {
 
     init() {
-        // Capture phase: dropdown handlers stop propagation. The next frame
-        // sees the dropdown after its own handler has opened it.
-        document.addEventListener('click', () => {
+        // Capture phase: dropdown handlers stop propagation. Other dropdowns
+        // close before the clicked one's own handler toggles it, and the next
+        // frame sees the dropdown after that handler has opened it.
+        document.addEventListener('click', (e) => {
+            this.closeOpenMenus(e.target);
             requestAnimationFrame(() => this.placeOpenMenus());
         }, true);
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') this.closeOpenMenus(null);
+        });
+    },
+
+    /** Close every open dropdown that doesn't contain the given element. */
+    closeOpenMenus(inside) {
+        document.querySelectorAll('.astryx-dropdown.open').forEach(dropdown => {
+            if (!inside || !dropdown.contains(inside)) dropdown.classList.remove('open');
+        });
     },
 
     placeOpenMenus() {

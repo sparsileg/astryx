@@ -292,7 +292,6 @@ const FOVView = {
             telescopeTrigger.addEventListener('click', (e) => {
                 e.stopPropagation();
                 telescopeDropdown.classList.toggle('open');
-                document.getElementById('fov-sensor-dropdown')?.classList.remove('open');
             });
             telescopeMenu.addEventListener('click', async (e) => {
                 e.stopPropagation();
@@ -315,7 +314,6 @@ const FOVView = {
             sensorTrigger.addEventListener('click', (e) => {
                 e.stopPropagation();
                 sensorDropdown.classList.toggle('open');
-                document.getElementById('fov-telescope-dropdown')?.classList.remove('open');
             });
             sensorMenu.addEventListener('click', async (e) => {
                 e.stopPropagation();

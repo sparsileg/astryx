@@ -1,0 +1,66 @@
+/**
+ * dropdown-close.test.js
+ * Opening a dropdown closes every other one, and Escape closes them all
+ * (Issue #412). The page is a stand-in: dropdowns, the clicks the
+ * capture-phase listener sees, and the trigger handlers views attach.
+ */
+
+const { test } = require('node:test');
+const assert = require('node:assert');
+const { loadApp, get } = require('./lib/app-context');
+
+const listeners = {};
+const dropdowns = [];
+const page = {
+    addEventListener: (type, fn) => { listeners[type] = fn; },
+    querySelectorAll: sel => sel === '.astryx-dropdown.open' ? dropdowns.filter(d => d.open) : [],
+};
+const context = loadApp(['js/config.js', 'js/dropdown-position.js'], [], {
+    globals: { document: page, requestAnimationFrame: () => {} },
+});
+const DropdownPosition = get(context, 'DropdownPosition');
+DropdownPosition.init();
+
+// A dropdown with a trigger and a menu item inside it
+function dropdown(name) {
+    const d = { name, open: false, trigger: {}, item: {} };
+    d.classList = { remove: c => { if (c === 'open') d.open = false; } };
+    d.contains = el => el === d.trigger || el === d.item;
+    dropdowns.push(d);
+    return d;
+}
+const dstMode = dropdown('dst-mode');
+const minAlt = dropdown('min-alt');
+const elsewhere = {};
+
+// What a click does: the capture listener, then the trigger's own toggle
+const clickTrigger = d => { listeners.click({ target: d.trigger }); d.open = !d.open; };
+const openNames = () => dropdowns.filter(d => d.open).map(d => d.name);
+
+test('Opening a dropdown closes the one already open', () => {
+    clickTrigger(dstMode);
+    assert.deepStrictEqual(openNames(), ['dst-mode']);
+    clickTrigger(minAlt);
+    assert.deepStrictEqual(openNames(), ['min-alt']);
+});
+
+test('A click inside the open dropdown leaves it open for its own handler; its trigger toggles it shut', () => {
+    listeners.click({ target: minAlt.item });
+    assert.deepStrictEqual(openNames(), ['min-alt']);
+    clickTrigger(minAlt);
+    assert.deepStrictEqual(openNames(), []);
+});
+
+test('A click elsewhere closes it', () => {
+    clickTrigger(dstMode);
+    listeners.click({ target: elsewhere });
+    assert.deepStrictEqual(openNames(), []);
+});
+
+test('Escape closes the open dropdown; other keys don\'t', () => {
+    clickTrigger(dstMode);
+    listeners.keydown({ key: 'Enter' });
+    assert.deepStrictEqual(openNames(), ['dst-mode']);
+    listeners.keydown({ key: 'Escape' });
+    assert.deepStrictEqual(openNames(), []);
+});

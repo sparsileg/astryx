@@ -50,11 +50,6 @@ const App = {
             // Setup navigation
             this.setupNavigation();
 
-            // Global delegated handler to close all custom dropdowns
-            document.addEventListener('click', () => {
-                document.querySelectorAll('.astryx-dropdown.open').forEach(d => d.classList.remove('open'));
-            });
-
             // sidebar toggle
             this.initSidebarToggle();
             this.initSidebarResize();

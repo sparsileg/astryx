@@ -70,7 +70,6 @@ const UIManager = {
         trigger.addEventListener('click', (e) => {
             e.stopPropagation();
             dropdown.classList.toggle('open');
-            document.getElementById('theme-dropdown')?.classList.remove('open');
         });
         menu.addEventListener('click', async (e) => {
             e.stopPropagation();
@@ -1891,15 +1890,13 @@ const UIManager = {
             if (!item) return;
             const locationName = item.dataset.value;
             const label = document.getElementById('location-dropdown-label');
-            if (label) label.textContent = locationName || 'Select a location...';
+            if (label) label.textContent = locationName;
             dropdown.classList.remove('open');
-            if (locationName) {
-                await SettingsManager.setSelectedLocation(locationName);
-                if (!this.locationHasBestMonths(locationName)) {
-                    await this.autoCalculateBestMonths(locationName);
-                } else {
-                    await this.offerBestMonthsRecalc(locationName);
-                }
+            await SettingsManager.setSelectedLocation(locationName);
+            if (!this.locationHasBestMonths(locationName)) {
+                await this.autoCalculateBestMonths(locationName);
+            } else {
+                await this.offerBestMonthsRecalc(locationName);
             }
         });
 
@@ -1922,13 +1919,8 @@ const UIManager = {
 
         menu.innerHTML = '';
 
-        // Add placeholder item
-        const placeholder = document.createElement('div');
-        placeholder.className = 'astryx-dropdown-item';
-        placeholder.dataset.value = '';
-        placeholder.textContent = 'Select a location...';
-        menu.appendChild(placeholder);
-
+        // Only locations: a placeholder item would change the label but
+        // not the location. The label shows it when none is saved (Issue #412)
         Object.keys(locations).forEach(name => {
             const item = document.createElement('div');
             item.className = 'astryx-dropdown-item';
