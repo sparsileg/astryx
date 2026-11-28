@@ -1,13 +1,14 @@
 # Recipes
 
 ::: {.note title="At a glance"}
-Each recipe here is a common job, done from start to finish across several
-views. The chapters for each view have the details.
+Each recipe here is a job you'll meet sooner or later, done from start to
+finish across several views. The chapters for each view have the details.
 :::
 
 ## Image Two Targets in One Night
 
-Use the whole night by imaging one target while it's high in the evening,
+Your target is high at dusk but sets around midnight, and the rest of the
+dark hours would go to waste. Use the whole night by imaging one target while it's high in the evening,
 then switching to a second as the first sinks.
 
 1. Add a handful of candidates to your **To Do List** (see [To Do
@@ -43,7 +44,8 @@ you're after. **Replace Pinned Targets** pins it.
 
 ## Image a Target Over Several Nights
 
-Most targets need more integration than one night gives. To spread a
+A faint nebula can want more hours than any one night has. Most targets
+need more integration than one night gives. To spread a
 target over several nights:
 
 1. Open **Yearly Observability** for the target to see its season: the
@@ -59,7 +61,8 @@ target over several nights:
 
 ## Image a Whole Catalog
 
-To work through the Messier catalog, or any numbered list:
+The Messier list is a goal many imagers set themselves, and it's easier
+with a checklist that keeps itself up to date. To work through the Messier catalog, or any numbered list:
 
 1. In **Target Selection**, click **Reset**, tick only **Messier** in
    **Catalog**, and clear **Min Size (′)** and **Limiting Mag**.
@@ -73,7 +76,7 @@ To work through the Messier catalog, or any numbered list:
 
 ## Make the Most of a Moonlit Night
 
-A bright Moon doesn't have to mean a night off:
+The Moon is nearly full and up for most of the night. A bright Moon doesn't have to mean a night off:
 
 1. Open **Target Optimizer**.
 2. Under **Source**, choose **To Do List**. The results update as soon as
@@ -88,7 +91,8 @@ A bright Moon doesn't have to mean a night off:
 
 ## Plan a Short Night or a Late Start
 
-If you can't start until late, or must stop early:
+There's work in the morning, or the neighbor's floodlight stays on until
+eleven. If you can't start until late, or must stop early:
 
 1. In **Target Optimizer**, set **Start** to **Custom** and type the time
    you'll be ready. Targets that set before then drop down the list.
@@ -98,7 +102,7 @@ If you can't start until late, or must stop early:
 
 ## Tune the Sequence Planner to Your Rig
 
-The Sequence Planner's exposure counts are only as good as its session
+The plan promised 60 subs and the night delivered 48. The Sequence Planner's exposure counts are only as good as its session
 settings. To match them to your rig:
 
 1. After a night, open **Log Analysis** and load its logs (see [Log
@@ -114,6 +118,9 @@ Do this after your first few nights, and again whenever you change your
 equipment. The sub gap and dither time take care of themselves.
 
 ## Move to a New Computer
+
+A new laptop, and years of projects and logs on the old one. Everything
+comes with you in two backup files.
 
 1. On the old computer, open the system menu (≡), click **Backup**, and
    save a **User Data** backup and a **Targets** backup.
