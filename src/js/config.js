@@ -160,6 +160,8 @@ const APP_CONFIG = {
     DOWNLOAD_URL_REVOKE_DELAY_MS: 60000, // how long a web download's blob URL is kept, so the download can start (#312)
     TOOLTIP_POINTER_OFFSET_PX: 12, // gap between the pointer and its tooltip
     TOOLTIP_DELAY_MS: 500,         // hover time before a tooltip shows (Issue #444)
+    MODAL_SCROLL_TOP_DELAY_MS: 150,    // after a dialog's save or delete, before it scrolls back to the top (Issue #453)
+    PROGRAMS_TAB_SWITCH_DELAY_MS: 100, // lets the Imaging Log load before Create Imaging Program opens its Programs tab (Issue #453)
     SYSTEM_MENU_OFFSET_PX: 5,      // gap between the system menu button and its menu (Issue #444)
     TUTORIAL_RESUME_DELAY_MS: 500, // lets the reloaded app settle before a tutorial resumes (Issue #444)
     TUTORIAL_ADVANCE_DELAY_MS: 600,   // after a click step's click, so its dialog or view can open (Issue #448)
@@ -303,6 +305,7 @@ const APP_CONFIG = {
     SEQ_PLAN_MAX_REORDER_TARGETS: 3,          // Up to this, every target order is tried (orders grow as n!); above it, targets are scheduled earliest deadline first
     SEQ_PLAN_REGENERATE_DELAY_MS: 1000,       // Wait after the last input change before rebuilding the plan
     SEQ_PLAN_RECALCULATE_DELAY_MS: 1000,      // Wait after the last overhead change before recalculating the plan in its current order
+    SEQ_PLAN_COLLAPSE_DELAY_MS: 10,           // A target's row collapses a frame after its header turns, so the transition runs (Issue #453)
     SEQ_PLAN_DEFAULT_EXPOSURE_S: 300,         // Exposure a target starts with until one is typed for it (issue #264)
     SEQ_PLAN_EXPOSURE_INPUT_DELAY_MS: 300,    // Wait after the last keystroke in an exposure field before recalculating
     SEQ_PLAN_MAX_EARLY_START_MINUTES: 60,     // A Custom start may be up to this long before astronomical dusk

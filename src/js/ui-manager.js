@@ -374,6 +374,17 @@ const UIManager = {
     },
 
     /**
+     * Back to the top of the dialog after a save or delete, once its list
+     * has redrawn (Issue #453)
+     */
+    _scrollModalToTop() {
+        setTimeout(() => {
+            const mb = document.getElementById('modal-body');
+            if (mb) mb.scrollTop = 0;
+        }, APP_CONFIG.MODAL_SCROLL_TOP_DELAY_MS);
+    },
+
+    /**
      * Close current modal
      */
     closeModal() {
@@ -576,10 +587,7 @@ const UIManager = {
         this.markDataChanged();
         this.populateManageLocationsModal();
         document.dispatchEvent(new CustomEvent('locations-updated'));
-        setTimeout(() => {
-            const mb = document.getElementById('modal-body');
-            if (mb) mb.scrollTop = 0;
-        }, 150);
+        this._scrollModalToTop();
     },
 
     /**
@@ -2130,10 +2138,7 @@ const UIManager = {
         // Refresh list
         this.refreshTelescopeList();
         document.dispatchEvent(new CustomEvent('telescopes-updated'));
-        setTimeout(() => {
-            const mb = document.getElementById('modal-body');
-            if (mb) mb.scrollTop = 0;
-        }, 150);
+        this._scrollModalToTop();
     },
 
     /**
@@ -2242,10 +2247,7 @@ const UIManager = {
         // Refresh list
         this.refreshSensorList();
         document.dispatchEvent(new CustomEvent('sensors-updated'));
-        setTimeout(() => {
-            const mb = document.getElementById('modal-body');
-            if (mb) mb.scrollTop = 0;
-        }, 150);
+        this._scrollModalToTop();
     },
 
     /**
@@ -2329,10 +2331,7 @@ const UIManager = {
         // Refresh list
         this.refreshFilterList();
         document.dispatchEvent(new CustomEvent('filters-updated'));
-        setTimeout(() => {
-            const mb = document.getElementById('modal-body');
-            if (mb) mb.scrollTop = 0;
-        }, 150);
+        this._scrollModalToTop();
     },
 
     /**

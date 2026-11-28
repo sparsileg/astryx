@@ -1062,7 +1062,7 @@ const TargetFilter = {
                 if (typeof ImagingLogView !== 'undefined' && ImagingLogView.switchTab) {
                     ImagingLogView.switchTab('programs');
                 }
-            }, 100);
+            }, APP_CONFIG.PROGRAMS_TAB_SWITCH_DELAY_MS);
         } catch (error) {
             console.error('Error creating program:', error);
             UIManager.showToast('Error creating program: ' + error.message, 'error');

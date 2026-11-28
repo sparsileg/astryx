@@ -1071,7 +1071,7 @@ const SeqPlanView = {
                     } else {
                         setTimeout(() => {
                             targetBody.classList.add('collapsed');
-                        }, 10);
+                        }, APP_CONFIG.SEQ_PLAN_COLLAPSE_DELAY_MS);
                     }
                 }
             });
