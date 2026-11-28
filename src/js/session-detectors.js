@@ -168,7 +168,7 @@ const SessionDetectors = {
                     severity: 'warning',
                     confidence: 'measured',
                     title: `Guide session ${session.num}: ${irregularCount} irregular frame intervals`,
-                    detail: `Intervals over ${factor}× the session's median frame interval (corpus baseline: 0-6 clean, 59/33 on known-bad sessions). Anomalous threshold: ${anomalousCount}.`,
+                    detail: `Intervals over ${factor}× the session's median frame interval (reference: 0-6 on clean sessions, 33-59 on known-bad ones). Anomalous threshold: ${anomalousCount}.`,
                     evidence: [{ source: 'phd2', value: irregularCount }],
                     timeRange: { from: session.startTime, to: session.endTime },
                 }));
@@ -200,7 +200,7 @@ const SessionDetectors = {
             severity,
             confidence: 'measured',
             title: `Settled guide RMS ${rms.toFixed(2)}" (${band})`,
-            detail: `Corpus baseline: median 1.12", range 0.89-1.39". Bands: elevated >= ${elevated}", high >= ${high}", critical >= ${critical}".`,
+            detail: `Reference: median 1.12", range 0.89-1.39". Bands: elevated >= ${elevated}", high >= ${high}", critical >= ${critical}".`,
             evidence: [{ source: 'computed', value: rms }],
         })];
     },
@@ -241,7 +241,7 @@ const SessionDetectors = {
             severity: 'info',
             confidence: 'measured',
             title: `Dec RMS (${decRms.toFixed(2)}") exceeds RA RMS (${raRms.toFixed(2)}") — ratio ${ratio.toFixed(2)}`,
-            detail: `Corpus median RA/Dec ratio is 1.38 (RA typically worse, consistent with harmonic-drive periodic error). A ratio below 1.0 is unusual for this rig.`,
+            detail: `Reference median RA/Dec ratio is 1.38 (RA typically worse, consistent with harmonic-drive periodic error). A ratio below 1.0 is unusual on the reference rig.`,
             evidence: [{ source: 'computed', value: ratio }],
         })];
     },
@@ -269,7 +269,7 @@ const SessionDetectors = {
             severity: rate > anomalous ? 'warning' : 'info',
             confidence: 'measured',
             title: `PHD2 drop rate ${(rate * 100).toFixed(2)}% (${totalDrops}/${totalFrames} frames)`,
-            detail: `Corpus baseline: 1.18% overall, 0-17.7% per night. Elevated >= ${(elevated * 100).toFixed(1)}%, anomalous >= ${(anomalous * 100).toFixed(0)}%.`,
+            detail: `Reference: 1.18% overall, 0-17.7% per night. Elevated >= ${(elevated * 100).toFixed(1)}%, anomalous >= ${(anomalous * 100).toFixed(0)}%.`,
             evidence: [{ source: 'phd2', value: rate }],
         })];
     },
@@ -306,7 +306,7 @@ const SessionDetectors = {
                     severity: 'info',
                     confidence: 'measured',
                     title: `Guide session ${session.num}: lock position ${edgeDistance.toFixed(0)}px from frame edge`,
-                    detail: `Corpus distribution (511 sessions): p5 54px, p10 64px, p25 92px, median 155px. Flagged below ${APP_CONFIG.LOG_ANALYSIS.EDGE_DISTANCE_FLAG_PX}px.`,
+                    detail: `Reference distribution (511 sessions): p5 54px, p10 64px, p25 92px, median 155px. Flagged below ${APP_CONFIG.LOG_ANALYSIS.EDGE_DISTANCE_FLAG_PX}px.`,
                     evidence: [{ source: 'phd2', value: edgeDistance }],
                     timeRange: { from: session.startTime, to: session.endTime },
                 }));
@@ -578,8 +578,8 @@ const SessionDetectors = {
                 code: 'D11_AF_FAILURE_RATE',
                 severity: 'warning',
                 confidence: 'measured',
-                title: `AF failure rate ${(failureRate * 100).toFixed(0)}% (${failed.length}/${afEvents.length}) — above the corpus baseline`,
-                detail: `Corpus baseline: 95.6% success across 225 events. A rate this high on one night is usually the focuser struggling to find a usable star (too faint, dew, or field crowding) rather than random chance — worth a look at what conditions coincided with these attempts.`,
+                title: `AF failure rate ${(failureRate * 100).toFixed(0)}% (${failed.length}/${afEvents.length}) — above the reference rate`,
+                detail: `Reference: 95.6% success across 225 events. A rate this high on one night is usually the focuser struggling to find a usable star (too faint, dew, or field crowding) rather than random chance — worth a look at what conditions coincided with these attempts.`,
                 evidence: failed.map(e => ({ source: 'asiair', timestamp: e.start })),
             }));
         }
@@ -593,7 +593,7 @@ const SessionDetectors = {
                 severity: 'info',
                 confidence: 'measured',
                 title: `${outliers.length} AF cycle(s) took over ${slowFactor}x the typical ${typical}s`,
-                detail: `Corpus median is ${typical}s. Slower cycles usually trace back to the AF star itself (faint, or a rough V-curve) rather than the focuser mechanism.`,
+                detail: `Reference median is ${typical}s. Slower cycles usually trace back to the AF star itself (faint, or a rough V-curve) rather than the focuser mechanism.`,
                 evidence: outliers.map(e => ({ source: 'asiair', value: e.durationS })),
             }));
         }
@@ -680,7 +680,7 @@ const SessionDetectors = {
             severity: 'info',
             confidence: (r2 !== null && r2 > 0.8) ? 'derived' : 'inferred',
             title: `Focus/temperature coefficient tonight: ${coefficient.toFixed(1)} steps/°C (r²=${r2 !== null ? r2.toFixed(3) : 'n/a'}, n=${n})`,
-            detail: `Corpus reference (2026-07-23, one night): -20.2 steps/°C, r²=0.975, max residual ±6.4 steps. Tonight's fit: mean |residual| ${meanAbsResidual.toFixed(1)} steps, max ${maxResidual.toFixed(1)} steps — how far any single AF cycle sat from what the line predicts, a rough read on how tightly focus is actually tracking temperature versus other noise (seeing, star selection) that night. Comparing the coefficient itself night to night over time (not something a single night's detector can do on its own) is what would actually reveal a mechanical shift in the focuser train — a change worth a physical look, not a software adjustment.`,
+            detail: `Reference (one night): -20.2 steps/°C, r²=0.975, max residual ±6.4 steps. Tonight's fit: mean |residual| ${meanAbsResidual.toFixed(1)} steps, max ${maxResidual.toFixed(1)} steps — how far any single AF cycle sat from what the line predicts, a rough read on how tightly focus is actually tracking temperature versus other noise (seeing, star selection) that night. Comparing the coefficient itself night to night over time (not something a single night's detector can do on its own) is what would actually reveal a mechanical shift in the focuser train — a change worth a physical look, not a software adjustment.`,
             evidence: afEvents.map((e, i) => ({ source: 'asiair', value: e.focuserPosition, residual: residuals[i] })),
         })];
     },
@@ -729,7 +729,7 @@ const SessionDetectors = {
                     severity: 'info',
                     confidence: 'measured',
                     title: `Calibration starting ${cal.startedAt}: ${cal.starLostDuringCalibration} star-lost event(s) during the calibration itself`,
-                    detail: `Rare in this corpus (one prior occurrence, 86 events on 2026-05-11). Usually means the calibration star was too faint or low, or conditions were already poor before imaging even began that night.`,
+                    detail: `Rare in the reference logs (one prior night, with 86 events). Usually means the calibration star was too faint or low, or conditions were already poor before imaging even began that night.`,
                     evidence: [{ source: 'phd2', value: cal.starLostDuringCalibration }],
                 }));
             }
@@ -739,7 +739,7 @@ const SessionDetectors = {
                     severity: 'info',
                     confidence: 'measured',
                     title: `Calibration starting ${cal.startedAt}: orthogonality error ${cal.orthogonalityErrorDeg.toFixed(2)}°`,
-                    detail: `Corpus range across 44 calibrations: -3.40° to 2.40°. A value clearly outside that range is worth a second look at polar alignment or cone error if it persists across nights.`,
+                    detail: `Reference range across 44 calibrations: -3.40° to 2.40°. A value clearly outside that range is worth a second look at polar alignment or cone error if it persists across nights.`,
                     evidence: [{ source: 'phd2', value: cal.orthogonalityErrorDeg }],
                 }));
             }

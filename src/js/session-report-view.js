@@ -1075,7 +1075,7 @@ const SessionReportView = {
             rangeText = min === max ? ` (${min}px)` : ` (${min}–${max}px)`;
         }
 
-        return `${d15.length} guide session(s) locked near the frame edge${rangeText} this night, below the corpus's typical range — a cluster like this across most of a night's sessions is worth checking against PHD2's search region / star selection settings, since edge-hugging locks are the same signature associated with guide-star-swap risk elsewhere in the corpus.`;
+        return `${d15.length} guide session(s) locked near the frame edge${rangeText} this night, below the reference range — a cluster like this across most of a night's sessions is worth checking against PHD2's search region / star selection settings, since edge-hugging locks are the same signature associated with guide-star-swap risk elsewhere in the reference logs.`;
     },
 
     // SNR vs. darkness: SNR should track how dark the sky is, rising
@@ -1444,7 +1444,7 @@ const SessionReportView = {
             <li>Image-level quality (transparency within a sub, gradients, FWHM, focus at the sensor) is invisible to log analysis. Log-based rejection is not a complete keeper/reject list.</li>
             <li>Guide-star mass is not a usable transparency proxy — it stays roughly flat within a single guide-star lock even through known cloud, and isn't comparable across star re-selections.</li>
             <li>A detector finds what it was written to find. Novel failure modes surface only as invariant failures or unaccounted time, not as a named finding.</li>
-            <li>All thresholds in this report are calibrated against this specific rig (AM5 / AT115EDT / ASI120MM Mini) over the validation corpus — not universal defaults.</li>
+            <li>All thresholds in this report are calibrated against one reference rig (AM5 / AT115EDT / ASI120MM Mini) over its logs — not universal defaults. Figures a finding calls "reference" come from it (Issue #410).</li>
         </ul>
     `;
 

@@ -74,4 +74,5 @@ beside it.
 The limits were set from the logs of one rig over nine months: 25 ASIAir
 logs and 19 PHD2 logs. They suit a typical small refractor on a strain-wave
 mount with a guide camera. A very different rig may trip some checks more,
-or less, often than it should.
+or less, often than it should. When a finding quotes a **reference**
+figure, such as a median or a range, it's that rig's, not yours.

@@ -459,7 +459,7 @@ const SessionInvariants = {
             tolerance: 0,
             passed: inconsistent.length === 0,
             severity: 'warning',
-            impact: 'A run mixing exposure lengths means the multi-exposure-length night (2026-06-05 class) wasn\'t split into separate runs correctly.',
+            impact: 'A run mixing exposure lengths means a night with several exposure lengths wasn\'t split into separate runs correctly.',
         });
     },
 
