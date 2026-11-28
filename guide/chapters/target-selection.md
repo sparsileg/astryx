@@ -1,8 +1,8 @@
 # Finding Targets
 
 ::: {.note title="At a glance"}
-**Target Selection** is where you find things to image. Search the database
-by name when you know what you want, or filter it by catalog, type, the
+What's worth imaging? **Target Selection** is where you find out. Search the
+database by name when you know what you want, or filter it by catalog, type, the
 month it's well placed, size, and brightness when you're looking for ideas.
 Click a result to see its details, pin it, add it to your To Do List, or
 send the whole list to the Target Optimizer.

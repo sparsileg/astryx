@@ -1,8 +1,9 @@
 # Sequence Planner
 
 ::: {.note title="At a glance"}
-The **Sequence Planner** turns your Pinned Targets into a plan for one
-night: which target to image when, how many exposures each gets, and when
+Imaging two or three targets in one night means sharing the dark hours
+between them and working around the interruptions. The **Sequence Planner**
+turns your Pinned Targets into a plan for one night: which target to image when, how many exposures each gets, and when
 autofocus, guide calibration, and meridian flips will interrupt. It builds
 the best plan it can as soon as it opens; you can then adjust it.
 :::
@@ -158,7 +159,7 @@ ends and the next begins. Inside each block:
   profile.
 
 The legend below the timeline names each of these. These are the
-default colours; the Night theme draws them all in shades of red.
+default colors; the Night theme draws them all in shades of red.
 
 ::: {.shot id="sequence-planner-timeline"}
 The Timeline for a two-target night: two shades of blue, the altitude

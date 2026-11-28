@@ -1,7 +1,8 @@
 # Target Optimizer
 
 ::: {.note title="At a glance"}
-The **Target Optimizer** takes a list of targets, your To Do List or the
+You have one clear night and a list of fifty targets you'd like to image.
+Which ones suit tonight? The **Target Optimizer** takes a list of targets, your To Do List or the
 results of a filter, and ranks them for one night: how long each is up, how
 high it climbs, whether it's best in the middle of the night, and how much
 the Moon gets in the way. It can also suggest two or three targets that

@@ -1,7 +1,8 @@
 # Imaging Log
 
 ::: {.note title="At a glance"}
-The **Imaging Log** records what you've imaged. A **project** is one image
+How much integration do you have on M 31 so far, and which nights did it
+come from? The **Imaging Log** records what you've imaged. A **project** is one image
 you're working toward, such as a single target or a mosaic, and each night
 you spend on it is a **session**. **Programs** track a list of targets you
 want to work through, such as the Messier catalog. **Reports** and

@@ -1,6 +1,7 @@
 # Utilities
 
 ::: {.note title="At a glance"}
+Will the cloud clear tonight, and how dark is the sky at that new site?
 **Utilities** collects quick links and small tools: weather forecasts,
 satellite clouds, and a light pollution map for any of your locations, and
 a calculator that estimates how far a dust speck is from your sensor.

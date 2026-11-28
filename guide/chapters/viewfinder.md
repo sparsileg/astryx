@@ -1,8 +1,8 @@
 # Viewfinder
 
 ::: {.note title="At a glance"}
-The **Viewfinder** shows how the Current Target fits your telescope and
-camera, over a real image of the sky. Turn the camera, move it to a better
+Will the whole nebula fit on your sensor, or spill off the edges? The
+**Viewfinder** shows how the Current Target fits your telescope and camera, over a real image of the sky. Turn the camera, move it to a better
 center, and note the angle and coordinates to use at the telescope.
 :::
 

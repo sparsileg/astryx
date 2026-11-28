@@ -1,8 +1,8 @@
 # Log Analysis
 
 ::: {.note title="At a glance"}
-**Log Analysis** reads the logs your ASIAir and PHD2 write during a night,
-and tells you what happened: how many subs were clean, where the time
+The rig ran all night while you slept. **Log Analysis** reads the logs your
+ASIAir and PHD2 wrote during it, and tells you what happened: how many subs were clean, where the time
 went, what went wrong and when, and what to change. Each log you analyze
 also teaches the Sequence Planner how long your rig really takes between
 exposures.

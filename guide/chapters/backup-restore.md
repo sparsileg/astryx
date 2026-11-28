@@ -1,8 +1,8 @@
 # Backup and Restore
 
 ::: {.note title="At a glance"}
-Everything you enter in Astryx is stored only on your computer. A
-**Backup** saves it to a ZIP file you can keep somewhere safe; **Restore**
+Everything you enter in Astryx is stored only on your computer, so keeping
+it safe is up to you. A **Backup** saves it to a ZIP file you can keep somewhere safe; **Restore**
 brings it back, on the same computer or a new one. Back up regularly: a
 backup is the only copy that survives a failed disk, a cleared browser, or
 a lost laptop.

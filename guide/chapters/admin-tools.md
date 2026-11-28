@@ -1,7 +1,8 @@
 # Admin Tools
 
 ::: {.note title="At a glance"}
-**Admin Tools**, in the system menu, holds the jobs you do now and then:
+Most nights you won't need these. **Admin Tools**, in the system menu,
+holds the jobs you do now and then:
 setting up locations and equipment, calculating Best Months, and keeping
 the target database up to date.
 :::

@@ -1,10 +1,11 @@
 # Yearly Observability
 
 ::: {.note title="At a glance"}
+When is a target in season, and why does it disappear for months at a time?
 **Yearly Observability** shows a whole year for one target: how high it gets
 during full darkness each night, and how good each night is for imaging it.
-Use it to find a target's season, see where the full Moons fall in it, and
-understand why a target isn't available in a given month.
+Use it to find the target's season, see where the full Moons fall in it, and
+understand why it isn't available in a given month.
 :::
 
 ## What You'll See
@@ -52,7 +53,7 @@ the bottom to straight overhead at the top.
 | Gold circles along the top | Full Moons. |
 | Orange vertical line | Today. |
 
-These are the default colours. The Night theme draws the graph in reds,
+These are the default colors. The Night theme draws the graph in reds,
 with the worst nights a dim red instead of white.
 
 The background shading takes three things into account for each night:

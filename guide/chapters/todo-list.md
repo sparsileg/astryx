@@ -1,8 +1,9 @@
 # To Do List
 
 ::: {.note title="At a glance"}
-The **To Do List** is your shortlist: targets you'd like to image someday.
-It shows which of them you can image on a night and when each one is up,
+Every imager collects targets for someday: the galaxy from someone else's
+image, the nebula that's behind the house all spring. The **To Do List** is
+that shortlist. It shows which of them you can image on a night and when each one is up,
 or sorts them by type or by the month they're best placed. Click a target to
 make it the Current Target.
 :::

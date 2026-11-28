@@ -1,10 +1,10 @@
 # Daily Visibility
 
 ::: {.note title="At a glance"}
-**Daily Visibility** shows one night for one target, from noon to noon:
-when it's dark, when the target is high enough and clear of your horizon,
-where the Moon is, and the cloud, wind, and dew forecast. Use it to decide
-whether a night is worth setting up for.
+Is tonight worth setting up for? **Daily Visibility** shows one night for one
+target, from noon to noon: when it's dark, when the target is high enough
+and clear of your horizon, where the Moon is, and the cloud, wind, and dew
+forecast. Look at it before you carry the gear outside.
 :::
 
 ## What You'll See
@@ -76,7 +76,7 @@ while a full Moon near the target washes out most of the night.
 
 You can image while the white line is visible against a dark background.
 
-These are the default colours. The Night theme draws the timeline, its
+These are the default colors. The Night theme draws the timeline, its
 lines and markers, and the weather strips in reds, with a bright sky a dim
 red instead of white.
 

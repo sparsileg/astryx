@@ -1,8 +1,8 @@
 # Getting Started
 
 ::: {.note title="At a glance"}
-Astryx needs two things from you: where you observe from, and what you image
-with. Add a location and your equipment, and every view is ready to use.
+Before Astryx can tell you anything about tonight, it needs two things from
+you: where you observe from, and what you image with. Add a location and your equipment, and every view is ready to use.
 **Start Tutorial** in the system menu (≡) walks you through both in about
 ten minutes.
 :::
