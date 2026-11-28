@@ -3,10 +3,13 @@
  * Moon position, phase, and rise/set calculations
  *
  * Accuracy:
- * - getMoonPosition uses a truncated lunar series (13 longitude + 8
- *   latitude periodic terms, a subset of Meeus ch.47) — position good
- *   to ~0.3 deg worst case, so moonrise/moonset can be off by ~1-2 min
- *   beyond any threshold-related discrepancy.
+ * - getMoonPosition uses a truncated lunar series (15 longitude + 8
+ *   latitude periodic terms, a subset of Meeus ch.47): longitude good to
+ *   ~0.1 deg worst case (0.06 deg max, 0.02 deg mean, in Moon–Sun
+ *   longitude at USNO's 50 primary phases of 2026; Issue #421). That
+ *   alone moves moonrise/moonset by well under a minute. Rise/set hasn't
+ *   been checked against an external source since, so its reference
+ *   cases stay snapshot-only (tests/reference-cases.js).
  * - getMoonPhase illumination is good to ~1%. Phase-name boundaries
  *   (New/Crescent/Quarter/Gibbous/Full) are approximations derived from
  *   illumination percentage, not from true phase angle — expect the
@@ -57,6 +60,10 @@ function getMoonPosition(jd) {
     deltaL -= 0.031 * Math.sin(M1_rad + M_rad);
     deltaL -= 0.015 * Math.sin(2 * F_rad - 2 * D_rad);
     deltaL += 0.011 * Math.sin(M1_rad - 4 * D_rad);
+    // Meeus 47.A's second equation-of-centre term and the reduction to the
+    // ecliptic, the 4th and 6th largest (Issue #421)
+    deltaL += 0.214 * Math.sin(2 * M1_rad);
+    deltaL -= 0.114 * Math.sin(2 * F_rad);
 
     // Enhanced latitude corrections
     let deltaB = 5.128 * Math.sin(F_rad);
@@ -65,7 +72,7 @@ function getMoonPosition(jd) {
     deltaB += 0.173 * Math.sin(2 * D_rad - F_rad);
     deltaB += 0.055 * Math.sin(2 * D_rad - M1_rad + F_rad);
     deltaB += 0.046 * Math.sin(2 * D_rad - M1_rad - F_rad);
-    deltaB += 0.033 * Math.sin(M1_rad + 2 * D_rad + F_rad);
+    deltaB += 0.033 * Math.sin(2 * D_rad + F_rad); // Meeus 47.B (Issue #421)
     deltaB += 0.017 * Math.sin(2 * M1_rad + F_rad);
 
     const lambda = (L0 + deltaL) % 360;

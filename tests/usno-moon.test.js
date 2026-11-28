@@ -20,8 +20,8 @@ const context = loadApp([
 ], []);
 const { getMoonPosition, getSunPosition, getMoonPhase } = get(context, '({ getMoonPosition, getSunPosition, getMoonPhase })');
 
-// astro-moon.js documents the moon's position to ~0.3° and illumination to ~1%
-const LONGITUDE_TOLERANCE_DEG = 0.5;
+// astro-moon.js documents the moon's longitude to ~0.1° and illumination to ~1% (Issue #421)
+const LONGITUDE_TOLERANCE_DEG = 0.1;
 const ILLUMINATION_TOLERANCE_PERCENT = 1;
 
 // Each phase is the moment the moon's ecliptic longitude leads the sun's by this much

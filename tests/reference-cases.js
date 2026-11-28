@@ -12,8 +12,8 @@
  */
 
 // Shared tolerance for time comparisons, in minutes. Moon rise/set cases are
-// snapshot-only because their inherent ~2-5 min residual vs external sources
-// would fail this tolerance by design, not due to a bug. Don't loosen this to
+// snapshot-only: a ~2-5 min residual vs external sources was measured before
+// Issue #421 tightened the Moon's position, and hasn't been re-checked. Don't loosen this to
 // fit them: the externally verified sun cases rely on it. (Issue #176)
 const TIME_TOLERANCE_MINUTES = 2;
 
@@ -220,31 +220,32 @@ const REFERENCE_CASES = [
     // --- astro-moon.js ---
     // NOTE: all moon rise/set tests below are snapshot-only (compared against
     // this codebase's own previously recorded output), NOT against external
-    // sources like timeanddate.com/USNO. Moon rise/set has a genuine, inherent
-    // 2-5 minute residual against external sources (mean-parallax approximation
-    // + truncated lunar position series) — see calculateHorizonDepression's
-    // comments. That residual would fail the shared ±2 min tolerance by design,
-    // not due to a bug. Do NOT "fix" this by loosening TIME_TOLERANCE_MINUTES —
+    // sources like timeanddate.com/USNO. Moon rise/set had a 2-5 minute
+    // residual against external sources (mean-parallax approximation +
+    // truncated lunar position series, see calculateHorizonDepression's
+    // comments), measured before Issue #421 added the series' two missing
+    // large terms and not re-checked since. Until it is, it could fail the
+    // shared ±2 min tolerance by design, not due to a bug. Do NOT "fix" this by loosening TIME_TOLERANCE_MINUTES —
     // that constant is also used by externally-verified sun tests above, where
     // a looser tolerance would mask real regressions.
     {
         name: 'getMoonPosition: RA snapshot at 2026-06-21 00:00 UTC',
         actual: () => getMoonPosition(dateToJD(new Date(Date.UTC(2026, 5, 21, 0, 0, 0)))).ra,
-        expected: 11.267162807947011,
+        expected: 11.268296158663007,
         tolerance: 0.0001,
         source: 'snapshot (recorded from this codebase, not externally verified)'
     },
     {
         name: 'getMoonPosition: Dec snapshot at 2026-06-21 00:00 UTC',
         actual: () => getMoonPosition(dateToJD(new Date(Date.UTC(2026, 5, 21, 0, 0, 0)))).dec,
-        expected: 3.1520066961339617,
+        expected: 3.0994013735552848,
         tolerance: 0.0001,
         source: 'snapshot (recorded from this codebase, not externally verified)'
     },
     {
         name: 'getMoonPhase: illumination snapshot at 2026-06-21 00:00 UTC',
         actual: () => getMoonPhase(dateToJD(new Date(Date.UTC(2026, 5, 21, 0, 0, 0)))).illumination,
-        expected: 40.45815621870214,
+        expected: 40.489321851440366,
         tolerance: 0.0001,
         source: 'snapshot (recorded from this codebase, not externally verified)'
     },
