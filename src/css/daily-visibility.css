@@ -7,8 +7,8 @@
     height: var(--dv-timeline-height);
     border-radius: 8px;
     margin: 0;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    background: #666666;
+    border: 1px solid var(--dv-timeline-border);
+    background: color-mix(in srgb, var(--dv-sky-bright) 40%, var(--dv-sky-dark));
 }
 
 #timeline-gradient.below-cloud-strip {
@@ -29,7 +29,7 @@
     top: 0;
     width: 5px;
     height: var(--dv-timeline-height);
-    background: linear-gradient(to bottom, transparent 90%, rgba(255, 193, 7, 1) 90%);
+    background: linear-gradient(to bottom, transparent 90%, var(--dv-marker) 90%);
     transform: translateX(-50%);
     z-index: 10;
 }
@@ -118,16 +118,30 @@
     vertical-align: middle;
 }
 
+/* The sky's colours, from the theme (Issue #404); Dim is
+   APP_CONFIG.DV_SKY_DIM_FRACTION of the way to bright */
 .legend-dark {
-    background: #000;
+    background: var(--dv-sky-dark);
 }
 
 .legend-dim {
-    background: #666;
+    background: color-mix(in srgb, var(--dv-sky-bright) 40%, var(--dv-sky-dark));
 }
 
 .legend-bright {
-    background: #fff;
+    background: var(--dv-sky-bright);
+}
+
+.dv-legend-outline {
+    stroke: var(--dv-line-outline);
+}
+
+.dv-legend-altitude {
+    stroke: var(--dv-altitude-line);
+}
+
+.dv-legend-min-alt {
+    stroke: var(--dv-min-alt-line);
 }
 
 /* Info cards */
@@ -262,16 +276,16 @@
     stop-opacity: 0;
 }
 
-/* The moon keeps its own colors in every theme, so the lit side always
-   reads as light and the dark side as dark */
+/* The moon's own colors, lit side light and dark side dark in every
+   theme; Night's are dimmed (Issue #404) */
 .dv-dial-moon-dark {
-    fill: #2a2a2e;
+    fill: var(--dv-moon-dark);
     stroke: var(--text-secondary);
     stroke-width: 1;
 }
 
 .dv-dial-moon-lit {
-    fill: #f4f1e4;
+    fill: var(--dv-moon-lit);
 }
 
 .dv-dial-telescope {
@@ -346,8 +360,8 @@
     left: 50%;
     transform: translateX(-50%);
     font-size: 20px;
-    background: rgba(0, 0, 0, 0.8);
-    color: #ffffff;
+    background: var(--dv-label-band);
+    color: var(--dv-marker-icon-text);
     padding: 4px;
     border-radius: 4px;
     white-space: nowrap;
@@ -363,12 +377,12 @@
     left: 50%;
     transform: translateX(-50%);
     font-size: 14px;
-    color: #ffc107;
+    color: var(--dv-marker);
     white-space: nowrap;
     background: rgba(0, 0, 0, 0.9);
     padding: 3px 6px;
     border-radius: 3px;
-    border: 1px solid rgba(255, 193, 7, 0.3);
+    border: 1px solid color-mix(in srgb, var(--dv-marker) 30%, transparent);
     width: 50px;
     text-align: center;
     box-sizing: border-box;
@@ -470,7 +484,7 @@
 }
 
 .cloud-band-wind {
-    background: #000000;
+    background: var(--dv-strip-bg);
 }
 
 .cloud-band-wind-svg {
@@ -483,7 +497,7 @@
 .cloud-band-gap {
     width: 100%;
     height: 1px;
-    background: rgba(128, 128, 128, 0.3);
+    background: var(--dv-strip-gap);
 }
 
 .cloud-band-label {
@@ -493,11 +507,11 @@
     font-family: monospace;
     font-size: 0.5625rem;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.6);
+    color: var(--dv-strip-label);
     z-index: 6;
     line-height: 1;
     pointer-events: none;
-    background: rgba(0, 0, 0, 0.8);
+    background: var(--dv-label-band);
     padding: 1px 3px;
     border-radius: 2px;
 }
@@ -517,7 +531,7 @@
     justify-content: center;
     background: rgba(0, 0, 0, 0.6);
     font-size: 0.75rem;
-    color: rgba(255, 255, 255, 0.4);
+    color: var(--dv-strip-muted);
     font-style: italic;
     z-index: 5;
     border-radius: 8px 8px 0 0;

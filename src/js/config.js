@@ -233,6 +233,7 @@ const APP_CONFIG = {
     // Daily Visibility's timeline and forecast (#425)
     DV_TIMELINE_HEIGHT_PX: 300,
     DV_DARK_SKY_BRIGHTNESS: 21.0,   // the timeline's moonless sky, mag/arcsec²
+    DV_SKY_DIM_FRACTION: 0.4,     // the middle of the sky scale, between dark and bright: the timeline's and legend's Dim (Issue #404)
     DV_GRADIENT_STOPS: 100,         // sky-brightness samples across the timeline
     DV_ALTITUDE_CURVE_SAMPLES: 200, // altitude samples in the target's curve
     DV_FORECAST_DAYS_AHEAD: 4,      // the cloud strip is shown for nights up to this many days ahead

@@ -76,6 +76,10 @@ while a full Moon near the target washes out most of the night.
 
 You can image while the white line is visible against a dark background.
 
+These are the default colours. The Night theme draws the timeline, its
+lines and markers, and the weather strips in reds, with a bright sky a dim
+red instead of white.
+
 ### The Markers
 
 Small yellow ticks along the bottom of the timeline mark the night's events,

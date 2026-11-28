@@ -57,6 +57,26 @@
     --tutorial-accent-text: #000000;
     --todo-altitude-graph-color: rgba(204, 85, 85, 0.8);
     --dv-moon-haze: #ff6a6a;             /* Daily Visibility moon dial haze */
+    /* Daily Visibility's sky, markers and weather strips (Issue #404): a
+       bright sky is a dim red, not white; clouds and dew told apart by
+       shade of red */
+    --dv-sky-dark: #000000;
+    --dv-sky-bright: #661a1a;
+    --dv-timeline-border: rgba(204, 85, 85, 0.2);
+    --dv-marker: #cc4444;
+    --dv-marker-icon-text: #cc5555;
+    --dv-label-band: rgba(0, 0, 0, 0.8);
+    --dv-strip-bg: #000000;
+    --dv-strip-gap: rgba(102, 34, 34, 0.5);
+    --dv-strip-label: rgba(204, 85, 85, 0.8);
+    --dv-strip-muted: rgba(204, 85, 85, 0.5);
+    --dv-cloud-max: rgb(170, 68, 34);
+    --dv-dew-max: rgb(153, 51, 85);
+    --dv-wind: rgba(204, 68, 68, 0.6);
+    --dv-wind-line: rgba(204, 68, 68, 0.4);
+    --dv-wind-text: #cc5555;
+    --dv-moon-dark: #1a0505;
+    --dv-moon-lit: #aa4444;
     /* Daily Visibility and Yearly Observability lines, Yearly's nights,
        full Moons and today (Issue #404): the worst night a dim red, not white */
     --dv-altitude-line: #cc5555;

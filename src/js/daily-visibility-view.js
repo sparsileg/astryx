@@ -69,6 +69,13 @@ const DailyVisibilityView = {
             this._targetChangedHandler = () => this.recalculate();
             document.addEventListener('current-target-changed', this._targetChangedHandler);
         }
+        // The timeline and strips take the theme's colors when drawn (Issue #404)
+        if (!this._appearanceHandler) {
+            this._appearanceHandler = () => {
+                if (this.currentData) this.generateGradientTimeline(this.currentData);
+            };
+            document.addEventListener('appearance-changed', this._appearanceHandler);
+        }
         if (!this._minAltitudeChangedHandler) {
             this._minAltitudeChangedHandler = (e) => {
                 const label = document.getElementById('dv-min-alt-label');
@@ -102,6 +109,10 @@ const DailyVisibilityView = {
         if (this._minAltitudeChangedHandler) {
             document.removeEventListener('min-altitude-changed', this._minAltitudeChangedHandler);
             this._minAltitudeChangedHandler = null;
+        }
+        if (this._appearanceHandler) {
+            document.removeEventListener('appearance-changed', this._appearanceHandler);
+            this._appearanceHandler = null;
         }
     },
 
@@ -203,28 +214,22 @@ const DailyVisibilityView = {
     },
 
     /**
-     * Amber gradient for cloud cover: black (0%) → rgb(200,112,0) (100%)
-     * Issue #93
+     * Cloud cover: the strip's background (0%) → --dv-cloud-max (100%)
+     * Issue #93, colours from the theme (Issue #404)
      */
     cloudColor(v) {
-        const r = Math.round((v / 100) * 200);
-        const g = Math.round((v / 100) * 112);
-        return `rgb(${r},${g},0)`;
+        return ColorUtils.mix(ColorUtils.themeColor('--dv-strip-bg'), ColorUtils.themeColor('--dv-cloud-max'), v / 100);
     },
 
     /**
-     * Blue gradient for dew point spread risk.
-     * Spread >= 10°C = black (safe), spread <= 3°C = light blue (risky).
-     * Inverted: low spread = high risk = more color.
-     * Issue #93
+     * Dew point spread risk: spread >= 10°C is the strip's background (safe),
+     * spread 0°C --dv-dew-max (risky). Inverted: low spread = high risk =
+     * more color. Issue #93, colours from the theme (Issue #404)
      */
     dewColor(spread) {
         // Clamp spread 0-10, invert so 0=max risk, 10=no risk
         const risk = Math.max(0, Math.min(10, 10 - spread)) / 10; // 0=safe, 1=risky
-        const r = Math.round(risk * 150);
-        const g = Math.round(risk * 150);
-        const b = Math.round(risk * 230);
-        return `rgb(${r},${g},${b})`;
+        return ColorUtils.mix(ColorUtils.themeColor('--dv-strip-bg'), ColorUtils.themeColor('--dv-dew-max'), risk);
     },
 
     /**
@@ -249,22 +254,28 @@ const DailyVisibilityView = {
         const polygon = `${points} ${lastX},${HEIGHT} 0,${HEIGHT}`;
 
         const midY = HEIGHT / 2;
+        // Colours from the theme (Issue #404)
+        const wind = ColorUtils.themeColor('--dv-wind');
+        const windLine = ColorUtils.themeColor('--dv-wind-line');
+        const windText = ColorUtils.themeColor('--dv-wind-text');
+        const outline = ColorUtils.themeColor('--dv-line-outline');
+        const labelBand = ColorUtils.themeColor('--dv-label-band');
 
         return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${HEIGHT}" class="cloud-band-wind-svg">
-            <polygon points="${polygon}" fill="rgba(255,255,0,0.8)"/>
-            <!-- Mid-scale reference line: black outline then yellow dashed on top -->
-            <line x1="0" y1="${midY}" x2="${width}" y2="${midY}" stroke="#000000" stroke-width="3"/>
-            <line x1="0" y1="${midY}" x2="${width}" y2="${midY}" stroke="rgba(255,255,0,0.5)" stroke-width="2" stroke-dasharray="5,5"/>
+            <polygon points="${polygon}" fill="${wind}"/>
+            <!-- Mid-scale reference line: outline then dashed on top -->
+            <line x1="0" y1="${midY}" x2="${width}" y2="${midY}" stroke="${outline}" stroke-width="3"/>
+            <line x1="0" y1="${midY}" x2="${width}" y2="${midY}" stroke="${windLine}" stroke-width="2" stroke-dasharray="5,5"/>
             <!-- Max wind label background -->
-            <rect x="2" y="2" width="44" height="14" fill="rgba(0,0,0,0.8)" rx="2"/>
+            <rect x="2" y="2" width="44" height="14" fill="${labelBand}" rx="2"/>
             <!-- Max wind value -->
-            <text x="4" y="12" font-family="monospace" font-size="12" fill="#ffff00">${MAX_WIND}mph</text>
+            <text x="4" y="12" font-family="monospace" font-size="12" fill="${windText}">${MAX_WIND}mph</text>
         </svg>`;
     },
 
     /**
      * Render the weather strips at the top of the timeline container.
-     * Three strips: Clouds (amber gradient), Wind (yellow line), Dew (blue gradient).
+     * Three strips: Clouds (gradient), Wind (area graph), Dew (gradient).
      * If cloudData is null, renders an unavailable message instead.
      * Issue #81 / #93
      */
@@ -683,8 +694,12 @@ const DailyVisibilityView = {
         const latitude = data.latitude;
         const longitude = data.longitude;
 
+        // The sky's colours from the theme (Issue #404)
+        const skyDark = ColorUtils.themeColor('--dv-sky-dark');
+        const skyBright = ColorUtils.themeColor('--dv-sky-bright');
+
         if (isNaN(targetRA) || isNaN(targetDEC)) {
-            timeline.style.background = 'linear-gradient(to right, #000000, #666666, #ffffff)';
+            timeline.style.background = `linear-gradient(to right, ${skyDark}, ${ColorUtils.mix(skyDark, skyBright, APP_CONFIG.DV_SKY_DIM_FRACTION)}, ${skyBright})`;
             return;
         }
 
@@ -715,8 +730,7 @@ const DailyVisibilityView = {
 
         // Create gradient with strategic color stops (original algorithm)
         const gradientStops = strategicPoints.map(point => {
-            const grayValue = (1 - point.quality) * 255;
-            return `rgb(${grayValue}, ${grayValue}, ${grayValue}) ${point.position}%`;
+            return `${ColorUtils.mix(skyDark, skyBright, 1 - point.quality)} ${point.position}%`;
         });
 
         const gradient = `linear-gradient(to right, ${gradientStops.join(', ')})`;
@@ -856,20 +870,20 @@ const DailyVisibilityView = {
                 return `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`;
             }).join(' ');
 
-            // Draw black outline (thicker)
+            // Draw the outline (thicker)
             const outlinePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
             outlinePath.setAttribute('d', pathData);
             outlinePath.setAttribute('fill', 'none');
-            outlinePath.setAttribute('stroke', '#000000');
+            outlinePath.setAttribute('stroke', ColorUtils.themeColor('--dv-line-outline'));
             outlinePath.setAttribute('stroke-width', altitudeOutline);
             outlinePath.setAttribute('vector-effect', 'non-scaling-stroke');
             svg.appendChild(outlinePath);
 
-            // Draw white line (on top)
+            // Draw the altitude line (on top)
             const linePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
             linePath.setAttribute('d', pathData);
             linePath.setAttribute('fill', 'none');
-            linePath.setAttribute('stroke', '#FFFFFF');
+            linePath.setAttribute('stroke', ColorUtils.themeColor('--dv-altitude-line'));
             linePath.setAttribute('stroke-width', altitudeLine);
             linePath.setAttribute('vector-effect', 'non-scaling-stroke');
             svg.appendChild(linePath);
@@ -937,18 +951,18 @@ const DailyVisibilityView = {
         const pathData = points.map((p, i) => {
             return `${i === 0 ? 'M' : 'L'} ${p.x} ${p.y}`;
         }).join(' ');
-        // Draw black outline (thicker)
+        // Draw the outline (thicker)
         const outlinePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         outlinePath.setAttribute('d', pathData);
         outlinePath.setAttribute('fill', 'none');
-        outlinePath.setAttribute('stroke', '#000000');
+        outlinePath.setAttribute('stroke', ColorUtils.themeColor('--dv-line-outline'));
         outlinePath.setAttribute('stroke-width', 3);
         outlinePath.setAttribute('vector-effect', 'non-scaling-stroke');
         svg.appendChild(outlinePath);
         const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         path.setAttribute('d', pathData);
         path.setAttribute('fill', 'none');
-        path.setAttribute('stroke', 'rgba(255, 255, 0, 0.5)'); // Yellow, semi-transparent
+        path.setAttribute('stroke', ColorUtils.themeColor('--dv-min-alt-line'));
         path.setAttribute('stroke-width', '2');
         path.setAttribute('stroke-dasharray', '5,5'); // Dashed line
         path.setAttribute('vector-effect', 'non-scaling-stroke');

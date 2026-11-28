@@ -94,6 +94,24 @@ body {
     --tutorial-accent-text: #000000;
     --todo-altitude-graph-color: rgba(0, 255, 0, 0.8);
     --dv-moon-haze: #ff3b3b;             /* Daily Visibility moon dial haze */
+    /* Daily Visibility's sky, markers and weather strips (Issue #404) */
+    --dv-sky-dark: #000000;
+    --dv-sky-bright: #ffffff;
+    --dv-timeline-border: rgba(255, 255, 255, 0.2);
+    --dv-marker: #ffc107;
+    --dv-marker-icon-text: #ffffff;
+    --dv-label-band: rgba(0, 0, 0, 0.8);
+    --dv-strip-bg: #000000;
+    --dv-strip-gap: rgba(128, 128, 128, 0.3);
+    --dv-strip-label: rgba(255, 255, 255, 0.6);
+    --dv-strip-muted: rgba(255, 255, 255, 0.4);
+    --dv-cloud-max: rgb(200, 112, 0);
+    --dv-dew-max: rgb(150, 150, 230);
+    --dv-wind: rgba(255, 255, 0, 0.8);
+    --dv-wind-line: rgba(255, 255, 0, 0.5);
+    --dv-wind-text: #ffff00;
+    --dv-moon-dark: #2a2a2e;
+    --dv-moon-lit: #f4f1e4;
     /* Daily Visibility and Yearly Observability lines, Yearly's nights,
        full Moons and today (Issue #404) */
     --dv-altitude-line: #ffffff;

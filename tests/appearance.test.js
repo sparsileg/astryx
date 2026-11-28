@@ -17,14 +17,16 @@ Object.defineProperty(themeLink, 'href', { set: value => { themeHref = value; } 
 const elements = {
     'theme-css': themeLink,
     'yo-view-template': { content: { cloneNode: () => ({}) } },
+    'daily-visibility-template': { content: { cloneNode: () => ({}) } },
 };
 page.getElementById = id => elements[id] ?? null;
 page.documentElement = { style: {} };
 
-const context = loadApp(['js/config.js', 'js/settings-manager.js', 'js/yearly-observability-view.js'], [], {
+const context = loadApp(['js/config.js', 'js/settings-manager.js', 'js/yearly-observability-view.js', 'js/daily-visibility-view.js'], [], {
     globals: { document: page, CustomEvent },
 });
-const { SettingsManager, YearlyObservabilityView } = get(context, '({ SettingsManager, YearlyObservabilityView })');
+const { SettingsManager, YearlyObservabilityView, DailyVisibilityView } =
+    get(context, '({ SettingsManager, YearlyObservabilityView, DailyVisibilityView })');
 
 let changes = 0;
 page.addEventListener('appearance-changed', () => changes++);
@@ -58,6 +60,24 @@ test('Yearly Observability redraws its graph on an appearance change while open,
     assert.deepStrictEqual(drawn, ['M 31']);
 
     YearlyObservabilityView.destroy();
+    page.dispatchEvent(new CustomEvent('appearance-changed'));
+    assert.deepStrictEqual(drawn, ['M 31']);
+});
+
+test('Daily Visibility redraws its timeline on an appearance change while open, and not after (Issue #404)', () => {
+    const drawn = [];
+    DailyVisibilityView.initControls = () => {};
+    DailyVisibilityView.attachEventHandlers = () => {};
+    DailyVisibilityView.performAnalysis = () => {};
+    DailyVisibilityView.generateGradientTimeline = data => drawn.push(data.targetName);
+    const container = { innerHTML: '', appendChild() {}, querySelector: () => null };
+
+    DailyVisibilityView.currentData = { targetName: 'M 31' };
+    DailyVisibilityView.render(container);
+    page.dispatchEvent(new CustomEvent('appearance-changed'));
+    assert.deepStrictEqual(drawn, ['M 31']);
+
+    DailyVisibilityView.destroy();
     page.dispatchEvent(new CustomEvent('appearance-changed'));
     assert.deepStrictEqual(drawn, ['M 31']);
 });
