@@ -92,6 +92,11 @@
     color: var(--text-secondary);
 }
 
+/* Reset & Optimize at the right of the card header (Issue #430) */
+#seq-plan-reset-btn {
+    margin-left: auto;
+}
+
 /* Total images under the target rows (Issue #430) */
 #seq-plan-allocation-footer {
     display: flex;
