@@ -2,8 +2,11 @@
 
 *Plan better. Image more. Waste less clear sky.*
 
-Astryx helps you decide what to image, when to image it, and how long to
-image it. It searches a database of over 14,000 deep-sky objects, works out
+Clear nights are rare, and much of the work happens before you go outside:
+choosing a target worth the night, knowing when it clears the trees,
+seeing what the Moon will do, and guessing how many subs you'll get before
+dawn. Astryx helps you decide what to image, when to image it, and how long
+to image it. It searches a database of over 14,000 deep-sky objects, works out
 when each one is well placed from your location, builds an imaging plan for
 the night, keeps a log of your imaging projects, and analyzes the ASIAir and
 PHD2 logs from your sessions.
@@ -24,7 +27,8 @@ walks you through both steps and takes about ten minutes.
 
 ## Getting Help as You Go
 
-Every tutorial is listed under **Tutorials** in the system menu, in the
+Most people learn Astryx by using it, and the app is built to help with
+that. Every tutorial is listed under **Tutorials** in the system menu, in the
 order they're meant to be taken, starting with Getting Started. Each one
 walks you through a single view in a few minutes, and when it finishes it
 offers to start the next. If you take them in order, you'll have seen
