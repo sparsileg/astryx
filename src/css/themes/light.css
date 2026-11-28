@@ -74,6 +74,17 @@ body {
     --tutorial-accent-text: #ffffff;
     --todo-altitude-graph-color: rgba(0, 0, 0, 0.7);
     --dv-moon-haze: #d32f2f;             /* Daily Visibility moon dial haze */
+    /* Tooltip, text on success/error, Activity heatmap (Issue #411) */
+    --tooltip-bg: #1a1a1a;
+    --tooltip-text: #ffffff;
+    --tooltip-border: #444444;
+    --on-success-color: #ffffff;         /* text on a --success-color background */
+    --activity-level-1: #6C4C13;
+    --activity-level-2: #B87C14;
+    --activity-level-3: #F4A825;
+    --activity-level-4: #FFBE4D;
+    --activity-unused-dot: #000000;
+    --activity-unused-ring: #ffffff;
     /* To Do chart, project status badges, restore age warnings (Issue #418) */
     --todo-bar: var(--primary-color);
     --todo-bar-pinned: #fbbf24;

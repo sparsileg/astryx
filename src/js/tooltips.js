@@ -163,21 +163,8 @@ function applyTooltips(root = document) {
  * always on top regardless of parent stacking contexts
  */
 const tooltipEl = document.createElement('div');
-tooltipEl.id = 'global-tooltip';
-tooltipEl.style.cssText = `
-    position: fixed;
-    background: #1a1a1a;
-    color: #ffffff;
-    border: 1px solid #444444;
-    padding: 0.25rem 0.5rem;
-    border-radius: 4px;
-    font-size: 0.75rem;
-    white-space: pre;
-    z-index: 99999;
-    pointer-events: none;
-    display: none;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.8);
-`;
+tooltipEl.id = 'global-tooltip';  // its look is in base.css, from the theme (Issue #411)
+tooltipEl.hidden = true;
 document.body.appendChild(tooltipEl);
 
 let tooltipTimer = null;
@@ -207,7 +194,7 @@ document.addEventListener('mouseover', (e) => {
         const rect = host.getBoundingClientRect();
         tooltipOpensLeft = rect.left + rect.width / 2 > window.innerWidth / 2;
         tooltipEl.textContent = host.getAttribute('data-tooltip');
-        tooltipEl.style.display = 'block';
+        tooltipEl.hidden = false;
         positionTooltip();
     }, APP_CONFIG.TOOLTIP_DELAY_MS);
 });
@@ -215,7 +202,7 @@ document.addEventListener('mouseover', (e) => {
 document.addEventListener('mousemove', (e) => {
     mouseX = e.clientX;
     mouseY = e.clientY;
-    if (tooltipEl.style.display === 'none') return;
+    if (tooltipEl.hidden) return;
     positionTooltip();
 });
 
@@ -225,7 +212,7 @@ document.addEventListener('mouseout', (e) => {
     // Moving between the host's own children isn't leaving it (Issue #444)
     if (host.contains(e.relatedTarget)) return;
     clearTimeout(tooltipTimer);
-    tooltipEl.style.display = 'none';
+    tooltipEl.hidden = true;
 });
 
 /**

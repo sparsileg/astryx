@@ -209,7 +209,7 @@ textarea {
 
 .btn-danger {
     background: var(--error-color);
-    color: white;
+    color: var(--on-error-color);
     padding: 0.75rem 1.5rem;
     border: none;
     border-radius: 6px;
@@ -419,7 +419,6 @@ textarea {
 .toast {
     padding: 12px 20px;
     border-radius: 6px;
-    color: white;
     font-weight: 500;
     pointer-events: auto;
     opacity: 0;
@@ -442,6 +441,7 @@ textarea {
 
 .toast-success {
     background: var(--success-color);
+    color: var(--on-success-color);
 }
 
 .toast-warning {
@@ -451,6 +451,26 @@ textarea {
 
 .toast-error {
     background: var(--error-color);
+    color: var(--on-error-color);
+}
+
+/* The global tooltip (tooltips.js); only its position is set at runtime (Issue #411) */
+#global-tooltip {
+    position: fixed;
+    background: var(--tooltip-bg);
+    color: var(--tooltip-text);
+    border: 1px solid var(--tooltip-border);
+    padding: 0.25rem 0.5rem;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    white-space: pre;
+    z-index: 99999;
+    pointer-events: none;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+
+#global-tooltip[hidden] {
+    display: none;
 }
 
 /* Scrollbar styling */
@@ -744,12 +764,12 @@ input[type="number"] {
 }
 
 .btn-sm.btn-danger {
-    background: #dc3545;
-    color: white;
+    background: var(--error-color);
+    color: var(--on-error-color);
 }
 
 .btn-sm.btn-danger:hover {
-    background: #c82333;
+    background: var(--error-hover);
 }
 
 /* A two-option switch: the chosen option is filled and bold, so it reads
@@ -1044,17 +1064,10 @@ select.altitude-override-active,
 */
 
 /* Imaging Log Activity Heatmap (Issue #142) */
-/* Single amber scale across all themes, lightness/saturation ramp only
-   (no hue shift) so it reads correctly for colorblind users. Level 0
-   reuses --border-color so it already adapts per theme. */
-:root {
-    --activity-level-1: #6C4C13;
-    --activity-level-2: #B87C14;
-    --activity-level-3: #F4A825;
-    --activity-level-4: #FFBE4D;
-    --activity-unused-dot: #000;
-    --activity-unused-ring: #fff;
-}
+/* One amber scale, lightness/saturation ramp only (no hue shift) so it
+   reads correctly for colorblind users; the --activity-* levels are in
+   each theme file, Night's dimmer (Issue #411). Level 0 reuses
+   --border-color so it already adapts per theme. */
 
 .activity-month-row {
     display: grid;
