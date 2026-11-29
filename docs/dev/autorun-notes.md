@@ -1,0 +1,792 @@
+# Autorun notes (started 2026-11-27)
+
+Branch `autorun` off main. One local commit per issue (or tight group). Nothing pushed, no version bumps,
+no issues closed, board untouched. Stan tests each commit in the app, then version bump + push + close.
+
+## Rules for the run
+- Per issue: `gh issue view N` (read-only), read the current code, implement, add tests, Guide/tutorial updates
+  where they fit, `just test-js` + `just check`, commit locally, then log here: what changed, decisions, what to test.
+- Commit message: one long descriptive line with the issue number, no bump, ending
+  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Coding rules from CLAUDE.md (`??` not `||`, no inline styles, no dead code, APP_CONFIG for numbers, comments cite issues).
+- Never: push, gh writes (issue/project edits), deletes outside scratchpad, installs, settings changes, force/rewrite git ops.
+  If an issue would need one, skip it and log why.
+- Judgement calls: take the conservative option, log it under the issue as **Decision**, keep it in its own commit.
+- If a test can't be made to pass, `git stash`/revert that issue's changes (never commit a red suite), log it, move on.
+
+## Queue (least app-testing first)
+To Do:
+1. #396 #398 #399 #400 (Log Analysis)
+2. #385 #388 #389 (Sequence Planner timing)
+3. #369 (CSV sexagesimal)
+4. #397 (Log Analysis DST)
+5. #367 (tonight)
+6. #370 #371 #372 (Best Months)
+7. #378 #379 (Yearly Observability)
+8. #375 #377 (To-Do rise/set, Daily Visibility Blocked)
+9. #380 (Optimizer split window)
+10. #401 (Combined Report)
+11. #393 #391 #392 #390 (Viewfinder)
+12. #382 #376 (Optimizer refresh, Daily Visibility light nights)
+13. #386 #387 (Sequence Planner drawing, sliders)
+14. #373 (desktop Clear All Targets)
+15. #374 (minor planets)
+16. #366 #368 (time zone offset, DST Mode)
+17. #381 #383 #384 (needs-decision)
+18. #365 (Settings redesign)
+Skip: #357, #360.
+Then Holding, smallest/most testable first.
+Holding order chosen: #414 #417 #403 #409 #402 #413 #408 #427 #452 #443 #407 ... (docs/pure-logic first)
+
+## Done
+
+### #394 #395 (batch A), imaging programs
+Committed. See the conversation summary; test: prefix dropdown (Sh 2-), Sharpless program, manual list
+M 42/NGC 1976 + Program Progress, import of M 31 + NGC 224, Create Imaging Program from a filter.
+Caveats: old "SH" programs need editing to "Sh 2-"; existing saved duplicates aren't merged.
+Commit 86a5995.
+
+### #396 Log Analysis night date — da97a5b
+- `AsiairLogParser._extractDate` reads all lines (incl. "Log enabled at"), first time; before 12:00 → day before.
+  New `APP_CONFIG.NIGHT_BOUNDARY_HOUR: 12` (#367 may reuse it).
+- Guide: Log Analysis + Troubleshooting say "session dated the night's evening".
+- Note: the regression corpus (regression-tests/TestLogs) isn't on this machine, so no corpus re-run.
+- **Test:** load a log whose Autorun starts after midnight with an Imaging Log session on the evening date → report
+  shows that session's telescope/sensor/location, meridian-flip check, darkness note.
+
+### #398 D3 per-dither rate — 82d93c9
+- Fusion adds `metrics.ditherCount` / `ditherFailures` (light runs' dither events, outcome ≠ done); D3 rate = failures ÷ dithers.
+- Title "2 of 19 dithers (10.5%) didn't settle before the next sub"; detail drops the hardcoded "corpus baseline: 1.5%".
+- Guide (Combined Report appendix) table row updated.
+- No corpus re-run possible (corpus not on this machine); the dither-every-sub test confirms 8.3% unchanged.
+- **Test:** a log that dithers every few subs with a couple of timeouts → D3 warning with the new title.
+
+### #399 I6/D7 against the median frame interval — f431a12
+- New `Phd2LogParser.medianFrameIntervalS(session)`; I6 expected = frames × median interval; D7 irregular = interval > 1.5 × median.
+- **Corpus caveat:** at 2 s the median interval is ~2.1–2.2 s, so D7's cut moves from 3.0 s to ~3.2 s and I6's expected
+  grows ~5–10%. Should be the same results, but needs a corpus re-run (`regression-tests/doit.sh`) to confirm.
+- **Test:** a night guided at 1 s → no "(frame/duration mismatch — see §9)" and no I6 in Data Quality.
+
+### #400 Per-Sub CSV — (see git log)
+- New `SessionReportView._perSubCsvRows(fs)`; columns Target, Image #, Sequence # (1-based night order), Date, Start
+  (HH:MM:SS), Exposure (s), RMS RA/Dec/Total/Peak (arcsec, 2 dp), Temp (°C), Dropped frames, Unsettled start (yes/no), Tier.
+- Download via `BackupManagerWeb.downloadBlob`. Guide Saving the Report describes the columns.
+- **Test:** Download Per-Sub CSV in the browser AND the desktop app; open in a spreadsheet; two-target night has Target.
+
+### #385 Custom start on clock-change nights — 487d940
+- `resolveCustomStartJD` tries HH:MM on dusk's local date −1/0/+1 with the standard and daylight offsets, keeps only
+  candidates whose instant really has that offset (`locationOffsetHours`), takes the earliest from 60 min before dusk.
+- **Decision:** a time the clocks skip (spring forward, e.g. 02:30) is refused (null → toast, starts at dusk), not shifted.
+  A time in the repeated fall-back hour is its first reading. Toast reworded: "Start time X isn't on the clock between
+  60 min before dusk and dawn; …" (both Sequence Planner and Optimizer).
+- Tests in dst-nights.test.js (home, London, Cerro Tololo; both directions). Guide: both chapters.
+- **Test:** Sky Meadows, 31 Oct 2026, Custom 03:00 → plan starts at 03:00 on the Timeline; 7 Mar 2026 Custom 02:30 → toast.
+
+### #388 Session start counts the horizon profile — b30812a
+- `calculateSessionWindow` uses `isVisibleAt(..., location.horizon)` for the start; the never-rises message is `Log.debug`.
+- Blocked-horizon snapshot didn't move. New test with the issue's 40° tree line (az 45–135), M 31 + M 33, 19 Aug 2026.
+- **Test:** the issue's setup → session starts when M 31 clears the trees, no "Horizon constraint" from dusk.
+
+### #389 Session Detail matches the plan — 04a89cb
+- New `SeqPlanCalculations.targetEvents(results, session, id)` filters the night's events; the modal (and its PDF) use it.
+- **Test:** Sky Meadows 15 Oct 2026, NGC 7000 + M 31 + M 45: each target's Session Detail ends at its Imaging Plan End.
+
+### #369 CSV import rejects sexagesimal — (see git log)
+- `parseTargetCSV` uses `Number()` for RA/Dec ("must be decimal hours/degrees"); `parseCSVLine` keeps `""` inside quotes
+  as `"`; dead empty-file branch and no-op replace removed.
+- Bundled database parse compared as JSON before/after: identical (14,027 targets, 0 errors).
+- **Test:** Admin Tools → Import Targets with a row RA `05:35:17` → error "Line N: Invalid RA value"; normal DB import unchanged.
+
+### #367 One "tonight" for every view — fd55f56, 9a01d9a, f762d4a (three commits, one per view group)
+- `TimeUtils.getTonightStringAt(location)` now falls back to the computer's clock (same noon cutoff) with no location;
+  new `TimeUtils.getTonightString()` = tonight at the selected location. To Do, Daily Visibility, object-detail chart
+  (fd55f56); Optimizer, Sequence Planner (9a01d9a); new Imaging Log session (f762d4a) all use it. Copied cutoff code deleted.
+- **Decision:** the issue's recommendation — the noon cutoff everywhere, planners included (at 01:00 they open on the
+  night in progress). The Imaging Log uses the *selected* location (the session's own location isn't chosen yet then).
+- **Left as is:** the cloud-forecast window (`fetchCloudData`) still uses the computer's clock, which the issue calls
+  defensible (it's about which forecast days exist). `NIGHT_BOUNDARY_HOUR` (#396, log dating) is a separate 12 from
+  `DV_LOOKBACK_CUTOFF_HOUR`; could be merged later if you want one constant.
+- Tests: tests/tonight.test.js (passes in all four zones). Guide: Daily Visibility, Sequence Planner, Target Optimizer,
+  First Night, Imaging Log; Optimizer tutorial "defaults to tonight".
+- **Test:** before noon, open each view → all show yesterday's date; after noon → today. Add Session before noon → yesterday.
+
+### #371 Best Months runs serialized — (see git log)
+- `BestMonths._serialize` queues runs (promise chain); `calculateBestMonths` / `...ForAllLocations` go through it, the
+  All Locations loop calls the inner `_calculateLocation` directly. `isCalculating` is now a getter (run in progress or
+  queued); tests/ui/checks.mjs still reads it.
+- Cancel: runs are numbered; `cancelCalculation()` cancels every run requested so far (running + queued), not later ones.
+- Sidebar auto-calc: "Best Months for X cancelled" (warning) instead of success when cancelled.
+- Object Detail: `bestMonth === undefined` → "Best Months not calculated for this location"; stored null → "Not observable…".
+- Skipped the optional "re-read targets at write time" (serialization already prevents the overwrite).
+- **Test:** pick a location with no Best Months, then quickly another → both get results; Calculate All + Cancel.
+
+### #372 Location edits redo Best Months — (see git log)
+- `BestMonths.siteChanged(before, after)` (lat/lon/timeZone). In `saveLocationFromForm`, after saving an edit that changes
+  them for a location with Best Months recorded: `SettingsManager.markBestMonthsStale(name)` (drops its version, so
+  start-up redoes it if interrupted) then `autoCalculateBestMonths(name)` — no confirm prompt.
+- **Decision:** recalculate right away rather than the issue's "derived check" (storing lat/lon/zone with each run): that
+  needs a new settings field (backup/restore, both platforms); the immediate recalc + cleared version covers the edit path.
+  A restore/import with different coordinates isn't covered.
+- Lat/Lon read with `Number()` (empty → NaN); messages now "must be decimal degrees between …".
+- Guide: Getting Started (Changing a location), Best Months appendix.
+- **Test:** edit a calculated location's latitude → progress toast and new Best Months; edit only Bortle → nothing;
+  type 38:59:28 → error toast.
+
+### #379 Yearly cache cleared on leaving — (see git log)
+- `YearlyObservabilityView.destroy()` sets `lastGraphData = null` (as Daily Visibility does). `refreshTargetDataView` →
+  `route` → `loadView` calls destroy first, so a targets-updated / best-months-updated refresh recalculates too.
+  The sidebar's `createYearlyObservabilityChart` still pre-caches right before navigating (no blink).
+- New UI check (issue 379) in tests/ui/checks.mjs — **not run**: Playwright isn't installed here (`just ui-checks 379`).
+- **Test:** Yearly for M 31 → Target Selection, pick M 42 → browser Back → Yearly shows M 42.
+
+### #378 Yearly vs Best Months — two commits
+- **423a296 (items 2, 3):** new `BestMonths.nightScore(transitHour, darkHours, maxDarkHours, typeConfig)`; Best Months and
+  Yearly both call it (snapshots unchanged → extraction exact). Yearly `maxAltitude` is null when no night has one
+  (was −999); `maxAltitudeDate` (unused) removed. Header: "Never meets criteria" when peak < the view's Min Altitude.
+  **Decision:** Min Altitude, not 0°, for the wording cut-off (the issue left it to you).
+- **Next commit (item 1), separate so you can drop it:** the issue's recommended option — every night scores 0 when
+  the target never has dark hours above its type's altitude all year (`maxDarkHours === 0`), matching Best Months'
+  "no Best Month". The line and Min Alt white-out unchanged. Guide appendix-yearly says so.
+- Item 4 (clock vs solar midnight) is #370's change; now only `nightScore`'s callers pass transitHour, so it lands once.
+- **Test:** SMC from Sky Meadows → "Never meets criteria", all white. A galaxy around Dec −25° (e.g. NGC 4594 is −11.6,
+  try NGC 5128 at −43 or a −25 galaxy) → no Best Month, no gray nights. M 31 unchanged.
+
+### #377 Daily Visibility Blocked — (see git log)
+- New `getBlockedMinutes(duskJD, dawnJD, ra, dec, lat, lon, minAlt, horizon)` in astro-target.js (1-min step, dusk→dawn,
+  alt ≥ Min Alt and below the profile). `calculateSingleDay` uses it when Horizon is ticked; the debug logging went.
+- Test in consistency.test.js: the issue's 25° trees (az 45–135), M 42 26 Nov 2026 → 57 min (±2); Polaris → 0.
+- Guide table row: "minutes of astronomical darkness…; a dash means none, or Horizon unticked".
+- **Test:** issue's profile at Sky Meadows, M 42 on 26 Nov → Blocked ≈ 57 min; untick Horizon → dash.
+
+### #375 To-Do rise/set, circumpolar, short nights — two commits
+- **956163b (items 2, 3):** new `getLowestAltitude(dec, lat)` = |lat+dec| − 90 in astro-target.js (invariant test vs
+  1-min scan, all sites); To-Do's 30-min `getAltitude` sampling deleted. Circumpolar targets now need the 2 dark hours
+  too (test: Helsinki 20 Apr 2026, Polaris → Not Observable; 20 Nov → Observable). Guide To-Do updated.
+- **Next commit (item 1, Option A — the issue's recommendation; drop it if you prefer B):** To-Do passes
+  `location.horizon` to `findNightVisibility` and to `getHoursAboveAltitude`, which gets an optional horizon (per-sample
+  azimuth from the cached LST; floor = max(Min Alt, profile)). No horizon → the old code path (Best Months untouched).
+  With a horizon the dark hours are good to the 10-min sample step at each edge of a feature (test: ±20 min vs a
+  1-min isVisibleAt scan). Test: To-Do rise/set == Daily Visibility's with the trees, M 42 26 Nov, Min Alt 15.
+- **Left:** "Circumpolar" stays the altitude fact (never below Min Alt); a circumpolar target that dips behind trees still
+  shows "Circumpolar" for Rise/Set though its dark hours count the dip.
+- **Test:** location with a tree-line profile → To-Do Rise of an eastern target = Daily Visibility's (Horizon ticked);
+  midsummer at a high-latitude location → nothing Observable.
+
+### #380 Optimizer split windows — (see git log)
+- `scanVisibility` now returns `[{startJD, endJD}]`, every visible stretch (its riseJD/setJD/dip/visible fields had no
+  other caller, so they went). `scoreCandidates` uses the longest as the window (hours, peak, Moon; elimination
+  "Window too short" only if the longest < 1 h); others in `otherStretches`, shown as "Also up 03:51–05:59" (replaces
+  "Dips below min altitude"). Combinations use the window as before.
+- The #315 equivalence test (performance.test.js) restated against stretches; still checks rise/set/dip agreement.
+- Snapshots: only the field rename (dip: null → also: []); no snapshot target splits, so no score/combination moved.
+- Tests: NGC 7023 London 20 Dec (window from dusk, >8 h, one other stretch); NGC 7261 Helsinki kept; M 41 at home behind a
+  45° tree due south (hidden time > 1.5 h excluded).
+- **Not done (your call, per the issue):** the card's Daily Visibility button still opens DV, which shows the stretch
+  under way at dusk; for a target whose longest part is later, DV's rise/set differ from the card's Window.
+- **Test:** London, 20 Dec, Min Alt 30, M/NGC targets incl. NGC 7023 → card Window 17:56–02:13, "Also up 03:51–05:59".
+
+### #401 Combined Report wording — (see git log)
+- Items 1–5 done; **item 6 (rig named in Stated Limits) not done**: the issue says it follows the 12a decision.
+- 1: "see §9"/"see §Data Quality" → "see Data Quality".
+- 2: `_calibrationNotes` — West change ≥15%: explained only if |actual/(cos dec2/cos dec1) − 1| < 15%, wording
+  "explained by the move from Dec 55° to Dec 70°, for which cos(dec) predicts 40%" or "more than …; possible backlash";
+  declinations unknown → says so. North change ≥15%: own note, never explained. `CAL_DEC_EXPLAINS_DEG` removed from config.
+- 3: no pixel scale → "Dither amplitude: mean 2.00px, max 3.00px, n=2 — guide camera pixels" (no ", no imaging-sensor px).
+- 4: new `SessionReportView._timeAccountingRows` used by screen and PDF (PDF now shows Meridian Flip — Waiting / Meridian
+  Flip; parser's `meridianPct` had no other reader, removed). PDF failed invariants now "Warning — I5: …".
+- 5: new `_unmatchedLines` (shared): "e.g. Session Log line 12, 40; PHD2 Guide Log line 9"; count in `UNMATCHED_SAMPLE_COUNT`.
+- **Test:** open a night with a meridian flip, Download PDF Report: Summary rows match the screen; Data Quality lines.
+
+### #393 Viewfinder equipment edits — (see git log)
+- `loadSavedSelections` → `syncSelections` (async): clears a saved selection whose equipment no longer exists
+  (setSelectedX(null)), sets both labels (placeholder when null), always calls calculate(). Run on view open and from the
+  telescopes-updated / sensors-updated handlers (handlers return its promise).
+- `calculate()` now reads SettingsManager selections (same source as the snapshot caption), not the label text.
+- Also covers a deletion made while the Viewfinder was closed (cleared on next open).
+- **Test:** Viewfinder → Manage Telescopes → set the selected scope's multiplier 0.8 → save: frame/results change at once;
+  delete it: label "Select telescope...", results card placeholder, caption has no telescope.
+
+### #391 Viewfinder stale sky image — (see git log)
+- `init()` increments `dssRenderGeneration` instead of resetting it to 0; `destroy()` increments it too.
+- Target size / Full moon / Crosshair checkboxes in Actual mode call `drawActual(lastFOVData)` instead of `calculate()`
+  (Wider mode already redrew). showTarget only affects drawActual, so nothing else depends on it.
+- Tests with a stubbed slow FOVHips.buildImage; both verified failing on the old code. No Guide change.
+- **Test:** Viewfinder on an uncached target (IC 1805); while it loads, tick Crosshair (progress keeps going, not back
+  to 0); then switch to Tonight and back with M 31 chosen: IC 1805's sky never appears under M 31.
+
+### #392 Viewfinder Wider without DSS — (see git log) — **DECISION: took Option A (recommended)**
+- New `FOVView.setMode(larger)` (moved from the toggle's click handler, unchanged logic) and `updateWiderAvailability()`
+  (Wider button `disabled` = !showDSS; run in init and on the DSS checkbox). Unticking DSS in Wider → setMode(false)
+  (removeDragListeners clears largeImage/dragBox, as before when leaving Wider).
+- CSS `.mode-toggle-option:disabled` (opacity 0.5, not-allowed) in base.css; fov_mode tooltip adds "Wider needs DSS image
+  ticked"; tutorial step + Guide updated. If you prefer Option B, drop this commit.
+- **Test:** untick DSS image → Wider greyed, unclickable; tick it, Wider, then untick → back to Actual, no wider sky
+  returns on rotate/drag; Crosshair/rotation never give a black canvas.
+
+### #390 Viewfinder Wider→Actual frame offset — (see git log)
+- `dragBoxCenter` now `FOVHips.tanToSky` about `_widerCenter` (pixel offsets are the image's tangent-plane coords).
+  New `FOVHips.skyToTan` (forward gnomonic, null ≥90° away); `FOVCalculations.getTargetFrameOffset` uses it
+  (far side → Infinity offsets, so isInFrame false).
+- Tests: IC 1805→IC 1848 within 0.1′; NE/corner/W steps at Dec 0…±85 within 0.1′; target offset checks. Both fail on old code.
+  (Test context gets the real FOVHips from a separate loadApp, since the #391 tests stub FOVHips.) No Guide change.
+- **Test:** IC 1805 at 400 mm/APS-C, Wider, drag the frame onto the Soul, Actual → centered on IC 1848; Center during
+  drag = Center in Actual. Try a target near Dec 80 (e.g. NGC 6543 region): target ellipse/“out of frame” state sensible.
+
+### #382 Optimizer stale results — (see git log)
+- OptimizerView.attachDocumentListeners (init) / destroy: selected-location-changed, min-altitude-changed,
+  locations-updated, targets-updated → execute(); todo-list-updated → execute() only when Source is To Do List.
+- resultsInputs gains locationKey (JSON of the location record) and poolKey (JSON of assembleCandidatePool);
+  resultsCurrent compares them too. session gains locationName; viewDailyVisibility uses currentSession's
+  date/location/Min Altitude.
+- Tests in view-state.test.js (horizon edit, To Do change, db coord change, listeners, card night). Guide: target-optimizer.md.
+- **Test:** Optimizer open → change sidebar location / Min Altitude → re-ranks at once; edit the horizon in Manage
+  Locations, come back → re-ranked (✕'d cards return); remove a To Do target → gone on return.
+
+### #387 Sequence Planner sliders — (see git log)
+- handleSliderChange: clamp to [0, 100 − before]; lowering gives evenly to the targets after; raising takes free time
+  first, then evenly from the targets after (smallest first, none below 0). `_lastTargetMaxPercent` removed.
+- input listener without the mousedown/touchstart guard (keyboard works). calculateExposureCounts clamps each target's
+  minutes to what's left before sessionEndJD. Snapshots unchanged.
+- Note: the last target can now go above its built share once earlier targets give time back (the old cap prevented
+  only that one path; dragging an earlier target down already allowed it). Past its set time the usual low-altitude
+  warning applies — check you're happy with that.
+- Tests: view-state (issue cases 1–2, free time, run-out; keyboard), planners (120% clamp). Guide: sequence-planner.md.
+- **Test:** M 31 + M 45 at Sky Meadows 15 Oct: M 31→51, M 45 can't exceed 49; 3 targets 20/40/40 middle→90 gives
+  20/80/0; Tab to a slider + arrow keys update the label/timeline.
+
+### #373 (part) Desktop target version "null" — (see git log)
+- Only the "either way" item: `_settingsHandler.put` stores `String(value ?? '')`; get already treats '' as none.
+  Test in stored-data.test.js (fails on old code).
+- **Not done — your decision:** Option A (rename to Reload Target Database, reload bundled, keep + recalc Best Months)
+  vs Option B (desktop leaves the table empty after a clear). Also "recalculate Best Months for every location" waits
+  on that choice. Issue stays open.
+- **Test:** desktop: Clear All Targets, restart → Check for Target Updates offers the download (version reads as none).
+
+### #414 build-release doc — 42881e2
+- Identity table (tools.astryx.astryx, permanent), version in Cargo.toml + config.js (all bump steps edit both),
+  MSRV 1.89, beforeDevCommand, explicit bundle.targets, data locations (db under Astryx/Astryx-dev, webview under id),
+  MSI section + Photyx asides removed; justfile guide comment fixed.
+- **Decision:** the issue says land after 15d (#446's version check); that check doesn't exist yet, so the doc doesn't
+  point to it. Add a line when #446 lands. Windows/macOS db paths come from dirs_next::data_dir() docs, not a run.
+- **Test:** read-through only.
+
+### #417 Target Database appendix — d2c2ee1
+- `guide/target-stats.py` (+ `just guide-stats`): prints all appendix figures; run on the July CSV from git it
+  reproduces every old figure exactly, so the method matches. Appendix now t1795404695 / 14,027.
+- Chapters say "over 14,000" (admin-tools, backup-restore, target-selection).
+- **Not done:** adding "run just guide-stats" to astryx-data's deploy.sh (other repo). `just guide` couldn't run:
+  pandoc isn't installed here (no installs) — rebuild the PDF and glance at the tables.
+- **Test:** `just guide-stats`; PDF tables.
+
+### #403 RA/Dec 60.0 seconds — 3caf3be
+- `TimeUtils.formatRAHMS` / `formatDecDMS(deg, minus='−')` round to tenths first; ui-manager `_raToHMS`/`_decToDMS`
+  removed, `FOVView.formatCenterCoords` uses them (keeps its ASCII '-').
+- Checked on all 14,027 targets: 0 differences except the 263 that showed 60.0 (87 RA + 176 Dec, as the issue said).
+- New tests/coordinates.test.js + a viewfinder test (fails on old code).
+- **Test:** Object Detail for B 5 / IC 209 (RA), B 8 / Abell 262 (Dec); Viewfinder Center box for one of them.
+
+### #409 measureSubGap speed — 743ebb4
+- Sorted times + binary search per run; invalid times dropped (they never matched before); dithers keep original
+  order for the sum, so results are bit-identical. Verified on 300 random nights in scratch + 40 seeds × 2 filters in
+  performance.test.js against a copy of the old method. 6,000 × 2 s: measureSubGap 1,925 ms → 4 ms, parse 87 ms.
+- No regression-corpus run (corpus not on this machine).
+- **Test:** load any Autorun log in Log Analysis; Sub Gap row unchanged.
+
+### #402 held date step overshoot — e13da58
+- `held` set when a repeat actually steps (not when the hold delay ends, so a release between delay and first repeat
+  still gets its one click step); reset on mousedown; keyboard clicks (detail 0) always step.
+- New tests/date-input.test.js with hand-run timers (fails on old code).
+- **Test:** hold ▶ in Daily Visibility, To Do List date (and Imaging Log if it has one — callers are DV + To Do only):
+  release, date stays; single click = 1 day; Tab to button + Enter = 1 day.
+
+### #413 toast stack — fc5ab11
+- #toast-stack (fixed, top/right 1.25rem, flex column, gap 0.5rem, right-aligned, pointer-events none); toasts prepended.
+  _addToast/_removeToast shared by showToast and the progress toast. role alert for errors, status otherwise.
+  TOAST_SHOW_DELAY_MS / TOAST_FADE_MS in config. Classes unchanged so tests/ui/checks.mjs selectors still match
+  (couldn't run them: Playwright not installed here).
+- **Test:** start a Best Months recalculation, then save Settings — both toasts visible; every theme incl. Night/Matrix;
+  two quick errors stack; desktop with backup folder missing shows both startup toasts.
+
+### #408 damaged log — d3385d7
+- _extractEvents: untimed first sub of a block skipped, untimed later subs don't move blockEnd; both push
+  parseFailures {type:'untimed_sub'}. _extractImagingBlocks skips untimed subs. _settleScanFailureText no longer
+  counts them as settle scans and adds "N sub line(s) had no readable time in the log and were left out."
+- _loadLogs try/catch per file → error toast "Couldn't read <file>: …"; cli-tasks analyze-logs wraps parseLog, names path.
+- Tests: fuzz (cut/delete/strip time/garble/CRLF/BOM/empty) over flipNight + twoRuns through parse + fuseNight; both fail on old code.
+- **Test:** drop a Session Log with one sub line's timestamp deleted → report loads with the note; a non-parsable case → toast.
+
+### #427 Optimizer summary counts — 7340e75
+- scoreCandidates → {scored, eliminationCounts, totalEvaluated}; view fields scoredCount / eliminationCounts;
+  renderResults(results) has no second parameter; "; N removed" added. Snapshot values and shape unchanged (key kept).
+- Test in view-state.test.js (fails on old code). Guide target-optimizer.md: a sentence after the reasons table.
+- **Test:** run Optimizer, ✕ two cards → "top 37 of N; 2 removed" + reasons; Best Combinations and back; leave and return.
+
+### #452 dead code — 8bd0f26 (partial)
+- 10 methods + MAX_SEARCH_RESULTS + 4 LOG_ANALYSIS values removed; grep of src/tests/regression-tests/docs/guide found
+  no other use, no dynamic access. The 4 values are already in threshold-calibration.md §11 table (nothing to move);
+  config's LOG_ANALYSIS header notes they're left out.
+- **Decision / for Stan:** `marked.min.js` and its index.html script tag NOT removed: deleting a vendored file is
+  outside my no-delete rule and the issue calls it Stan's call. `just ui-test` / `ui-tutorials` not run (no Playwright).
+- **Test:** app starts; To Do List add/remove; Target Selection filters; Imaging Programs progress.
+
+### #443 appearance-changed — 01f8677
+- SettingsManager.applyTheme adds a once 'load' listener (only when href actually changes) → dispatch
+  'appearance-changed'; applyFontSize dispatches directly. update* apply before save.
+- Listeners: Yearly (render/destroy, redraws lastGraphData), SeqPlan (_redrawTimeline also on the event, removed in
+  destroy), ToDo (new renderCurrentSort(), split out of renderToDoList, so no calculateNight; only if
+  #todo-rise-chart present), Viewfinder (refit()). Daily Visibility not hooked (06e/09f not done yet).
+- New tests/appearance.test.js (fails on old code).
+- **Test:** each of Yearly / SeqPlan with a plan / To Do chart / Viewfinder: switch every theme and font size from the
+  sidebar, chart updates with no resize; leave the view and switch again — no console errors.
+
+### #407 Viewfinder overlays follow theme — bd5ef00
+- 11 `--fov-*` vars (background, frame, marker, marker-blend, outline-shadow, target-fill/outline, moon-fill/ring/dash,
+  wider-shade) in each theme's second :root block; non-Night = old literals. FOVCanvas.readColors() in clear() (both
+  Actual and Wider draws start with clear()).
+- **Decision:** Night markers use `source-over` instead of `difference` (difference with red turns white stars cyan).
+  Night shade is rgba(10,0,0,0.6). Night values are my picks — Stan to judge brightness.
+- Test in viewfinder.test.js (fails on old code). Guide: viewfinder.md overlays table + paragraph.
+- **Test:** Viewfinder Actual + Wider, Target size/Full moon/Crosshair on, in all five themes; Night all red; switch
+  theme with the view open (redraws via #443).
+
+### #416 tutorial text — b9cb150
+- Admin Tools complete → "Next comes Backup & Restore…". GS open-system-equipment → "Open the system menu (≡) in the
+  top right." TS close-details → "Click Close. …" (Esc no longer mentioned). Settings complete lists what it covers;
+  new `backup-folder` step (target #backup-folder-row, hidden on web → centered callout, text covers both).
+- data-security: first paragraph covers both versions; browser paragraph prefixed "On the web version".
+  **Decision:** kept the Safari/Vivaldi wording (issue says naming a browser is your call).
+- Numbers from APP_CONFIG: FONT_SIZE_*, FILTER_MIN_SIZE_RANGE / FILTER_MAX_MAG_RANGE, SEQ_PLAN_MAX_REORDER_TARGETS
+  ("With up to N targets … with more"), BACKUP_RESTORE_AGE_WARNING_DAYS[0].
+- Not run: TutorialEngine.validate / just ui-tutorials (no Playwright). Settings has one more step, so someone
+  mid-Settings tutorial resumes one step early (#447).
+- **Test:** run Settings tutorial on web (Backup Folder step centered) and desktop (points at row); Getting Started
+  data-security + system-menu step; Admin Tools last step; Target Search close step.
+
+### #415 tutorial resumes at Restore Complete after reload — 1e216bc
+- TutorialEngine.start(id, { atSavedStep }) — uses the saved step if _stepReady, else _resumePlan. Used only by
+  app.js's after-reload resume. New TutorialEngine.saveForReload() (saves _currentStepIndex + sets
+  RESUME_AFTER_RELOAD_KEY), called by handleRestoreExecute instead of setting localStorage itself.
+- Issue premise outdated: reload is now immediate (not 1500 ms), so the 600 ms delayed save could be missed —
+  saveForReload covers that.
+- restore-targets text: "Astryx reloads and the tutorial carries on." Test in tutorial-resume.test.js (fails on old).
+- Not run: just ui-tutorials backup-restore (no Playwright).
+- **Test:** Backup & Restore tutorial through the restore, web and desktop: after reload shows "Restore Complete".
+  Exit mid-tutorial elsewhere, Resume from menu → still starts at the ≡ way-in step.
+
+### #420 time utility tests — 0866042
+- Already covered before this: getTonightStringAt cutoff + computer zone (tonight.test.js, #367), parseTargetCSV
+  accept/reject (csv-import.test.js, #369), precession θ Persei (reference-cases.js).
+- Added to time-zones.test.js: wallClockToInstant over 6 change nights (home ×2, Cerro Tololo ×2, Auckland ×2),
+  expected instants from Intl; Auckland/Chatham standard offset, isDSTOnDate change nights, formatLocalTime.
+  Kept the sites local (not in sites.js) since no other test needs them.
+- New tests/input-parsing.test.js: DateInput.parse in mdy/dmy/ymd (accept + refuse incl. 02/30, leap day),
+  TimeInput.parse (accept + refuse incl. 2400).
+- No app code changed; nothing for you to test in the app.
+
+### #423 backup/restore tests — 2256d55
+- tests/fixtures/backup/web-userdata.json: one web backup with today's shapes plus the older ones from item 5.
+- backup.rs: a_web_backup_restores_on_desktop_with_every_value restores it through sql::restore_stores (as
+  BackupManagerTauri sends it) and checks every store's records field by field (blank ↔ null, 4 ↔ 4.0).
+  Proved it fails if insert_session drops rotation.
+- tests/backup.test.js: items 1–4 (generateBackupData, compare identical/newer/older incl. desktop-shaped data,
+  storeInBackup, restoredSettingsData, web restoreStores writes, handleRestoreExecute's warning + error path).
+  Proved the identical test fails if canonicalJson stops dropping blanks.
+- **Finding (not fixed, your call):** an older backup that still holds Best Months (bestMonth/peakAltitude in
+  targetDatabase, from before they were stripped) never compares identical on Target Database, since the current
+  side is stripped and the backup side isn't. Fix would be canonicalStore stripping the same 4 fields (+ the old
+  bestMonthCalculated) from targets on both sides. The test compares a backup as written today.
+- No app code changed; nothing to test in the app.
+
+### #426 Daily Visibility + Moon dial tests — 8e7cab7 (partial)
+- Item 1 (rise/set/neverRises vs altitude scan incl. #279 morning rise; Blocked via assembleSkyglowData with
+  Use Horizon on/off) → consistency.test.js. **Decision:** there rather than planners.test.js, since consistency
+  already loads Daily and holds the #377 Blocked test.
+- Item 3 → new tests/moon-dial.test.js (Guide table, half-Moon example, monotonic in brightness, Moon down/new).
+- Item 4 was already covered by #378's tests in planners.test.js (no shading without Best Month; shared nightScore).
+- **Left open:** item 2 (night without darkness) waits on your #384 decision; item 5 (DV vs Imaging Log separation)
+  waits on 06f item 3. Issue stays open for those.
+- No app code changed; nothing to test in the app.
+
+### #431 Sequence Planner tests — a8fe24e (partial)
+- Item 1: Custom start on change nights was already tested (#385, dst-nights). Added the timeline axis's hour
+  labels on US and Chilean change nights (each label = Intl time at its x, whole hours, repeat count).
+- Items 4/5/6 already tested by #387, #388, #389 (view-state / planners). Reset & Optimize / reorder cap not added:
+  the cap is computed from the current results each move, nothing separate to test without the DOM.
+- **Left open:** items 2/3 (events inside their turn, no overlaps, count vs timeline, the listed plans and the
+  handover sweep) are 08b = #386, deferred for your decision; strengthening checkPlanRules now would fail on
+  that bug. Issue stays open for them.
+- No app code changed; nothing to test in the app.
+
+### #434 Viewfinder tests — efdddda (partial)
+- Items 1/2/3/5 already tested by the fixes' own tests (#390 dragged center + target offset, #391 stale downloads +
+  one build per overlay tick, #392 Wider without the image, #393 equipment edits/deletes).
+- Item 6: #403's test had the minute and 24 h carries; added the hour and degree carries.
+- **Left open:** item 4 (slow tiles) waits on #432 (open, not on this branch).
+- No app code changed.
+
+### #435 Imaging Log tests — 2d30d0b
+- New tests/imaging-log-totals.test.js (6 tests, in-memory DBManager stub): items 3, 4 and 5's Project Status.
+  Proven to fail if deleteProject stops deleting sessions.
+- Already covered: items 1/2 by #394/#395 (imaging-program-designations), item 5 Catalog Coverage and item 6's
+  blank parsing by #355 (imaging-log-cleanup), the Rust blank round-trip by imaging_sessions.rs
+  `blank_numbers_and_times_come_back_null`.
+- No app code changed. Issue can close.
+
+### #437 Log parser tests — 61ae248 (partial)
+- Item 1: tests/fixtures/phd2/guide-log.txt (made up, 302 lines, survey §3 format: calibration, a Bin1 session,
+  a Bin2 session with no Guiding Ends) + tests/phd2-parser.test.js (7 tests). Proven to fail if a settle
+  terminator stops clearing `settled`. Every fixture line matches _KNOWN_PHD2_LINE_PATTERNS.
+- Item 2: PHD2 fuzz (empty, cut at every line and mid-line, deleted line, time removed, digits garbled, commas
+  doubled), CRLF identical, BOM. Autorun: #408 had deleted/untimed/garbled lines; added a cut at every
+  character, an empty and BOM-only log, and CRLF/BOM giving the identical parse.
+- Item 4 (night date): already tested (session-analysis "a log is dated by its night's evening").
+- Item 5: performance.test.js parses and fuses 6,000 subs (~0.6 s, limit 3 s).
+- **Left open:** item 3 (clock-change nights) waits on #397 (deferred, needs your decision); item 6 (ms subs,
+  "Meridian Flip 2#", versioned PHD2 first line, fixture lines vs _KNOWN_ASIAIR_LINE_PATTERNS) waits on #436.
+- No app code changed.
+
+### #440 Session analysis tests — 88ec576 (partial)
+- Item 5: tests/log-thresholds.test.js checks every LOG_ANALYSIS / PHD2_GUIDE_THRESHOLDS value against its
+  threshold-calibration.md line, or lists it as not from the document; the key lists must match exactly, so a new
+  value has to be placed. Proven to fail when a value changes.
+- Item 6: tier bands at 1.2x / 2x (equal is not over), Unknown with no guide frames and kept out of the median,
+  cut short Reject, unsettled / guide failure Marginal. Proven to fail with >= or no-guide subs in the median.
+- Items 2, 3 already tested (#398 D3 per dither, #399 short guide exposures / I6 / D7).
+- **Left open:** item 1 (clock-change fusion) waits on #397; item 4 (binned D15) waits on #438; item 6's
+  "uniformly bad night" waits on the 12a decision (#410).
+- **For you:** AF_DURATION_OUTLIER_FACTOR 1.5 x 109 s = 163 s, but the calibration doc's "Slow AF" flag is > 150s.
+  Not changed; listed as not taken from the document.
+- No app code changed.
+
+### #442 Log Analysis tests — 9198562 (the issue can close)
+- New tests/log-analysis.test.js (11 tests). Items 1-4: LogAnalysisManager + CliTasks 'analyze-logs' with
+  window.__TAURI__.core.invoke stubbed and pdfMake.createPdf stubbed (pdfmake.min.js doesn't load under Node;
+  the real _docDefinition still runs). Item 6: screen vs PDF finding counts, Data Quality invariant labels,
+  unmatched / no-guide lines, no §.
+- Items 5 (CSV) and 7 (calibration note) and item 6's Summary rows were already tested (#400, #401 tests).
+- Proven to fail when the PDF's severity label changes and when learning moves before the same-night refusal.
+- Note: a flats-only night learns before it's refused for having no light subs. The Guide's "nothing learned"
+  covers only the earlier refusals, so this matches it; the test records it.
+- No app code changed.
+
+### #445 App shell tests — aa6ebae (partial)
+- New tests/app-shell.test.js (5 tests), items 1-4, no DOM: theme variables (incl. the FOV canvas's
+  `--fov-${name}` reads and runtime setProperty --sidebar-width), theme parity, IDs (page, each template,
+  template vs page, any two templates — none shared today), all 80 js/ scripts loading in order with a
+  permissive browser stub (include/ libraries left out), tooltip keys both ways (107 texts).
+- Proven to fail: --fov-frame removed from night.css; config.js moved last; a template ID added to the page;
+  a TOOLTIPS key renamed.
+- **Left open:** items 5-10 are checks.mjs (Playwright) cases; the issue says to install Playwright first, which
+  the autorun rules forbid. Item 5's `#todo?q=50%` and the startup-step case are already in startup.test.js (#356).
+- No app code changed.
+
+### #446 Desktop shell and release tests — 11386f2
+- New tests/desktop-shell.test.js (4 tests): CSP covers every URL under APIS (any depth) + TARGET_REMOTE_DATA_URL;
+  ipc:/base-uri/form-action/_headers (#358 test moved from viewfinder-hips with the mirror test); versions
+  (config vs Cargo.toml vs Cargo.lock, line match); capabilities (each fs fn called, direct or destructured,
+  has fs:allow-*; dialog/opener granted; only scope is fs:scope-appdata-recursive).
+- Rust: lib.rs test that DATA_FOLDER is Astryx-dev under cargo test. 15c's write/zip/cli checks already had tests
+  (backup.rs file_tests, cli.rs tests). read_zip_backup's check is `app.fs_scope().is_allowed` and needs an
+  AppHandle — not unit-testable without a mock app; left.
+- Proven to fail: Open-Meteo host changed; APP_VERSION bumped alone; fs:allow-read-dir removed; a Downloads scope added.
+- **For Stan:** `fs:allow-write-text-file` is granted but nothing calls writeTextFile — likely removable (left,
+  needs a desktop test). Item 5 (release workflow) needs a tag push: not done.
+- No app code changed.
+
+### #450 Tutorial and Guide tests — 202081f (partial)
+- New tests/tutorial-definitions.test.js (4 tests): step fields/type/waitFor/unique ids/click targets; chain
+  visits all 17 once, ends at log-analysis; selectors (#id quoted in source, or a numbered ID whose prefix is
+  built with `${`, e.g. optimizer-card-${index}; .class; [attr="v"]) found in index.html or js (not tutorials/);
+  Guide appendix "t<version>, generated on <date>, which holds <count> targets" + every "over N,000" in the Guide.
+- The menu is built from the registry (ui-manager.js), so it covers the chain by construction.
+- Proven to fail: #sidebar-to-do-list renamed; todo's nextTutorial skipping ahead; a bad waitFor; appendix count changed.
+- **Left open:** item 2's 16b cases (moved/gone stepId, index past end) wait on #447 — today a saved index past
+  the end throws in _stepReady(undefined). 16a's after-reload resume is already tested (#415). Item 3 is Playwright.
+
+### #454 Convention and escaping checks — debc20a (partial)
+- New tests/html-escaping.test.js (3 tests), item 2: canary `<b class="canary">"'&` in every string of a project
+  + session (renderProjectCard), Catalog Coverage, populateRestoreFileInfo (3 verdicts), showNewerBackupModal.
+  escapeHtml is already DOM-free (17a landed). Stub document keeps innerHTML per id.
+- Proven to fail: escape removed from project name, session location, catalog, restore file name, backup version.
+- **Left open:** item 1 (conventions ratchet) has a "For Stan to decide" (all six patterns or only styles and
+  colours) — not started. Item 3 is Playwright.
+- No app code changed.
+
+### #419 Settings and config cleanups — f49f53f
+- Deleted SettingsManager.reload and the unused optimizer candidate count (getter/setter, Settings populate/save).
+  ?? for getSetting and every settings default. New APP_CONFIG: DEFAULT_MIN_ALTITUDE_DEG, DEFAULT_BACKUP_DELAY_MINUTES,
+  DEFAULT_BORTLE, DATE_POPUP_GAP_PX. Default/empty horizon from NOTIONAL_HORIZON. SEQ_PLAN_MAX_EARLY_START_MINUTES
+  comment moved back. Two misindented methods fixed; separators removed from settings-manager.js and utils-html.js
+  (14 other js files still end with them — not in the issue, left).
+- Item 6: precessFromJ2000/currentEpoch moved from TimeUtils to astro-core.js (globals); ui-manager and
+  reference-cases updated; CLAUDE.md and astro-core header say only Object Detail's JNow display is precessed.
+- Items 4 (Manage Locations styles, #350) and 7 (escaping row) were already done.
+- **Stan to check:** Object Detail's JNow RA/Dec; a location saved with an empty horizon box; Settings opens/saves.
+
+### #422 Astronomy and Best Months cleanup — a81785d, 713f4fb, 3051741 (partial)
+- Step 1-2 (a81785d): radiansToHours gone; ² and ° restored; SIDEREAL_DAY_RATIO and OBLIQUITY_J2000_DEG once in
+  astro-core.js; ASTRONOMICAL_TWILIGHT_DEG and the coarse/refine search steps once at the top of astro-sun.js (the
+  sun's and moon's obliquity formulas left as published, per the issue). All Locations cancelled partway counts only
+  finished locations (new test, proven to fail on the old code).
+- Step 3 (713f4fb): day count from the year (buildTwilightCache stops at next 1 Jan; loops use twilightCache.size) —
+  2026 unchanged, no snapshot moved; a leap-year test proven to fail on old code. BEST_MONTHS_DAY_SAMPLING_STEP,
+  BEST_MONTHS_TYPE_SCORING, BEST_MONTHS_DEFAULT_SCORING in APP_CONFIG. Event: BestMonths.onLocationCalculated, set in
+  App.init to dispatch 'best-months-updated' — the app.js listener and tests/ui/checks.mjs listener still get it.
+- Step 4 (3051741): results panel + summary inline styles → misc.css; CLAUDE.md toast row has 'info'.
+- **Left open:** per-location "Calculated" date in Object Detail (a stored-settings shape change — wants Stan's
+  OK on migrating lastBestMonthsCalculated); sky-brightness constants in calculateSkyLight/solarBrightnessUltraSmooth
+  (not in the issue's approach steps).
+- **Stan to check:** Best Months modal (single and All Locations, and cancelled) in all five themes; a location
+  edit still refreshes the target list when Best Months finish.
+
+### #424 Targets, search and To-Do cleanup — 8352497 (partial)
+- Item 2: To Do scope = DataManager.searchTargets(query) filtered to the To Do ids. Item 3: TargetFilter.pinnedDesignator
+  / toDoDesignator (any designator), used by the badges and Object Detail's buttons; Unpin/Remove act on the name
+  the entry was made under. Item 4: header; _resolveSaved fallback removed. Item 5: CATALOG_PREFERENCE comment.
+- New tests/target-aliases.test.js (2 tests), both proven to fail on the old code.
+- **Left for Stan (decision):** item 1 — the issue *recommends* deleting the unreachable Import Target Database
+  code (UIManager.openImportTargetsModal/importTargets, DataManager.importTargets, import-targets-template, the
+  tutorial step). Not done: deleting a feature, even a disabled one, is Stan's call. Say "delete" and it's mechanical.
+- **Stan to check:** with To Do ticked, "m31" finds M 31; C 9 pinned as Sh 2-155 shows Unpin in Object Detail.
+
+### #425 Daily Visibility and Yearly cleanup — d6a01c3, dab89f8, 9eba204, 79d4348, ecdbc60, 0f6399a, 29efcae
+- Item 1 (d6a01c3): calculateImagingScore deleted; each night carries moonIllum from getNightMoonPhase;
+  YEARLY_FULL_MOON_ILLUMINATION. Full-Moon circle nights identical at home/Cerro Tololo/Helsinki before and after.
+  **Snapshot re-recorded:** `yearly`'s 4th column was imagingScore.score, now moonIllum; first three columns and
+  maxAltitude checked identical by script.
+- Item 2 (dab89f8): calculateTwilightTimes returns only JDs; undefined locationName, unused dateStr, duskPct/dawnPct,
+  stale comments, calculateYearly's argument, six dead CSS rules removed.
+- Item 3 (9eba204): buildHorizonLineSamples → astro-target.js getHorizonLineSamples (output proven identical on a
+  7-point horizon); Target-Moon Separation = getMinMoonSeparation over rise/dusk→set/dawn (whole night if the
+  stretch is outside the night). Guide text updated. New test in consistency.test.js (Pleiades, 23 Feb 2026, Moon
+  closest mid-stretch), proven to fail on the old code.
+- Items 4-5 (79d4348): timeline noon window via getNoonToNoonWindow; default target via setCurrentTarget.
+- Item 6 styles + item 8 (ecdbc60): inline styles → CSS (#timeline-gradient, .time-marker, .timeline-overlay,
+  .cloud-band-wind(-svg), .yo-graph-svg), --dv-timeline-height / --dv-cloud-strip-height; 3 more dead rules
+  (.timeline-container/.timeline-gradient/.timeline-labels matched IDs only); `target.common ?? ''`.
+  The `offsetWidth || 800` / `clientWidth || 1100` keep `||` on purpose (0 = hidden).
+- Item 6 numbers (0f6399a): DV_TIMELINE_HEIGHT_PX, DV_DARK_SKY_BRIGHTNESS, DV_GRADIENT_STOPS,
+  DV_ALTITUDE_CURVE_SAMPLES, DV_FORECAST_DAYS_AHEAD, DV_FORECAST_CACHE_MS, DV_WIND_FALLBACK_WIDTH_PX,
+  RESIZE_REDRAW_DELAY_MS, YEARLY_GRAPH_*, YEARLY_MOON_SEPARATION_SCALE_DEG, YEARLY_SCORE_CONTRAST; Yearly's 32px
+  padding now read from the container's style.
+- Item 7 (29efcae): Yearly year = 1st of month → day before a year later (365/366); grid from data dates
+  (YearlyObservabilityView.monthStarts); every /365 → /dayCount. Guide updated. New planners test, proven to fail.
+- **Not done:** the "Blocked loop" (points to 06b, a separate issue); the remaining drawing literals (font-size
+  formulas, label offsets, wind chart 45/3, colour math) — not listed in the issue; left as is.
+- **Stan to check:** Daily Visibility timeline looks unchanged (markers, curve, min-alt/horizon line, cloud strip
+  incl. wind band and "unavailable" state, with Cloud Cover on); separation number; Yearly graph unchanged in
+  width/height, month lines, full-Moon circles; resize redraw both views.
+
+### #428 Optimizer cleanup — 149f837, 4ec06f6, 2084c57
+- Items 1-2 (149f837): peak = getPeakAltitude over the window; card Moon = getMinMoonSeparation over the window
+  (minAltitude -90: the target is above Min Altitude throughout its window anyway); Moon score samples from new
+  astro-moon.js getMoonSamples (moon up by calculateHorizonDepression, as isMoonUpDuring). Guide: dropped "every
+  10 minutes", noted the Moon horizon and what the card's Moon figure is.
+  **Snapshot re-recorded:** only peak (up to +0.12°) and moonSeparation (up to −2.1°) moved; no score moved.
+- Items 3-5, 7 (4ec06f6): OPTIMIZER_WEIGHTS, OPTIMIZER_MIN_WINDOW_HOURS, OPTIMIZER_FULL_WINDOW_HOURS,
+  OPTIMIZER_MOON_FULL_SEPARATION_DEG, OPTIMIZER_MOON_STEP_MINUTES, OPTIMIZER_COMBINATIONS_PER_SIZE in APP_CONFIG.
+  The altitude score's 90 is the zenith (geometry), left. STUB comment, JSDoc fixed, `??` defaults, pinnedCount.
+  `target.type || 'Unknown'` kept inside the `??` on purpose: '' type means unknown.
+  **Bug found and fixed:** generateCombinations([]) returned [] (✕ every card, then Best Combinations → TypeError
+  on combos.singles); now always returns the three groups. Test added, proven to fail.
+- Already done by earlier issues: getOptimizerCandidateCount / #optimizer-candidate-count, _totalEvaluated,
+  elimination `?? 0`, the riseJD/setJD ternaries, the stale comments and orphaned JSDoc.
+- Item 6 (2084c57): every static inline style → optimizer.css classes; custom time `.concealed`, Filter Targets
+  `.disabled` (menu tests the class).
+- **Stan to check:** Optimizer cards and combination cards look unchanged (rank + ✕ column, buttons right-aligned,
+  elimination line); Custom start shows/hides the time box; Filter Targets greyed and unclickable until a pool is
+  loaded, then clickable; ✕ all cards then Best Combinations shows empty sections; Optimizer tutorial runs.
+
+### #430 Sequence Planner cleanup — 55e16bf, 819260f, f5c8507, 6c32340, a13ec5a
+- Item 1 (55e16bf): Guide says an exposure starts at the last length typed for that target, else 300, and a new plan keeps those.
+- Items 2-3 (819260f): overhead defaults in APP_CONFIG (SEQ_PLAN_DEFAULT_*), one table read by loadSettings/saveSettings/buildSessionConfig; settings saved in one write (SettingsManager.saveSettingValues); setFramesPerDither deleted. Test in view-state.test.js.
+- Items 4-5 (f5c8507): userOrder/suggestedOrder/orderOverridden and markerCount deleted; imaging events carry ra/dec and the timeline curve uses them instead of DataManager.getTarget. No snapshot moved.
+- Items 6, 8-10 (6c32340): window resize listener removed; one debounced _redrawTimeline used by the ResizeObserver and appearance-changed (delay now RESIZE_REDRAW_DELAY_MS); ?? defaults; slider min/max read as Number (always set in markup); COLORS used by the blocks, eventMarker deleted; stale banner/JSDoc fixed; render's currentSession guard dropped.
+- Item 7 (a13ec5a): inline styles to seq-plan.css; custom time uses .concealed; footer's contradictory inline display removed (it was always flex, so no visible change intended).
+- Judgement: canvas CSS height dropped because init sets CANVAS_HEIGHT (210) inline anyway.
+- Stan should check: overhead settings persist across reload; timeline altitude curves; Move up/down buttons; resizing the window and changing theme/font size redraws the timeline once; Custom start shows/hides the time field; Imaging Plan card, target rows, total images footer, and the target detail modal (Duration right-aligned) look unchanged.
+
+### #433 Viewfinder cleanup — 9e40400, 96b362a (items 1-3, 6-10; 4 and 5 left)
+- Items 1, 6, 9, 10 (9e40400): Guide's Wider paragraph now says the card/Target size/target rows go when the target's center leaves the frame (and come back over it); fetch guards use `== null` so RA 0h / Dec 0° fetch (test, proven failing on old code); results grid, Moon note (.active), Center box (.active) to fov.css; "×" in Target Size; one drawCrosshair(cx, cy, angle) with FOV_CROSSHAIR_* and FOV_NORTH_MARKER_INSET_PX in APP_CONFIG; DSSCache forwarders and largeMode deleted (test now stubs DSSCache on the context); header comment fixed.
+- Items 2, 3, 7, 8 (96b362a): FOVCalculations.normalizeRotation → (−180, 180] for typing (field rewritten on change), ↺/↻ and the caption; ↺/↻ on pointer events + click with detail 0 for Enter/Space; hold delays FOV_ROTATE_HOLD_DELAY_MS/FOV_ROTATE_REPEAT_MS; Wider drag on pointer events with setPointerCapture, `touch-action: none` only while draggable (class fov-canvas-draggable, removed when the canvas is cloned back to Actual); Snapshot disabled (in markup and by calculate) until telescope+camera; snapshot closes on Escape and in destroy(). Tests for rotation/keyboard and Escape/destroy, both proven failing on old code. Guide updated (range, keyboard, touch, Snapshot disabled, Escape).
+- Judgement: the caption's rotation now uses the same (−180, 180] range (was 0-359), per "one range whatever sets it". Kept the input's min/max of ±180, so its native spinner arrows still stop at ±180 rather than wrapping (wrapping them needs rewriting the field mid-input).
+- Left for Stan: item 4 (device pixels vs full-size snapshot: needs his choice). Item 5 (tan scale for wide lenses): changes how the sky image, the canvas scale and every overlay line up (target ellipse, Moon, drag box, target offset), so it needs checking by eye in the app; not done unattended.
+- Stan should check: Guide Wider paragraph; ↺/↻ with mouse, holding, and Tab+Enter/Space; typing 400 then Tab shows 40; caption rotation e.g. −90° instead of 270°; dragging the Wider frame (mouse; touch if a touch screen is to hand), and that the page still scrolls by touch in Actual; Snapshot disabled with no camera; Escape closes the snapshot; Moon note and Center box still show; results card layout.
+
+### #436 Log parsers cleanup — 1e4f04c
+- All six items done. Tests: ms subs give imagingTotalS 3.5 (0 before), flip 2# gives pause and flip time with no parse failure, a versioned PHD2 header is recognised with no unmatched line, the test nights have no unmatched lines. The first three fail on the old code.
+- Judgement calls: I renamed the ms-aware extractor to `_extractExposureFromLine` and deleted the s-only one, so both pipelines share one. The ERROR_CODES comment now reads "all code 7", taking the comment's own correction. There's no ASIAir fixture file, so item 6 tests the inline test nights (flipNight, gapNight).
+- **Stan must run `regression-tests/doit.sh`.** There's no .venv or TestLogs here. Only nights with ms light subs or flips past 1 should change.
+- The Guide didn't need a change.
+
+### #439 Session analysis cleanup — 63804fc (items 1-3, 7)
+- Item 1: fixed the fusion and detector headers. The ELR.p* tags elsewhere are left as they are; the issue doesn't say what should replace them. I deleted FusedSession.recommendations, which was never filled or read; the harness builds its recs separately.
+- Item 2: D8 now reads RMS_ELEVATED and RMS_HIGH from PHD2_GUIDE_THRESHOLDS. The values are the same, so nothing changes.
+- Item 3: D10 uses SessionFusion._median. **This changes the info finding's spread %** on nights with an even number of calibrations. The test fails on the old code.
+- Item 7: done. The regression harness stubs SettingsManager and loads SessionInvariants before fuseNight is called, so it still works.
+- **Waiting for Stan:**
+  - item 4 (which info findings to keep: the issue says to agree it first);
+  - item 5 (D11 minimum count: it changes a warning users see);
+  - item 6 (measureSubGap reuse: a performance refactor I can't check against the corpus).
+- **Stan must run `regression-tests/doit.sh`.** Only D10 spread text should change.
+
+### #441 Log Analysis view, report and CLI cleanup — 7c441bf (items 1-4, 5 second half, 6-8)
+- Item 1: fixed the stale headers and comments in session-report-view/pdf. The parser `runs` comment was already fixed in #436. I removed the ELR.p5-2/p5-3 tags in these two files.
+- Item 2: added `.session-report .session-report-muted` and `.session-report-subsection` to reports.css. The class is scoped under `.session-report` so it beats `.session-table td`. The verbose rows are hidden by `.session-report-timeline:not(.session-report-show-verbose)`, and the checkbox toggles the class on `#combined-timeline-table`. `_applyVerboseVisibility` is deleted. The waiting note in log-analysis-view.js already had no inline style.
+- Item 3: guards deleted. session-analysis.test.js had no DataManager, which the guard had hidden; it now has a stub with no rigs.
+- Item 4: the dusk/dawn calls are gone, along with the date parse, DST and noon they needed.
+- Item 5, second half: Focus (screen and PDF) reads D13_* and D11_STAR_SIZE_TREND from fs.findings, through `_focusFindings`.
+- Item 6: changed to `??`. Two judgement calls:
+  - The AF trigger keeps a `?? '?'`/`?? '—'` fallback, because the legacy autofocus events have no trigger.
+  - Star Lost now shows the count, so 0 instead of "—". This is visible; the Guide sentence is updated.
+- Item 7: `_imagingEquipment` is shared. The PDF still leaves out the multi-rig note, as before.
+- Item 8: re-indented; the trailing rules are deleted in all three files.
+- Snapshot check (scratchpad report-snap.js, two-target night): the HTML diff is only the style→class swaps, the timeline table's id/class, and Star Lost 0. The PDF diff is only Star Lost "0". The Focus section is unchanged.
+- **Left for Stan:**
+  - Item 5, first half: the Summary's waiting/flip split is still summed in the view. The parser summary's pauseTotalS/flipTotalS come from the legacy events. They may not equal the run-event split the comment says the timeline matches, and I can't check that against the corpus.
+  - `pixelScale || 1` (13b item 3): left alone. A parsed 0 pixel scale would zero every RMS under `??`, so `||` looks deliberate there.
+  - Item 9 needs agreement.
+- Test: Focus reads the findings, and Star Lost shows 0. It fails on the old code.
+- Stan to check in the app: the Show all events toggle, and the muted text and h5 spacing in every theme.
+
+### #444 App shell cleanup — 850539b, 7e3b176, 53afb30, 142d734 (items 1-7)
+- 850539b item 1: openModal(templateId, title, onAction, headerButton) — callers pass { label, action, disabled }; no template IDs left in openModal. Save Location now reaches saveLocationFromForm through the Manage Locations onAction ('save'); Import Targets' hand-added button folded in. ImagingLogView.openModal passes headerButton through. #modal-save-btn id kept (tutorials + ui checks target it).
+- 7e3b176 items 3-7 (JS): route default 'target-select'; updateSidebarActiveState, typeof TUTORIAL_REGISTRY / VisibilityTargets guards, clearAllTargets' try around clearFields deleted; parseQueryString, redrawCanvasCharts and the 'initialize ' space were already gone. New APP_CONFIG TOOLTIP_DELAY_MS, SYSTEM_MENU_OFFSET_PX, TUTORIAL_RESUME_DELAY_MS (all 500/5/500, unchanged). Bundled-target reload now TARGET_UPDATE_RELOAD_DELAY_MS — **behaviour change: 500 ms → 1500 ms**, as the issue asked. Toast 10/300 ms were already in APP_CONFIG. console.log → Log.debug in App.init. Tooltip mouseout ignores relatedTarget inside the host. initSidebarToggle localStorage in try. openUserGuide `!window.__TAURI__`. About icon ℹ️ (U+2139 U+FE0F). Left the other `typeof window.__TAURI__` uses in ui-manager (only openUserGuide was named). target-filter.js's typeof ToDoView guards not listed in the issue, left.
+- 53afb30 item 2: Backup Folder buttons via hidden; #sidebar-current-target .has-target class for cursor; #modal-header-buttons and the Settings template's 8 inline styles → base.css classes (.settings-inline-row etc., input widths under .form-group for specificity). #modal-subtitle was never shown by anything → element, CSS and closeModal code deleted. Opacity on Restore/Continue already gone. Init-error template already clean. **Best Months template's inline styles left** (its JS toggles style.display; component 17 sweep).
+- 142d734 item 3 CSS: every listed selector re-grepped (index.html, src/js, tutorials, guide/chapters, tests, plus runtime-built prefixes) — none referenced. .timeline-marker*, .marker-icon/-time, .altitude-override-indicator, .cloud-band-desc were already gone. Mixed selector list at base.css altitude-override-active kept its live selectors. A few stray triple blank lines collapsed.
+- Item 8 (keyboard access) **for Stan to decide** — not done.
+- Tests: just test-js 0, just check 0 after each commit. **just ui-checks / ui-tutorials not run** (no Playwright) — Stan please run, markup changed (Settings rows, modal header, About icon).
+- Stan to check in app: each modal's header button (Settings, Locations, Backup, Restore picker → Continue enables on file pick, Restore confirm, Project, Session, Program, Import Targets); tooltip on theme trigger label→arrow; current target pointer; Settings layout; web hides Browse/Clear.
+
+### #448 Tutorial engine and menu cleanup — 98fd510 (items 1, 3, 4, 6, 7)
+- Item 1: TutorialManager.tutorialsInOrder() follows nextTutorial from 'getting-started', then appends anything off the chain; setupSystemMenu uses it. Test in tutorial-definitions.
+- Item 3: `_stepTimer` holds advance(true)'s 600 ms timer and the scrollTo 400 ms settle; _teardown clears it. Test with fake timers in tutorial-resume (fails on old code).
+- Item 4: reposition on document scroll (capture) + window resize while a callout with a target shows; persistent highlight via new _placeHighlight. Flash highlight not moved (it animates out).
+- Item 6: validate() drops 'event' (definitions test too), uses _findTarget.
+- Item 7: APP_CONFIG TUTORIAL_ADVANCE_DELAY_MS 600, TUTORIAL_SCROLL_SETTLE_MS 400, TUTORIAL_PANEL_MARGIN_PX 16, TUTORIAL_CALLOUT_GAP_PX 12, TUTORIAL_HIGHLIGHT_PADDING_PX 4 (values unchanged); .tutorial-modal-next class.
+- Guide Introduction: the menu is in the order they're meant to be taken.
+- **Not done:** item 2 (Admin Tools way-in clicks) — issue says land it with or after 16b so saved progress doesn't shift; left for Stan. Item 5 for Stan to decide. Item 8 optional, not done.
+- just test-js 0, just check 0. **ui-tutorials / ui-checks not run** (no Playwright).
+- **Test in app:** Tutorials submenu order (Getting Started first … Log Analysis last); during a scrollTo/click step scroll a modal body / resize window — highlight and callout follow; click ≡ during a click step then pick another tutorial within ~0.6 s — only one panel.
+
+### #453 Conventions cleanup — 3d0b261 (#444/#453 item 5), b5e1b4f (items 3, 4, 6), 78f9a00 (item 2)
+- **Decision (3d0b261):** #453 item 5 says App.init()'s console.log follows config.js's #177 policy (start-up milestones stay on console.*), contradicting #444 item 5. Restored console.log (undoes that part of 7e3b176). Whether CLAUDE.md takes #177's rule or milestones move behind a logger: **Stan's choice**. CLAUDE.md not edited (its toast row already lists 'info').
+- Item 3: CSP comment now says the meta tag is the CSP for both platforms (tauri csp null).
+- Item 4: lib.rs `.run(...).unwrap_or_else(|e| cannot_start(..., command_line))`. cargo fmt + clippy + Rust tests pass (just check). **Test:** desktop app still starts and quits normally.
+- Item 6: #new-session-acquisition + Imaging Projects tutorial selector. **ui-tutorials not run**; definitions test (selectors exist in source) passes.
+- Item 2: _scrollModalToTop + MODAL_SCROLL_TOP_DELAY_MS 150; PROGRAMS_TAB_SWITCH_DELAY_MS 100; SEQ_PLAN_COLLAPSE_DELAY_MS 10. Named only — didn't swap the waits for rAF/view-loaded (conservative). Resize/Viewfinder/highlight/restore delays were already constants.
+- **Not done:** item 1 (118 inline styles across templates) — large markup sweep across every view that needs the app/ui-tutorials to check layout; left for a session with Stan. target-filter's typeof ImagingLogView guard left (not listed).
+
+### #406 Sequence Planner timeline ignores Night — 2f21588
+- 12 --seqplan-* variables (block odd/even, autofocus, transit, altitude line/outline, altitude/horizon violation fill/line, label band, label) in all five themes; non-Night themes carry the old literals exactly. Read once per render() into SeqPlanTimeline.colors. No colour literals left in seqplan-timeline.js.
+- **Night palette is my choice, Stan should check it in the app:** blocks #441111/#661a1a, autofocus #dd6644 (Night's warning colour), transit #ff6666, altitude line #cc5555, violations dim reds told apart by hatching.
+- Guide sequence-planner.md: one sentence that Night draws them in reds. "two shades of blue" kept (default theme).
+
+### #418 Night: To Do chart, status badges, age warnings — af7da5c
+- New vars in all five themes: --todo-bar (var(--primary-color) outside Night), --todo-bar-pinned, --todo-chart-text, --todo-chart-label-band, --on-error-color, --status-planning/-acquiring/-acquisition-complete/-processing/-completed, --age-notice/-warning/-critical. Non-Night values = old literals; tints via color-mix (same as rgba alpha).
+- **Night palette my choice, check in the app:** bars #661a1a (darker than primary, so the #cc5555 text on them reads), pinned #883322, badges/ages dim reds.
+- **Not done / judgement:** kept the 📌 emoji on the chart (it stays colourful in Night) — a drawn pin would break tests/ui/checks.mjs's #325 check, which I can't run (no Playwright). Light's rise/set times left as they were (not checked in a browser). 04d's reminder already uses --warning-color, so --age-* not shared with it. --on-error-color added here; #411 can reuse it for .btn-danger/toasts.
+- ui-checks not run.
+
+### #411 Night lets white through (items 2-4) — 7b3280f
+- Tooltip: style in base.css #global-tooltip with --tooltip-bg/-text/-border (non-Night = old #1a1a1a/#fff/#444); visibility via `hidden` instead of style.display; only left/top inline.
+- Toast base `color: white` removed; success/error toasts and .btn-danger use --on-success-color/--on-error-color (white; Night black). Night --on-primary-color #ffffff → #000000.
+- .btn-sm.btn-danger → var(--error-color)/var(--error-hover), as the issue says. **Visible change outside Night:** Dark's small Delete buttons go from #dc3545 to Dark's #ef5350 (Light unchanged, its error colour is #dc3545); Matrix/Flat take theirs.
+- Heatmap --activity-* moved from base.css into all five themes (others identical); Night ramp #3a1408→#cc4a1e, ring #994444. **Check in the app.**
+- .location-btn.delete and the init-error Clear Data button no longer exist.
+- **Not done: item 1** (theme/font applied before first paint via a head script + localStorage copy). Touches start-up on both platforms and can only be checked in the app — left for a session with Stan.
+
+### #404 Daily Visibility + Yearly ignore Night — ab0ab5a (Yearly), 7aa8aaf (Daily)
+- New `ColorUtils` (src/js/utils-color.js, loaded after utils-html.js): themeColor(name), parse(hex/rgb/rgba), mix(a, b, t) with rounded channels. Tests: tests/theme-colors.test.js (parse, black→white mix == old grey formula for 101 scores, and **every theme file defines the same variables** — a guard for the CLAUDE.md rule).
+- Yearly: --yo-night-best/-worst (below-minimum nights = worst), --yo-full-moon, --yo-today, plus shared --dv-altitude-line, --dv-line-outline, --dv-min-alt-line; legend CSS too. Legend observability box now 2 stops (old #000/#888/#fff, mid now #808080) and legend min-alt dash uses the line's 0.5 alpha (was 0.8): tiny visible change.
+- Daily: --dv-sky-dark/-bright (Dim = APP_CONFIG.DV_SKY_DIM_FRACTION 0.4 = old #666, CSS uses color-mix 40%), timeline border, marker, marker icon text, label band, strip bg/gap/label/muted, cloud max, dew max, wind/-line/-text, moon dial dark/lit (the "moon keeps its own colors" comment changed: Night dims it). Legend SVG lines in index.html now classes (dv-legend-outline/-altitude/-min-alt). Two black rgba backings left in daily-visibility.css (::after 0.9, cloud-unavailable 0.6) — neutral shadows, no light.
+- Daily Visibility now listens for appearance-changed (redraws generateGradientTimeline from currentData; removed in destroy). Test in appearance.test.js fails on old code.
+- **Night palette my choice — check both views in all five themes**, including the weather strips and moon dial; the Guide's daily-visibility-overview shot unaffected (default theme).
+- Guide: a sentence each in daily-visibility.md and yearly-observability.md.
+
+### #447 Tutorial progress by step id — 868a30a
+- TutorialManager.saveProgress adds `stepId` (looked up in TUTORIAL_REGISTRY; JSON blob, no schema change). New `TutorialManager.savedStepIndex(tutorial, progress)`: by stepId (gone → 0); old records without stepId keep currentStep if an integer within steps, else 0; completed/none → 0. Used by TutorialEngine.start and findInProgressTutorial (a stale past-end record is no longer offered for Resume).
+- Removed `version` from all 17 tutorials, validate's required fields and tutorial-definitions.test.js; **also removed the unused `TUTORIAL_REGISTRY.version: '1.0'`** (no reader; same rule).
+- Tests in tutorial-resume.test.js (now loads tutorial-manager.js): moved step, removed step, completed/null, old record in range, old record past end → start() shows step 0 with no throw, not offered for Resume.
+- Guide introduction.md: one sentence (a removed step restarts the tutorial).
+- Not run: Playwright #327 checks (they save via _saveProgress(id, index) → still valid).
+- To test in the app: leave a tutorial midway, Resume still works; old saved progress (pre-update) still resumes.
+- Unblocks the #450-era note about 16b cases (moved/gone stepId, index past end).
+
+### #421 Moon series missing terms — 20cf333
+- astro-moon.js: +0.214 sin 2M', -0.114 sin 2F; latitude 0.033 sin(M1+2D+F) → sin(2D+F). Measured: max 0.341° → 0.060°, mean 0.183° → 0.024° (matches the issue).
+- usno-moon.test.js tolerance 0.5° → 0.1°. Header now "15 longitude + 8 latitude, ~0.1° worst".
+- Snapshots reviewed: reference-cases moon RA 11.26716 → 11.26830 h (0.017°), Dec 3.1520 → 3.0994 (0.053°), illumination 40.458 → 40.489%; planners.json: 10 moonSeparation (max 0.19°), weekly values (max 0.0028). No moon rise/set case moved beyond its tolerance. No non-numeric change.
+- **Judgement call:** I didn't check moonrise/set against an external source (no web fetch for that), so rise/set reference cases stay snapshot-only. The header and reference-cases now both say the 2-5 min residual predates #421 and hasn't been re-checked (they used to disagree). Guide appendix-accuracy: 0.3° → 0.1°; its "within a minute or two" rise/set claim is unchanged.
+- No stored values to recalculate (Best Months don't use the Moon; Imaging Log moon data keeps its stored values).
+
+### #410 item 1 Combined Report wording — dfb6e7f
+- Wording only (the issue's "mechanical, do first"): every user-facing "Corpus baseline/median/distribution/range/reference", "unusual for this rig", "Rare in this corpus (… 2026-05-11)", "above the corpus baseline", D15 note's "corpus's typical range" → "Reference …" / "the reference rig" / "the reference logs"; dates dropped (D10 2026-05-11, D13 2026-07-23, invariant impact "2026-06-05 class").
+- Stated Limits (view + PDF): "calibrated against one reference rig (AM5 / AT115EDT / ASI120MM Mini) over its logs … Figures a finding calls \"reference\" come from it." Guide appendix-combined-report.md: one sentence, so the acceptance's "unless the Guide explains it" holds.
+- D7 text "59/33 on known-bad sessions" became "33-59 on known-bad ones" — **my reading of 59/33 as two sessions' counts; check**.
+- session-recommendations' "for this rig" left: it means the user's rig.
+- **Left open (needs your decision):** item 2 (Option A scale vs B label) and the slow-AF threshold (1.5 × 109 = 163.5 s vs the calibration doc's 150 s; changing it alters regression findings, which I can't run here: no mini-racer venv).
+- Regression runner compares no detail text, so its results are unaffected (not run).
+
+### #412 items 1 + 3 Dropdowns close together; sidebar placeholder — 0b9f0c8
+- DropdownPosition.init's capture listener now calls closeOpenMenus(e.target) (closes every .astryx-dropdown.open not containing the click), plus a keydown Escape closer. App.js's bubble-phase closer removed (the capture one covers it; in-menu clicks were already stopPropagation'd, so in-dropdown behaviour is unchanged). Pair closers removed: ui-manager font→theme, fov-controller ×2, optimizer-view ×2, target-filter ×3.
+- Behaviour change to check: a click on any control that stops propagation (e.g. a button) now also closes an open dropdown, which it didn't before.
+- Sidebar location menu: placeholder item removed; the menu handler always sets the location. Label still "Select a location..." when nothing is saved.
+- Test: tests/dropdown-close.test.js (4 tests; all fail on the old code).
+- **Left open:** item 2 (a Dropdown.wire helper, moved one view per step for you to check), so "No view toggles open by hand" isn't met yet.
+- Not run: just ui-checks / ui-tutorials (no Playwright). **To test:** Settings DST Mode then Minimum Altitude, Escape, Target Filter's three, Viewfinder, Optimizer, the tutorials that click dropdowns (Getting Started's location step).
+
+### #451 step 1 Your First Night, warmer voice (trial) — b979c74
+- Only first-night.md, as the issue's Order says. "At a glance" note box replaced by the issue's own sample scene; one framing sentence at the top of each of the 7 sections (none inside numbered steps), e.g. "It's better to find out now that the galaxy sits in a corner of the frame than at midnight", "The next morning, with coffee, learn from the night". No headings, links, shots or facts changed; no puns or exclamation marks.
+- **Not built:** pandoc isn't installed, so I couldn't read the PDF as the issue asks. Read it in the built PDF and say whether the voice is right; easy to revert (one file, one commit).
+- No tutorial welcome step repeats the old opening.
+- Steps 2+ (Introduction, Recipes, chapter openings) wait on your verdict.
+
+### #451 step 2 Guide warmer voice — dd02fb1 (Introduction), b2b6a5a (13 view chapter openings), 531e3ab (Recipes)
+- Stan approved the voice after step 1. Openings and framing only; numbered procedures plain (Stan's choice). Troubleshooting, restore/data-loss sections, appendices, tables untouched.
+- Not done: Tip/Why boxes left as they are; tutorials' welcome steps not reworded to match. PDF not built (no pandoc here).
+- Found: Stated Limits sentence (#410) ends with a user-visible "(Issue #410)" in session-report-view.js:1447 and session-report-pdf.js:573 — awaiting go-ahead to remove.
+
+## Skipped / blocked
+- #397 (Log Analysis DST): issue says "Discuss with Stan" (Option A location-based vs B detect in log; touches #303).
+  Deferred to the end of the queue; will only attempt if everything else is done, and then as Option B-free A only if clear.
+- #370 (Best Month vs solar midnight): issue says it needs your confirmation of intent, and it moves 33–62% of Best
+  Months. Deferred to the end with #397.
+- #376 (Daily Visibility nights without darkness): "Needs Stan's decision"; the recommended Option A is large (new
+  astro-sun window, cards, dial, Seq Planner/To-Do agreement) and app-test heavy. Deferred to the end with #397/#370.
+- #386 (Sequence Planner overheads outside the turn): issue says discuss with Stan before changing what #305 settled
+  (rule 2), and rule 5 reworks counting; M-size, snapshot-moving. Deferred to the end with #397/#370/#376.
+- #374 (minor planets at 0h/0°): needs your decision, and the recommended Option A is in astryx-data (no hand-editing
+  the database here). Not started.
+- #368 (DST Mode) and #366 (stale standard offset): both need your decision (remove DST Mode vs keep + warn;
+  #366 says discuss first and decide #368 first). Not started.
+- #381 (Moon score formula, A dial model vs B linear), #383 (Best Combinations model, A words vs B slice allocation),
+  #384 (no astronomical night: A fallback window vs B message, with 06a): all needs-decision. Their 'either way' parts
+  (Moon-up horizon test, sum not divided, Guide sentence) move the same snapshots/text the decision will, so left whole.
+- #365 (Settings groups + backup pruning): issue says discuss before coding (groups, auto-backup name marker),
+  and pruning deletes user files. Deferred.
+- #429 (Optimizer tests): nothing to add now. Items 1/4/5 already tested by #380 (planners), #427 and #382
+  (view-state), incl. the second part under an hour, the hidden-behind-trees window, a horizon edit under the same
+  name and a To Do change. Items 2/3/6/7/8 each land with their fix: #381 (decision), #428 (07h, queued), #383
+  (decision), #384 (decision), #405.
+- #438 (D15 binned frame): labelled needs-confirmation, step 1 is confirming on a Bin2 night; no PHD2 logs on this machine (~/Documents/TestLogs absent, none under ~). Not started.
+- #432 (Viewfinder slow connection): step 1 is reproducing with DevTools throttling in a browser, not possible here; fix shape depends on it. Not started.
+- #449 (src/help): mechanical only once you choose A (delete) or B (move to docs/); both remove or move 4 MB of repo files, and A wants a check of astryx.tools for links. Not started.
+
+## End of run (2026-11-27)
+- To Do and Holding are exhausted apart from the items above, which all wait on a decision of yours, a corpus or browser check, or file deletion. I didn't attempt the four I'd deferred to the end (#397, #370, #376, #386): each is marked needs-decision or discuss-first, so taking the conservative option meant leaving them.
+- #104–#296 are in Deferred on the board, outside the To Do and Holding columns you gave me. Not touched.
+- Final commits this stretch: #404 Daily (7aa8aaf), #447, #421, #410 item 1, #412 items 1+3, #451 step 1. All pass just test-js and just check. Nothing is pushed.
+
+## Tested by Stan (2026-11-27)
+- Pass: #407, #433 (items 1-3, 6-10), #390, #391, #392, #393, #371, #372 (latitude field won't take a colon, so the error path can't be reached by typing), #378, #379, #375, #377, #380, #382, #427, #369 (via console; the menu item is disabled since #75), #388, #430, #387, #389 (last target's final sub may run past End, as designed), #385, #367 (all six views, plus the Optimizer date follow-up 3cab5e2), #412 items 1+3, #404, #406, #418, #411, #447, #421, #410 item 1 (wording; "(Issue #410)" since removed from Stated Limits), #451 voice approved.
+- Not yet tested: everything else in this file's done list.
+- Where we stopped (2026-11-28): Sequence Planner, Optimizer, Daily Visibility, To Do, Yearly, Best Months,
+  Viewfinder and Admin import are done. Next was Log Analysis: #400 (Per-Sub CSV, web + desktop), #396 (Autorun
+  starting after midnight → evening date + that evening's Imaging Log session), #398 (D3 title "N of M dithers"),
+  #399 (night guided at 1 s → no I6/mismatch), #408 (I make a copy of a Session Log with one sub's time removed;
+  Stan to give a log path). After that: #413 toast stack, #394/#395 imaging programs, #401 Combined Report,
+  #415/#416 tutorials, #373 desktop target version, and the cleanup issues' "Stan should check" lists.
+- Commits since testing began: 4b52854 (Reset & Optimize inline style → seq-plan.css), not yet in the list above.
+- Test locations `Test 388` / `Test 371` and ~/Downloads/astryx-issues/test-369.csv can be deleted.
+- Close on GitHub only after autorun is merged to main. #410 and #412 stay open for their remaining items.
