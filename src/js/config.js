@@ -143,12 +143,15 @@ const APP_CONFIG = {
     // tallest the view may be, in percent of the window height
     FOV_DSS_FRAME_PIXELS: 1200,
     // DSS2 colour HiPS survey (Issue #342): tile side in pixels and deepest
-    // tile order, from the survey's properties file; how long one mirror gets
-    // to deliver a tile before the next is tried; quality of the built image;
+    // tile order, from the survey's properties file; how long a mirror may go
+    // without answering or sending more of a tile before the next is tried,
+    // and how many tiles download at once, so each gets a share of a slow
+    // link (Issue #432); quality of the built image;
     // longest wait for the page to show "Building image" before building
     DSS_HIPS_TILE_WIDTH: 512,
     DSS_HIPS_MAX_ORDER: 9,
     DSS_HIPS_TILE_TIMEOUT_MS: 15000,
+    DSS_HIPS_TILES_IN_FLIGHT: 6,
     DSS_HIPS_JPEG_QUALITY: 0.9,
     DSS_HIPS_PAINT_WAIT_MS: 100,
     FOV_VIEW_MAX_HEIGHT_VH: 70,

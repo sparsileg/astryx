@@ -185,6 +185,30 @@ test('a target at RA 0h or Dec 0° still gets a sky image (Issue #433)', async (
     }
 });
 
+test('a sky image whose every server timed out blames a slow connection, not the servers (Issue #432)', async () => {
+    context.document = stubDocument();
+    context.DSSCache = { get: async () => null, save: async () => {} };
+    const toasts = [];
+    context.UIManager = { showToast: (message, type) => toasts.push({ message, type }) };
+    const saved = { ...FOVView };
+    Object.assign(FOVView, { frameCenter: () => ({ raDeg: 83.8, decDeg: -5.4 }), lastDSSFailureToastKey: null });
+    try {
+        const fov = { tanWidthArcmin: 60, tanHeightArcmin: 40 };
+        FOVView.currentTarget = { ra: 5.59, dec: -5.4 };
+        context.FOVHips = { buildImage: async () => { throw Object.assign(new Error('no answer'), { timedOut: true }); } };
+        await FOVView.fetchAndRenderDSS(fov);
+        context.FOVHips = { buildImage: async () => { throw Object.assign(new Error('HTTP 503'), { timedOut: false }); } };
+        await FOVView.fetchAndRenderDSSLarge(fov);
+        assert.deepStrictEqual(toasts.map(t => t.type), ['error', 'error']);
+        assert.match(toasts[0].message, /connection may be slow/);
+        assert.match(toasts[1].message, /no sky survey server answered/);
+    } finally {
+        Object.assign(FOVView, saved);
+        delete context.DSSCache;
+        delete context.UIManager;
+    }
+});
+
 test('ticking an overlay checkbox redraws without building the sky image again (Issue #391)', () => {
     context.document = stubDocument();
     const saved = { ...FOVView };

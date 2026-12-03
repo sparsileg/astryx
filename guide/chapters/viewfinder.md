@@ -89,9 +89,13 @@ Images are kept on your computer for a while, so a target you've looked at
 recently appears at once and works offline. An image you don't use again
 within 15 days is deleted, and a Wider image within 7 days; the
 next time you need it, Astryx downloads it again. Fetching a new one needs an
-internet connection; if no server answers, Astryx says "Could not load the
+internet connection. A slow one only makes it slower: Astryx fetches a few
+tiles at a time and gives up on a server only when it stops sending for
+15 seconds. If no server answers, Astryx says "Could not load the
 DSS sky image: no sky survey server answered. Check your internet
-connection, or try again later."
+connection, or try again later." If every server stopped answering partway,
+it says "the sky survey servers stopped answering in time. Your connection
+may be slow; try again, or on a faster connection."
 
 Without the image, the canvas is black and shows only the frame and the
 **Target size**, **Full moon**, and **Crosshair** overlays. **Wider** needs

@@ -691,11 +691,18 @@ ${targetRows}
      * stay as console.warn only; this is only for the case where the user
      * would otherwise see no explanation for a blank/stale canvas.
      * Deduped per cache key so rapid retries (e.g. holding rotate) don't spam toasts.
+     * When every server stopped answering partway rather than refusing, the
+     * connection is the likelier cause (Issue #432).
+     * @param {Error} error - from FOVHips.buildImage; `timedOut` when every
+     *     mirror timed out
      */
-    notifyDSSRenderFailure(cacheKey) {
+    notifyDSSRenderFailure(cacheKey, error) {
         if (this.lastDSSFailureToastKey === cacheKey) return;
         this.lastDSSFailureToastKey = cacheKey;
-        UIManager.showToast('Could not load the DSS sky image: no sky survey server answered. Check your internet connection, or try again later.', 'error', APP_CONFIG.TOAST_LONG_DURATION_MS);
+        const message = error.timedOut
+            ? 'Could not load the DSS sky image: the sky survey servers stopped answering in time. Your connection may be slow; try again, or on a faster connection.'
+            : 'Could not load the DSS sky image: no sky survey server answered. Check your internet connection, or try again later.';
+        UIManager.showToast(message, 'error', APP_CONFIG.TOAST_LONG_DURATION_MS);
     },
 
     /**
@@ -777,7 +784,7 @@ ${targetRows}
                 await DSSCache.save(cacheKey, dataUrl);
             } catch (e) {
                 console.warn('DSS image failed:', e);
-                this.notifyDSSRenderFailure(cacheKey);
+                this.notifyDSSRenderFailure(cacheKey, e);
                 return;
             } finally {
                 if (myGeneration === this.dssRenderGeneration) this.hideSkyLoading();
@@ -834,7 +841,7 @@ ${targetRows}
                 await DSSCache.save(cacheKey, dataUrl);
             } catch (e) {
                 console.warn('Wider DSS image failed:', e);
-                this.notifyDSSRenderFailure(cacheKey);
+                this.notifyDSSRenderFailure(cacheKey, e);
                 return;
             } finally {
                 if (myGeneration === this.dssRenderGeneration) this.hideSkyLoading();

@@ -203,3 +203,144 @@ test('progress counts every tile up to the total, then reports building', async 
     assert.ok(events.at(-1).building, 'building last');
     assert.strictEqual(events.filter(e => e.building).length, 1);
 });
+
+// Issue #434 item 4 (#432): tiles over a slow link that every download
+// shares, on a clock the test turns. A tile is the size of a real DSS2 colour
+// tile; the link is 1 Mbit/s, a phone hotspot at a dark site. Tiles are
+// 64 px here, so a small image needs as many as a real one (projecting
+// 1200 px takes seconds in a test).
+const TILE_BYTES = 110000;
+const LINK_TILE = 64;
+const LINK_BYTES_PER_S = 125000;
+const LINK_STEP_MS = 50;
+const LINK_LATENCY_MS = 200;
+const LINK_GIVE_UP_MS = 10 * 60 * 1000;
+
+function slowLink(deadMirrors = []) {
+    const linkContext = loadApp(['js/config.js', 'js/fov-hips.js']);
+    get(linkContext, `APP_CONFIG.DSS_HIPS_TILE_WIDTH = ${LINK_TILE}`);
+    let now = 0, nextTimer = 1;
+    const timers = new Map();
+    const transfers = new Set();
+    const asked = [];
+    const abortError = () => new DOMException('The operation was aborted.', 'AbortError');
+    Object.assign(linkContext, {
+        AbortController, Blob,
+        setTimeout: (fn, ms = 0) => { timers.set(nextTimer, { at: now + ms, fn }); return nextTimer++; },
+        clearTimeout: id => timers.delete(id),
+        createImageBitmap: async () => ({ width: LINK_TILE, height: LINK_TILE }),
+        document: { createElement: () => ({ getContext: () => ({
+            drawImage() {},
+            getImageData: (x, y, w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) })
+        }) }) },
+        fetch: (url, { signal }) => new Promise((resolve, reject) => {
+            asked.push(url);
+            if (deadMirrors.some(m => url.startsWith(m))) {
+                signal.addEventListener('abort', () => reject(abortError()));
+                return;
+            }
+            const transfer = { answerAt: now + LINK_LATENCY_MS, remaining: TILE_BYTES, chunks: [], waiting: null };
+            const read = () => new Promise((res, rej) => {
+                if (signal.aborted) rej(abortError());
+                else if (transfer.chunks.length > 0) res({ done: false, value: transfer.chunks.shift() });
+                else if (transfer.remaining === 0) res({ done: true });
+                else transfer.waiting = { res, rej };
+            });
+            transfer.answer = () => resolve({
+                ok: true, status: 200,
+                body: { getReader: () => ({ read }) },
+                async blob() {
+                    const parts = [];
+                    for (let r = await read(); !r.done; r = await read()) parts.push(r.value);
+                    return new Blob(parts);
+                }
+            });
+            signal.addEventListener('abort', () => {
+                transfers.delete(transfer);
+                if (transfer.answerAt > now) reject(abortError());
+                transfer.waiting?.rej(abortError());
+            });
+            transfers.add(transfer);
+        })
+    });
+
+    // One step of the clock: due timers fire, answers arrive, and the link's
+    // bytes are shared among the downloads under way
+    const step = () => {
+        now += LINK_STEP_MS;
+        [...timers].filter(([, t]) => t.at <= now).sort((a, b) => a[1].at - b[1].at)
+            .forEach(([id, t]) => { if (timers.delete(id)) t.fn(); });
+        const flowing = [...transfers].filter(t => t.answerAt <= now);
+        flowing.forEach(t => {
+            if (!t.answered) { t.answered = true; t.answer(); }
+            const bytes = Math.min(t.remaining, Math.ceil(LINK_BYTES_PER_S * LINK_STEP_MS / 1000 / flowing.length));
+            t.remaining -= bytes;
+            t.chunks.push(new Uint8Array(bytes));
+            if (t.remaining === 0) transfers.delete(t);
+            if (t.waiting) {
+                const { res } = t.waiting;
+                t.waiting = null;
+                res({ done: false, value: t.chunks.shift() });
+            }
+        });
+    };
+    const run = async promise => {
+        let settled = false;
+        const outcome = promise.then(value => { settled = true; return { value }; }, error => { settled = true; return { error }; });
+        while (!settled && now < LINK_GIVE_UP_MS) {
+            for (let i = 0; i < 3; i++) await new Promise(setImmediate);
+            if (!settled) step();
+        }
+        return { ...(await outcome), ms: now };
+    };
+    const hips = get(linkContext, 'FOVHips');
+    const events = [];
+    const build = frame => hips.buildPixels(frame,
+        path => hips.fromMirrors(path, url => hips._fetchTilePixels(url), (skipped, next) => events.push({ skipped, next, ms: now })),
+        e => { events.push({ ...e, ms: now }); });
+    return { hips, asked, events, build, run };
+}
+
+// 43 tiles, about what a 320 mm IMX571 frame needs: 4.7 MB, 38 s at 1 Mbit/s
+const SLOW_FRAME = { raDeg: 83.82, decDeg: -5.39, fovDeg: 2.9, width: 240, height: 160 };
+
+test('over a slow shared link an image longer than the timeout still loads, with progress along the way', async () => {
+    const link = slowLink();
+    const { value, error, ms } = await link.run(link.build(SLOW_FRAME));
+    assert.ifError(error);
+    const timeout = APP_CONFIG.DSS_HIPS_TILE_TIMEOUT_MS;
+    assert.ok(value.tiles * TILE_BYTES / LINK_BYTES_PER_S * 1000 > timeout, `the image (${value.tiles} tiles) needs longer than one timeout`);
+    assert.ok(ms > timeout, `took ${ms} ms`);
+    assert.deepStrictEqual(link.events.filter(e => e.skipped), [], 'no mirror skipped');
+    assert.strictEqual(link.asked.length, value.tiles, 'each tile asked once');
+    const firstTile = link.events.find(e => e.loaded === 1);
+    assert.ok(firstTile.ms < timeout, `first tile at ${firstTile.ms} ms`);
+});
+
+test('over a slow link a mirror that never answers is skipped after one timeout', async () => {
+    const dead = APP_CONFIG.APIS.DSS_HIPS_MIRRORS[0];
+    const link = slowLink([dead.url]);
+    const { value, error } = await link.run(link.build(SLOW_FRAME));
+    assert.ifError(error);
+    const askedDead = link.asked.filter(url => url.startsWith(dead.url)).length;
+    assert.ok(askedDead > 0 && askedDead <= APP_CONFIG.DSS_HIPS_TILES_IN_FLIGHT, `${askedDead} tiles asked of the dead mirror`);
+    assert.ok(link.events.some(e => e.skipped === dead.name), 'the skip is reported');
+    assert.strictEqual(link.asked.length, value.tiles + askedDead);
+    assert.notStrictEqual(link.hips._mirrorIndex, 0, 'the next mirror goes first after');
+});
+
+test('an image fails as timed out only when every mirror timed out', async () => {
+    const link = slowLink(APP_CONFIG.APIS.DSS_HIPS_MIRRORS.map(m => m.url));
+    const { error } = await link.run(link.build({ ...SLOW_FRAME, width: 60, height: 40 }));
+    assert.ok(error, 'fails');
+    assert.strictEqual(error.timedOut, true, 'every mirror stopped answering: the connection may be slow');
+
+    const mirrors = APP_CONFIG.APIS.DSS_HIPS_MIRRORS;
+    const refusedOnce = url => Promise.reject(url.startsWith(mirrors[1].url)
+        ? new Error('HTTP 503')
+        : Object.assign(new Error('no answer'), { timedOut: true }));
+    FOVHips._mirrorIndex = 0;
+    const refused = await FOVHips.fromMirrors('z.jpg', refusedOnce).catch(e => e);
+    assert.strictEqual(refused.timedOut, false, 'a mirror refused: not only a slow connection');
+    FOVHips._mirrorIndex = 0;
+});

@@ -187,16 +187,30 @@ const FOVHips = {
             }
         }
 
+        // A few tiles at a time (Issue #432): all at once on a slow link, each
+        // gets a sliver of it and every one times out together
         const tiles = new Map();
+        const keys = [...needed];
+        let nextKey = 0;
+        let failed = false;
+        const downloadTiles = async () => {
+            while (!failed && nextKey < keys.length) {
+                const key = keys[nextKey++];
+                const ty = key % tilesPerSide;
+                const tx = Math.floor(key / tilesPerSide) % tilesPerSide;
+                const face = Math.floor(key / tilesPerSide / tilesPerSide);
+                const npix = this.tileIndex(order, face, tx, ty);
+                try {
+                    tiles.set(key, (await loadTile(this.tilePath(order, npix))).data);
+                } catch (e) {
+                    failed = true;
+                    throw e;
+                }
+                onProgress?.({ loaded: tiles.size, total: needed.size });
+            }
+        };
         onProgress?.({ loaded: 0, total: needed.size });
-        await Promise.all([...needed].map(async key => {
-            const ty = key % tilesPerSide;
-            const tx = Math.floor(key / tilesPerSide) % tilesPerSide;
-            const face = Math.floor(key / tilesPerSide / tilesPerSide);
-            const npix = this.tileIndex(order, face, tx, ty);
-            tiles.set(key, (await loadTile(this.tilePath(order, npix))).data);
-            onProgress?.({ loaded: tiles.size, total: needed.size });
-        }));
+        await Promise.all(Array.from({ length: Math.min(APP_CONFIG.DSS_HIPS_TILES_IN_FLIGHT, keys.length) }, downloadTiles));
         await onProgress?.({ building: true });
 
         // Bilinear between the four neighbouring pixel centres
@@ -228,14 +242,19 @@ const FOVHips = {
      * One tile from the first mirror that has it, starting with the one that
      * answered last. Each mirror gets DSS_HIPS_TILE_TIMEOUT_MS.
      * @param {function(string): Promise<*>} fetchFrom - full URL to the tile,
-     *     rejecting on any failure
+     *     rejecting on any failure, with `timedOut` set when the mirror
+     *     stopped answering
      * @param {function(string, string)} [onSkip] - called with the names of
      *     a mirror that failed and the one tried next
+     * @throws {Error} when no mirror has it; `timedOut` when every mirror
+     *     timed out rather than refused, which points at a slow connection
+     *     (Issue #432)
      */
     async fromMirrors(path, fetchFrom, onSkip) {
         const mirrors = APP_CONFIG.APIS.DSS_HIPS_MIRRORS;
         const start = this._mirrorIndex;
         let lastError = null;
+        let allTimedOut = true;
         for (let k = 0; k < mirrors.length; k++) {
             const m = (start + k) % mirrors.length;
             try {
@@ -244,26 +263,50 @@ const FOVHips = {
                 return tile;
             } catch (e) {
                 lastError = e;
+                allTimedOut &&= e.timedOut === true;
                 if (k < mirrors.length - 1) onSkip?.(mirrors[m].name, mirrors[(m + 1) % mirrors.length].name);
             }
         }
-        throw lastError;
+        throw Object.assign(new Error(`No mirror sent ${path}: ${lastError.message}`, { cause: lastError }),
+            { timedOut: allTimedOut });
     },
 
-    /** Browser: fetch a tile and read its pixels */
+    /**
+     * Browser: fetch a tile and read its pixels. The mirror times out when it
+     * goes DSS_HIPS_TILE_TIMEOUT_MS without answering or sending more of the
+     * tile, not when a tile on a slow link takes longer (Issue #432)
+     */
     async _fetchTilePixels(url) {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), APP_CONFIG.DSS_HIPS_TILE_TIMEOUT_MS);
+        let timer = null;
+        const restartTimer = () => {
+            clearTimeout(timer);
+            timer = setTimeout(() => controller.abort(), APP_CONFIG.DSS_HIPS_TILE_TIMEOUT_MS);
+        };
         try {
+            restartTimer();
             const response = await fetch(url, { signal: controller.signal });
             if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
-            const bitmap = await createImageBitmap(await response.blob());
+            const reader = response.body.getReader();
+            const chunks = [];
+            for (;;) {
+                restartTimer();
+                const { done, value } = await reader.read();
+                if (done) break;
+                chunks.push(value);
+            }
+            clearTimeout(timer);
+            const bitmap = await createImageBitmap(new Blob(chunks));
             const canvas = document.createElement('canvas');
             canvas.width = bitmap.width;
             canvas.height = bitmap.height;
             const ctx = canvas.getContext('2d');
             ctx.drawImage(bitmap, 0, 0);
             return ctx.getImageData(0, 0, bitmap.width, bitmap.height);
+        } catch (e) {
+            if (!controller.signal.aborted) throw e;
+            throw Object.assign(new Error(`No answer within ${APP_CONFIG.DSS_HIPS_TILE_TIMEOUT_MS / 1000} s from ${url}`, { cause: e }),
+                { timedOut: true });
         } finally {
             clearTimeout(timer);
         }
