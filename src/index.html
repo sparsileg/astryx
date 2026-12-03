@@ -185,9 +185,6 @@
           <div class="menu-item submenu-item" data-action="check-target-updates">
             Check for Target Updates
           </div>
-          <div class="menu-item submenu-item menu-item-disabled" data-action="import-targets">
-            Import Target Database
-          </div>
         </div>
 
         <div class="menu-item" data-action="new-backup">
@@ -987,15 +984,6 @@
         </div>
       </template>
 
-      <!-- Import Targets Template -->
-      <template id="import-targets-template">
-        <div class="form-group">
-          <label for="target-file">Select target database CSV file</label>
-          <input type="file" id="target-file" accept=".csv,.txt">
-        </div>
-        <div id="import-status"></div>
-      </template>
-      <!-- end of Import Targets Template -->
 
 
 
@@ -2592,7 +2580,6 @@
       </template>
 
       <!-- Scripts - load in dependency order -->
-      <script src="include/marked.min.js"></script>
       <script src="include/jszip.min.js"></script>
       <script src="include/pdfmake.min.js"></script>
       <script src="include/vfs_fonts.js"></script>

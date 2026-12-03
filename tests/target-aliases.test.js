@@ -24,7 +24,9 @@ const { DataManager, ToDoManager, VisibilityTargets, TargetFilter, UIManager } =
 const M31 = { object: 'M 31', common: 'Andromeda Galaxy', other: 'NGC 224', catalogue: 'Messier' };
 const M33 = { object: 'M 33', common: 'Triangulum Galaxy', other: 'NGC 598', catalogue: 'Messier' };
 const C9 = { object: 'C 9', common: 'Cave Nebula', other: 'Sh 2-155', catalogue: 'Caldwell', ra: 22.95, dec: 62.6 };
-DataManager.targetDatabase = [M31, M33, C9];
+const C60 = { object: 'C 60', common: 'The Antennae', other: 'NGC 4038, ESO 572-47', catalogue: 'Caldwell' };
+const NGC4038 = { object: 'NGC 4038', common: 'Antennae Galaxies', other: 'ESO 572-47, C 60', catalogue: 'NGC' };
+DataManager.targetDatabase = [M31, M33, C9, C60, NGC4038];
 
 // Every write the buttons make, in place of the database
 const writes = [];
@@ -50,6 +52,19 @@ test('With To Do scope, a search matches as the catalogue search does, kept to t
         VisibilityTargets.search(query);
         assert.deepStrictEqual(shown, ['M 31'], query);
     }
+});
+
+test('With To Do scope, a target listed under one name is found under its others (Issue #424)', () => {
+    let shown;
+    context.document = { querySelector: () => ({ value: 'todo' }) };
+    TargetFilter.displayFilterResults = results => { shown = [...results].map(t => t.object).sort(); };
+    ToDoManager.toDoList = [{ targetId: 'C 60' }];
+    VisibilityTargets.search('C 60');
+    assert.deepStrictEqual(shown, ['C 60']);
+    VisibilityTargets.search('NGC 4038');
+    assert.deepStrictEqual(shown, ['NGC 4038']);
+    VisibilityTargets.search('antennae');
+    assert.deepStrictEqual(shown, ['C 60', 'NGC 4038']);
 });
 
 test('Object Detail\'s Pin and To Do buttons find an entry made under another of the target\'s names (Issue #424)', async () => {

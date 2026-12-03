@@ -329,8 +329,7 @@ Commit 86a5995.
 - 10 methods + MAX_SEARCH_RESULTS + 4 LOG_ANALYSIS values removed; grep of src/tests/regression-tests/docs/guide found
   no other use, no dynamic access. The 4 values are already in threshold-calibration.md §11 table (nothing to move);
   config's LOG_ANALYSIS header notes they're left out.
-- **Decision / for Stan:** `marked.min.js` and its index.html script tag NOT removed: deleting a vendored file is
-  outside my no-delete rule and the issue calls it Stan's call. `just ui-test` / `ui-tutorials` not run (no Playwright).
+- `marked.min.js` and its index.html script tag removed later at Stan's go-ahead (2026-12-02; left over from markdown reports, now PDF). `just ui-test` / `ui-tutorials` not run (no Playwright).
 - **Test:** app starts; To Do List add/remove; Target Selection filters; Imaging Programs progress.
 
 ### #443 appearance-changed — 01f8677
@@ -548,9 +547,9 @@ Commit 86a5995.
   / toDoDesignator (any designator), used by the badges and Object Detail's buttons; Unpin/Remove act on the name
   the entry was made under. Item 4: header; _resolveSaved fallback removed. Item 5: CATALOG_PREFERENCE comment.
 - New tests/target-aliases.test.js (2 tests), both proven to fail on the old code.
-- **Left for Stan (decision):** item 1 — the issue *recommends* deleting the unreachable Import Target Database
-  code (UIManager.openImportTargetsModal/importTargets, DataManager.importTargets, import-targets-template, the
-  tutorial step). Not done: deleting a feature, even a disabled one, is Stan's call. Say "delete" and it's mechanical.
+- Item 1 (2026-12-02, Stan said delete): Import Target Database removed — menu item, template, UIManager.openImportTargetsModal/
+  importTargets, DataManager.importTargets, tutorial step, Guide row, unused .menu-item-disabled. CSVUtils.parseTargetCSV kept
+  (loads the bundled CSV). User-entered targets, when wanted, get their own store (so a reload/update doesn't wipe them).
 - **Stan to check:** with To Do ticked, "m31" finds M 31; C 9 pinned as Sh 2-155 shows Unpin in Object Detail.
 
 ### #425 Daily Visibility and Yearly cleanup — d6a01c3, dab89f8, 9eba204, 79d4348, ecdbc60, 0f6399a, 29efcae
@@ -783,7 +782,7 @@ Commit 86a5995.
 - Final commits this stretch: #404 Daily (7aa8aaf), #447, #421, #410 item 1, #412 items 1+3, #451 step 1. All pass just test-js and just check. Nothing is pushed.
 
 ## Tested by Stan (2026-11-27)
-- Pass: #407, #433 (items 1-3, 6-10), #390, #391, #392, #393, #371, #372 (latitude field won't take a colon, so the error path can't be reached by typing), #378, #379, #375, #377, #380, #382, #427, #369 (via console; the menu item is disabled since #75), #388, #430, #387, #389 (last target's final sub may run past End, as designed), #385, #367 (all six views, plus the Optimizer date follow-up 3cab5e2), #412 items 1+3, #404, #406, #418, #411, #447, #421, #410 item 1 (wording; "(Issue #410)" since removed from Stated Limits), #451 voice approved, #400, #396 (date only; no matching session), #398 (13 Oct night), #399 (15 Sep night), #408 (untimed sub 5; I4/I1 side effect, see #460), #413, #395, #394, #401 items 1–5 (2026-12-02).
+- Pass: #407, #433 (items 1-3, 6-10), #390, #391, #392, #393, #371, #372 (latitude field won't take a colon, so the error path can't be reached by typing), #378, #379, #375, #377, #380, #382, #427, #369 (via console; the menu item is disabled since #75), #388, #430, #387, #389 (last target's final sub may run past End, as designed), #385, #367 (all six views, plus the Optimizer date follow-up 3cab5e2), #412 items 1+3, #404, #406, #418, #411, #447, #421, #410 item 1 (wording; "(Issue #410)" since removed from Stated Limits), #451 voice approved, #400, #396 (date only; no matching session), #398 (13 Oct night), #399 (15 Sep night), #408 (untimed sub 5; I4/I1 side effect, see #460), #413, #395, #394, #401 items 1–5, #365, #373, #403 (Viewfinder; Object Detail is precessed, so covered by unit tests), #409 (speed only; results covered by tests), #402 (+ hold repeat 333 → 100 ms at Stan's request; Enter key-repeat lag accepted), #452, #443, #419, marked.min.js removal, #422, radio buttons drawn like checkboxes + text-secondary outline (Flat round), #424 (+ To Do search matches any listed name; catalogue search left as is; Import Target Database deleted), #425, #428, #441, #444, #448 (+ Tutorials menu numbered, 300 px cap removed), #453 (+ CLAUDE.md: start-up milestones stay on console, #177), test-only #420, #423, #426, #431, #434, #435, #437, #440, #442, #445, #446, #450, #454 (just test-js + just check green), #436, #439 items 1-3, 7 (regression run: #436 no change, ms subs only in flats, no flip 2#; #439 only D10 spread on 15 even-calibration nights), #414 (checked against the repo files by Claude at Stan's request; + version check line from #446), #417 (all 66 guide-stats figures match the appendix; deploy.sh reminder in astryx-data 8a2f6f0; PDF not built here) (2026-12-03).
 - Not yet tested: everything else in this file's done list.
 - Where we stopped (2026-11-28): Sequence Planner, Optimizer, Daily Visibility, To Do, Yearly, Best Months,
   Viewfinder and Admin import are done. Next was Log Analysis: #400 (Per-Sub CSV, web + desktop), #396 (Autorun

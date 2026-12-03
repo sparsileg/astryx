@@ -234,7 +234,7 @@ const APP_CONFIG = {
 
     // Date arrows (◀ ▶): holding one down steps again after this delay, then at this interval
     DATE_STEP_HOLD_DELAY_MS: 500,
-    DATE_STEP_REPEAT_MS: 333,
+    DATE_STEP_REPEAT_MS: 100,
     DATE_POPUP_GAP_PX: 4, // gap between a date field and its calendar, and the calendar and the window's edge (#419)
 
     // Daily visibility: how long the moon dial takes to move to a new night

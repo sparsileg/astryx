@@ -84,10 +84,10 @@ const VisibilityTargets = {
 
         let results;
         if (filterScope === 'todo') {
-            // The catalogue search, kept to the To Do List, so aliases and
-            // "m31" for "M 31" match here too (Issue #424)
-            const toDoIds = new Set(ToDoManager.getToDoTargetIds());
-            results = DataManager.searchTargets(query).filter(target => toDoIds.has(target.object));
+            // The catalogue search, kept to targets on the To Do List under
+            // any of their names, as the To Do badge counts them: "m31"
+            // finds "M 31", and "NGC 4038" finds it when C 60 is listed (Issue #424)
+            results = DataManager.searchTargets(query).filter(target => TargetFilter.toDoDesignator(target) !== undefined);
         } else {
             // Search entire database
             results = DataManager.searchTargets(query);

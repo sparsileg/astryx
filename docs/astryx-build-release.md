@@ -51,7 +51,10 @@ lives in both of these, and every bump edits both (Issue #414):
 
 `tauri.conf.json` has no `version` field, so it can't disagree with
 either. Forgetting `config.js` ships an app whose About shows the old
-version.
+version. `just test-js` catches it: it fails if `config.js`,
+`Cargo.toml` and `Cargo.lock`'s `astryx` entry don't all carry the same
+version (Issue #446), so run it after every bump. `Cargo.lock` follows
+`Cargo.toml` on the next `cargo` build or check.
 
 **MSRV:** `Cargo.toml` pins `rust-version = "1.89"`. Any Rust
 toolchain at or above that works; `stable` channel is well above it as

@@ -2,8 +2,7 @@
  * tutorial-admin-tools.js
  * "Admin Tools" tutorial definition.
  * Covers: Calculate Best Months, Manage Equipment (telescopes as example),
- * Manage Observer Locations, Reload Target Database, Check for Target Updates,
- * Merge New Targets.
+ * Manage Observer Locations, Reload Target Database, Check for Target Updates.
  *
  * Modal — use when there's no specific element to point at (introductions,
  * transitions, instructions to navigate somewhere)
@@ -298,7 +297,7 @@ const TUTORIAL_ADMIN_TOOLS = {
             id: 'admin-submenu-2',
             type: 'callout',
             title: 'Database Operations',
-            body: 'Open the system menu (≡) and expand <strong>Admin Tools</strong> again. The bottom three items — <strong>Reload Target Database</strong>, <strong>Check for Target Updates</strong>, and <strong>Merge New Targets</strong> — manage the target database.',
+            body: 'Open the system menu (≡) and expand <strong>Admin Tools</strong> again. The bottom two items — <strong>Reload Target Database</strong> and <strong>Check for Target Updates</strong> — manage the target database.',
             target: null,
             position: 'center',
             width: '450px',
@@ -325,17 +324,6 @@ const TUTORIAL_ADMIN_TOOLS = {
             waitFor: 'next',
             highlight: false
         },
-        {
-            id: 'import-targets',
-            type: 'modal',
-            title: 'Import Target Database',
-            body: 'This operation is intended to be used when using Astryx in local mode. When running from <strong>https://astryx.tools</strong>, target database updates, if they occur, are handled automatically. <strong>Import Target Database</strong> reads an Astryx CSV file and adds new targets without removing your existing data. Use this to update to a newer database while preserving your pinned targets, to-do list, and imaging logs. Because this will interfere with automatic updates, this capability is currently disabled.',
-            target: null,
-            position: 'center',
-            waitFor: 'next',
-            highlight: false
-        },
-
         // --- Complete ---
         {
             id: 'complete',

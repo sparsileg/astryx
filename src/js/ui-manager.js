@@ -193,11 +193,13 @@ const UIManager = {
             // Populate tutorials submenu dynamically
             const tutorialsSubmenu = document.getElementById('tutorials-submenu');
             if (tutorialsSubmenu) {
-                TutorialManager.tutorialsInOrder().forEach(tutorial => {
+                // Numbered, so the order they're meant to be taken in reads
+                // the same in either column (Issue #448)
+                TutorialManager.tutorialsInOrder().forEach((tutorial, index) => {
                     const item = document.createElement('div');
                     item.className = 'menu-item submenu-item';
                     item.dataset.action = `tutorial-${tutorial.id}`;
-                    item.innerHTML = tutorial.title;
+                    item.textContent = `${index + 1}. ${tutorial.title}`;
                     tutorialsSubmenu.appendChild(item);
                 });
             }
@@ -343,9 +345,6 @@ const UIManager = {
             break;
         case 'manage-equipment':
             this.openManageEquipmentModal();
-            break;
-        case 'import-targets':
-            this.openImportTargetsModal();
             break;
         case 'new-backup':
             this.openNewBackupModal();
@@ -1621,65 +1620,6 @@ const UIManager = {
         }
         return loaded;
     },
-
-    openImportTargetsModal() {
-        this.openModal('import-targets-template', 'Import Target Database', async (action, modalBody) => {
-            if (action === 'import') {
-                await this.importTargets(modalBody);
-            }
-        }, { label: 'Import Targets', action: 'import' });
-    },
-
-    /**
-     * Import targets from CSV file
-     */
-    async importTargets(modalBody) {
-        const fileInput = modalBody.querySelector('#target-file');
-        const file = fileInput?.files[0];
-
-        if (!file) {
-            this.showToast('Please select a file', 'error');
-            return;
-        }
-
-        try {
-            // Parse version from filename (e.g. astryx-targets-1737934800.csv)
-            const versionMatch = file.name.match(/astryx-targets-(\d+)\.csv$/);
-            const targetVersion = versionMatch ? versionMatch[1] : null;
-            const text = await file.text();
-            const parsed = CSVUtils.parseTargetCSV(text);
-
-            if (parsed.errors.length > 0) {
-                const statusDiv = modalBody.querySelector('#import-status');
-                if (statusDiv) {
-                    statusDiv.innerHTML = `<pre style="white-space: pre-wrap; color: var(--error-color);">${HtmlUtils.escapeHtml(parsed.errors.join('\n'))}</pre>`;
-                }
-            }
-
-            if (parsed.targets.length > 0) {
-                const count = await DataManager.importTargets(parsed.targets, targetVersion);
-                this.markDataChanged();
-                TargetFilter.initialize();
-                await App.updateVersionDisplay();
-                this.showToast(`Successfully imported ${count} target(s)`, 'success');
-
-                if (parsed.errors.length === 0) {
-                    this.closeModal();
-                }
-
-                document.dispatchEvent(new CustomEvent('targets-updated'));
-
-                // Imported rows replace whole targets, Best Months included
-                await this.calculateMissingBestMonths();
-            }
-        } catch (error) {
-            console.error('Error importing targets:', error);
-            this.showToast('Error importing targets: ' + error.message, 'error');
-        }
-    },
-
-
-
 
     /**
      * The stack toasts go in, newest at the top, so one never covers

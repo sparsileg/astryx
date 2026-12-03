@@ -28,10 +28,10 @@ walks you through both steps and takes about ten minutes.
 ## Getting Help as You Go
 
 Most people learn Astryx by using it, and the app is built to help with
-that. Every tutorial is listed under **Tutorials** in the system menu, in the
-order they're meant to be taken, starting with Getting Started. Each one
-walks you through a single view in a few minutes, and when it finishes it
-offers to start the next. If you take them in order, you'll have seen
+that. Every tutorial is listed under **Tutorials** in the system menu,
+numbered in the order they're meant to be taken, starting with Getting
+Started. Each one walks you through a single view in a few minutes, and
+when it finishes it offers to start the next. If you take them in order, you'll have seen
 everything Astryx does. If you leave a tutorial partway through, **Resume
 Tutorial** in the system menu picks up where you stopped. It first asks
 you to open the tutorial's view, or the menu or dialog you were in, so you

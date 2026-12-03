@@ -290,19 +290,6 @@ const DataManager = {
         return this.targetDatabase.find(t => t.object === objectName);
     },
 
-    /**
-     * Import target database from CSV/parsed data
-     */
-    async importTargets(targetsArray, targetVersion) {
-        // Merge new targets with existing (no clear)
-        await DBManager.putBulk(APP_CONFIG.STORES.TARGETS, targetsArray);
-        if (targetVersion) {
-            await this.setTargetVersion(targetVersion);
-        }
-        await this.loadTargets();
-        return this.targetDatabase.length;
-    },
-
     async getTargetVersion() {
         const record = await DBManager.get(APP_CONFIG.STORES.SETTINGS, 'target-version');
         return record ? record.value : null;

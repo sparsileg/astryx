@@ -221,17 +221,23 @@ tr:nth-child(even) {
     box-shadow: 0 0 24px rgba(212, 152, 46, 0.3), 0 0 0 1px var(--tutorial-accent);
 }
 
-/* Restore the dropdown checkbox outline and tick suppressed by the global
-   border reset and the bottom-border-only input style */
-.astryx-dropdown-item input[type="checkbox"] {
+/* Restore the checkbox and radio button outline and tick suppressed by
+   the global border reset and the bottom-border-only input style */
+input[type="checkbox"],
+input[type="radio"] {
     border: 1px solid var(--text-secondary) !important;
     border-radius: 3px !important;
 }
 
-.astryx-dropdown-item input[type="checkbox"]:checked {
+input[type="radio"] {
+    border-radius: 50% !important;
+}
+
+input[type="checkbox"]:checked,
+input[type="radio"]:checked {
     border-color: var(--primary-color) !important;
 }
 
-.astryx-dropdown-item input[type="checkbox"]:checked::after {
+input[type="checkbox"]:checked::after {
     border-color: var(--checkbox-tick) !important;
 }

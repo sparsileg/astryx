@@ -752,16 +752,9 @@ input[type="number"] {
     max-height: 600px;
 }
 
-.menu-item-disabled {
-    opacity: 0.4;
-    pointer-events: none;
-    cursor: default;
-}
-
 #tutorials-submenu.expanded {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    max-height: 300px;
     border: 2px solid var(--primary-color);
     border-radius: 4px;
 }
@@ -889,17 +882,20 @@ select {
 
 /* end of Sequence Planner styles */
 
-/* Every checkbox is drawn here rather than by the browser: the desktop
-   (WebKitGTK) app draws native ones from the GTK theme, which showed none
-   in dropdown menus and an invisible unticked box on the Matrix theme.
-   Colors come from the theme: the box is --input-bg and --border-color,
-   ticked it is --primary-color with a --checkbox-tick tick. Sized in em,
-   so it follows the text size */
+/* Every checkbox and radio button is drawn here rather than by the
+   browser: the desktop (WebKitGTK) app draws native ones from the GTK
+   theme, which showed none in dropdown menus and an invisible unticked box
+   on the Matrix theme. Colors come from the theme: the box is --input-bg
+   outlined in --text-secondary (--border-color was too faint to see),
+   ticked it is --primary-color with a --checkbox-tick tick (a dot for a
+   radio button). Sized in em, so it follows the text
+   size */
 :root {
     --checkbox-size: 1.25em;
 }
 
-input[type="checkbox"] {
+input[type="checkbox"],
+input[type="radio"] {
     -webkit-appearance: none;
     appearance: none;
     position: relative;
@@ -910,12 +906,17 @@ input[type="checkbox"] {
     margin: 0;
     vertical-align: middle;
     background: var(--input-bg);
-    border: 1px solid var(--border-color);
+    border: 1px solid var(--text-secondary);
     border-radius: 3px;
     cursor: pointer;
 }
 
-input[type="checkbox"]:checked {
+input[type="radio"] {
+    border-radius: 50%;
+}
+
+input[type="checkbox"]:checked,
+input[type="radio"]:checked {
     background: var(--primary-color);
     border-color: var(--primary-color);
 }
@@ -934,12 +935,26 @@ input[type="checkbox"]:checked::after {
     transform: translate(-50%, -60%) rotate(45deg);
 }
 
-input[type="checkbox"]:focus-visible {
+input[type="radio"]:checked::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 40%;
+    height: 40%;
+    border-radius: 50%;
+    background: var(--checkbox-tick);
+    transform: translate(-50%, -50%);
+}
+
+input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 1px;
 }
 
-input[type="checkbox"]:disabled {
+input[type="checkbox"]:disabled,
+input[type="radio"]:disabled {
     opacity: 0.6;
     cursor: default;
 }

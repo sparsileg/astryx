@@ -78,8 +78,17 @@
   stroke: (_, y) => if y == 0 { (bottom: 0.8pt + accent) } else { (bottom: 0.4pt + rule-color) },
 )
 #show table: set text(size: 9.5pt)
-// pandoc wraps each table in a figure, which won't break across pages
-#show figure.where(kind: table): set block(breakable: true)
+// pandoc wraps each table in a figure, which won't break across pages.
+// Tall tables may break; a short one moves whole to the next page, its
+// heading with it, rather than leave a few rows behind (Issue #417).
+// Measured against the page body, as layout() would stop any table breaking
+#let page-margin = (x: 2.3cm, top: 2.6cm, bottom: 2.4cm)
+#let body-width = 8.5in - 2 * page-margin.x
+#let body-height = 11in - page-margin.top - page-margin.bottom
+#show figure.where(kind: table): it => context {
+  set block(breakable: measure(it, width: body-width).height > body-height / 3)
+  it
+}
 #show table: set par(justify: false)
 #show table.cell.where(y: 0): set text(font: sans, weight: "semibold")
 
@@ -126,7 +135,7 @@
 
 #set page(
   paper: "us-letter",
-  margin: (x: 2.3cm, top: 2.6cm, bottom: 2.4cm),
+  margin: page-margin,
   header: context {
     let here-page = here().page()
     let opens-chapter = query(heading.where(level: 1)).any(h => h.location().page() == here-page)

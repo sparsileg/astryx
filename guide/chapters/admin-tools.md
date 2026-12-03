@@ -18,7 +18,6 @@ Open the system menu (≡) and point to **Admin Tools**. It has six items:
 | Manage Observer Locations | Adds, changes, and removes your locations and their horizon profiles. |
 | Reload Target Database | Replaces the targets with a fresh copy of the target database. |
 | Check for Target Updates | Downloads a newer target database, if there is one. |
-| Import Target Database | Not available at present; it's grayed out. |
 
 [Getting Started](getting-started.md) covers **Manage Equipment** and
 **Manage Observer Locations**.
