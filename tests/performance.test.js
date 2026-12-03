@@ -403,6 +403,53 @@ test('One pass over a night gives every visible stretch, agreeing with the rise,
     assert.ok(dips > 0, 'no night had a dip');
 });
 
+// Every visible stretch, by checking each minute from dusk (what the
+// Optimizer did before scanVisibility's coarse pass, Issue #345 07d)
+function stretchesEveryMinute(dusk, dawn, ra, dec, latitude, longitude, minAltitude, horizon) {
+    const stretches = [];
+    let open = null;
+    const steps = Math.ceil((dawn - dusk) * 1440);
+    for (let i = 0; i <= steps; i++) {
+        const jd = Math.min(dusk + i / 1440, dawn);
+        const up = astro.isVisibleAt(jd, ra, dec, latitude, longitude, minAltitude, horizon);
+        if (up && open === null) open = jd;
+        if (!up && open !== null) { stretches.push({ startJD: open, endJD: jd }); open = null; }
+    }
+    if (open !== null) stretches.push({ startJD: open, endJD: dawn });
+    return stretches;
+}
+
+test('The visibility scan finds the stretches a check every minute finds, at every test site and behind a narrow notch (Issues #315, #429 item 8)', () => {
+    // A 45° wall with a 4°-wide gap due south, and the east hidden
+    const notch = [
+        { azimuth: 0, elevation: 45 }, { azimuth: 177.9, elevation: 45 }, { azimuth: 178, elevation: 0 },
+        { azimuth: 182, elevation: 0 }, { azimuth: 182.1, elevation: 45 },
+    ];
+    const minute = 1 / 1440;
+    let compared = 0;
+    let throughNotch = 0;
+    for (const { name, site, month, dusk, dawn, ra, dec } of nights()) {
+        const { latitude, longitude } = site;
+        for (const horizon of [null, notch]) {
+            const where = `${name} month ${month + 1}, RA ${ra} Dec ${dec}, ${horizon ? 'notch' : 'no horizon'}`;
+            const actual = astro.scanVisibility(dusk, dawn, ra, dec, latitude, longitude, 0, horizon);
+            // Stretches of a minute or more; shorter ones fall between the minute checks
+            const expected = stretchesEveryMinute(dusk, dawn, ra, dec, latitude, longitude, 0, horizon)
+                .filter(s => s.endJD - s.startJD >= minute);
+            const long = actual.filter(s => s.endJD - s.startJD >= 2 * minute);
+            assert.ok(long.length <= expected.length && expected.length <= actual.length, `${where}: ${actual.length} stretches vs ${expected.length}`);
+            for (const s of long) {
+                const match = expected.find(e => Math.abs(e.startJD - s.startJD) <= minute && Math.abs(e.endJD - s.endJD) <= minute);
+                assert.ok(match, `${where}: stretch ${s.startJD}-${s.endJD} not found every minute`);
+            }
+            compared++;
+            if (horizon && actual.some(s => s.endJD - s.startJD < 1 / 24)) throughNotch++;
+        }
+    }
+    assert.ok(compared > 100);
+    assert.ok(throughNotch > 0, 'no target passed through the notch');
+});
+
 // --- Sub gap (Issue #409) ---
 const logContext = loadApp(['js/asiair-log-parser.js', 'js/config.js', 'js/settings-manager.js', 'js/utils-time.js']);
 const AsiairLogParser = get(logContext, 'AsiairLogParser');

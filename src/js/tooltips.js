@@ -99,7 +99,7 @@ const TOOLTIPS = {
     sp_startDate:   'Date of the imaging session',
     sp_startTime:   'Time the imaging session will start',
     to_date:        'Date of the imaging session',
-    to_comboScore:  'Each target\'s composite score\ntimes its usable hours,\naveraged over the targets;\nnot 0–100, for comparing\ncombinations with each other',
+    to_comboScore:  'Each target\'s composite score\ntimes the hours it is the highest\nof the combination, added up;\nnot 0–100, comparable across\nSolo Targets, Pairs and Triplets',
     to_composite:   () => 'A weighted sum of the four\nscores, 0–100, used to\nrank the cards\n' + OptimizerCalculations.describeWeights(), // Issue #99: weights read from APP_CONFIG.OPTIMIZER_WEIGHTS
     to_coverage:    'From the first target\'s window\nstart to the last one\'s end,\nout of the whole night',
     todo_chart:     'Switch between the list and\nchart of targets visible\non the specified day',

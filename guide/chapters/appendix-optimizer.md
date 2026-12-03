@@ -77,17 +77,22 @@ The results show the 37 targets with the highest composite scores.
 
 ## Combinations
 
-Combinations are built from the targets in the results. Each target in a
-combination is given **usable hours**: the hours of its window when no
-other target in the combination is up, plus an equal share of the hours it
-shares with them. Two targets up for the same two hours get one hour each
-of that time.
+Combinations are built from the targets in the results. The night is cut
+into 5-minute slices (and at each window's start and end), and each slice
+goes to one target: of the combination's targets up then, the highest in
+the sky, as you would image it; on a tie, the one with the higher
+Composite score. A target's **usable hours** are the slices it gets.
 
 ```
-solo score     = composite × window hours
-pair score     = (composite₁ × usable hours₁ + composite₂ × usable hours₂) ÷ 2
-triplet score  = (sum of composite × usable hours over the three) ÷ 3
+combo score = sum of composite × usable hours over the combination's targets
 ```
+
+So a solo target scores its composite times its window hours, and a pair
+whose targets hand the night over scores each one for its part. Two targets
+up at the same hours score no more than the better of them alone, and
+adding a target scores less if it takes slices from a better one. Solo
+targets, pairs and triplets are scored the same way, so the three lists
+compare.
 
 This is the **Combo score** on each combination. The five best solo targets,
 pairs, and triplets are shown.

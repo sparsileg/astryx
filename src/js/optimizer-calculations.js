@@ -13,11 +13,10 @@
  *      how much of each member's window is exclusive to it versus shared
  *      with the others — two targets with fully overlapping windows can't
  *      both get their full window's worth of imaging time in one night.
- *      _computeUsableHours() (Issue #216) allocates each combo member a
- *      "usable hours" figure — its exclusive time in full, plus an equal
- *      share of any time slice it shares with other members — and combo
- *      scores are weighted by that instead of raw windowHours. Solo scores
- *      are unaffected, since there's nothing to split against.
+ *      _computeUsableHours() (Issues #216, #383) gives each slice of the
+ *      night to the member highest then, and a combo scores the sum of
+ *      each member's composite times the hours it gets, so solo, pair and
+ *      triplet scores compare.
  */
 
 const OptimizerCalculations = {
@@ -191,6 +190,17 @@ const OptimizerCalculations = {
         // Return top N candidates for combination generation
         const topN = APP_CONFIG.TOP_RANKED_TARGETS;
         const topScored = scored.slice(0, topN);
+        // Each kept target's altitude through the session, for handing the
+        // night out among a combination's members (Issue #383)
+        const stepJD = APP_CONFIG.OPTIMIZER_COMBO_STEP_MINUTES / 1440;
+        const steps = Math.ceil(sessionDurationJD / stepJD);
+        for (const c of topScored) {
+            const altitudes = new Array(steps);
+            for (let k = 0; k < steps; k++) {
+                altitudes[k] = getAltitude(sessionStartJD + (k + 0.5) * stepJD, c.ra, c.dec, location.latitude, location.longitude);
+            }
+            c.altitudeGrid = { startJD: sessionStartJD, stepJD, altitudes };
+        }
         const belowCutoff = scored.length - topScored.length;
         if (belowCutoff > 0) {
             eliminationCounts['below top ' + topN] = belowCutoff;
@@ -200,64 +210,73 @@ const OptimizerCalculations = {
     },
 
     /**
-     * Allocate "usable hours" across a combo's members (Issue #216).
-     * Sweeps the sorted window breakpoints of all members and, for each
-     * resulting sub-interval, splits that interval's duration equally
-     * among whichever members' windows cover it. A member's total usable
-     * hours is its exclusive time in full plus an equal share of any
-     * time shared with others — this generalizes the pairwise 50/50
-     * overlap split to triplets, where two-of-three and three-of-three
-     * overlap segments are handled correctly rather than assumed equal.
-     * @param {Array} targets - combo members (each with windowStartJD/windowEndJD)
+     * Hand each slice of the night to the combo member best placed then
+     * (Issue #383): of the members whose windows cover the slice, the
+     * highest, as the Sequence Planner would image it; on a tie, the one
+     * with the higher composite. A member's usable hours are the slices it
+     * wins, so members that hand the night over each get their part, and
+     * two members up at the same hours get no more than one alone.
+     * Slices end at every member's window edges and at the altitude grid's
+     * steps; each grid step's altitude is taken at its middle.
+     * @param {Array} targets - combo members, from scoreCandidates (each
+     *     with windowStartJD/windowEndJD, scores and altitudeGrid)
      * @returns {Array} usable hours, same order/length as targets
      */
     _computeUsableHours(targets) {
-        const points = new Set();
-        targets.forEach(t => {
-            points.add(t.windowStartJD);
-            points.add(t.windowEndJD);
-        });
+        const { startJD, stepJD } = targets[0].altitudeGrid;
+        const edges = targets.flatMap(t => [t.windowStartJD, t.windowEndJD]);
+        const first = Math.min(...edges);
+        const last = Math.max(...edges);
+        const points = new Set(edges);
+        for (let k = Math.ceil((first - startJD) / stepJD); startJD + k * stepJD < last; k++) {
+            if (startJD + k * stepJD > first) points.add(startJD + k * stepJD);
+        }
         const sorted = Array.from(points).sort((x, y) => x - y);
 
         const usable = targets.map(() => 0);
-
         for (let i = 0; i < sorted.length - 1; i++) {
             const segStart = sorted[i];
             const segEnd = sorted[i + 1];
-            const segHours = (segEnd - segStart) * 24;
-            if (segHours <= 0) continue;
-
-            const activeIndices = [];
+            const step = Math.floor(((segStart + segEnd) / 2 - startJD) / stepJD);
+            let best = -1;
             targets.forEach((t, idx) => {
-                if (t.windowStartJD <= segStart && t.windowEndJD >= segEnd) {
-                    activeIndices.push(idx);
+                if (t.windowStartJD > segStart || t.windowEndJD < segEnd) return;
+                if (best < 0) { best = idx; return; }
+                const altitude = t.altitudeGrid.altitudes[step];
+                const bestAltitude = targets[best].altitudeGrid.altitudes[step];
+                if (altitude > bestAltitude ||
+                    (altitude === bestAltitude && t.scores.composite > targets[best].scores.composite)) {
+                    best = idx;
                 }
             });
-            if (activeIndices.length === 0) continue;
-
-            const share = segHours / activeIndices.length;
-            activeIndices.forEach(idx => { usable[idx] += share; });
+            if (best >= 0) usable[best] += (segEnd - segStart) * 24;
         }
-
         return usable;
     },
 
+    /** Σ composite × usable hours over a combo's members */
+    _comboScore(targets) {
+        return this._computeUsableHours(targets)
+            .reduce((sum, hours, i) => sum + targets[i].scores.composite * hours, 0);
+    },
+
     /**
-     * Generate best target combinations for a night
-     * @param {Array} scoredCandidates - Already scored candidates from scoreCandidates()
-     * @returns {{singles: Array, pairs: Array, triplets: Array}} The best
-     *   OPTIMIZER_COMBINATIONS_PER_SIZE of each size, best first
+     * Rank solo targets, pairs and triplets by the sum of each member's
+     * composite times its usable hours (Issue #383): a solo, a pair and a
+     * triplet that use the night equally well score the same, so the three
+     * lists compare
+     * @param {Array} scoredCandidates - from scoreCandidates
+     * @returns {Object} { singles, pairs, triplets }, the best of each
      */
     generateCombinations(scoredCandidates) {
         const combos = [];
 
-        // Size 1: each target as a solo combination — full windowHours,
-        // nothing to split against.
+        // Size 1: each target as a solo combination, its whole window
         for (let i = 0; i < scoredCandidates.length; i++) {
             const a = scoredCandidates[i];
             combos.push({
                 targets: [a],
-                comboScore: a.scores.composite * a.windowHours
+                comboScore: this._comboScore([a])
             });
         }
 
@@ -266,12 +285,7 @@ const OptimizerCalculations = {
             for (let j = i + 1; j < scoredCandidates.length; j++) {
                 const a = scoredCandidates[i];
                 const b = scoredCandidates[j];
-                const [usableA, usableB] = this._computeUsableHours([a, b]);
-                combos.push({
-                    targets: [a, b],
-                    comboScore: ((a.scores.composite * usableA) +
-                                 (b.scores.composite * usableB)) / 2
-                });
+                combos.push({ targets: [a, b], comboScore: this._comboScore([a, b]) });
             }
         }
 
@@ -282,13 +296,7 @@ const OptimizerCalculations = {
                     const a = scoredCandidates[i];
                     const b = scoredCandidates[j];
                     const c = scoredCandidates[k];
-                    const [usableA, usableB, usableC] = this._computeUsableHours([a, b, c]);
-                    combos.push({
-                        targets: [a, b, c],
-                        comboScore: ((a.scores.composite * usableA) +
-                                     (b.scores.composite * usableB) +
-                                     (c.scores.composite * usableC)) / 3
-                    });
+                    combos.push({ targets: [a, b, c], comboScore: this._comboScore([a, b, c]) });
                 }
             }
         }

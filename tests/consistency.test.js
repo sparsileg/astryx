@@ -24,9 +24,10 @@ const context = loadApp([
     'js/daily-visibility-calculations.js',
     'js/daily-visibility-view.js',
     'js/seqplan-calculations.js',
+    'js/optimizer-calculations.js',
 ], [], { now: '2026-01-01T12:00:00Z' });
-const { BestMonths, Daily, SeqPlan } = get(context, `({
-    BestMonths, Daily: DailyVisibilityCalculations, SeqPlan: SeqPlanCalculations
+const { BestMonths, Daily, SeqPlan, Optimizer } = get(context, `({
+    BestMonths, Daily: DailyVisibilityCalculations, SeqPlan: SeqPlanCalculations, Optimizer: OptimizerCalculations
 })`);
 
 const MINUTE = 1 / 1440;
@@ -165,6 +166,36 @@ test('Daily Visibility Blocked comes from the location\'s horizon profile only w
     assert.strictEqual(without.blockedMinutes, 0);
     // Behind the trees the target isn't visible, so it rises later with the horizon on
     assert.ok(withHorizon.riseJD > without.riseJD);
+});
+
+test('An Optimizer card\'s peak is the highest the target gets in its window, and its Moon the Imaging Log\'s closest approach (Issues #428, #429 item 3)', () => {
+    const A = get(context, '({ getAltitude, getMinMoonSeparation })');
+    const targets = [[0.712, 41.27], [1.564, 30.66], [3.79, 24.12], [20.98, 44.33], [21.65, 57.5], [5.588, -5.39], [13.264, 42.03]];
+    let compared = 0;
+    for (const [site, dates] of [['home', ['2026-02-20', '2026-10-15', '2026-12-23']], ['cerroTololo', ['2026-03-01']], ['helsinki', ['2026-12-20']]]) {
+        const loc = location(SITES[site]);
+        for (const date of dates) {
+            const timing = SeqPlan.calculateSessionTiming(date, loc);
+            const session = { date, location: loc, minAltitude: 30, duskJD: timing.duskJD, sessionStartJD: timing.duskJD, sessionEndJD: timing.dawnJD };
+            const candidates = targets.map(([ra, dec], i) => ({ id: `t${i}`, name: `t${i}`, common: '', type: 'GALXY', ra, dec }));
+            for (const c of Optimizer.scoreCandidates(candidates, session).scored) {
+                const where = `${site} ${date} RA ${c.ra}`;
+                // No minute in the window is higher than the peak, and one is within 0.01°
+                let highest = -90;
+                for (let jd = c.windowStartJD; jd < c.windowEndJD + MINUTE; jd += MINUTE) {
+                    highest = Math.max(highest, A.getAltitude(Math.min(jd, c.windowEndJD), c.ra, c.dec, loc.latitude, loc.longitude));
+                }
+                assert.ok(c.peakAltitude >= highest - 1e-9 && c.peakAltitude - highest < 0.01, `${where}: peak ${c.peakAltitude} vs ${highest}`);
+                // With one stretch, the window is the target's night above Min Altitude, as the Imaging Log takes it
+                if (c.otherStretches.length === 0) {
+                    const logged = A.getMinMoonSeparation(timing.duskJD, timing.dawnJD, c.ra, c.dec, loc.latitude, loc.longitude, 30);
+                    assert.ok(Math.abs(c.moonSeparation - logged) < 0.01, `${where}: Moon ${c.moonSeparation} vs the Imaging Log's ${logged}`);
+                    compared++;
+                }
+            }
+        }
+    }
+    assert.ok(compared > 10, `${compared} compared`);
 });
 
 test('Daily Visibility\'s separation is the closest approach over the target\'s night, as the Imaging Log and Yearly find it (Issue #425)', () => {

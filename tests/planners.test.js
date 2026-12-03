@@ -352,14 +352,53 @@ test('Target Optimizer scores the longest stretch of a split window and lists th
     assert.ok(flat.windowHours - shown > 1.5, `hidden ${(flat.windowHours - shown) * 60} min`);
 });
 
-test('usable hours: exclusive time in full, shared time split equally', () => {
+test('Best Combinations: each slice goes to the member highest then; solo, pair and triplet scores compare (Issue #383)', () => {
     const hours = h => h / 24;
-    const window = (start, end) => ({ windowStartJD: hours(start), windowEndJD: hours(end) });
+    const stepJD = APP_CONFIG.OPTIMIZER_COMBO_STEP_MINUTES / 1440;
+    const steps = Math.round(hours(10) / stepJD);
+    // A member with a window (hours from 0) and an altitude for each grid step
+    const member = (start, end, altitude, composite = 50) => ({
+        windowStartJD: hours(start), windowEndJD: hours(end), windowHours: end - start, scores: { composite },
+        altitudeGrid: { startJD: 0, stepJD, altitudes: Array.from({ length: steps }, (_, k) => altitude((k + 0.5) * stepJD * 24)) },
+    });
     const close = (actual, expected) => actual.forEach((v, i) => assert.ok(Math.abs(v - expected[i]) < 1e-9, `${actual} vs ${expected}`));
-    close(Optimizer._computeUsableHours([window(0, 4), window(6, 8)]), [4, 2]);
-    close(Optimizer._computeUsableHours([window(0, 4), window(2, 6)]), [3, 3]);
-    close(Optimizer._computeUsableHours([window(0, 6), window(0, 6), window(0, 6)]), [2, 2, 2]);
-    close(Optimizer._computeUsableHours([window(0, 6), window(2, 4), window(3, 8)]), [2 + 0.5 + 1 / 3 + 1, 0.5 + 1 / 3, 1 / 3 + 1 + 2]);
+    const score = targets => Optimizer._comboScore(targets);
+
+    // Apart: each its own window
+    close(Optimizer._computeUsableHours([member(0, 4, () => 50), member(6, 8, () => 50)]), [4, 2]);
+    // Overlapping: the shared hours go to whichever is higher, hour by hour
+    close(Optimizer._computeUsableHours([member(0, 4, h => 65 - 5 * h), member(2, 6, h => 35 + 5 * h)]), [3, 3]);
+    // Edges off the grid count exactly
+    close(Optimizer._computeUsableHours([member(0.01, 3.99, () => 50)]), [3.98]);
+
+    // Equal composites: a pair that hands over at 5 h beats one up at the same hours
+    const setting = member(0, 10, h => 70 - 4 * h);
+    const rising = member(0, 10, h => 30 + 4 * h);
+    const early = member(0, 5, h => 70 - 4 * h);
+    const late = member(5, 10, h => 30 + 4 * h);
+    const twin = member(0, 10, h => 69 - 4 * h);
+    assert.ok(score([early, late]) > score([setting, twin]), 'hand-over pair beats an overlapping one');
+    // Two members up at the same hours score no more than the better alone
+    assert.ok(score([setting, twin]) <= score([setting]) + 1e-9);
+    // A solo, a pair and a triplet that each fill the night score the same
+    const third = member(0, 10, () => 20);
+    assert.ok(Math.abs(score([setting]) - score([setting, rising])) < 1e-9);
+    assert.ok(Math.abs(score([setting]) - score([setting, rising, third])) < 1e-9);
+    assert.ok(Math.abs(score([setting]) - 50 * 10) < 1e-9);
+});
+
+test('Best Combinations: a solo scores its composite times its window, at real sites (Issue #383)', () => {
+    const loc = location('home');
+    const timing = SeqPlan.calculateSessionTiming('2026-10-15', loc);
+    const session = { date: '2026-10-15', location: loc, minAltitude: 35, duskJD: timing.duskJD, sessionStartJD: timing.duskJD, sessionEndJD: timing.dawnJD };
+    const { scored } = Optimizer.scoreCandidates(candidates, session);
+    for (const c of scored) assert.ok(Math.abs(Optimizer._comboScore([c]) - c.scores.composite * c.windowHours) < 1e-6, c.id);
+    // Every combination's hours are its members' windows' union at most
+    const { pairs, triplets } = Optimizer.generateCombinations(scored);
+    for (const combo of [...pairs, ...triplets]) {
+        const used = Optimizer._computeUsableHours(combo.targets).reduce((sum, h) => sum + h, 0);
+        assert.ok(used <= combo.targets.reduce((sum, t) => sum + t.windowHours, 0) + 1e-9);
+    }
 });
 
 test('custom start time is the first time after dusk the local clock reads it', () => {

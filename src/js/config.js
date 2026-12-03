@@ -162,6 +162,7 @@ const APP_CONFIG = {
     MOON_HAZE_DIMMING_LIMIT_MAG: 6,     // magnitudes below full at which the haze vanishes (thin crescent)
     OPTIMIZER_MOON_STEP_MINUTES: 15,    // Moon score sample interval
     OPTIMIZER_COMBINATIONS_PER_SIZE: 5, // solo targets, pairs and triplets shown
+    OPTIMIZER_COMBO_STEP_MINUTES: 5,    // altitude grid for giving a combination's members the night (Issue #383)
 
     // UI constants
     MIN_CONTINUOUS_DARK_HOURS: 2, // longest dark run above min altitude for a target to count as observable (To-Do, Best Months)

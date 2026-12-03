@@ -141,13 +141,15 @@ five each:
 - **Coverage**: the hours from the earliest window's start to the latest
   window's end, out of the hours in the night.
 - **Combo score**: how good the combination is. It counts both the targets'
-  Composite Scores and the hours each one can have to itself, so it isn't a
-  0-to-100 score; use it to compare combinations with each other.
+  Composite Scores and the hours each one is the best placed, so it isn't a
+  0-to-100 score. Scores compare across all three lists: a pair that
+  scores more than the best solo target makes better use of the night.
 - Each target's **Window**, **Peak**, and **Score**.
 
-When two targets are up at the same time, they have to share those hours,
-so a pair that follows one another across the night scores better than one
-that's up at the same time.
+Each part of the night goes to whichever of the combination's targets is
+highest then. So a pair that follows one another across the night scores
+better than one that's up at the same time, and a pair of targets up at the
+same hours scores no more than the better one alone.
 
 Click **Replace Pinned Targets** to unpin all your Pinned Targets and pin
 the combination's targets instead. Astryx asks first.
