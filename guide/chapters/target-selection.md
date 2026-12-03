@@ -161,17 +161,28 @@ location: high in the sky around midnight, with plenty of dark hours.
 the Visibility filter uses. If a target never gets high enough, the section
 says "Not observable with current criteria".
 
-**Minor planets** (Ceres, Vesta, Apophis and the other 10 in the Minor
-Planet catalog) move against the stars from night to night. In the desktop
-app, Target Details works out where one is now, from its orbit at the Minor
-Planet Center (fetched again once a day; offline, the saved one is used):
-its Right Ascension and Declination, its altitude and azimuth from your
+**Minor planets** (Ceres, Vesta, Apophis and the others in the Minor
+Planet catalog, with the dwarf planets Pluto, Haumea, Makemake and Eris)
+move against the stars from night to night. In the desktop app, Target
+Details works out where one is now, from its orbit at the Minor Planet
+Center (fetched again once a day; offline, the saved one is used): its
+Right Ascension and Declination, its altitude and azimuth from your
 location, the orbit's epoch, and how far to trust the position. Without an
-orbit, and in the web app for now, they read "Changes nightly". The
-Observability section says so in place of the Best Month. You can still pin them, put them on your To Do List, and add
-them to an Imaging Program, but Best Months, the Target Optimizer, the
-Sequence Planner, Daily Visibility, Yearly Observability and the Viewfinder
-leave them out: selecting one doesn't make it the Current Target.
+orbit, and in the web app for now, they read "Changes nightly".
+
+**Planets** (Mercury to Neptune, in the Planet catalog) move too. Target
+Details works out where one is now, in the web app and the desktop app
+alike, from JPL's approximate planetary elements, with nothing to fetch: its
+Right Ascension and Declination, its altitude and azimuth from your
+location, and how far to trust the position (about an arcminute; 3′ for
+Jupiter and 5′ for Saturn). A planet's Magnitude is at its brightest.
+
+For both, the Observability section says the position changes nightly in
+place of the Best Month. You can still pin them, put them on your To Do
+List, and add them to an Imaging Program, but Best Months, the Target
+Optimizer, the Sequence Planner, Daily Visibility, Yearly Observability and
+the Viewfinder leave them out: selecting one doesn't make it the Current
+Target.
 
 Close the window with **Close** or the Esc key. The results list is still
 underneath.

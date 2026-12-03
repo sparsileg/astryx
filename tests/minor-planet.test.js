@@ -34,6 +34,7 @@ const context = loadApp([
     'js/astro-sun.js',
     'js/astro-target.js',
     'js/astro-minor-planet.js',
+    'js/astro-planet.js',
     'js/minor-planet-orbits.js',
 ], [], { now: NOW });
 const { MinorPlanetOrbits, UIManager, getMinorPlanetPosition, solveKepler } = get(context,

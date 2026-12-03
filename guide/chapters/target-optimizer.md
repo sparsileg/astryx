@@ -27,7 +27,7 @@ summary line, and the first three result cards.
 |:------------|:--------------------------------------------------------|
 | Date | The night to plan: the evening of this date and the morning after. It starts at tonight; before noon, that's the night you're in. |
 | Start | **Dusk** starts the night at astronomical dusk. **Custom** shows a time field for your own start, for example if you can't be at the telescope until 23:00. It starts out at dusk; type the time as 24-hour HH:MM (2300 works too). |
-| Source | The targets to rank: **To Do List**, or **Filter Targets**, the targets you sent from Target Selection. |
+| Source | The targets to rank: **To Do List**, or **Filter Targets**, the targets you sent from Target Selection. Minor planets and planets are left out: their positions change from night to night. |
 
 The night always ends at astronomical dawn. The Optimizer uses the location
 chosen in the sidebar and the Min Altitude from Settings.

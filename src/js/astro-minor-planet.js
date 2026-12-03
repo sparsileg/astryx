@@ -105,19 +105,31 @@ function getMinorPlanetHeliocentric(elements, jdTT) {
 }
 
 /**
+ * A heliocentric J2000 ecliptic position from Standish's mean elements and
+ * their rates per Julian century (the Earth-Moon barycentre here, the major
+ * planets in astro-planet.js, Issue #464)
+ * @param {Object} elements - { a, e, i, meanLongitude, longitudeOfPerihelion,
+ *   node }, each [value at J2000, rate per century], AU and degrees
+ * @param {number} jdTT - Julian Date, TT
+ * @returns {Object} { x, y, z } in AU
+ */
+function getStandishHeliocentric(elements, jdTT) {
+    const T = (jdTT - 2451545.0) / 36525;
+    const at = ([value, rate]) => value + rate * T;
+    const perihelion = at(elements.longitudeOfPerihelion);
+    const node = at(elements.node);
+    return keplerianToEcliptic(
+        { a: at(elements.a), e: at(elements.e), i: at(elements.i), node, argperi: perihelion - node },
+        degreesToRadians(at(elements.meanLongitude) - perihelion));
+}
+
+/**
  * The Earth's heliocentric J2000 ecliptic position
  * @param {number} jdTT - Julian Date, TT
  * @returns {Object} { x, y, z } in AU
  */
 function getEarthHeliocentric(jdTT) {
-    const T = (jdTT - 2451545.0) / 36525;
-    const at = ([value, rate]) => value + rate * T;
-    const B = EARTH_MOON_BARYCENTRE_ELEMENTS;
-    const perihelion = at(B.longitudeOfPerihelion);
-    const node = at(B.node);
-    const barycentre = keplerianToEcliptic(
-        { a: at(B.a), e: at(B.e), i: at(B.i), node, argperi: perihelion - node },
-        degreesToRadians(at(B.meanLongitude) - perihelion));
+    const barycentre = getStandishHeliocentric(EARTH_MOON_BARYCENTRE_ELEMENTS, jdTT);
     // The Earth sits off the barycentre, away from the Moon
     const moon = getMoonPosition(jdTT);
     const moonVector = equatorialToEcliptic(sphericalToVector(moon.ra, moon.dec, MOON_MEAN_DISTANCE_AU));
@@ -178,6 +190,37 @@ function eclipticToEquatorial(v) {
 }
 
 /**
+ * A solar system body's astrometric J2000 position seen from the Earth's
+ * centre, or from a site on it (Issues #462, #464)
+ * @param {Function} heliocentricAt - jdTT => its heliocentric J2000
+ *   ecliptic { x, y, z } in AU
+ * @param {number} jd - Julian Date, UTC
+ * @param {Object|null} observer - { latitude, longitude, elevation } for a
+ *   topocentric position; null for a geocentric one
+ * @returns {Object} { ra: hours, dec: degrees, distance: AU }
+ */
+function getAstrometricPosition(heliocentricAt, jd, observer) {
+    const jdTT = jd + TT_MINUS_UTC_DAYS;
+    const earth = getEarthHeliocentric(jdTT);
+    const site = observer ? getObserverGeocentric(jd, observer) : { x: 0, y: 0, z: 0 };
+    const from = { x: earth.x + site.x, y: earth.y + site.y, z: earth.z + site.z };
+
+    // Where the planet was when the light left it
+    let lightTime = 0;
+    let d;
+    for (let n = 0; n < LIGHT_TIME_ITERATIONS; n++) {
+        const p = heliocentricAt(jdTT - lightTime);
+        d = { x: p.x - from.x, y: p.y - from.y, z: p.z - from.z };
+        lightTime = Math.hypot(d.x, d.y, d.z) / SPEED_OF_LIGHT_AU_PER_DAY;
+    }
+    const eq = eclipticToEquatorial(d);
+    const distance = Math.hypot(eq.x, eq.y, eq.z);
+    let ra = radiansToDegrees(Math.atan2(eq.y, eq.x)) / 15;
+    if (ra < 0) ra += 24;
+    return { ra, dec: radiansToDegrees(Math.asin(eq.z / distance)), distance };
+}
+
+/**
  * A minor planet's astrometric J2000 position seen from the Earth's centre,
  * or from a site on it (Issue #462)
  * @param {Object} elements - { a, e, i, node, argperi, meanAnomaly, epochJD (TT) }
@@ -188,27 +231,6 @@ function eclipticToEquatorial(v) {
  *   approximate: true inside APP_CONFIG.MINOR_PLANET_CLOSE_APPROACH_AU }
  */
 function getMinorPlanetPosition(elements, jd, observer = null) {
-    const jdTT = jd + TT_MINUS_UTC_DAYS;
-    const earth = getEarthHeliocentric(jdTT);
-    const site = observer ? getObserverGeocentric(jd, observer) : { x: 0, y: 0, z: 0 };
-    const from = { x: earth.x + site.x, y: earth.y + site.y, z: earth.z + site.z };
-
-    // Where the planet was when the light left it
-    let lightTime = 0;
-    let d;
-    for (let n = 0; n < LIGHT_TIME_ITERATIONS; n++) {
-        const p = getMinorPlanetHeliocentric(elements, jdTT - lightTime);
-        d = { x: p.x - from.x, y: p.y - from.y, z: p.z - from.z };
-        lightTime = Math.hypot(d.x, d.y, d.z) / SPEED_OF_LIGHT_AU_PER_DAY;
-    }
-    const eq = eclipticToEquatorial(d);
-    const distance = Math.hypot(eq.x, eq.y, eq.z);
-    let ra = radiansToDegrees(Math.atan2(eq.y, eq.x)) / 15;
-    if (ra < 0) ra += 24;
-    return {
-        ra,
-        dec: radiansToDegrees(Math.asin(eq.z / distance)),
-        distance,
-        approximate: distance < APP_CONFIG.MINOR_PLANET_CLOSE_APPROACH_AU,
-    };
+    const position = getAstrometricPosition(jdTT => getMinorPlanetHeliocentric(elements, jdTT), jd, observer);
+    return { ...position, approximate: position.distance < APP_CONFIG.MINOR_PLANET_CLOSE_APPROACH_AU };
 }

@@ -94,9 +94,11 @@ const APP_CONFIG = {
     },
     BEST_MONTHS_DEFAULT_SCORING: { altitude: 30, transitWeight: 0.60, darkHoursWeight: 0.40 },
     // Types whose catalogue RA/Dec is a placeholder (RA 0h, Dec 0°), not where
-    // the object is: minor planets move night to night. Search and Object
-    // Detail show them; Best Months and the planning views leave them out (Issue #374)
-    NO_FIXED_POSITION_TYPES: ['MPLAN'],
+    // the object is: minor planets and the major planets move night to night.
+    // Search and Object Detail show them; Best Months and the planning views
+    // leave them out (Issues #374, #464)
+    NO_FIXED_POSITION_TYPES: ['MPLAN', 'PLNET'],
+    PLANET_TYPE: 'PLNET',   // the major planets, positioned by astro-planet.js (Issue #464)
     // Minor planet orbits from the Minor Planet Center (Issue #462): a saved
     // orbit is fetched again once it's this old; offline, it's used as it is
     MINOR_PLANET_ORBIT_CACHE_MS: 24 * 60 * 60 * 1000,
@@ -770,6 +772,7 @@ const OBJECT_TYPES = {
     'OPNCL': 'Open cluster',
     'OTHER': 'Unknown',
     'PLNNB': 'Planetary nebula',
+    'PLNET': 'Planet',
     'QUASR': 'Quasar',
     'REFNB': 'Reflection nebula',
     'SMCCN': 'Cluster with nebulosity in the SMC',

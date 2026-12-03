@@ -1684,7 +1684,10 @@ const UIManager = {
         $('detail-catalogue').textContent = target.catalogue || '—';
         // A position still to come from an earlier object is not this one's
         const positionRequest = this._minorPlanetPositionRequest = {};
-        if (!hasFixedPosition(target)) {
+        if (isMajorPlanet(target)) {
+            // Worked out from the planet's elements, no fetch (Issue #464)
+            this.showPlanetPosition(target, root);
+        } else if (!hasFixedPosition(target)) {
             // The catalogue's RA/Dec is a placeholder (Issue #374); the
             // position is worked out from the orbit (Issue #462)
             $('detail-ra').textContent = 'Fetching the orbit…';
@@ -1716,21 +1719,7 @@ const UIManager = {
             $('detail-ra').textContent = 'Changes nightly';
             $('detail-dec').textContent = 'Changes nightly';
         } else {
-            const now = new Date();
-            const jd = dateToJD(now);
-            const location = DataManager.getLocation(SettingsManager.getSelectedLocation());
-            const position = getMinorPlanetPosition(orbit, jd, location);  // geocentric without a location
-            $('detail-ra').textContent = UIManager.formatRA(position.ra, position.dec);
-            $('detail-dec').textContent = UIManager.formatDec(position.ra, position.dec);
-            $('detail-position-time').textContent = location
-                ? `${TimeUtils.formatLocalTimeWithDate(now, location)}, from ${SettingsManager.getSelectedLocation()}`
-                : `${MinorPlanetOrbits.formatUTC(now.getTime())}, from the Earth's centre`;
-            $('detail-position-time-row').hidden = false;
-            if (location) {
-                const { altitude, azimuth } = getAltAz(jd, position.ra, position.dec, location.latitude, location.longitude);
-                $('detail-altaz').textContent = `${altitude.toFixed(1)}° / ${azimuth.toFixed(1)}°`;
-                $('detail-altaz-row').hidden = false;
-            }
+            const position = this._showPositionNow(root, (jd, location) => getMinorPlanetPosition(orbit, jd, location));
             $('detail-orbit').textContent = `Minor Planet Center, epoch ${jdToDate(orbit.epochJD).toISOString().slice(0, 10)}, fetched ${MinorPlanetOrbits.formatUTC(fetchedAt)}`;
             $('detail-orbit-row').hidden = false;
             notes.push(position.approximate
@@ -1740,6 +1729,44 @@ const UIManager = {
         const noteElement = $('detail-position-note');
         noteElement.textContent = notes.join(' ');
         noteElement.hidden = false;
+    },
+
+    /**
+     * A major planet's RA/Dec and altitude/azimuth now, with how far to
+     * trust them (Issue #464)
+     */
+    showPlanetPosition(target, root) {
+        const position = this._showPositionNow(root, (jd, location) => getPlanetPosition(target.object, jd, location));
+        const noteElement = root.querySelector('#detail-position-note');
+        noteElement.textContent = `Worked out from JPL's approximate planetary elements, good to about ${position.errorArcmin}′.`;
+        noteElement.hidden = false;
+    },
+
+    /**
+     * Show a moving object's RA/Dec now, and its altitude/azimuth from the
+     * selected location (Issues #462, #464)
+     * @param {Function} positionAt - (jd, location or null) => { ra, dec, ... },
+     *   geocentric without a location
+     * @returns {Object} the position
+     */
+    _showPositionNow(root, positionAt) {
+        const $ = (id) => root.querySelector('#' + id);
+        const now = new Date();
+        const jd = dateToJD(now);
+        const location = DataManager.getLocation(SettingsManager.getSelectedLocation());
+        const position = positionAt(jd, location);
+        $('detail-ra').textContent = UIManager.formatRA(position.ra, position.dec);
+        $('detail-dec').textContent = UIManager.formatDec(position.ra, position.dec);
+        $('detail-position-time').textContent = location
+            ? `${TimeUtils.formatLocalTimeWithDate(now, location)}, from ${SettingsManager.getSelectedLocation()}`
+            : `${MinorPlanetOrbits.formatUTC(now.getTime())}, from the Earth's centre`;
+        $('detail-position-time-row').hidden = false;
+        if (location) {
+            const { altitude, azimuth } = getAltAz(jd, position.ra, position.dec, location.latitude, location.longitude);
+            $('detail-altaz').textContent = `${altitude.toFixed(1)}° / ${azimuth.toFixed(1)}°`;
+            $('detail-altaz-row').hidden = false;
+        }
+        return position;
     },
 
     /**

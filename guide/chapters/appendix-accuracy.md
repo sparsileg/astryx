@@ -24,6 +24,8 @@ changes:
 | Target positions | The database's J2000 coordinates, used as they are, with no correction for precession or proper motion. | By 2026, up to about 0.4° from today's position: a minute or two in rise, set, and transit times, and a fraction of a degree in altitude. |
 | The Sun | The Astronomical Almanac's low-precision formula. | About 0.01°; dusk and dawn to within a few seconds. |
 | The Moon | A shortened version of the standard lunar theory. | About 0.1°; moonrise and moonset within a minute or two. Illumination to about 1%. |
+| Planets | JPL's approximate planetary elements (1800 to 2050), corrected for light travel time and your location on the Earth. | Mercury, Venus, Mars, Uranus and Neptune within about 30″ of JPL Horizons; Jupiter within 2′, Saturn within 5′. |
+| Minor planets | A two-body orbit from the Minor Planet Center's elements, corrected the same way. | A few arcseconds near the orbit's epoch, under an arcminute for months around it; flagged when one passes close to the Earth. |
 | Moon phase names | Taken from the illumination. | Within about a day of the exact quarter. |
 | Sidereal time | The standard J2000 formula. | Under 0.1 seconds for decades either side of 2000. |
 | Altitudes | No allowance for atmospheric refraction, except at the horizon for sunrise, sunset, moonrise, and moonset. | Refraction lifts objects by less than 0.1° above 30°, where you image. |

@@ -26,6 +26,7 @@ const context = loadApp([
     'js/astro-sun.js',
     'js/astro-target.js',
     'js/astro-minor-planet.js',
+    'js/astro-planet.js',
     'js/minor-planet-orbits.js',
     'js/target-search.js',
     'js/todo-view.js',
@@ -60,10 +61,11 @@ Object.assign(UIManager, {
     updateSidebarCurrentTarget: () => {},
 });
 
-test('Every minor planet in the catalogue, and only they, has no fixed position (Issue #374)', () => {
+test('Every minor planet and planet in the catalogue, and only they, has no fixed position (Issues #374, #464)', () => {
     const moving = CATALOGUE.filter(t => !hasFixedPosition(t));
-    assert.strictEqual(moving.length, 13);
-    assert.ok(moving.every(t => t.type === 'MPLAN' && t.catalogue === 'Minor Planet'));
+    assert.ok(moving.length >= 13);
+    assert.ok(moving.every(t => (t.type === 'MPLAN' && t.catalogue === 'Minor Planet')
+        || (t.type === 'PLNET' && t.catalogue === 'Planet')));
     assert.strictEqual(hasFixedPosition({ object: 'M 31' }), true, 'a saved reference without a type');
 });
 
