@@ -7,7 +7,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const { loadApp, get } = require('./lib/app-context');
 
-const context = loadApp(['js/config.js', 'js/utils-time.js', 'js/fov-calculations.js', 'js/fov-canvas.js', 'js/fov-controller.js']);
+const context = loadApp(['js/config.js', 'js/dropdown.js', 'js/utils-time.js', 'js/fov-calculations.js', 'js/fov-canvas.js', 'js/fov-controller.js']);
 const { FOVCalculations, FOVCanvas, FOVView } = get(context, '({ FOVCalculations, FOVCanvas, FOVView })');
 // The real sky projection, for the tests that don't stub FOVHips
 const FOVHipsReal = get(loadApp(['js/config.js', 'js/fov-hips.js']), 'FOVHips');
@@ -107,6 +107,8 @@ const stubDocument = () => {
         textContent: '', innerHTML: '', value: '', checked: false, dataset: {}, style: {}, listeners: {},
         classList: { add() {}, remove() {}, toggle() {} },
         appendChild() {}, querySelectorAll: () => [],
+        // A dropdown's trigger and menu, for Dropdown.wire
+        querySelector: () => element(),
         addEventListener(type, handler) { this.listeners[type] = handler; },
     });
     return {

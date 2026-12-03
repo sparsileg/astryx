@@ -39,24 +39,15 @@ const UtilitiesView = {
      */
     initSkyConditions() {
         const dropdown = document.getElementById('sky-location-dropdown');
-        const trigger = document.getElementById('sky-location-trigger');
-        const menu = document.getElementById('sky-location-menu');
-        if (!dropdown || !trigger || !menu) return;
+        if (!dropdown) return;
 
         this._skyLocation = SettingsManager.getSelectedLocation();
 
-        trigger.addEventListener('click', (e) => {
-            e.stopPropagation();
-            dropdown.classList.toggle('open');
-        });
-
-        menu.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const item = e.target.closest('.astryx-dropdown-item');
-            if (!item) return;
-            dropdown.classList.remove('open');
-            this._skyLocation = item.dataset.value;
-            this.renderSkyConditions();
+        Dropdown.wire(dropdown, {
+            onSelect: (item) => {
+                this._skyLocation = item.dataset.value;
+                this.renderSkyConditions();
+            }
         });
 
         this.renderSkyConditions();
@@ -116,11 +107,9 @@ const UtilitiesView = {
      */
     renderDustMoteCalculator() {
         const telescopeMenu = document.getElementById('dust-telescope-menu');
-        const telescopeTrigger = document.getElementById('dust-telescope-trigger');
         const telescopeDropdown = document.getElementById('dust-telescope-dropdown');
         const telescopeLabel = document.getElementById('dust-telescope-label');
         const sensorMenu = document.getElementById('dust-sensor-menu');
-        const sensorTrigger = document.getElementById('dust-sensor-trigger');
         const sensorDropdown = document.getElementById('dust-sensor-dropdown');
         const sensorLabel = document.getElementById('dust-sensor-label');
         if (!telescopeMenu || !sensorMenu) return;
@@ -158,58 +147,36 @@ const UtilitiesView = {
             sensorMenu.appendChild(item);
         });
 
-        // Wire telescope trigger
-        telescopeTrigger.addEventListener('click', (e) => {
-            e.stopPropagation();
-            telescopeDropdown.classList.toggle('open');
-        });
-
-        // Wire telescope menu selection
-        telescopeMenu.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const item = e.target.closest('.astryx-dropdown-item');
-            if (!item) return;
-            telescopeMenu.querySelectorAll('.astryx-dropdown-item').forEach(i => i.classList.remove('selected'));
-            item.classList.add('selected');
-            telescopeLabel.textContent = item.textContent;
-            telescopeDropdown.classList.remove('open');
-
-            const tel = telescopes[item.dataset.value];
-            const focalRatioInput = document.getElementById('dust-focal-ratio');
-            if (tel && focalRatioInput) {
-                // The filters and sensor window sit in the reduced (or Barlowed) beam
-                const effectiveFocalLength = FOVCalculations.getEffectiveFocalLength(tel.focalLength, tel.multiplier);
-                focalRatioInput.value = (effectiveFocalLength / tel.aperture).toFixed(1);
-            } else if (focalRatioInput) {
-                focalRatioInput.value = '';
+        Dropdown.wire(telescopeDropdown, {
+            label: telescopeLabel,
+            markSelected: true,
+            onSelect: (item) => {
+                const tel = telescopes[item.dataset.value];
+                const focalRatioInput = document.getElementById('dust-focal-ratio');
+                if (tel && focalRatioInput) {
+                    // The filters and sensor window sit in the reduced (or Barlowed) beam
+                    const effectiveFocalLength = FOVCalculations.getEffectiveFocalLength(tel.focalLength, tel.multiplier);
+                    focalRatioInput.value = (effectiveFocalLength / tel.aperture).toFixed(1);
+                } else if (focalRatioInput) {
+                    focalRatioInput.value = '';
+                }
+                this.calculateDustMote();
             }
-            this.calculateDustMote();
         });
 
-        // Wire sensor trigger
-        sensorTrigger.addEventListener('click', (e) => {
-            e.stopPropagation();
-            sensorDropdown.classList.toggle('open');
-        });
-
-        // Wire sensor menu selection
-        sensorMenu.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const item = e.target.closest('.astryx-dropdown-item');
-            if (!item) return;
-            sensorMenu.querySelectorAll('.astryx-dropdown-item').forEach(i => i.classList.remove('selected'));
-            item.classList.add('selected');
-            sensorLabel.textContent = item.textContent;
-            sensorDropdown.classList.remove('open');
-
-            const sensor = sensors[item.dataset.value];
-            const pixelSizeInput = document.getElementById('dust-pixel-size');
-            if (sensor && pixelSizeInput) {
-                pixelSizeInput.value = ((sensor.pixelSizeX + sensor.pixelSizeY) / 2).toFixed(2);
-            } else if (pixelSizeInput) {
-                pixelSizeInput.value = '';
+        Dropdown.wire(sensorDropdown, {
+            label: sensorLabel,
+            markSelected: true,
+            onSelect: (item) => {
+                const sensor = sensors[item.dataset.value];
+                const pixelSizeInput = document.getElementById('dust-pixel-size');
+                if (sensor && pixelSizeInput) {
+                    pixelSizeInput.value = ((sensor.pixelSizeX + sensor.pixelSizeY) / 2).toFixed(2);
+                } else if (pixelSizeInput) {
+                    pixelSizeInput.value = '';
+                }
+                this.calculateDustMote();
             }
-            this.calculateDustMote();
         });
 
         // Dynamically recalculate when manual inputs change

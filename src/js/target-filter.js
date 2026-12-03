@@ -256,9 +256,7 @@ const TargetFilter = {
 
         // Close the dropdown
         const catalogDropdown = document.querySelector('#target-filter-catalog-trigger')?.parentElement;
-        if (catalogDropdown) {
-            catalogDropdown.classList.remove('open');
-        }
+        if (catalogDropdown) Dropdown.close(catalogDropdown);
     },
 
     /**
@@ -292,9 +290,7 @@ const TargetFilter = {
 
         // Close the dropdown
         const typeDropdown = document.querySelector('#target-filter-type-trigger')?.parentElement;
-        if (typeDropdown) {
-            typeDropdown.classList.remove('open');
-        }
+        if (typeDropdown) Dropdown.close(typeDropdown);
     },
 
     /**
@@ -475,24 +471,12 @@ const TargetFilter = {
      */
     attachEventHandlers() {
         // Catalog dropdown toggle
-        const catalogTrigger = document.getElementById('target-filter-catalog-trigger');
-        const catalogDropdown = catalogTrigger?.parentElement;
-        if (catalogTrigger && catalogDropdown) {
-            catalogTrigger.addEventListener('click', (e) => {
-                e.stopPropagation();
-                catalogDropdown.classList.toggle('open');
-            });
-        }
+        const catalogDropdown = document.getElementById('target-filter-catalog-trigger')?.parentElement;
+        if (catalogDropdown) Dropdown.wireTrigger(catalogDropdown);
 
         // Type dropdown toggle
-        const typeTrigger = document.getElementById('target-filter-type-trigger');
-        const typeDropdown = typeTrigger?.parentElement;
-        if (typeTrigger && typeDropdown) {
-            typeTrigger.addEventListener('click', (e) => {
-                e.stopPropagation();
-                typeDropdown.classList.toggle('open');
-            });
-        }
+        const typeDropdown = document.getElementById('target-filter-type-trigger')?.parentElement;
+        if (typeDropdown) Dropdown.wireTrigger(typeDropdown);
 
         // Catalog checkbox changes
         const catalogMenu = document.getElementById('target-filter-catalog-menu');
@@ -562,27 +546,15 @@ const TargetFilter = {
         });
 
         // Month dropdown
-        const monthTrigger = document.getElementById('target-filter-month-trigger');
-        const monthDropdown = monthTrigger?.parentElement;
-        if (monthTrigger && monthDropdown) {
-            monthTrigger.addEventListener('click', (e) => {
-                e.stopPropagation();
-                monthDropdown.classList.toggle('open');
-            });
-        }
-
-        const monthMenu = document.getElementById('target-filter-month-menu');
-        if (monthMenu) {
-            monthMenu.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const item = e.target.closest('.astryx-dropdown-item');
-                if (!item) return;
-                const value = item.dataset.value;
-                this.filters.month.value = value ? parseInt(value) : null;
-                const label = document.getElementById('target-filter-month-label');
-                if (label) label.textContent = item.textContent;
-                monthDropdown.classList.remove('open');
-                this.applyFiltersToSearch();
+        const monthDropdown = document.getElementById('target-filter-month-trigger')?.parentElement;
+        if (monthDropdown) {
+            Dropdown.wire(monthDropdown, {
+                label: document.getElementById('target-filter-month-label'),
+                onSelect: (item) => {
+                    const value = item.dataset.value;
+                    this.filters.month.value = value ? parseInt(value) : null;
+                    this.applyFiltersToSearch();
+                }
             });
         }
 

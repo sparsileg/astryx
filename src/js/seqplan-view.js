@@ -137,30 +137,16 @@ const SeqPlanView = {
     },
 
     /**
-     * Helper: wire a simple custom dropdown (trigger toggle + item selection)
+     * Helper: wire the dropdown `${id}-dropdown` with its `${id}-label`;
      * onSelect(value) is called when an item is picked.
      */
-    _wireDropdown(triggerId, dropdownId, menuId, labelId, onSelect) {
-        const trigger = document.getElementById(triggerId);
-        const dropdown = document.getElementById(dropdownId);
-        const menu = document.getElementById(menuId);
-        if (!trigger || !dropdown || !menu) return;
-
-        trigger.addEventListener('click', (e) => {
-            e.stopPropagation();
-            dropdown.classList.toggle('open');
-        });
-
-        menu.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const item = e.target.closest('.astryx-dropdown-item');
-            if (!item) return;
-            menu.querySelectorAll('.astryx-dropdown-item').forEach(i => i.classList.remove('selected'));
-            item.classList.add('selected');
-            const label = document.getElementById(labelId);
-            if (label) label.textContent = item.textContent;
-            dropdown.classList.remove('open');
-            if (onSelect) onSelect(item.dataset.value);
+    _wireDropdown(id, onSelect) {
+        const dropdown = document.getElementById(`${id}-dropdown`);
+        if (!dropdown) return;
+        Dropdown.wire(dropdown, {
+            label: document.getElementById(`${id}-label`),
+            markSelected: true,
+            onSelect: item => onSelect(item.dataset.value)
         });
     },
 
@@ -170,7 +156,6 @@ const SeqPlanView = {
     populateLocationDropdown() {
         const menu = document.getElementById('seq-plan-location-menu');
         const label = document.getElementById('seq-plan-location-label');
-        const trigger = document.getElementById('seq-plan-location-trigger');
         const dropdown = document.getElementById('seq-plan-location-dropdown');
         if (!menu) return;
 
@@ -203,24 +188,10 @@ const SeqPlanView = {
             if (label) label.textContent = 'Select location...';
         }
 
-        // Wire trigger once
-        if (trigger && !trigger._listenerAttached) {
-            trigger._listenerAttached = true;
-            trigger.addEventListener('click', (e) => {
-                e.stopPropagation();
-                dropdown.classList.toggle('open');
-            });
-
-            menu.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const item = e.target.closest('.astryx-dropdown-item');
-                if (!item) return;
-                menu.querySelectorAll('.astryx-dropdown-item').forEach(i => i.classList.remove('selected'));
-                item.classList.add('selected');
-                if (label) label.textContent = item.textContent;
-                dropdown.classList.remove('open');
-                this.debouncedGenerate();
-            });
+        // Wire once
+        if (dropdown && !dropdown._listenerAttached) {
+            dropdown._listenerAttached = true;
+            Dropdown.wire(dropdown, { label, markSelected: true, onSelect: () => this.debouncedGenerate() });
         }
 
         if (!this._pinnedTargetsHandler) {
@@ -309,27 +280,19 @@ const SeqPlanView = {
         }
 
         // Start time dropdown
-        const startTimeMenu = document.getElementById('seq-plan-start-time-menu');
-        const startTimeDropdown = document.getElementById('seq-plan-start-time-dropdown');
         const customTimeInput = document.getElementById('seq-plan-custom-time');
 
-        this._wireDropdown(
-            'seq-plan-start-time-trigger',
-            'seq-plan-start-time-dropdown',
-            'seq-plan-start-time-menu',
-            'seq-plan-start-time-label',
-            (value) => {
-                if (value === 'custom') {
-                    customTimeInput.classList.remove('concealed');
-                    const date = DateInput.value(document.getElementById('seq-plan-date'));
-                    const location = DataManager.getLocations()[this._getDropdownValue('seq-plan-location-menu')];
-                    TimeInput.prefillDusk(customTimeInput, date, location);
-                } else {
-                    customTimeInput.classList.add('concealed');
-                }
-                this.debouncedGenerate();
+        this._wireDropdown('seq-plan-start-time', (value) => {
+            if (value === 'custom') {
+                customTimeInput.classList.remove('concealed');
+                const date = DateInput.value(document.getElementById('seq-plan-date'));
+                const location = DataManager.getLocations()[this._getDropdownValue('seq-plan-location-menu')];
+                TimeInput.prefillDusk(customTimeInput, date, location);
+            } else {
+                customTimeInput.classList.add('concealed');
             }
-        );
+            this.debouncedGenerate();
+        });
 
         if (customTimeInput) {
             TimeInput.attach(customTimeInput, () => this.debouncedGenerate());
@@ -337,79 +300,31 @@ const SeqPlanView = {
 
         // Min altitude dropdown — triggers full regeneration + override styling
         const globalMinAlt = SettingsManager.getGlobalMinAltitude();
-        this._wireDropdown(
-            'seq-plan-min-altitude-trigger',
-            'seq-plan-min-altitude-dropdown',
-            'seq-plan-min-altitude-menu',
-            'seq-plan-min-altitude-label',
-            (value) => {
-                const trigger = document.getElementById('seq-plan-min-altitude-trigger');
-                const isOverride = parseInt(value) !== globalMinAlt;
-                if (trigger) {
-                    trigger.classList.toggle('altitude-override-active', isOverride);
-                    trigger.title = isOverride ? `Override active (global default: ${globalMinAlt}°)` : '';
-                }
-                this.debouncedGenerate();
+        this._wireDropdown('seq-plan-min-altitude', (value) => {
+            const trigger = document.getElementById('seq-plan-min-altitude-trigger');
+            const isOverride = parseInt(value) !== globalMinAlt;
+            if (trigger) {
+                trigger.classList.toggle('altitude-override-active', isOverride);
+                trigger.title = isOverride ? `Override active (global default: ${globalMinAlt}°)` : '';
             }
-        );
+            this.debouncedGenerate();
+        });
 
 
         // Overhead dropdowns — trigger recalculation only
-        this._wireDropdown(
-            'seq-plan-af-interval-trigger',
-            'seq-plan-af-interval-dropdown',
-            'seq-plan-af-interval-menu',
-            'seq-plan-af-interval-label',
-            () => this.debouncedRecalculate()
-        );
-        this._wireDropdown(
-            'seq-plan-af-duration-trigger',
-            'seq-plan-af-duration-dropdown',
-            'seq-plan-af-duration-menu',
-            'seq-plan-af-duration-label',
-            () => this.debouncedRecalculate()
-        );
-        this._wireDropdown(
-            'seq-plan-flip-pause-trigger',
-            'seq-plan-flip-pause-dropdown',
-            'seq-plan-flip-pause-menu',
-            'seq-plan-flip-pause-label',
-            () => this.debouncedRecalculate()
-        );
-        this._wireDropdown(
-            'seq-plan-flip-duration-trigger',
-            'seq-plan-flip-duration-dropdown',
-            'seq-plan-flip-duration-menu',
-            'seq-plan-flip-duration-label',
-            () => this.debouncedRecalculate()
-        );
-        this._wireDropdown(
-            'seq-plan-flip-offset-trigger',
-            'seq-plan-flip-offset-dropdown',
-            'seq-plan-flip-offset-menu',
-            'seq-plan-flip-offset-label',
-            () => this.debouncedRecalculate()
-        );
-        this._wireDropdown(
-            'seq-plan-cal-duration-trigger',
-            'seq-plan-cal-duration-dropdown',
-            'seq-plan-cal-duration-menu',
-            'seq-plan-cal-duration-label',
-            () => this.debouncedRecalculate()
-        );
+        this._wireDropdown('seq-plan-af-interval', () => this.debouncedRecalculate());
+        this._wireDropdown('seq-plan-af-duration', () => this.debouncedRecalculate());
+        this._wireDropdown('seq-plan-flip-pause', () => this.debouncedRecalculate());
+        this._wireDropdown('seq-plan-flip-duration', () => this.debouncedRecalculate());
+        this._wireDropdown('seq-plan-flip-offset', () => this.debouncedRecalculate());
+        this._wireDropdown('seq-plan-cal-duration', () => this.debouncedRecalculate());
 
         // Frames per dither — updates dither unit span + recalculates
-        this._wireDropdown(
-            'seq-plan-frames-per-dither-trigger',
-            'seq-plan-frames-per-dither-dropdown',
-            'seq-plan-frames-per-dither-menu',
-            'seq-plan-frames-per-dither-label',
-            (value) => {
-                const ditherUnit = document.getElementById('seq-plan-dither-unit');
-                if (ditherUnit) ditherUnit.textContent = value === '0' ? 'no dither' : 'frames';
-                this.debouncedRecalculate();
-            }
-        );
+        this._wireDropdown('seq-plan-frames-per-dither', (value) => {
+            const ditherUnit = document.getElementById('seq-plan-dither-unit');
+            if (ditherUnit) ditherUnit.textContent = value === '0' ? 'no dither' : 'frames';
+            this.debouncedRecalculate();
+        });
 
         const afCheckbox = document.getElementById('seq-plan-af-enabled');
         if (afCheckbox) {

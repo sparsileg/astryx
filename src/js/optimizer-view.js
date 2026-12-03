@@ -237,30 +237,20 @@ const OptimizerView = {
      */
     attachEventHandlers() {
         // Start time dropdown
-        const startTrigger = document.getElementById('optimizer-start-trigger');
         const startDropdown = document.getElementById('optimizer-start-dropdown');
-        const startMenu = document.getElementById('optimizer-start-menu');
-
-        if (startTrigger && startDropdown && startMenu) {
-            startTrigger.addEventListener('click', (e) => {
-                e.stopPropagation();
-                startDropdown.classList.toggle('open');
-            });
-            startMenu.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const item = e.target.closest('.astryx-dropdown-item');
-                if (!item) return;
-                const value = item.dataset.value;
-                const label = document.getElementById('optimizer-start-label');
-                if (label) label.textContent = item.textContent;
-                startDropdown.classList.remove('open');
-                this.showCustomTime(value === 'custom');
-                if (value === 'custom') {
-                    TimeInput.prefillDusk(document.getElementById('optimizer-custom-time'),
-                        DateInput.value(document.getElementById('optimizer-date')),
-                        DataManager.getLocations()[SettingsManager.getSelectedLocation()]);
+        if (startDropdown) {
+            Dropdown.wire(startDropdown, {
+                label: document.getElementById('optimizer-start-label'),
+                onSelect: (item) => {
+                    const value = item.dataset.value;
+                    this.showCustomTime(value === 'custom');
+                    if (value === 'custom') {
+                        TimeInput.prefillDusk(document.getElementById('optimizer-custom-time'),
+                            DateInput.value(document.getElementById('optimizer-date')),
+                            DataManager.getLocations()[SettingsManager.getSelectedLocation()]);
+                    }
+                    this.execute();
                 }
-                this.execute();
             });
         }
 
@@ -269,23 +259,12 @@ const OptimizerView = {
         DateInput.attach(document.getElementById('optimizer-date'), () => this.execute());
 
         // Source dropdown
-        const sourceTrigger = document.getElementById('optimizer-source-trigger');
+        // The helper ignores the disabled Filter Targets item
         const sourceDropdown = document.getElementById('optimizer-source-dropdown');
-        const sourceMenu = document.getElementById('optimizer-source-menu');
-
-        if (sourceTrigger && sourceDropdown && sourceMenu) {
-            sourceTrigger.addEventListener('click', (e) => {
-                e.stopPropagation();
-                sourceDropdown.classList.toggle('open');
-            });
-            sourceMenu.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const item = e.target.closest('.astryx-dropdown-item');
-                if (!item || item.classList.contains('disabled')) return;
-                const label = document.getElementById('optimizer-source-label');
-                if (label) label.textContent = item.textContent;
-                sourceDropdown.classList.remove('open');
-                this.execute();
+        if (sourceDropdown) {
+            Dropdown.wire(sourceDropdown, {
+                label: document.getElementById('optimizer-source-label'),
+                onSelect: () => this.execute()
             });
         }
     },

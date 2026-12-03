@@ -22,32 +22,20 @@ const UIManager = {
      * Setup theme selector dropdown
      */
     setupThemeSelector() {
-        const themeTrigger = document.getElementById('theme-dropdown-trigger');
         const themeDropdown = document.getElementById('theme-dropdown');
         const themeMenu = document.getElementById('theme-dropdown-menu');
         const themeLabel = document.getElementById('theme-dropdown-label');
 
-        if (!themeTrigger || !themeDropdown || !themeMenu || !themeLabel) return;
+        if (!themeDropdown || !themeMenu || !themeLabel) return;
 
         // Set initial label
         const currentTheme = SettingsManager.getTheme();
         const initialItem = themeMenu.querySelector(`[data-value="${currentTheme}"]`);
         if (initialItem) themeLabel.textContent = initialItem.textContent;
 
-        // Toggle open/close
-        themeTrigger.addEventListener('click', (e) => {
-            e.stopPropagation();
-            themeDropdown.classList.toggle('open');
-        });
-        // Handle selection
-        themeMenu.addEventListener('click', async (e) => {
-            e.stopPropagation();
-            const item = e.target.closest('.astryx-dropdown-item');
-            if (!item) return;
-            const value = item.dataset.value;
-            themeLabel.textContent = item.textContent;
-            themeDropdown.classList.remove('open');
-            await SettingsManager.updateTheme(value);
+        Dropdown.wire(themeDropdown, {
+            label: themeLabel,
+            onSelect: item => SettingsManager.updateTheme(item.dataset.value)
         });
     },
 
@@ -55,10 +43,9 @@ const UIManager = {
      * Font size dropdown beside the theme; sizes come from APP_CONFIG (issue #272)
      */
     setupFontSizeSelector() {
-        const trigger = document.getElementById('font-size-dropdown-trigger');
         const dropdown = document.getElementById('font-size-dropdown');
         const menu = document.getElementById('font-size-dropdown-menu');
-        if (!trigger || !dropdown || !menu) return;
+        if (!dropdown || !menu) return;
 
         for (let px = APP_CONFIG.FONT_SIZE_MIN_PX; px <= APP_CONFIG.FONT_SIZE_MAX_PX; px++) {
             const item = document.createElement('div');
@@ -68,16 +55,8 @@ const UIManager = {
             menu.appendChild(item);
         }
 
-        trigger.addEventListener('click', (e) => {
-            e.stopPropagation();
-            dropdown.classList.toggle('open');
-        });
-        menu.addEventListener('click', async (e) => {
-            e.stopPropagation();
-            const item = e.target.closest('.astryx-dropdown-item');
-            if (!item) return;
-            dropdown.classList.remove('open');
-            await SettingsManager.updateFontSize(Number(item.dataset.value));
+        Dropdown.wire(dropdown, {
+            onSelect: item => SettingsManager.updateFontSize(Number(item.dataset.value))
         });
     },
 
@@ -87,11 +66,10 @@ const UIManager = {
      */
     setupWindowSizeSelector() {
         const row = document.getElementById('window-size-row');
-        const trigger = document.getElementById('window-size-dropdown-trigger');
         const dropdown = document.getElementById('window-size-dropdown');
         const menu = document.getElementById('window-size-dropdown-menu');
         const label = document.getElementById('window-size-dropdown-label');
-        if (!window.__TAURI__ || !row || !trigger || !dropdown || !menu || !label) return;
+        if (!window.__TAURI__ || !row || !dropdown || !menu || !label) return;
 
         row.hidden = false;
 
@@ -113,16 +91,8 @@ const UIManager = {
             menu.appendChild(item);
         });
 
-        trigger.addEventListener('click', (e) => {
-            e.stopPropagation();
-            dropdown.classList.toggle('open');
-        });
-        menu.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const item = e.target.closest('.astryx-dropdown-item');
-            if (!item) return;
-            dropdown.classList.remove('open');
-            this.applyWindowSize(APP_CONFIG.WINDOW_SIZE_PRESETS[Number(item.dataset.value)]);
+        Dropdown.wire(dropdown, {
+            onSelect: item => this.applyWindowSize(APP_CONFIG.WINDOW_SIZE_PRESETS[Number(item.dataset.value)])
         });
     },
 
@@ -543,25 +513,8 @@ const UIManager = {
         }
         document.getElementById('manage-time-zone').value = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-        const trigger = document.getElementById('manage-bortle-trigger');
         const dropdown = document.getElementById('manage-bortle-dropdown');
-        const menu = document.getElementById('manage-bortle-menu');
-        const label = document.getElementById('manage-bortle-label');
-        if (trigger && dropdown && menu) {
-            trigger.addEventListener('click', (e) => {
-                e.stopPropagation();
-                dropdown.classList.toggle('open');
-            });
-            menu.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const item = e.target.closest('.astryx-dropdown-item');
-                if (!item) return;
-                menu.querySelectorAll('.astryx-dropdown-item').forEach(i => i.classList.remove('selected'));
-                item.classList.add('selected');
-                if (label) label.textContent = item.textContent;
-                dropdown.classList.remove('open');
-            });
-        }
+        if (dropdown) Dropdown.wire(dropdown, { label: document.getElementById('manage-bortle-label'), markSelected: true });
     },
 
     /**
@@ -858,7 +811,6 @@ const UIManager = {
     populateBestMonthsModal() {
         const menu = document.getElementById('best-months-location-menu');
         const label = document.getElementById('best-months-location-label');
-        const trigger = document.getElementById('best-months-location-trigger');
         const dropdown = document.getElementById('best-months-location-dropdown');
         if (!menu) return;
 
@@ -892,22 +844,7 @@ const UIManager = {
             if (label) label.textContent = currentLocation;
         }
 
-        if (trigger) {
-            trigger.addEventListener('click', (e) => {
-                e.stopPropagation();
-                dropdown.classList.toggle('open');
-            });
-        }
-
-        menu.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const item = e.target.closest('.astryx-dropdown-item');
-            if (!item) return;
-            menu.querySelectorAll('.astryx-dropdown-item').forEach(i => i.classList.remove('selected'));
-            item.classList.add('selected');
-            if (label) label.textContent = item.textContent;
-            dropdown.classList.remove('open');
-        });
+        if (dropdown) Dropdown.wire(dropdown, { label, markSelected: true });
     },
 
     /**
@@ -1148,17 +1085,7 @@ const UIManager = {
             item.textContent = section.dataset.label;
             menu.appendChild(item);
         });
-        document.getElementById('settings-group-trigger').addEventListener('click', (e) => {
-            e.stopPropagation();
-            dropdown.classList.toggle('open');
-        });
-        menu.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const item = e.target.closest('.astryx-dropdown-item');
-            if (!item) return;
-            this.showSettingsGroup(item.dataset.value);
-            dropdown.classList.remove('open');
-        });
+        Dropdown.wire(dropdown, { onSelect: item => this.showSettingsGroup(item.dataset.value) });
         this.showSettingsGroup(sections[0].dataset.group);
     },
 
@@ -1178,25 +1105,12 @@ const UIManager = {
                 item.classList.toggle('selected', item.dataset.value === dateFormat);
             });
             dateFormatLabel.textContent = dateFormatMenu.querySelector('.astryx-dropdown-item.selected').textContent;
-            document.getElementById('date-format-trigger').addEventListener('click', (e) => {
-                e.stopPropagation();
-                dateFormatDropdown.classList.toggle('open');
-            });
-            dateFormatMenu.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const item = e.target.closest('.astryx-dropdown-item');
-                if (!item) return;
-                dateFormatMenu.querySelectorAll('.astryx-dropdown-item').forEach(i => i.classList.remove('selected'));
-                item.classList.add('selected');
-                dateFormatLabel.textContent = item.textContent;
-                dateFormatDropdown.classList.remove('open');
-            });
+            Dropdown.wire(dateFormatDropdown, { label: dateFormatLabel, markSelected: true });
         }
 
         // Global minimum altitude
         const minAltMenu = document.getElementById('global-min-altitude-menu');
         const minAltLabel = document.getElementById('global-min-altitude-label');
-        const minAltTrigger = document.getElementById('global-min-altitude-trigger');
         const minAltDropdown = document.getElementById('global-min-altitude-dropdown');
         if (minAltMenu) {
             const minAlt = String(SettingsManager.getGlobalMinAltitude());
@@ -1206,21 +1120,7 @@ const UIManager = {
             const selected = minAltMenu.querySelector('.astryx-dropdown-item.selected');
             if (minAltLabel && selected) minAltLabel.textContent = selected.textContent;
 
-            if (minAltTrigger) {
-                minAltTrigger.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    minAltDropdown.classList.toggle('open');
-                });
-            }
-            minAltMenu.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const item = e.target.closest('.astryx-dropdown-item');
-                if (!item) return;
-                minAltMenu.querySelectorAll('.astryx-dropdown-item').forEach(i => i.classList.remove('selected'));
-                item.classList.add('selected');
-                if (minAltLabel) minAltLabel.textContent = item.textContent;
-                minAltDropdown.classList.remove('open');
-            });
+            Dropdown.wire(minAltDropdown, { label: minAltLabel, markSelected: true });
         }
 
         // Filter defaults
@@ -1273,7 +1173,6 @@ const UIManager = {
         // Backup delay
         const backupDelayMenu = document.getElementById('backup-delay-menu');
         const backupDelayLabel = document.getElementById('backup-delay-label');
-        const backupDelayTrigger = document.getElementById('backup-delay-trigger');
         const backupDelayDropdown = document.getElementById('backup-delay-dropdown');
         if (backupDelayMenu) {
             const delay = String(SettingsManager.getBackupDelayMinutes());
@@ -1283,27 +1182,12 @@ const UIManager = {
             const selected = backupDelayMenu.querySelector('.astryx-dropdown-item.selected');
             if (backupDelayLabel && selected) backupDelayLabel.textContent = selected.textContent;
 
-            if (backupDelayTrigger) {
-                backupDelayTrigger.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    backupDelayDropdown.classList.toggle('open');
-                });
-            }
-            backupDelayMenu.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const item = e.target.closest('.astryx-dropdown-item');
-                if (!item) return;
-                backupDelayMenu.querySelectorAll('.astryx-dropdown-item').forEach(i => i.classList.remove('selected'));
-                item.classList.add('selected');
-                if (backupDelayLabel) backupDelayLabel.textContent = item.textContent;
-                backupDelayDropdown.classList.remove('open');
-            });
+            Dropdown.wire(backupDelayDropdown, { label: backupDelayLabel, markSelected: true });
         }
 
         // Backup reminder interval
         const backupReminderMenu = document.getElementById('backup-reminder-menu');
         const backupReminderLabel = document.getElementById('backup-reminder-label');
-        const backupReminderTrigger = document.getElementById('backup-reminder-trigger');
         const backupReminderDropdown = document.getElementById('backup-reminder-dropdown');
         if (backupReminderMenu) {
             const days = String(SettingsManager.getBackupReminderDays());
@@ -1313,21 +1197,7 @@ const UIManager = {
             const selected = backupReminderMenu.querySelector('.astryx-dropdown-item.selected');
             if (backupReminderLabel && selected) backupReminderLabel.textContent = selected.textContent;
 
-            if (backupReminderTrigger) {
-                backupReminderTrigger.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    backupReminderDropdown.classList.toggle('open');
-                });
-            }
-            backupReminderMenu.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const item = e.target.closest('.astryx-dropdown-item');
-                if (!item) return;
-                backupReminderMenu.querySelectorAll('.astryx-dropdown-item').forEach(i => i.classList.remove('selected'));
-                item.classList.add('selected');
-                if (backupReminderLabel) backupReminderLabel.textContent = item.textContent;
-                backupReminderDropdown.classList.remove('open');
-            });
+            Dropdown.wire(backupReminderDropdown, { label: backupReminderLabel, markSelected: true });
         }
     },
 
@@ -1929,26 +1799,16 @@ const UIManager = {
         // Populate dropdown
         this.updateSidebarLocationDropdown();
 
-        // Toggle open/close
-        trigger.addEventListener('click', (e) => {
-            e.stopPropagation();
-            dropdown.classList.toggle('open');
-        });
-
-        // Handle selection
-        menu.addEventListener('click', async (e) => {
-            e.stopPropagation();
-            const item = e.target.closest('.astryx-dropdown-item');
-            if (!item) return;
-            const locationName = item.dataset.value;
-            const label = document.getElementById('location-dropdown-label');
-            if (label) label.textContent = locationName;
-            dropdown.classList.remove('open');
-            await SettingsManager.setSelectedLocation(locationName);
-            if (!this.locationHasBestMonths(locationName)) {
-                await this.autoCalculateBestMonths(locationName);
-            } else {
-                await this.offerBestMonthsRecalc(locationName);
+        Dropdown.wire(dropdown, {
+            label: document.getElementById('location-dropdown-label'),
+            onSelect: async (item) => {
+                const locationName = item.dataset.value;
+                await SettingsManager.setSelectedLocation(locationName);
+                if (!this.locationHasBestMonths(locationName)) {
+                    await this.autoCalculateBestMonths(locationName);
+                } else {
+                    await this.offerBestMonthsRecalc(locationName);
+                }
             }
         });
 

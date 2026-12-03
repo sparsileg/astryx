@@ -285,46 +285,26 @@ const FOVView = {
      */
     setupEventListeners() {
         // Telescope selection
-        const telescopeTrigger = document.getElementById('fov-telescope-trigger');
         const telescopeDropdown = document.getElementById('fov-telescope-dropdown');
-        const telescopeMenu = document.getElementById('fov-telescope-menu');
-        if (telescopeTrigger && telescopeDropdown && telescopeMenu) {
-            telescopeTrigger.addEventListener('click', (e) => {
-                e.stopPropagation();
-                telescopeDropdown.classList.toggle('open');
-            });
-            telescopeMenu.addEventListener('click', async (e) => {
-                e.stopPropagation();
-                const item = e.target.closest('.astryx-dropdown-item');
-                if (!item) return;
-                const value = item.dataset.value;
-                const label = document.getElementById('fov-telescope-label');
-                if (label) label.textContent = value || 'Select telescope...';
-                telescopeDropdown.classList.remove('open');
-                await SettingsManager.setSelectedTelescope(value || null);
-                this.calculate();
+        if (telescopeDropdown) {
+            Dropdown.wire(telescopeDropdown, {
+                label: document.getElementById('fov-telescope-label'),
+                onSelect: async (item) => {
+                    await SettingsManager.setSelectedTelescope(item.dataset.value || null);
+                    this.calculate();
+                }
             });
         }
 
         // Sensor selection
-        const sensorTrigger = document.getElementById('fov-sensor-trigger');
         const sensorDropdown = document.getElementById('fov-sensor-dropdown');
-        const sensorMenu = document.getElementById('fov-sensor-menu');
-        if (sensorTrigger && sensorDropdown && sensorMenu) {
-            sensorTrigger.addEventListener('click', (e) => {
-                e.stopPropagation();
-                sensorDropdown.classList.toggle('open');
-            });
-            sensorMenu.addEventListener('click', async (e) => {
-                e.stopPropagation();
-                const item = e.target.closest('.astryx-dropdown-item');
-                if (!item) return;
-                const value = item.dataset.value;
-                const label = document.getElementById('fov-sensor-label');
-                if (label) label.textContent = value || 'Select sensor...';
-                sensorDropdown.classList.remove('open');
-                await SettingsManager.setSelectedSensor(value || null);
-                this.calculate();
+        if (sensorDropdown) {
+            Dropdown.wire(sensorDropdown, {
+                label: document.getElementById('fov-sensor-label'),
+                onSelect: async (item) => {
+                    await SettingsManager.setSelectedSensor(item.dataset.value || null);
+                    this.calculate();
+                }
             });
         }
 

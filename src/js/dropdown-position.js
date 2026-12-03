@@ -3,8 +3,8 @@
  * Keeps an open .astryx-dropdown menu on screen. A menu that would run past
  * the bottom of the window, or of a scrolling container such as a modal,
  * opens upward instead; one that fits neither way opens on the roomier side,
- * shortened to fit. Views open their own dropdowns, so this checks after
- * every click and none of them need to call it.
+ * shortened to fit. Dropdown.wire opens them, so this checks after every
+ * click and no view needs to call it.
  *
  * Also the one place open dropdowns close: a click anywhere closes every
  * open dropdown it isn't inside, so opening one closes the others, and

@@ -239,36 +239,27 @@ const YearlyObservabilityView = {
             subtitleEl.innerHTML = peakAltitudeStr + (bestMonthStr ? ' &nbsp;·&nbsp; ' + bestMonthStr : '');
         }
 
-        const yoTrigger = document.getElementById('yo-min-alt-trigger');
         const yoDropdown = document.getElementById('yo-min-alt-dropdown');
         const yoMenu = document.getElementById('yo-min-alt-menu');
         const yoLabel = document.getElementById('yo-min-alt-label');
 
-        if (yoTrigger && yoDropdown && yoMenu && yoLabel) {
+        if (yoDropdown && yoMenu && yoLabel) {
             // Set initial label
             const currentVal = inputs.minAltitude;
             const initialItem = yoMenu.querySelector(`[data-value="${currentVal}"]`);
             if (initialItem) yoLabel.textContent = initialItem.textContent;
 
             // Only attach listeners once
-            if (!yoTrigger._listenerAttached) {
-                yoTrigger._listenerAttached = true;
-
-                yoTrigger.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    yoDropdown.classList.toggle('open');
-                });
-
-                yoMenu.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    const item = e.target.closest('.astryx-dropdown-item');
-                    if (!item) return;
-                    yoLabel.textContent = item.textContent;
-                    yoDropdown.classList.remove('open');
-                    if (typeof VisibilityTargets !== 'undefined' && VisibilityTargets.currentTarget) {
-                        YearlyObservabilityView.currentTarget = VisibilityTargets.currentTarget;
+            if (!yoDropdown._listenerAttached) {
+                yoDropdown._listenerAttached = true;
+                Dropdown.wire(yoDropdown, {
+                    label: yoLabel,
+                    onSelect: () => {
+                        if (typeof VisibilityTargets !== 'undefined' && VisibilityTargets.currentTarget) {
+                            YearlyObservabilityView.currentTarget = VisibilityTargets.currentTarget;
+                        }
+                        YearlyObservabilityView.calculateYearly();
                     }
-                    YearlyObservabilityView.calculateYearly();
                 });
             }
         }

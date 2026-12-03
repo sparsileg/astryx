@@ -86,7 +86,7 @@ Builds, installers, and the GitHub Actions release workflow:
 | HTML escaping | `HtmlUtils.escapeHtml`, for text content and quoted attribute values alike |
 | Time / JD / timezone / DST | `TimeUtils`, `SettingsManager.isDSTActive` (an instant), `isDSTOnDate` (a night) |
 | Tooltips | `data-tooltip-key` → `TOOLTIPS` in `tooltips.js` |
-| Dropdowns | custom `.astryx-dropdown` (`-dropdown` / `-trigger` / `-label` / `-menu` IDs), not native `<select>` |
+| Dropdowns | custom `.astryx-dropdown` (`-dropdown` / `-trigger` / `-label` / `-menu` IDs), not native `<select>`; wired with `Dropdown.wire` (`dropdown.js`) |
 | Themes | CSS custom properties, one file per theme in `src/css/themes/` (Dark, Light, Matrix, Night, Flat) |
 | PDF output | pdfmake (`src/include/`) |
 

@@ -97,34 +97,24 @@ const ToDoView = {
      * Initialize sort dropdown and toggle button from template
      */
     addSortDropdown() {
-        const trigger = document.getElementById('todo-sort-trigger');
         const dropdown = document.getElementById('todo-sort-dropdown');
         const menu = document.getElementById('todo-sort-menu');
         const label = document.getElementById('todo-sort-label');
 
-        if (trigger && dropdown && menu && label) {
+        if (dropdown && menu && label) {
             // Set initial label
             const initialItem = menu.querySelector(`[data-value="${this.currentSort}"]`);
             if (initialItem) label.textContent = initialItem.textContent;
 
-            // Toggle open/close
-            trigger.addEventListener('click', (e) => {
-                e.stopPropagation();
-                dropdown.classList.toggle('open');
-            });
-
-            // Handle selection
-            menu.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const item = e.target.closest('.astryx-dropdown-item');
-                if (!item) return;
-                const newSort = item.dataset.value;
-                label.textContent = item.textContent;
-                dropdown.classList.remove('open');
-                if (newSort !== this.currentSort) {
-                    this.currentSort = newSort;
-                    this.updateToggleButton();
-                    this.renderToDoList();
+            Dropdown.wire(dropdown, {
+                label,
+                onSelect: (item) => {
+                    const newSort = item.dataset.value;
+                    if (newSort !== this.currentSort) {
+                        this.currentSort = newSort;
+                        this.updateToggleButton();
+                        this.renderToDoList();
+                    }
                 }
             });
         }

@@ -370,22 +370,11 @@ const DailyVisibilityView = {
                 if (button) DateInput.attachStepButton(button, dateInput, days, () => this.recalculate());
             });
         }
-        const dvMinAltTrigger = document.getElementById('dv-min-alt-trigger');
         const dvMinAltDropdown = document.getElementById('dv-min-alt-dropdown');
-        const dvMinAltMenu = document.getElementById('dv-min-alt-menu');
-        if (dvMinAltTrigger && dvMinAltDropdown && dvMinAltMenu) {
-            dvMinAltTrigger.addEventListener('click', (e) => {
-                e.stopPropagation();
-                dvMinAltDropdown.classList.toggle('open');
-            });
-            dvMinAltMenu.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const item = e.target.closest('.astryx-dropdown-item');
-                if (!item) return;
-                const label = document.getElementById('dv-min-alt-label');
-                if (label) label.textContent = item.textContent;
-                dvMinAltDropdown.classList.remove('open');
-                this.recalculate();
+        if (dvMinAltDropdown) {
+            Dropdown.wire(dvMinAltDropdown, {
+                label: document.getElementById('dv-min-alt-label'),
+                onSelect: () => this.recalculate()
             });
         }
         document.getElementById('dv-use-horizon')?.addEventListener('change', () => this.recalculate());

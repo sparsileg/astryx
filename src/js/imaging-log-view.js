@@ -76,46 +76,24 @@ const ImagingLogView = {
         }
 
         // Status filter dropdown
-        const statusTrigger = document.getElementById('imaging-log-status-trigger');
         const statusDropdown = document.getElementById('imaging-log-status-dropdown');
-        const statusMenu = document.getElementById('imaging-log-status-menu');
-        if (statusTrigger && statusDropdown && statusMenu && !statusTrigger._listenerAttached) {
-            statusTrigger._listenerAttached = true;
-            statusTrigger.addEventListener('click', (e) => {
-                e.stopPropagation();
-                statusDropdown.classList.toggle('open');
-            });
-            statusMenu.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const item = e.target.closest('.astryx-dropdown-item');
-                if (!item) return;
-                statusMenu.querySelectorAll('.astryx-dropdown-item').forEach(i => i.classList.remove('selected'));
-                item.classList.add('selected');
-                document.getElementById('imaging-log-status-label').textContent = item.textContent;
-                statusDropdown.classList.remove('open');
-                this.renderProjectList();
+        if (statusDropdown && !statusDropdown._listenerAttached) {
+            statusDropdown._listenerAttached = true;
+            Dropdown.wire(statusDropdown, {
+                label: document.getElementById('imaging-log-status-label'),
+                markSelected: true,
+                onSelect: () => this.renderProjectList()
             });
         }
 
         // Sort dropdown
-        const sortTrigger = document.getElementById('imaging-log-sort-trigger');
         const sortDropdown = document.getElementById('imaging-log-sort-dropdown');
-        const sortMenu = document.getElementById('imaging-log-sort-menu');
-        if (sortTrigger && sortDropdown && sortMenu && !sortTrigger._listenerAttached) {
-            sortTrigger._listenerAttached = true;
-            sortTrigger.addEventListener('click', (e) => {
-                e.stopPropagation();
-                sortDropdown.classList.toggle('open');
-            });
-            sortMenu.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const item = e.target.closest('.astryx-dropdown-item');
-                if (!item) return;
-                sortMenu.querySelectorAll('.astryx-dropdown-item').forEach(i => i.classList.remove('selected'));
-                item.classList.add('selected');
-                document.getElementById('imaging-log-sort-label').textContent = item.textContent;
-                sortDropdown.classList.remove('open');
-                this.renderProjectList();
+        if (sortDropdown && !sortDropdown._listenerAttached) {
+            sortDropdown._listenerAttached = true;
+            Dropdown.wire(sortDropdown, {
+                label: document.getElementById('imaging-log-sort-label'),
+                markSelected: true,
+                onSelect: () => this.renderProjectList()
             });
         }
     },
@@ -417,7 +395,7 @@ const ImagingLogView = {
      * Initialize project modal
      */
     async initializeProjectModal(projectId) {
-        this._wireSessionDropdown('project-status-trigger', 'project-status-dropdown', 'project-status-menu', 'project-status-label');
+        this._wireSessionDropdown('project-status');
         const expandBtn = document.getElementById('project-notes-expand-btn');
         const notesTextarea = document.getElementById('project-notes');
         if (expandBtn && notesTextarea) {
@@ -735,29 +713,11 @@ const ImagingLogView = {
     },
 
     /**
-     * Helper: wire a session modal dropdown trigger
+     * Helper: wire a modal dropdown, `${id}-dropdown` with its `${id}-label`
      */
-    _wireSessionDropdown(triggerId, dropdownId, menuId, labelId) {
-        const trigger = document.getElementById(triggerId);
-        const dropdown = document.getElementById(dropdownId);
-        const menu = document.getElementById(menuId);
-        if (!trigger || !dropdown || !menu) return;
-
-        trigger.addEventListener('click', (e) => {
-            e.stopPropagation();
-            dropdown.classList.toggle('open');
-        });
-
-        menu.addEventListener('click', (e) => {
-            e.stopPropagation();
-            const item = e.target.closest('.astryx-dropdown-item');
-            if (!item) return;
-            menu.querySelectorAll('.astryx-dropdown-item').forEach(i => i.classList.remove('selected'));
-            item.classList.add('selected');
-            const label = document.getElementById(labelId);
-            if (label) label.textContent = item.textContent;
-            dropdown.classList.remove('open');
-        });
+    _wireSessionDropdown(id) {
+        const dropdown = document.getElementById(`${id}-dropdown`);
+        if (dropdown) Dropdown.wire(dropdown, { label: document.getElementById(`${id}-label`), markSelected: true });
     },
 
     /**
@@ -792,11 +752,11 @@ const ImagingLogView = {
         await this.populateSessionEquipmentDropdowns();
 
         // Wire static dropdowns
-        this._wireSessionDropdown('session-bin-trigger', 'session-bin-dropdown', 'session-bin-menu', 'session-bin-label');
-        this._wireSessionDropdown('session-clouds-trigger', 'session-clouds-dropdown', 'session-clouds-menu', 'session-clouds-label');
-        this._wireSessionDropdown('session-smoke-trigger', 'session-smoke-dropdown', 'session-smoke-menu', 'session-smoke-label');
-        this._wireSessionDropdown('session-seeing-trigger', 'session-seeing-dropdown', 'session-seeing-menu', 'session-seeing-label');
-        this._wireSessionDropdown('session-transparency-trigger', 'session-transparency-dropdown', 'session-transparency-menu', 'session-transparency-label');
+        this._wireSessionDropdown('session-bin');
+        this._wireSessionDropdown('session-clouds');
+        this._wireSessionDropdown('session-smoke');
+        this._wireSessionDropdown('session-seeing');
+        this._wireSessionDropdown('session-transparency');
 
         // Set up integration time calculation
         const subLength = document.getElementById('session-sub-length');
@@ -865,19 +825,19 @@ const ImagingLogView = {
     async populateSessionEquipmentDropdowns() {
         const locations = DataManager.getLocations();
         this._populateSessionDropdown('session-location-menu', 'session-location-label', Object.keys(locations).sort(), 'Select location...');
-        this._wireSessionDropdown('session-location-trigger', 'session-location-dropdown', 'session-location-menu', 'session-location-label');
+        this._wireSessionDropdown('session-location');
 
         const telescopes = DataManager.getTelescopes();
         this._populateSessionDropdown('session-telescope-menu', 'session-telescope-label', Object.keys(telescopes).sort(), 'Select telescope...');
-        this._wireSessionDropdown('session-telescope-trigger', 'session-telescope-dropdown', 'session-telescope-menu', 'session-telescope-label');
+        this._wireSessionDropdown('session-telescope');
 
         const sensors = DataManager.getSensors();
         this._populateSessionDropdown('session-sensor-menu', 'session-sensor-label', Object.keys(sensors).sort(), 'Select sensor...');
-        this._wireSessionDropdown('session-sensor-trigger', 'session-sensor-dropdown', 'session-sensor-menu', 'session-sensor-label');
+        this._wireSessionDropdown('session-sensor');
 
         const filters = DataManager.getFilters();
         this._populateSessionDropdown('session-filter-menu', 'session-filter-label', Object.keys(filters).sort(), 'Select filter...');
-        this._wireSessionDropdown('session-filter-trigger', 'session-filter-dropdown', 'session-filter-menu', 'session-filter-label');
+        this._wireSessionDropdown('session-filter');
     },
 
     /**
@@ -1327,7 +1287,6 @@ const ImagingLogView = {
         const manualFields = document.getElementById('manual-fields');
 
         const catalogPrefixMenu = document.getElementById('program-catalog-prefix-menu');
-        const catalogPrefixTrigger = document.getElementById('program-catalog-prefix-trigger');
         const catalogPrefixDropdown = document.getElementById('program-catalog-prefix-dropdown');
         const catalogPrefixLabel = document.getElementById('program-catalog-prefix-label');
         if (catalogPrefixMenu) {
@@ -1346,21 +1305,9 @@ const ImagingLogView = {
                 catalogPrefixMenu.appendChild(item);
             });
 
-            if (catalogPrefixTrigger && !catalogPrefixTrigger._listenerAttached) {
-                catalogPrefixTrigger._listenerAttached = true;
-                catalogPrefixTrigger.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    catalogPrefixDropdown.classList.toggle('open');
-                });
-                catalogPrefixMenu.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    const item = e.target.closest('.astryx-dropdown-item');
-                    if (!item) return;
-                    catalogPrefixMenu.querySelectorAll('.astryx-dropdown-item').forEach(i => i.classList.remove('selected'));
-                    item.classList.add('selected');
-                    if (catalogPrefixLabel) catalogPrefixLabel.textContent = item.textContent;
-                    catalogPrefixDropdown.classList.remove('open');
-                });
+            if (catalogPrefixDropdown && !catalogPrefixDropdown._listenerAttached) {
+                catalogPrefixDropdown._listenerAttached = true;
+                Dropdown.wire(catalogPrefixDropdown, { label: catalogPrefixLabel, markSelected: true });
             }
         }
 
