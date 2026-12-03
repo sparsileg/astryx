@@ -46,3 +46,35 @@
 #send-to-optimizer-btn div {
     font-size: 0.75rem;
 }
+
+.filter-radio-row {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    font-size: 0.9rem;
+    margin-bottom: 0.75rem;
+}
+
+.filter-label {
+    min-width: 90px;
+}
+
+.filter-dropdown-actions {
+    display: flex;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+#filter-results-card .filter-results-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.filter-results-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    align-items: flex-end;
+}

@@ -250,3 +250,49 @@
     margin-top: 0.5rem;
     font-size: 0.9rem;
 }
+
+/* Manage Locations dialog */
+.location-intro {
+    color: var(--text-secondary);
+    line-height: 1.6;
+    margin-bottom: 1rem;
+}
+
+.location-form {
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.location-row {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.location-row-name {
+    grid-template-columns: 2fr 1.5fr 1fr;
+}
+
+.location-row-coords {
+    grid-template-columns: 1fr 1fr 1fr;
+}
+
+.location-hint {
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    margin-top: 0.25rem;
+}
+
+.form-group.location-list-section {
+    margin-top: 1rem;
+}
+
+/* Manage Equipment dialog */
+.equipment-divider {
+    margin: 1.5rem 0;
+    border: none;
+    border-top: 1px solid var(--border-color);
+}
+
+.equipment-panel[hidden] {
+    display: none;
+}

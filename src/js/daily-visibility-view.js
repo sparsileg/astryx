@@ -444,8 +444,8 @@ const DailyVisibilityView = {
             card.appendChild(body);
             messageDiv?.replaceChildren(card);
             if (messageDiv) messageDiv.style.display = 'block';
-            document.getElementById('info-cards-container').style.display = 'none';
-            document.getElementById('timeline-section').style.display = 'none';
+            document.getElementById('info-cards-container').hidden = true;
+            document.getElementById('timeline-section').hidden = true;
             return;
         }
 
@@ -453,8 +453,8 @@ const DailyVisibilityView = {
         if (messageDiv) messageDiv.style.display = 'none';
 
         // Show analysis sections
-        document.getElementById('info-cards-container').style.display = 'grid';
-        document.getElementById('timeline-section').style.display = 'block';
+        document.getElementById('info-cards-container').hidden = false;
+        document.getElementById('timeline-section').hidden = false;
 
         // Build title — target name and common name only, no date
         let titleText = data.targetName;

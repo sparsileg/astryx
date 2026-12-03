@@ -262,13 +262,13 @@
                 <h3>🎯 Target Search &amp; Filter</h3>
               </div>
               <div class="card-body">
-                <div id="target-source-radio" style="display: flex; gap: 1rem; align-items: center; font-size: 0.9rem; margin-bottom: 0.75rem;">
+                <div id="target-source-radio" class="filter-radio-row">
                   <span>Data to search:</span>
-                  <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                  <label class="check-label">
                     <input type="radio" name="target-filter-scope" value="all" checked>
                     <span>All Targets</span>
                   </label>
-                  <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                  <label class="check-label">
                     <input type="radio" name="target-filter-scope" value="todo">
                     <span>To Do List</span>
                   </label>
@@ -288,16 +288,16 @@
                 <div class="target-search-filter-divider"></div>
 
                 <!-- Catalog Filter -->
-                <div class="form-group form-inline" style="margin-bottom: 0.75rem;">
-                  <label class="tooltip-host has-tip" style="min-width: 90px;"
+                <div class="form-group form-inline u-mb-075">
+                  <label class="tooltip-host has-tip filter-label"
                          data-tooltip-key="ts_catalog">Catalog:</label>
-                  <div class="astryx-dropdown" style="flex: 1;">
+                  <div class="astryx-dropdown u-flex-1">
                     <div class="astryx-dropdown-trigger" id="target-filter-catalog-trigger">
                       <span id="target-filter-catalog-label">No selection</span>
                       <span class="astryx-dropdown-arrow">▼</span>
                     </div>
                     <div class="astryx-dropdown-menu astryx-dropdown-menu--fit-content" id="target-filter-catalog-menu">
-                      <div style="display: flex; gap: 0.5rem; padding: 0.5rem; border-bottom: 1px solid var(--border-color);">
+                      <div class="filter-dropdown-actions">
                         <button type="button" class="btn-secondary btn-sm" id="catalog-select-all">Select All</button>
                         <button type="button" class="btn-secondary btn-sm" id="catalog-select-none">Select None</button>
                       </div>
@@ -307,16 +307,16 @@
                 </div>
 
                 <!-- Type Filter -->
-                <div class="form-group form-inline" style="margin-bottom: 0.75rem;">
-                  <label class="tooltip-host has-tip" style="min-width: 90px;"
+                <div class="form-group form-inline u-mb-075">
+                  <label class="tooltip-host has-tip filter-label"
                          data-tooltip-key="ts_type">Type:</label>
-                  <div class="astryx-dropdown" style="flex: 1;">
+                  <div class="astryx-dropdown u-flex-1">
                     <div class="astryx-dropdown-trigger" id="target-filter-type-trigger">
                       <span id="target-filter-type-label">No selection</span>
                       <span class="astryx-dropdown-arrow">▼</span>
                     </div>
                     <div class="astryx-dropdown-menu astryx-dropdown-menu--fit-content" id="target-filter-type-menu">
-                      <div style="display: flex; gap: 0.5rem; padding: 0.5rem; border-bottom: 1px solid var(--border-color);">
+                      <div class="filter-dropdown-actions">
                         <button type="button" class="btn-secondary btn-sm" id="type-select-all">Select All</button>
                         <button type="button" class="btn-secondary btn-sm" id="type-select-none">Select None</button>
                       </div>
@@ -326,10 +326,10 @@
                 </div>
 
                 <!-- Month Filter -->
-                <div class="form-group form-inline" style="margin-bottom: 0.75rem;">
-                  <label class="tooltip-host has-tip" style="min-width: 90px;"
+                <div class="form-group form-inline u-mb-075">
+                  <label class="tooltip-host has-tip filter-label"
                          data-tooltip-key="ts_month">Visibility:</label>
-                  <div class="astryx-dropdown" style="flex: 1;">
+                  <div class="astryx-dropdown u-flex-1">
                     <div class="astryx-dropdown-trigger" id="target-filter-month-trigger">
                       <span id="target-filter-month-label">Any month</span>
                       <span class="astryx-dropdown-arrow">▼</span>
@@ -353,23 +353,23 @@
                 </div>
 
                 <!-- Size Filter -->
-                <div class="form-group form-inline" style="margin-bottom: 0.75rem;">
-                  <label for="target-filter-size" class="tooltip-host has-tip" style="min-width: 90px;"
+                <div class="form-group form-inline u-mb-075">
+                  <label for="target-filter-size" class="tooltip-host has-tip filter-label"
                          data-tooltip-key="ts_minSize">Min Size (′):</label>
-                  <input type="number" id="target-filter-size" style="flex: 1;" placeholder="Min..." min="0" step="0.1" value="4.0">
+                  <input type="number" id="target-filter-size" class="u-flex-1" placeholder="Min..." min="0" step="0.1" value="4.0">
                 </div>
 
                 <!-- Magnitude Filter -->
-                <div class="form-group form-inline" style="margin-bottom: 0.75rem;">
-                  <label for="target-filter-magnitude" class="tooltip-host has-tip" style="min-width: 90px;"
+                <div class="form-group form-inline u-mb-075">
+                  <label for="target-filter-magnitude" class="tooltip-host has-tip filter-label"
                          data-tooltip-key="ts_limitMag">Limiting Mag:</label>
-                  <input type="number" id="target-filter-magnitude" style="flex: 1;" placeholder="Max..." step="0.1" value="14.5">
+                  <input type="number" id="target-filter-magnitude" class="u-flex-1" placeholder="Max..." step="0.1" value="14.5">
                 </div>
 
                 <!-- Filter Actions -->
                 <div id="target-filter-buttons">
                   <!--
-                      <button id="target-filter-apply-btn" class="btn-primary" style="flex: 1;">Apply</button>
+                      <button id="target-filter-apply-btn" class="btn-primary u-flex-1">Apply</button>
                       -->
                       <button id="target-filter-reset-btn" class="btn-secondary">Reset</button>
                 </div>
@@ -378,7 +378,7 @@
             </div> <!-- end of target search & filter -->
 
             <!-- Hidden controls used by modals - do not remove -->
-            <div style="display: none;">
+            <div hidden>
               <input type="range" id="min-altitude" min="0" max="90" value="35" step="1">
               <span id="altitude-display">35°</span>
               <button id="mode-daily-btn"></button>
@@ -401,9 +401,9 @@
 
             <!-- Filter Results Card -->
             <div class="card card-no-margin" id="filter-results-card">
-              <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+              <div class="card-header filter-results-header">
                 <h3 id="filter-results-label">📋 Results</h3>
-                <div id="filter-results-options" style="display: flex; flex-direction: column; gap: 0.35rem; align-items: flex-end;">
+                <div id="filter-results-options" class="filter-results-options">
                   <button id="create-imaging-program-btn" class="btn-secondary btn-sm tooltip-host" data-tooltip-key="ts_createIP">
                     <div class="has-tip">Create Imaging Program</div>
                   </button>
@@ -429,7 +429,7 @@
       <!-- Create Program from filter template -->
       <template id="create-program-from-filter-template">
         <div class="modal-body">
-          <p style="margin-bottom: 1rem; color: var(--text-secondary);">
+          <p class="dialog-text">
             Create a new imaging program with
             <strong><span id="filter-target-count">0</span> targets</strong>
             from the current filter results.
@@ -451,12 +451,12 @@
       <!-- Filter Results Too Many Template -->
       <template id="filter-results-too-many-template">
         <div class="modal-body">
-          <p style="margin-bottom: 1rem; color: var(--text-secondary); text-align: center;">
+          <p class="dialog-text dialog-text-center">
             You have <strong><span id="too-many-count">0</span>
               results</strong>, which exceeds the maximum of <strong>199
               targets</strong> allowed for an automagically generated imaging program.
           </p>
-          <p style="margin-bottom: 1.5rem; color: var(--text-secondary); text-align: center;">
+          <p class="dialog-text dialog-text-center dialog-text-last">
             Please refine your filters to reduce the number of results.
           </p>
         </div>
@@ -505,7 +505,7 @@
           </div>
 
           <!-- Gradient Timeline Container (moved to top) -->
-          <div id="timeline-section" style="display: none;">
+          <div id="timeline-section" hidden>
             <div class="timeline-legend">
               <span>☀️↓↑ Astronomical dusk/dawn</span>
               <span>🌙↑↓ Moon rise/set</span>
@@ -540,7 +540,7 @@
             </div>
 
             <!-- Three Information Cards (matching original) -->
-            <div id="info-cards-container" class="info-cards-grid" style="display: none;">
+            <div id="info-cards-container" class="info-cards-grid" hidden>
               <!-- Moon Details Card -->
               <div class="info-card" id="dv-moon-details">
                 <h3>Moon Details</h3>
@@ -682,14 +682,14 @@
       <!-- Manage Locations Modal Template -->
       <template id="manage-locations-template">
         <div>
-          <p style="color: var(--text-secondary); line-height: 1.6; margin-bottom: 1rem;">
+          <p class="location-intro">
             Add, edit, or delete observer locations. Each location stores coordinates, timezone, and observing conditions.
           </p>
           <!-- Add/Edit Location Form -->
-          <div style="padding-bottom: 1rem; border-bottom: 1px solid var(--border-color);">
-            <h4 id="location-form-title" style="margin-bottom: 0.75rem;">Add New Location</h4>
+          <div class="location-form">
+            <h4 id="location-form-title" class="u-mb-075">Add New Location</h4>
             <!-- Row 1: Name, Time Zone, Bortle -->
-            <div style="display: grid; grid-template-columns: 2fr 1.5fr 1fr; gap: 0.75rem;">
+            <div class="location-row location-row-name">
               <div class="form-group">
                 <label for="manage-location-name">Location Name*</label>
                 <input type="text" id="manage-location-name" placeholder="e.g., Home, Dark Site, etc.">
@@ -721,7 +721,7 @@
               </div>
             </div>
             <!-- Row 2: Latitude, Longitude, Elevation -->
-            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.75rem;">
+            <div class="location-row location-row-coords">
               <div class="form-group">
                 <label for="manage-latitude">Latitude (°)*</label>
                 <input type="number" id="manage-latitude" step="0.000001" placeholder="e.g., 38.99081" min="-90" max="90">
@@ -739,13 +739,13 @@
             <div class="form-group">
               <label class="tooltip-host" data-tooltip-key="ml_horizProf" for="manage-horizon">Horizon Profile</label>
               <textarea id="manage-horizon" rows="8" placeholder="Paste Stellarium horizon.txt here (azimuth elevation, one per line)&#10;Example:&#10;0 0&#10;90 5&#10;180 3&#10;270 0"></textarea>
-              <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">
+              <div class="location-hint">
                 Format: azimuth elevation (space-separated, one point per line). Minimum 4 points required.
               </div>
             </div>
           </div>
           <!-- Location List -->
-          <div class="form-group" style="margin-top: 1rem;">
+          <div class="form-group location-list-section">
             <h4>Existing Locations</h4>
             <div id="location-list">
               <!-- Locations will be populated here -->
@@ -784,13 +784,13 @@
             <input type="number" id="telescope-multiplier" step="0.01" value="1.0" placeholder="e.g., 0.63 or 2.0">
           </div>
           <button class="btn btn-primary btn-sm" id="equipment-save-telescope-btn">Save Telescope</button>
-          <hr style="margin: 1.5rem 0; border: none; border-top: 1px solid var(--border-color);">
+          <hr class="equipment-divider">
           <h4>Saved Telescopes</h4>
           <div id="telescope-list"></div>
         </div>
 
         <!-- Sensors Panel -->
-        <div class="equipment-panel" id="equipment-panel-sensors" style="display:none;">
+        <div class="equipment-panel" id="equipment-panel-sensors" hidden>
           <div class="form-group">
             <label for="sensor-name">Sensor Name</label>
             <input type="text" id="sensor-name" placeholder="e.g., ASI2600MC">
@@ -816,19 +816,19 @@
             </div>
           </div>
           <button class="btn btn-primary btn-sm" id="equipment-save-sensor-btn">Save Sensor</button>
-          <hr style="margin: 1.5rem 0; border: none; border-top: 1px solid var(--border-color);">
+          <hr class="equipment-divider">
           <h4>Saved Sensors</h4>
           <div id="sensor-list"></div>
         </div>
 
         <!-- Filters Panel -->
-        <div class="equipment-panel" id="equipment-panel-filters" style="display:none;">
+        <div class="equipment-panel" id="equipment-panel-filters" hidden>
           <div class="form-group">
             <label for="filter-name">Filter Name</label>
             <input type="text" id="filter-name" placeholder="e.g., Ha, OIII, L, R, G, B">
           </div>
           <button class="btn btn-primary btn-sm" id="equipment-save-filter-btn">Save Filter</button>
-          <hr style="margin: 1.5rem 0; border: none; border-top: 1px solid var(--border-color);">
+          <hr class="equipment-divider">
           <h4>Saved Filters</h4>
           <div id="filters-list"></div>
         </div>
@@ -1113,22 +1113,17 @@
 
         <div class="form-group">
           <label class="tooltip-host has-tip" data-tooltip-key="ilog_projectTargets">Targets</label>
-          <div style="margin-bottom: 0.5rem;">
+          <div class="u-mb-05">
             <input type="text"
                    id="project-target-search"
                    placeholder="Search targets to add..."
-                   style="width: 100%;">
+                   class="u-w-full">
           </div>
-          <div id="project-target-search-results"
-               style="max-height: 9.375rem; overflow-y: auto; margin-bottom: 1rem; border: 1px solid var(--border-color); border-radius: 4px;">
+          <div id="project-target-search-results" class="project-target-results">
           </div>
 
-          <div style="border: 1px solid var(--border-color);
-                      border-radius: 4px;
-                      padding: 0.5rem;
-                      min-height: 6.25rem;
-                      background: var(--card-bg);">
-            <strong style="display: block; margin-bottom: 0.5rem; color: var(--text-secondary);">Selected Targets:</strong>
+          <div class="project-selected-targets">
+            <strong class="project-selected-title">Selected Targets:</strong>
             <div id="project-selected-targets-list"></div>
           </div>
         </div>
@@ -1138,12 +1133,12 @@
           <input type="text"
                  id="project-published-link"
                  placeholder="https://www.astrobin.com/..."
-                 style="width: 100%;">
+                 class="u-w-full">
         </div>
 
         <div class="form-group">
-          <div style="display: flex; align-items: center; gap: 0.5rem;">
-            <label for="project-notes" class="tooltip-host has-tip" data-tooltip-key="ilog_projectNotes" style="margin-bottom: 0;">Notes</label>
+          <div class="project-notes-header">
+            <label for="project-notes" class="tooltip-host has-tip u-mb-0" data-tooltip-key="ilog_projectNotes">Notes</label>
             <button type="button"
                     class="btn-secondary btn-sm"
                     id="project-notes-expand-btn">
@@ -1169,12 +1164,12 @@
         <div class="form-group">
           <div class="form-group">
             <label class="tooltip-host has-tip" data-tooltip-key="ilog_programType">Program Type</label>
-            <div style="display: flex; gap: 1.5rem; margin-top: 0.5rem;">
-              <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+            <div class="program-type-options">
+              <label class="check-label">
                 <input type="radio" name="program-type" value="pattern" id="program-type-pattern">
                 <span>Catalog Pattern</span>
               </label>
-              <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+              <label class="check-label">
                 <input type="radio" name="program-type" value="manual" id="program-type-manual" checked>
                 <span>Manual List</span>
               </label>
@@ -1213,8 +1208,8 @@
                         placeholder="Enter target designations (one per line)&#10;M 31&#10;M 42&#10;NGC 7000"></textarea>
             </div>
             <div id="import-results" class="import-results" hidden>
-              <div id="import-results-summary" style="margin-bottom: 1rem;"></div>
-              <div id="import-results-matched" style="margin-bottom: 1rem;"></div>
+              <div id="import-results-summary" class="u-mb-1"></div>
+              <div id="import-results-matched" class="u-mb-1"></div>
               <div id="import-results-failed"></div>
             </div>
           </div>
@@ -1230,7 +1225,7 @@
           <div id="new-session-equipment">
             <h4>Equipment</h4>
 
-            <div class="form-row" style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem;">
+            <div class="form-row form-row-5">
               <div class="form-group">
                 <label for="session-date">Date *</label>
                 <input type="text" id="session-date" class="date-entry" maxlength="10">
@@ -1281,7 +1276,7 @@
               </div>
             </div>
 
-            <div class="form-row" style="display: grid; grid-template-columns: 0.92fr 1.16fr 0.92fr 1fr 1fr; gap: 1rem;">
+            <div class="form-row form-row-5-uneven">
               <div class="form-group">
                 <label for="session-rotation" class="tooltip-host has-tip" data-tooltip-key="ilog_sessionRotation">Rotation (°)</label>
                 <input type="number"
@@ -1342,15 +1337,15 @@
         <!-- Moon & Conditions -->
         <div class="settings-section">
           <div id="new-session-conditions">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-              <h4 style="margin: 0;">Moon & Conditions</h4>
+            <div class="session-conditions-header">
+              <h4>Moon & Conditions</h4>
               <button type="button"
                       class="btn-secondary btn-sm tooltip-host has-tip"
                       id="session-calc-moon-btn"
                       data-tooltip-key="ilog_sessionCalcMoon">Calculate Moon Data</button>
             </div>
 
-            <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 1rem;">
+            <div class="form-row form-row-4">
               <div class="form-group">
                 <label for="session-moon-set">Moon Set</label>
                 <input type="text" id="session-moon-set" placeholder="HH:MM" maxlength="5">
@@ -1380,7 +1375,7 @@
               </div>
             </div>
 
-            <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 1rem;">
+            <div class="form-row form-row-4">
               <div class="form-group">
                 <label>Clouds</label>
                 <div class="astryx-dropdown" id="session-clouds-dropdown">
@@ -1457,7 +1452,7 @@
           <div id="new-session-acquisition">
             <h4>Acquisition</h4>
 
-            <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 1rem;">
+            <div class="form-row form-row-4">
               <div class="form-group">
                 <label for="session-sub-length">Sub Length (seconds) * <span class="tooltip-icon tooltip-host" data-tooltip-key="ilog_sessionSubLength">?</span></label>
                 <input type="number"
@@ -1485,12 +1480,7 @@
 
               <div class="form-group">
                 <label>Integration Time</label>
-                <div id="session-integration-time"
-                     style="padding: 0.5rem;
-                            background: var(--hover-bg);
-                            border-radius: 4px;
-                            font-weight: 600;
-                            line-height: 2.5;">
+                <div id="session-integration-time" class="session-integration-time">
                   -
                 </div>
               </div>
@@ -1499,7 +1489,7 @@
         </div>
 
         <!-- Notes -->
-        <div class="settings-section" style="border-bottom: none;">
+        <div class="settings-section settings-section-last">
           <h4>Notes</h4>
 
           <div class="form-group">
@@ -1533,7 +1523,7 @@
               <button class="btn-primary" id="imaging-log-new-project-btn">+ New Project</button>
 
               <div class="imaging-log-filters">
-                <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <div class="imaging-log-filter-field">
                   <label for="imaging-log-project-search" class="tooltip-host has-tip" data-tooltip-key="ilog_projectSearch">Search</label>
                   <span class="search-clear-wrap">
                     <input type="text"
@@ -1542,7 +1532,7 @@
                     <button type="button" class="search-clear-btn" id="imaging-log-project-search-clear" aria-label="Clear search">✕</button>
                   </span>
                 </div>
-                <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <div class="imaging-log-filter-field">
                   <label class="tooltip-host has-tip" data-tooltip-key="ilog_statusFilter">Status</label>
                   <div class="astryx-dropdown" id="imaging-log-status-dropdown">
                     <div class="astryx-dropdown-trigger" id="imaging-log-status-trigger">
@@ -1561,7 +1551,7 @@
                   </div>
                 </div>
 
-                <div style="display: flex; flex-direction: column; gap: 0.25rem;">
+                <div class="imaging-log-filter-field">
                   <label>Sort By</label>
                   <div class="astryx-dropdown" id="imaging-log-sort-dropdown">
                     <div class="astryx-dropdown-trigger" id="imaging-log-sort-trigger">
@@ -1777,7 +1767,7 @@
                     <div class="astryx-dropdown-item" data-value="month">Best Month</div>
                   </div>
                 </div>
-                <button id="toggle-rise-chart" class="btn-toggle-chart btn-secondary btn-small tooltip-host has-tip" data-tooltip-key="todo_chart" style="visibility:hidden;">📊 Chart</button>
+                <button id="toggle-rise-chart" class="btn-toggle-chart u-invisible btn-secondary btn-small tooltip-host has-tip" data-tooltip-key="todo_chart">📊 Chart</button>
               </div>
               <div id="todo-status-legend" class="todo-status-legend"></div>
             </div>
@@ -2093,10 +2083,10 @@
             <div class="card-header">
               <h3>Dust Mote Distance Estimator <span class="tooltip-icon tooltip-host" data-tooltip-key="util_dustMote">?</span></h3>
             </div>
-            <div class="card-body" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem;">
+            <div class="card-body dust-mote-body">
               <!-- Left column: inputs -->
               <div>
-                <div class="form-row" style="margin-bottom: 0.75rem;">
+                <div class="form-row u-mb-075">
                   <div>
                     <label for="dust-telescope-select">Telescope</label>
                     <div class="astryx-dropdown" id="dust-telescope-dropdown">
@@ -2473,8 +2463,8 @@
         <div class="backup-success-icon">✓</div>
 
         <div class="backup-success-message">
-          <p style="font-size: 1.1rem; font-weight: 600; margin-bottom: 0.5rem;">Backup completed successfully</p>
-          <p style="color: var(--text-secondary);">
+          <p class="backup-success-title">Backup completed successfully</p>
+          <p class="backup-success-saved">
             Saved as: <span class="backup-success-filename" id="backup-success-filename">filename.zip</span>
           </p>
         </div>
@@ -2486,7 +2476,7 @@
           </div>
 
           <div class="backup-success-stats">
-            <div style="font-weight: 600; margin-bottom: 0.5rem; color: var(--text-color);">Data backed up:</div>
+            <div class="backup-success-stats-title">Data backed up:</div>
             <div id="backup-success-items">
               <!-- Items will be dynamically inserted here -->
             </div>

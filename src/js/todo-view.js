@@ -142,7 +142,7 @@ const ToDoView = {
     updateToggleButton() {
         const toggleBtn = document.getElementById('toggle-rise-chart');
         if (!toggleBtn) return;
-        toggleBtn.style.visibility = 'visible';
+        toggleBtn.classList.remove('u-invisible');
         toggleBtn.textContent = this.riseTimeViewMode === 'list' ? '📊 Chart' : '📝 List';
     },
 

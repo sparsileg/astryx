@@ -555,3 +555,19 @@
     font-size: 0.75rem;
     line-height: 1;
 }
+
+.backup-success-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.backup-success-saved {
+    color: var(--text-secondary);
+}
+
+.backup-success-stats-title {
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    color: var(--text-color);
+}

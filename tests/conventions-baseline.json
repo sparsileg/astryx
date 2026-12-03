@@ -3,7 +3,7 @@
     "consoleLog": 2
   },
   "js/daily-visibility-view.js": {
-    "styleLiteral": 6
+    "styleLiteral": 2
   },
   "js/data-manager.js": {
     "consoleLog": 1
@@ -48,8 +48,7 @@
     "styleLiteral": 3
   },
   "js/todo-view.js": {
-    "staticStyleAttr": 3,
-    "styleLiteral": 1
+    "staticStyleAttr": 3
   },
   "js/tutorial-engine.js": {
     "styleLiteral": 22,
@@ -57,8 +56,5 @@
   },
   "js/ui-manager.js": {
     "staticStyleAttr": 2
-  },
-  "index.html": {
-    "staticStyleAttr": 70
   }
 }

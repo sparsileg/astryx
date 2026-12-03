@@ -825,7 +825,7 @@ const UIManager = {
         // Show/hide panels
         ['telescopes', 'sensors', 'filters'].forEach(t => {
             const panel = document.getElementById(`equipment-panel-${t}`);
-            if (panel) panel.style.display = t === tab ? '' : 'none';
+            if (panel) panel.hidden = t !== tab;
         });
     },
 

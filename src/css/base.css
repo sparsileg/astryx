@@ -1255,3 +1255,69 @@ select.altitude-override-active,
     color: var(--text-secondary);
     white-space: nowrap;
 }
+
+/* Utilities. The selectors that carry a second class beat the margin that
+   .form-group and .form-row set on their own. */
+.u-flex-1 {
+    flex: 1;
+}
+
+.u-w-full {
+    width: 100%;
+}
+
+.u-mb-0,
+.form-group .u-mb-0 {
+    margin-bottom: 0;
+}
+
+.u-mb-05,
+.form-group.u-mb-05 {
+    margin-bottom: 0.5rem;
+}
+
+.u-mb-075,
+.form-group.u-mb-075,
+.modal .form-group.u-mb-075,
+.form-row.u-mb-075 {
+    margin-bottom: 0.75rem;
+}
+
+.u-mb-1,
+.form-group.u-mb-1 {
+    margin-bottom: 1rem;
+}
+
+.u-invisible {
+    visibility: hidden;
+}
+
+/* A radio or checkbox with its text, the whole row clickable */
+.check-label,
+.form-group .check-label {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    cursor: pointer;
+}
+
+/* Paragraphs in the small confirmation dialogs */
+.dialog-text {
+    margin-bottom: 1rem;
+    color: var(--text-secondary);
+}
+
+.dialog-text-center {
+    text-align: center;
+}
+
+.dialog-text-last {
+    margin-bottom: 1.5rem;
+}
+
+/* Dust Mote Distance Estimator card */
+.dust-mote-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+}

@@ -536,3 +536,10 @@
     z-index: 5;
     border-radius: 8px 8px 0 0;
 }
+
+/* Shown by the view once there is a night to draw; the display rules above
+   would otherwise beat the hidden attribute */
+#timeline-section[hidden],
+.info-cards-grid[hidden] {
+    display: none;
+}

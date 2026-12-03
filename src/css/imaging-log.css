@@ -610,3 +610,81 @@
     opacity: 0.2;
     cursor: default;
 }
+
+/* Manage Project dialog */
+.project-target-results {
+    max-height: 9.375rem;
+    overflow-y: auto;
+    margin-bottom: 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+}
+
+.project-selected-targets {
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    padding: 0.5rem;
+    min-height: 6.25rem;
+    background: var(--card-bg);
+}
+
+.project-selected-title {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--text-secondary);
+}
+
+.project-notes-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.program-type-options {
+    display: flex;
+    gap: 1.5rem;
+    margin-top: 0.5rem;
+}
+
+/* Manage Session and Import Program dialogs. The column counts are the
+   inline grids these replaced; .form-row supplies display and gap. */
+.form-row.form-row-5 {
+    grid-template-columns: repeat(5, 1fr);
+}
+
+.form-row.form-row-5-uneven {
+    grid-template-columns: 0.92fr 1.16fr 0.92fr 1fr 1fr;
+}
+
+.form-row.form-row-4 {
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+}
+
+.session-conditions-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+}
+
+.session-integration-time {
+    padding: 0.5rem;
+    background: var(--hover-bg);
+    border-radius: 4px;
+    font-weight: 600;
+    line-height: 2.5;
+}
+
+.settings-section.settings-section-last {
+    border-bottom: none;
+}
+
+.imaging-log-filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.modal .settings-section .session-conditions-header h4 {
+    margin: 0;
+}
