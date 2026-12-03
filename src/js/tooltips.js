@@ -74,7 +74,6 @@ const TOOLTIPS = {
     sb_logAnalysis: 'Analyze ASIAir Autorun and\nPHD2 guide logs and produce\ndetailed session reports',
     sb_utils:       'Weather and light pollution\nlinks, and the dust mote\ncalculator',
     sb_pinned:      'Your targets for the next imaging\nsession, used by the Sequence Planner.\nClick one for its details',
-    set_DST:        'Set Daylight Savings Time mode,\nusually leave it on Automatic',
     set_autoBU:     'Back up to the specified folder\nwhen your data or settings change',
     set_backupDelay: 'Wait this long after the last\nchange, so a run of edits\nmakes one backup',
     set_backupFolder: 'Where backups are saved.\nIf empty, automatic backups\ngo to your Downloads folder,\nand a manual backup asks\nwhere to save',

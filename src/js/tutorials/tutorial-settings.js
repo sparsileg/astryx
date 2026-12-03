@@ -1,7 +1,7 @@
 /**
  * tutorial-settings.js
  * "Configuring Settings" tutorial definition.
- * Covers: DST Mode, Minimum Altitude, Date Format, Filter defaults, Auto-backup
+ * Covers: Minimum Altitude, Date Format, Filter defaults, Auto-backup
  * and the Backup Folder.
  *
  * Modal — use when there's no specific element to point at (introductions,
@@ -52,17 +52,6 @@ const TUTORIAL_SETTINGS = {
             title: 'Settings Groups',
             body: 'Settings are arranged in groups: <strong>General</strong>, <strong>Targets</strong>, and <strong>Backups</strong>. Choose a group here to see its settings. Changes you make in any group are kept until you click <strong>Save Settings</strong>, which saves them all.',
             target: '#settings-group-dropdown',
-            position: 'right',
-            waitFor: 'next',
-            highlight: true
-        },
-        {
-            id: 'dst-mode',
-            before: () => UIManager.showSettingsGroup('general'),
-            type: 'callout',
-            title: 'DST Mode',
-            body: 'Controls how Astryx handles Daylight Saving Time. Leave this on <strong>Automatic</strong> to follow each location\'s own time zone. Choose <strong>Never Active</strong> if your region does not observe DST, or <strong>Always Active</strong> to apply it year-round.',
-            target: '#dst-mode-dropdown',
             position: 'right',
             waitFor: 'next',
             highlight: true
@@ -183,7 +172,7 @@ const TUTORIAL_SETTINGS = {
             id: 'complete',
             type: 'modal',
             title: 'Settings Complete',
-            body: 'You now know how to set DST Mode, the minimum altitude, the date format, the Target Filter defaults, automatic backups, and how many backups the desktop app keeps. Click <strong>Save Settings</strong> at the top of the dialog to keep your changes.',
+            body: 'You now know how to set the minimum altitude, the date format, the Target Filter defaults, automatic backups, and how many backups the desktop app keeps. Click <strong>Save Settings</strong> at the top of the dialog to keep your changes.',
             target: null,
             position: 'center',
             waitFor: 'next',

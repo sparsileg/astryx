@@ -179,7 +179,7 @@ async function saveSensor(page, name, resolutionX) {
 }
 
 const savedSettings = page => page.evaluate(() => ({
-    dst: SettingsManager.getDSTConfig().mode,
+    dateFormat: SettingsManager.getSetting('dateFormat'),
     minAltitude: SettingsManager.getGlobalMinAltitude(),
     minSize: SettingsManager.getFilterMinSize(),
     maxMag: SettingsManager.getFilterMaxMag(),
@@ -188,13 +188,18 @@ const savedSettings = page => page.evaluate(() => ({
 async function openSettings(page) {
     await page.click('#system-menu-btn');
     await page.click('#system-menu [data-action="settings"]');
-    await page.waitForSelector('#modal.active #filter-min-size');
+    // Settings shows one group at a time (Issue #365)
+    await page.waitForSelector('#modal.active #settings-group-heading');
 }
 
-// Change the two dropdowns, type the sizes, Save
+const showSettingsGroup = (page, group) => page.evaluate(g => UIManager.showSettingsGroup(g), group);
+
+// Change the two dropdowns (DST Mode gave way to Date Format, Issue #368), type the sizes, Save
 async function fillSettingsAndSave(page, { minSize = '', maxMag = '' }) {
-    await page.click('#dst-mode-trigger');
-    await page.click('#dst-mode-menu [data-value="never"]');
+    await showSettingsGroup(page, 'general');
+    await page.click('#date-format-trigger');
+    await page.click('#date-format-menu [data-value="ymd"]');
+    await showSettingsGroup(page, 'targets');
     await page.click('#global-min-altitude-trigger');
     await page.click('#global-min-altitude-menu [data-value="20"]');
     await page.fill('#filter-min-size', minSize);
@@ -301,7 +306,7 @@ const CHECKS = [
             const before = await savedSettings(page);
             await openSettings(page);
             await fillSettingsAndSave(page, { minSize: '0' });
-            await expectSettingsRejected(page, 'Min Target Size must be between 0.1 and 999', 'filter-min-size', before);
+            await expectSettingsRejected(page, 'Min Target Size must be a number between 0.1 and 999', 'filter-min-size', before);
         },
     },
     {
@@ -310,7 +315,7 @@ const CHECKS = [
             const before = await savedSettings(page);
             await openSettings(page);
             await fillSettingsAndSave(page, { maxMag: '30' });
-            await expectSettingsRejected(page, 'Limiting Magnitude must be between -5 and 20', 'filter-max-mag', before);
+            await expectSettingsRejected(page, 'Limiting Magnitude must be a number between -5 and 20', 'filter-max-mag', before);
         },
     },
     {
@@ -326,7 +331,7 @@ const CHECKS = [
             assert.ok(!await modalOpen(page), 'dialog closed');
             await page.waitForTimeout(SETTLE_MS);
             assert.ok(page.dialogs.some(m => m.includes('Recalculate Best Months for this location now?')), 'recalculation offered');
-            const expected = { dst: 'never', minAltitude: 20, minSize: 1, maxMag: before.maxMag };
+            const expected = { dateFormat: 'ymd', minAltitude: 20, minSize: 1, maxMag: before.maxMag };
             assert.deepStrictEqual(await savedSettings(page), expected);
             await reload(page);
             assert.deepStrictEqual(await savedSettings(page), expected, 'still saved after a reload');

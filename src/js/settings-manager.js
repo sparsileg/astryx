@@ -1,13 +1,10 @@
 /**
  * settings-manager.js
- * Manages application settings (DST config, theme, etc.)
+ * Manages application settings (theme, date format, etc.)
  */
 
 const SettingsManager = {
     settings: {
-        dstConfig: {
-            mode: 'auto' // 'auto', 'always', 'never'
-        },
         theme: APP_CONFIG.DEFAULT_THEME,
         fontSizePx: APP_CONFIG.FONT_SIZE_DEFAULT_PX, // Base text size, chosen beside the theme (issue #272)
         dateFormat: null, // 'mdy', 'dmy' or 'ymd' for numeric dates shown; null follows the computer's region (issue #274)
@@ -52,6 +49,12 @@ const SettingsManager = {
             }
 
             if (this._rekeyLearnedNights()) await this.saveSettings();
+
+            // DST Mode is gone: each location's DST follows its own zone (Issue #368)
+            if ('dstConfig' in this.settings) {
+                delete this.settings.dstConfig;
+                await this.saveSettings();
+            }
 
             console.log('SettingsManager initialized successfully');
             return true;
@@ -100,21 +103,6 @@ const SettingsManager = {
      */
     getSettings() {
         return this.settings;
-    },
-
-    /**
-     * Get DST configuration
-     */
-    getDSTConfig() {
-        return this.settings.dstConfig;
-    },
-
-    /**
-     * Update DST configuration
-     */
-    async updateDSTConfig(config) {
-        this.settings.dstConfig = { ...this.settings.dstConfig, ...config };
-        await this.saveSettings();
     },
 
     /**
@@ -215,26 +203,18 @@ const SettingsManager = {
 
     /**
      * Whether daylight saving time is in effect at a location at an instant.
-     * In 'auto' mode this follows the location's own time zone rules; a
-     * location without a time zone gets none.
+     * Follows the location's own time zone rules; a location without a
+     * time zone gets none.
      * @param {Date} instant
      * @param {Object} location - { timezone: standard-time offset in hours,
      *     timeZone: IANA name (optional) }
      * @returns {boolean}
      */
     isDSTActive(instant, location) {
-        switch (this.settings.dstConfig.mode) {
-            case 'always':
-                return true;
-            case 'never':
-                return false;
-            case 'auto':
-            default:
-                if (!location.timeZone) {
-                    return false;
-                }
-                return TimeUtils.zoneOffsetHours(location.timeZone, instant) > location.timezone;
+        if (!location.timeZone) {
+            return false;
         }
+        return TimeUtils.zoneOffsetHours(location.timeZone, instant) > location.timezone;
     },
 
     /**

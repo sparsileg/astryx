@@ -186,7 +186,6 @@ saves them all.
 
 | Setting | Default | What it does |
 |:------|:---|:--------------|
-| DST Mode | Automatic | Automatic follows each location's time zone. **Always Active** and **Never Active** override it for every location; you shouldn't need them. |
 | Date Format | Your computer's region | How dates are shown and typed: **mm/dd/yyyy**, **dd/mm/yyyy**, or **yyyy-mm-dd**. Astryx always stores dates as yyyy-mm-dd, so changing it changes only what you see. |
 
 ### Targets

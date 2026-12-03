@@ -32,7 +32,6 @@ const context = loadApp([
     'js/seqplan-optimizer.js',
     'js/optimizer-calculations.js',
 ], [], { now: '2026-01-01T12:00:00Z' });
-get(context, `SettingsManager.settings.dstConfig.mode = 'never'`);
 const { SeqPlan, SeqPlanOptimizer, Optimizer, BestMonths, Yearly, SettingsManager, NOTIONAL_HORIZON, isVisibleAt, APP_CONFIG } = get(context, `({
     SeqPlan: SeqPlanCalculations, SeqPlanOptimizer, Optimizer: OptimizerCalculations,
     BestMonths, Yearly: YearlyObservabilityCalculations, SettingsManager,
@@ -73,7 +72,9 @@ const BLOCKED_HORIZON = [
     { azimuth: 180, elevation: 5 }, { azimuth: 270, elevation: 8 }, { azimuth: 315, elevation: 40 },
 ];
 
-const location = (site, horizon = NOTIONAL_HORIZON) => ({ ...SITES[site], horizon });
+// Standard time all year, as the snapshots were recorded: without its zone
+// name a location gets no DST (DST Mode "Never" did this before Issue #368)
+const location = (site, horizon = NOTIONAL_HORIZON) => ({ ...SITES[site], timeZone: undefined, horizon });
 
 /** Pinned targets as SeqPlanView.loadPinnedTargets builds them. */
 function planTargets(names, exposureTime = 300, catalog = TARGETS) {
@@ -405,7 +406,6 @@ test('Best Months samples every day of the year, 31 December included in a leap 
     const daysIn = now => {
         const leapContext = loadApp(['js/config.js', 'js/settings-manager.js', 'js/best-months.js', 'js/utils-time.js',
             'js/astro-core.js', 'js/astro-moon.js', 'js/astro-sun.js', 'js/astro-target.js'], [], { now });
-        get(leapContext, `SettingsManager.settings.dstConfig.mode = 'never'`);
         const cache = get(leapContext, `BestMonths.buildTwilightCache(${JSON.stringify(location('home'))})`);
         const last = cache.get(cache.size - 1).date;
         return [cache.size, last.getMonth() + 1, last.getDate()];
@@ -419,7 +419,6 @@ test('Yearly Observability covers a full year, 29 February included, with its mo
         const leapContext = loadApp(['js/config.js', 'js/settings-manager.js', 'js/best-months.js', 'js/utils-time.js',
             'js/astro-core.js', 'js/astro-moon.js', 'js/astro-sun.js', 'js/astro-target.js',
             'js/yearly-observability-calculations.js', 'js/yearly-observability-view.js'], [], { now });
-        get(leapContext, `SettingsManager.settings.dstConfig.mode = 'never'`);
         const loc = location('home');
         const { data } = get(leapContext, 'YearlyObservabilityCalculations').calculateYearlyAltitudeData({
             ra: 5.588, dec: -5.39, targetType: 'BRTNB',

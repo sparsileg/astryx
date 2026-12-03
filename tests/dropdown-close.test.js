@@ -29,7 +29,7 @@ function dropdown(name) {
     dropdowns.push(d);
     return d;
 }
-const dstMode = dropdown('dst-mode');
+const dateFormat = dropdown('date-format');
 const minAlt = dropdown('min-alt');
 const elsewhere = {};
 
@@ -38,8 +38,8 @@ const clickTrigger = d => { listeners.click({ target: d.trigger }); d.open = !d.
 const openNames = () => dropdowns.filter(d => d.open).map(d => d.name);
 
 test('Opening a dropdown closes the one already open', () => {
-    clickTrigger(dstMode);
-    assert.deepStrictEqual(openNames(), ['dst-mode']);
+    clickTrigger(dateFormat);
+    assert.deepStrictEqual(openNames(), ['date-format']);
     clickTrigger(minAlt);
     assert.deepStrictEqual(openNames(), ['min-alt']);
 });
@@ -52,15 +52,15 @@ test('A click inside the open dropdown leaves it open for its own handler; its t
 });
 
 test('A click elsewhere closes it', () => {
-    clickTrigger(dstMode);
+    clickTrigger(dateFormat);
     listeners.click({ target: elsewhere });
     assert.deepStrictEqual(openNames(), []);
 });
 
 test('Escape closes the open dropdown; other keys don\'t', () => {
-    clickTrigger(dstMode);
+    clickTrigger(dateFormat);
     listeners.keydown({ key: 'Enter' });
-    assert.deepStrictEqual(openNames(), ['dst-mode']);
+    assert.deepStrictEqual(openNames(), ['date-format']);
     listeners.keydown({ key: 'Escape' });
     assert.deepStrictEqual(openNames(), []);
 });

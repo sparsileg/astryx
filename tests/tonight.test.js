@@ -15,7 +15,6 @@ const SYDNEY = { timezone: 10, timeZone: 'Australia/Sydney' };
 
 const tonightAt = (now, setup = '') => {
     const context = loadApp(['js/config.js', 'js/settings-manager.js', 'js/utils-time.js', 'js/data-manager.js'], [], { now });
-    get(context, `SettingsManager.settings.dstConfig.mode = 'auto'`);
     get(context, setup);
     return context;
 };

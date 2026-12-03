@@ -1167,40 +1167,6 @@ const UIManager = {
      */
     populateSettingsModal() {
         this._setupSettingsGroups();
-        const dstConfig = SettingsManager.getDSTConfig();
-
-        // DST mode dropdown
-        const dstModeMenu = document.getElementById('dst-mode-menu');
-        const dstModeLabel = document.getElementById('dst-mode-label');
-        const dstModeTrigger = document.getElementById('dst-mode-trigger');
-        const dstModeDropdown = document.getElementById('dst-mode-dropdown');
-        if (dstModeMenu) {
-            // Set selected item
-            dstModeMenu.querySelectorAll('.astryx-dropdown-item').forEach(item => {
-                item.classList.toggle('selected', item.dataset.value === dstConfig.mode);
-            });
-            const selected = dstModeMenu.querySelector('.astryx-dropdown-item.selected');
-            if (dstModeLabel && selected) dstModeLabel.textContent = selected.textContent;
-
-            // Wire trigger
-            if (dstModeTrigger) {
-                dstModeTrigger.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    dstModeDropdown.classList.toggle('open');
-                });
-            }
-
-            // Handle selection
-            dstModeMenu.addEventListener('click', (e) => {
-                e.stopPropagation();
-                const item = e.target.closest('.astryx-dropdown-item');
-                if (!item) return;
-                dstModeMenu.querySelectorAll('.astryx-dropdown-item').forEach(i => i.classList.remove('selected'));
-                item.classList.add('selected');
-                if (dstModeLabel) dstModeLabel.textContent = item.textContent;
-                dstModeDropdown.classList.remove('open');
-            });
-        }
 
         // Date format (issue #274)
         const dateFormatMenu = document.getElementById('date-format-menu');
@@ -1421,9 +1387,6 @@ const UIManager = {
 
         // Only an actual change counts toward the automatic backup
         const settingsBefore = JSON.stringify(SettingsManager.getSettings());
-
-        const dstMode = modalBody.querySelector('#dst-mode-menu')?.querySelector('.astryx-dropdown-item.selected')?.dataset.value ?? 'auto';
-        await SettingsManager.updateDSTConfig({ mode: dstMode });
 
         const minAlt = modalBody.querySelector('#global-min-altitude-menu')?.querySelector('.astryx-dropdown-item.selected')?.dataset.value;
         const minAltChanged = minAlt && parseInt(minAlt) !== SettingsManager.getGlobalMinAltitude();
