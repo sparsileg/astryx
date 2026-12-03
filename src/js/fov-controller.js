@@ -12,6 +12,8 @@ const FOVView = {
     actualModeState: null,
     lastToastKey: null,
     dssRenderGeneration: 0,
+    // Aborts the sky image download under way (Issue #463)
+    _skyRequest: null,
     lastDSSFailureToastKey: null,
 
     /**
@@ -57,6 +59,7 @@ const FOVView = {
         this.largerMode = false;
         // Never reset: a download from an earlier visit must stay stale (Issue #391)
         this.dssRenderGeneration++;
+        this._skyRequest?.abort();
         this.actualModeState = null;
         this._offsetCenter = null;
         this._widerCenter = null;
@@ -349,6 +352,7 @@ const FOVView = {
                     FOVCanvas.dssImage = null;
                     // An image still downloading is no longer wanted
                     this.dssRenderGeneration++;
+                    this._skyRequest?.abort();
                     this.hideSkyLoading();
                     // Wider needs the image (Issue #392)
                     if (this.largerMode) {
@@ -702,6 +706,17 @@ ${targetRows}
     },
 
     /**
+     * Start a sky image request: aborts the one still downloading, whose
+     * result nobody wants any more (Issue #463), and returns the new one's
+     * signal
+     */
+    startSkyRequest() {
+        this._skyRequest?.abort();
+        this._skyRequest = new AbortController();
+        return this._skyRequest.signal;
+    },
+
+    /**
      * Progress handler for one image build; ignored once a newer image is wanted
      */
     skyLoadingProgress(generation) {
@@ -739,6 +754,7 @@ ${targetRows}
         // paint the canvas — prevents rapid telescope switching from racing and showing
         // the wrong telescope's image.
         const myGeneration = ++this.dssRenderGeneration;
+        const signal = this.startSkyRequest();
         this.hideSkyLoading();
 
         const { raDeg, decDeg } = this.frameCenter();
@@ -760,9 +776,11 @@ ${targetRows}
             this.showSkyLoading();
             try {
                 dataUrl = await FOVHips.buildImage({ raDeg, decDeg, fovDeg, width: sizePx, height: sizePx },
-                    this.skyLoadingProgress(myGeneration));
+                    this.skyLoadingProgress(myGeneration), signal);
                 await DSSCache.save(cacheKey, dataUrl);
             } catch (e) {
+                // Given up on purpose: not cached, not an error (Issue #463)
+                if (signal.aborted) return;
                 console.warn('DSS image failed:', e);
                 this.notifyDSSRenderFailure(cacheKey, e);
                 return;
@@ -794,6 +812,7 @@ ${targetRows}
 
         // Generation guard (Issue #221) — see fetchAndRenderDSS for rationale.
         const myGeneration = ++this.dssRenderGeneration;
+        const signal = this.startSkyRequest();
         this.hideSkyLoading();
 
         // Centered on the current center, not the target, so each Wider →
@@ -817,9 +836,10 @@ ${targetRows}
             this.showSkyLoading();
             try {
                 dataUrl = await FOVHips.buildImage({ raDeg, decDeg, fovDeg, width: widthPx, height: heightPx },
-                    this.skyLoadingProgress(myGeneration));
+                    this.skyLoadingProgress(myGeneration), signal);
                 await DSSCache.save(cacheKey, dataUrl);
             } catch (e) {
+                if (signal.aborted) return;
                 console.warn('Wider DSS image failed:', e);
                 this.notifyDSSRenderFailure(cacheKey, e);
                 return;
@@ -1200,6 +1220,7 @@ ${targetRows}
     destroy() {
         // A download still under way must not paint the next visit (Issue #391)
         this.dssRenderGeneration++;
+        this._skyRequest?.abort();
         this._closeSnapshot?.();
         if (this._telescopesHandler) {
             document.removeEventListener('telescopes-updated', this._telescopesHandler);

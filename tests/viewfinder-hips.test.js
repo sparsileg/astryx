@@ -295,10 +295,18 @@ function slowLink(deadMirrors = []) {
     };
     const hips = get(linkContext, 'FOVHips');
     const events = [];
-    const build = frame => hips.buildPixels(frame,
-        path => hips.fromMirrors(path, url => hips._fetchTilePixels(url), (skipped, next) => events.push({ skipped, next, ms: now })),
-        e => { events.push({ ...e, ms: now }); });
-    return { hips, asked, events, build, run };
+    const build = (frame, signal) => hips.buildPixels(frame,
+        path => hips.fromMirrors(path, url => hips._fetchTilePixels(url, signal), (skipped, next) => events.push({ skipped, next, ms: now }), signal),
+        e => { events.push({ ...e, ms: now }); }, signal);
+    // Let the link run for a while without waiting for an image to finish
+    const advance = async ms => {
+        const until = now + ms;
+        while (now < until) {
+            for (let i = 0; i < 3; i++) await new Promise(setImmediate);
+            step();
+        }
+    };
+    return { hips, asked, events, build, run, advance };
 }
 
 // 43 tiles, about what a 320 mm IMX571 frame needs: 4.7 MB, 38 s at 1 Mbit/s
@@ -343,4 +351,27 @@ test('an image fails as timed out only when every mirror timed out', async () =>
     const refused = await FOVHips.fromMirrors('z.jpg', refusedOnce).catch(e => e);
     assert.strictEqual(refused.timedOut, false, 'a mirror refused: not only a slow connection');
     FOVHips._mirrorIndex = 0;
+});
+
+test('aborting an image stops its tile downloads and blames no mirror (Issue #463)', async () => {
+    const dead = APP_CONFIG.APIS.DSS_HIPS_MIRRORS[0];
+    const link = slowLink([dead.url]);
+    const first = new AbortController();
+    const abandoned = link.build(SLOW_FRAME, first.signal).catch(e => e);
+    await link.advance(APP_CONFIG.DSS_HIPS_TILE_TIMEOUT_MS / 3);
+    const askedBefore = link.asked.length;
+    assert.ok(askedBefore > 0, 'tiles were in flight');
+    first.abort();
+    const error = await abandoned;
+    assert.strictEqual(error.name, 'AbortError', 'rejects as aborted, not as a failed or timed out download');
+    assert.notStrictEqual(error.timedOut, true);
+    assert.deepStrictEqual(link.events.filter(e => e.skipped), [], 'no mirror reported as skipped');
+    assert.strictEqual(link.hips._mirrorIndex, 0, 'the mirror that was not answering is not marked failed');
+
+    await link.advance(APP_CONFIG.DSS_HIPS_TILE_TIMEOUT_MS * 2);
+    assert.strictEqual(link.asked.length, askedBefore, 'no tile is started after the abort');
+
+    const second = await link.run(link.build(SLOW_FRAME, new AbortController().signal));
+    assert.ifError(second.error);
+    assert.ok(second.value.tiles > 0, 'the next image completes');
 });

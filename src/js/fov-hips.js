@@ -142,9 +142,11 @@ const FOVHips = {
      * @param {function(Object): (Promise|undefined)} [onProgress] - called
      *     with {loaded, total} as tiles arrive, then {building: true}, which
      *     it may return a promise for (time for the page to show it)
+     * @param {AbortSignal} [signal] - once aborted no further tile is
+     *     started and the build rejects with the signal's reason (Issue #463)
      * @returns {Promise<{width, height, data: Uint8ClampedArray, order, tiles}>}
      */
-    async buildPixels(frame, loadTile, onProgress) {
+    async buildPixels(frame, loadTile, onProgress, signal) {
         const { width, height } = frame;
         const w = APP_CONFIG.DSS_HIPS_TILE_WIDTH;
         const degPerPixel = frame.fovDeg / Math.max(width, height);
@@ -194,7 +196,7 @@ const FOVHips = {
         let nextKey = 0;
         let failed = false;
         const downloadTiles = async () => {
-            while (!failed && nextKey < keys.length) {
+            while (!failed && !signal?.aborted && nextKey < keys.length) {
                 const key = keys[nextKey++];
                 const ty = key % tilesPerSide;
                 const tx = Math.floor(key / tilesPerSide) % tilesPerSide;
@@ -211,7 +213,9 @@ const FOVHips = {
         };
         onProgress?.({ loaded: 0, total: needed.size });
         await Promise.all(Array.from({ length: Math.min(APP_CONFIG.DSS_HIPS_TILES_IN_FLIGHT, keys.length) }, downloadTiles));
+        signal?.throwIfAborted();
         await onProgress?.({ building: true });
+        signal?.throwIfAborted();
 
         // Bilinear between the four neighbouring pixel centres
         const data = new Uint8ClampedArray(count * 4);
@@ -246,11 +250,13 @@ const FOVHips = {
      *     stopped answering
      * @param {function(string, string)} [onSkip] - called with the names of
      *     a mirror that failed and the one tried next
+     * @param {AbortSignal} [signal] - when aborted the tile is given up at
+     *     once: the abort is rethrown, no mirror is skipped or blamed (Issue #463)
      * @throws {Error} when no mirror has it; `timedOut` when every mirror
      *     timed out rather than refused, which points at a slow connection
      *     (Issue #432)
      */
-    async fromMirrors(path, fetchFrom, onSkip) {
+    async fromMirrors(path, fetchFrom, onSkip, signal) {
         const mirrors = APP_CONFIG.APIS.DSS_HIPS_MIRRORS;
         const start = this._mirrorIndex;
         let lastError = null;
@@ -262,6 +268,7 @@ const FOVHips = {
                 this._mirrorIndex = m;
                 return tile;
             } catch (e) {
+                if (signal?.aborted) throw e;
                 lastError = e;
                 allTimedOut &&= e.timedOut === true;
                 if (k < mirrors.length - 1) onSkip?.(mirrors[m].name, mirrors[(m + 1) % mirrors.length].name);
@@ -274,10 +281,15 @@ const FOVHips = {
     /**
      * Browser: fetch a tile and read its pixels. The mirror times out when it
      * goes DSS_HIPS_TILE_TIMEOUT_MS without answering or sending more of the
-     * tile, not when a tile on a slow link takes longer (Issue #432)
+     * tile, not when a tile on a slow link takes longer (Issue #432). The
+     * desktop build fetches the same way, in the webview. An abort of
+     * `signal` (the image is no longer wanted, Issue #463) cancels the
+     * request and rejects with that abort, not as a timeout.
      */
-    async _fetchTilePixels(url) {
+    async _fetchTilePixels(url, signal) {
         const controller = new AbortController();
+        const abortWithSignal = () => controller.abort();
+        signal?.addEventListener('abort', abortWithSignal, { once: true });
         let timer = null;
         const restartTimer = () => {
             clearTimeout(timer);
@@ -304,11 +316,12 @@ const FOVHips = {
             ctx.drawImage(bitmap, 0, 0);
             return ctx.getImageData(0, 0, bitmap.width, bitmap.height);
         } catch (e) {
-            if (!controller.signal.aborted) throw e;
+            if (signal?.aborted || !controller.signal.aborted) throw e;
             throw Object.assign(new Error(`No answer within ${APP_CONFIG.DSS_HIPS_TILE_TIMEOUT_MS / 1000} s from ${url}`, { cause: e }),
                 { timedOut: true });
         } finally {
             clearTimeout(timer);
+            signal?.removeEventListener('abort', abortWithSignal);
         }
     },
 
@@ -318,11 +331,13 @@ const FOVHips = {
      * @param {function(Object)} [onProgress] - {loaded, total} as tiles
      *     arrive, {skipped, next} when a mirror doesn't answer, then
      *     {building: true}
+     * @param {AbortSignal} [signal] - aborting it stops the downloads and
+     *     rejects (Issue #463)
      */
-    async buildImage(frame, onProgress) {
+    async buildImage(frame, onProgress, signal) {
         const pixels = await this.buildPixels(frame,
-            path => this.fromMirrors(path, url => this._fetchTilePixels(url),
-                (skipped, next) => onProgress?.({ skipped, next })),
+            path => this.fromMirrors(path, url => this._fetchTilePixels(url, signal),
+                (skipped, next) => onProgress?.({ skipped, next }), signal),
             event => {
                 onProgress?.(event);
                 // Building blocks the page; let it paint the message first.
@@ -331,7 +346,7 @@ const FOVHips = {
                     requestAnimationFrame(() => setTimeout(resolve, 0));
                     setTimeout(resolve, APP_CONFIG.DSS_HIPS_PAINT_WAIT_MS);
                 });
-            });
+            }, signal);
         const canvas = document.createElement('canvas');
         canvas.width = pixels.width;
         canvas.height = pixels.height;

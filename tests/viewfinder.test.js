@@ -8,6 +8,7 @@ const assert = require('node:assert');
 const { loadApp, get } = require('./lib/app-context');
 
 const context = loadApp(['js/config.js', 'js/dropdown.js', 'js/utils-time.js', 'js/fov-calculations.js', 'js/fov-canvas.js', 'js/fov-controller.js']);
+Object.assign(context, { AbortController, DOMException });
 const { FOVCalculations, FOVCanvas, FOVView } = get(context, '({ FOVCalculations, FOVCanvas, FOVView })');
 // The real sky projection, for the tests that don't stub FOVHips
 const FOVHipsReal = get(loadApp(['js/config.js', 'js/fov-hips.js']), 'FOVHips');
@@ -158,6 +159,60 @@ test('a sky image still downloading from a previous visit never replaces the new
         Object.assign(FOVView, saved);
         delete context.DSSCache;
         FOVCanvas.init = savedCanvasInit;
+        FOVCanvas.dssImage = null;
+    }
+});
+
+test('starting a second sky image aborts the first one\'s download, caches nothing for it and shows no error (Issue #463)', async () => {
+    context.document = stubDocument();
+    const downloads = [];
+    context.FOVHips = {
+        buildImage: ({ raDeg }, onProgress, signal) => new Promise((resolve, reject) => {
+            downloads.push({ raDeg, signal });
+            signal.addEventListener('abort', () => reject(new DOMException('The operation was aborted.', 'AbortError')));
+            if (raDeg === 83.8) resolve('sky-second');
+        })
+    };
+    context.Image = class { set src(url) { this.url = url; this.onload(); } };
+    const saved = [];
+    context.DSSCache = { get: async () => null, save: async (key, url) => { saved.push(url); } };
+    const toasts = [];
+    context.UIManager = { showToast: (message, type) => toasts.push({ message, type }) };
+    const savedView = { ...FOVView };
+    Object.assign(FOVView, {
+        frameCenter: () => ({ raDeg: FOVView.currentTarget.ra * 15, decDeg: FOVView.currentTarget.dec }),
+        drawActual() {}, lastDSSFailureToastKey: null,
+    });
+    try {
+        const fov = { tanWidthArcmin: 60, tanHeightArcmin: 40 };
+        FOVView.currentTarget = { ra: 2.545, dec: 61.45 };
+        const first = FOVView.fetchAndRenderDSS(fov);
+        await new Promise(setImmediate);
+        assert.strictEqual(downloads.length, 1);
+        assert.strictEqual(downloads[0].signal.aborted, false);
+
+        FOVView.currentTarget = { ra: 83.8 / 15, dec: -5.4 };
+        await FOVView.fetchAndRenderDSS(fov);
+        await first;
+        assert.strictEqual(downloads[0].signal.aborted, true, 'the first download is aborted');
+        assert.strictEqual(downloads[1].signal.aborted, false, 'the second is not');
+        assert.deepStrictEqual(saved, ['sky-second'], 'only the second is cached');
+        assert.deepStrictEqual(toasts, [], 'no error toast');
+        assert.strictEqual(FOVCanvas.dssImage.url, 'sky-second');
+
+        // Leaving the Viewfinder aborts a download under way too
+        FOVView.currentTarget = { ra: 2.545, dec: 61.45 };
+        const third = FOVView.fetchAndRenderDSS(fov);
+        await new Promise(setImmediate);
+        FOVView.destroy();
+        await third;
+        assert.strictEqual(downloads[2].signal.aborted, true);
+        assert.deepStrictEqual(toasts, []);
+        assert.strictEqual(saved.length, 1);
+    } finally {
+        Object.assign(FOVView, savedView);
+        delete context.DSSCache;
+        delete context.UIManager;
         FOVCanvas.dssImage = null;
     }
 });
