@@ -47,14 +47,20 @@ nights.
 
 Every third night of the year gets two scores:
 
-**Transit score.** How close to local midnight the target crosses the
-meridian:
+**Transit score.** How close to the middle of the night the target crosses
+the meridian:
 
 ```
-transit score = 1 − (hours between transit and midnight) ÷ 12
+transit score = 1 − (hours between transit and solar midnight) ÷ 12
 ```
 
-A transit at midnight scores 1; one at 6 p.m. or 6 a.m. scores 0.5.
+The middle of the night is solar midnight, when the sun is at its lowest,
+halfway between sunset and sunrise. It isn't 00:00 on the clock: it falls
+later by the location's distance west of its time zone's meridian, an hour
+later again under daylight saving, and a few minutes either way through the
+year. Scoring against it keeps the results the same whatever time zone the
+location is in, and whether its clocks change. A transit at solar midnight
+scores 1; one six hours before or after scores 0.5.
 
 **Dark-hours score.** The hours the target spends above its type's
 altitude during astronomical darkness, divided by the most it gets on any
@@ -69,9 +75,9 @@ score = transit score × transit weight + dark-hours score × dark-hours weight
 The month of the night with the highest score is the Best Month.
 
 For example, for a galaxy (0.70 and 0.30): a December night with the
-target crossing at 11 p.m. (transit score 0.92) and 8.5 dark hours out of a
+target crossing an hour before solar midnight (transit score 0.92) and 8.5 dark hours out of a
 best of 9 (0.94) scores 0.92 × 0.70 + 0.94 × 0.30 = 0.93. A June night with
-the target crossing at midnight (1.0) but only 3.2 dark hours (0.36) scores
+the target crossing at solar midnight (1.0) but only 3.2 dark hours (0.36) scores
 1.0 × 0.70 + 0.36 × 0.30 = 0.81. December wins: the long nights outweigh
 the slightly earlier transit.
 

@@ -17,7 +17,7 @@ time zone and daylight saving time for that date.
 The line is the target's highest altitude between dusk and dawn: its
 altitude as it crosses the meridian if that happens in the dark, otherwise
 the higher of its altitudes at dusk and at dawn. On nights with no astronomical darkness, as happens in summer
-at high latitudes, it's the target's altitude at local midnight instead.
+at high latitudes, it's the target's altitude at solar midnight instead.
 
 The **Peak altitude** in the summary line is the highest point of the line
 over the whole year. When it's below your Minimum Altitude, the summary
@@ -33,14 +33,20 @@ location, the same targets that have no Best Month.
 
 The score has three parts.
 
-**Transit timing.** How close to local midnight the target crosses the
-meridian:
+**Transit timing.** How close to the middle of the night the target crosses
+the meridian:
 
 ```
-transit score = 1 − (hours between transit and midnight) ÷ 12
+transit score = 1 − (hours between transit and solar midnight) ÷ 12
 ```
 
-A transit at midnight scores 1; one at 6 p.m. or 6 a.m. scores 0.5.
+The middle of the night is solar midnight, when the sun is at its lowest,
+halfway between sunset and sunrise. It isn't 00:00 on the clock: it falls
+later by the location's distance west of its time zone's meridian, an hour
+later again under daylight saving, and a few minutes either way through the
+year. Scoring against it keeps the results the same whatever time zone the
+location is in, and whether its clocks change. A transit at solar midnight
+scores 1; one six hours before or after scores 0.5.
 
 **Dark hours.** How many hours the target spends above a fixed altitude for
 its type during astronomical darkness, divided by the most hours it gets on

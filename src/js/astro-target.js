@@ -452,12 +452,13 @@ function getPeakAltitude(startJD, endJD, raHours, decDeg, latitude, longitude) {
 }
 
 /**
- * Hours after local midnight at which a target transits (0-24). Best Months
- * and Yearly Observability both score transit time with this.
- * @param {number} midnightJD - Local midnight at the start of the day
+ * Hours after solar midnight at which a target transits (0-24): near 0 or
+ * near 24 is a transit in the middle of the night. Best Months and Yearly
+ * Observability both score transit time with this (Issue #370).
+ * @param {number} midnightJD - The night's solar midnight
  * @param {number} raHours - Target right ascension (hours)
  * @param {number} longitude - Observer longitude (degrees, West is negative)
- * @returns {number} Hours after midnight
+ * @returns {number} Hours after solar midnight
  */
 function getTransitHour(midnightJD, raHours, longitude) {
     // A sidereal day is shorter than a solar day, so a transit always falls within it

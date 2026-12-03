@@ -110,7 +110,7 @@ const TOOLTIPS = {
     to_source:      'Source of targets to rank',
     to_startTime:   'Start of the imaging session',
     to_scores:      'Window: hours above your Min Altitude, 1 h = 0 up to 8 h or more = 100\nAltitude: peak altitude, your Min Altitude = 0 up to overhead (90°) = 100\nCentering: crossing the meridian at mid-session = 100, at either end = 0\nMoon: Moon brightness and distance while the target is up; Moon down = 100',
-    td_bestMonth:   'When the target is best placed:\nhigh around midnight, on long\ndark nights',
+    td_bestMonth:   'When the target is best placed:\nhigh in the middle of the night, on long\ndark nights',
     td_calculated:  'When these were last calculated.\nTo recalculate: ≡ → Admin Tools →\nCalculate Best Months',
     td_criteria:    'The Min Altitude and dark hours\nthese results were calculated with',
     td_observable:  'The months with at least two\nunbroken dark hours above\nyour Min Altitude',

@@ -165,7 +165,7 @@ const BestMonths = {
      * 366 in a leap year (Issue #422).
      *   duskJD, dawnJD — astronomical darkness
      *   samples — the night sampled for getHoursAboveAltitude
-     *   midnightJD — local midnight starting the day, for getTransitHour
+     *   midnightJD — the night's solar midnight, for getTransitHour (Issue #370)
      */
     buildTwilightCache(location) {
         const twilightCache = new Map();
@@ -180,7 +180,7 @@ const BestMonths = {
             const duskJD = findAstronomicalDusk(date, location.latitude, location.longitude, location.timezone, isDST);
             const dawnJD = findNextAstronomicalDawn(date, location.latitude, location.longitude, location.timezone, isDST);
             const samples = getNightSamples(duskJD, dawnJD, location.longitude);
-            const midnightJD = TimeUtils.localWallClockToJD(date.getFullYear(), date.getMonth(), date.getDate(), 0, location.timezone, isDST);
+            const midnightJD = findNightSolarMidnight(date, location.longitude);
             twilightCache.set(dayOffset, { duskJD, dawnJD, date, samples, midnightJD });
         }
 
@@ -345,7 +345,7 @@ const BestMonths = {
     },
 
     /**
-     * A night's weighted score: transit near midnight plus dark hours above
+     * A night's weighted score: transit near solar midnight plus dark hours above
      * the type's altitude, against the year's most. Best Months and Yearly
      * Observability both score nights with this (Issue #378).
      */

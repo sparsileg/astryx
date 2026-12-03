@@ -58,7 +58,8 @@ with the worst nights a dim red instead of white.
 
 The background shading takes three things into account for each night:
 
-- how close to midnight the target crosses the meridian (its highest point),
+- how close to the middle of the night (solar midnight) the target crosses
+  the meridian (its highest point),
 - how many hours it spends high enough in full darkness, and
 - the Moon: how bright it is, and how close it comes to the target.
 

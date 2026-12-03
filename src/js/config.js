@@ -61,8 +61,9 @@ const APP_CONFIG = {
     DARK_HOURS_STEP_MINUTES: 10,  // sampling step for hours-above-altitude in darkness
     // Raised when a change to the calculation makes stored Best Months out of
     // date; locations calculated with an earlier one are recalculated at
-    // startup (Issue #304: dark hours counted one sample too many)
-    BEST_MONTHS_VERSION: 2,
+    // startup (Issue #304: dark hours counted one sample too many; 3, Issue
+    // #370: transit scored against solar midnight, not 00:00 on the clock)
+    BEST_MONTHS_VERSION: 3,
     // Best Months reports progress and lets the page repaint after this many targets (#318)
     BEST_MONTHS_PROGRESS_EVERY: 100,
     BEST_MONTHS_DAY_SAMPLING_STEP: 3,   // the best month is scored on every third night (#422)

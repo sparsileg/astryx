@@ -402,6 +402,28 @@ test('Best Months: best month, peak altitude, and visibility window', () => {
     matchSnapshot('best months', results);
 });
 
+test('Best Month and the Yearly score don\'t depend on the time zone or DST: one site, three zones (Issue #370)', () => {
+    // Home's coordinates on New York's clock with DST, on Chicago's, and on UTC with no DST
+    const zones = [
+        { ...SITES.home },
+        { ...SITES.home, timezone: -6, timeZone: 'America/Chicago' },
+        { ...SITES.home, timezone: 0, timeZone: 'UTC' },
+    ].map(site => ({ ...site, horizon: NOTIONAL_HORIZON }));
+    const caches = zones.map(loc => BestMonths.buildTwilightCache(loc));
+    for (const [name, target] of Object.entries(TARGETS)) {
+        const months = zones.map((loc, i) => BestMonths.calculateBestMonth(target, loc, caches[i]).bestMonth);
+        assert.deepStrictEqual(months, Array(zones.length).fill(months[0]), name);
+    }
+    const target = TARGETS.M31;
+    const scores = zones.map(loc => Yearly.calculateYearlyAltitudeData({
+        ra: target.ra, dec: target.dec, targetType: target.type, latitude: loc.latitude, longitude: loc.longitude,
+        timezone: loc.timezone, timeZone: loc.timeZone, minAltitude: 30,
+    }).data.map(d => d.observabilityScore));
+    for (const other of scores.slice(1)) {
+        other.forEach((score, day) => assert.ok(Math.abs(score - scores[0][day]) < 0.01, `day ${day}: ${score} vs ${scores[0][day]}`));
+    }
+});
+
 test('Best Months samples every day of the year, 31 December included in a leap year (Issue #422)', () => {
     const daysIn = now => {
         const leapContext = loadApp(['js/config.js', 'js/settings-manager.js', 'js/best-months.js', 'js/utils-time.js',

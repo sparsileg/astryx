@@ -151,6 +151,20 @@ function findSolarMidnight(noonJD, longitude) {
     return jd;
 }
 
+/**
+ * Solar midnight of the night starting on a date: the middle of the dark
+ * night, whatever the location's time zone or DST. Best Months and Yearly
+ * Observability score transit against it (Issue #370).
+ * @param {Date} localDate - The night's date (its year, month and day)
+ * @param {number} longitude - Observer longitude (degrees, West is negative)
+ * @returns {number} JD of solar midnight
+ */
+function findNightSolarMidnight(localDate, longitude) {
+    // Local mean noon: the search corrects to the sun's own position
+    const meanNoonJD = dateToJD(new Date(Date.UTC(localDate.getFullYear(), localDate.getMonth(), localDate.getDate(), 12))) - longitude / 360;
+    return findSolarMidnight(meanNoonJD, longitude);
+}
+
 function sunAltitudeAt(jd, latitude, longitude) {
     const sunPos = getSunPosition(jd);
     return getAltitude(jd, sunPos.ra, sunPos.dec, latitude, longitude);

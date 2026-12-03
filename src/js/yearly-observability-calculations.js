@@ -41,7 +41,8 @@ const YearlyObservabilityCalculations = {
             const duskJD = findAstronomicalDusk(date, inputs.latitude, inputs.longitude, inputs.timezone, isDST);
             const dawnJD = findNextAstronomicalDawn(date, inputs.latitude, inputs.longitude, inputs.timezone, isDST);
             const samples = getNightSamples(duskJD, dawnJD, inputs.longitude);
-            const midnightJD = TimeUtils.localWallClockToJD(date.getFullYear(), date.getMonth(), date.getDate(), 0, inputs.timezone, isDST);
+            // The middle of the night, not 00:00 on the clock (Issue #370)
+            const midnightJD = findNightSolarMidnight(date, inputs.longitude);
             twilightCache.set(dayOffset, { duskJD, dawnJD, samples, midnightJD });
 
             const darkHours = getHoursAboveAltitude(samples, inputs.ra, inputs.dec, inputs.latitude, typeAltitudeThreshold).totalHours;
@@ -102,7 +103,7 @@ const YearlyObservabilityCalculations = {
                 }
 
             } else {
-                // No astronomical darkness - use midnight altitude
+                // No astronomical darkness - use the altitude at solar midnight
                 targetAltitude = getAltitude(midnightJD, inputs.ra, inputs.dec, inputs.latitude, inputs.longitude);
                 observabilityScore = 0;
             }
