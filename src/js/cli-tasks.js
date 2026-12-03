@@ -28,7 +28,7 @@ const CliTasks = {
                 const text = await CliTasks.readFile(path);
                 let log;
                 try {
-                    log = LogAnalysisManager.parseLog(text);
+                    log = await LogAnalysisManager.parseLog(text);
                 } catch (error) {
                     throw new Error(`couldn't read ${path}: ${error.message ?? error}`);    // Issue #408
                 }
@@ -68,7 +68,7 @@ const CliTasks = {
 
     // A log time in the chosen Date Format, e.g. 2026-10-12 21:04
     _dateTime(date) {
-        const day = TimeUtils.formatWallClock(date).slice(0, 10).replace(/\//g, '-');
+        const day = TimeUtils.formatWallClock(AsiairLogParser.logClock(date)).slice(0, 10).replace(/\//g, '-');
         return `${TimeUtils.formatDisplayDate(day)} ${AsiairLogParser.fmtTime(date)}`;
     },
 

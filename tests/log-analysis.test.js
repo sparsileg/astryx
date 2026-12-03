@@ -72,16 +72,17 @@ function autorunLog(start, { count = 8, frames = 'light' } = {}) {
 // Imaging from 20:04 to about 20:13, under the guide log's two sessions
 const SESSION_LOG = autorunLog('2025/10/23 20:04:00');
 
-const parsed = text => LogAnalysisManager.parseLog(text).parsed;
+// Parsed without a location; parseLog is async, as it looks up the night's (Issue #397)
+const parsed = text => (AsiairLogParser.isAutorunLog(text) ? AsiairLogParser : get(context, 'Phd2LogParser')).parse(text);
 const sameNight = (session, guide) => LogAnalysisManager.logsFromSameNight(parsed(session), parsed(guide));
 const wallClock = date => TimeUtils.formatWallClock(date);
 
-test('parseLog tells a Session Log from a guide log, and neither from other text (Issue #442)', () => {
-    assert.strictEqual(LogAnalysisManager.parseLog(SESSION_LOG).kind, 'session');
-    assert.strictEqual(LogAnalysisManager.parseLog(GUIDE_LOG).kind, 'guide');
-    assert.strictEqual(LogAnalysisManager.parseLog(GUIDE_LOG).parsed.sessions.length, 2);
-    assert.strictEqual(LogAnalysisManager.parseLog('Some notes from the night\n'), null);
-    assert.strictEqual(LogAnalysisManager.parseLog(''), null);
+test('parseLog tells a Session Log from a guide log, and neither from other text (Issue #442)', async () => {
+    assert.strictEqual((await LogAnalysisManager.parseLog(SESSION_LOG)).kind, 'session');
+    assert.strictEqual((await LogAnalysisManager.parseLog(GUIDE_LOG)).kind, 'guide');
+    assert.strictEqual((await LogAnalysisManager.parseLog(GUIDE_LOG)).parsed.sessions.length, 2);
+    assert.strictEqual(await LogAnalysisManager.parseLog('Some notes from the night\n'), null);
+    assert.strictEqual(await LogAnalysisManager.parseLog(''), null);
 });
 
 test('logTimeRanges: each log\'s start and end, a guide log still open ending at its last session\'s start (Issue #442)', () => {

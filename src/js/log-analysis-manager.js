@@ -13,10 +13,36 @@ const LogAnalysisManager = {
      * neither. Parsing performs no writes; learning from a Session Log is
      * the caller's deliberate AsiairLogParser.updateLearnedValues() call.
      */
-    parseLog(text) {
-        if (AsiairLogParser.isAutorunLog(text)) return { kind: 'session', parsed: AsiairLogParser.parse(text) };
+    async parseLog(text) {
+        if (AsiairLogParser.isAutorunLog(text)) return { kind: 'session', parsed: await this._parseSessionLog(text) };
         if (Phd2LogParser.isGuideLog(text)) return { kind: 'guide', parsed: Phd2LogParser.parse(text) };
         return null;
+    },
+
+    /**
+     * A Session Log parsed with its night's location when that location's
+     * clock changed during the log, so the change comes from its zone;
+     * otherwise the parser looks for a fall-back in the log (Issue #397)
+     */
+    async _parseSessionLog(text) {
+        const parsed = AsiairLogParser.parse(text);
+        const { start, end } = parsed.wallClock;
+        const location = (await this.nightImagingSession(parsed.date))?.location;
+        const site = location ? DataManager.getLocation(location) : null;
+        if (!site?.timeZone || !start || !end) return parsed;
+        const offset = t => TimeUtils.locationOffsetHours(TimeUtils.wallClockToInstant(t, site), site);
+        // A fall-back's step back can put the end before the start
+        const lastHour = new Date(Math.max(end.getTime(), start.getTime()) + 3600000);
+        return offset(start) === offset(lastHour) ? parsed : AsiairLogParser.parse(text, site);
+    },
+
+    /**
+     * The Imaging Log session of a log's night ('YYYY-MM-DD'), or undefined
+     */
+    async nightImagingSession(night) {
+        if (!night) return undefined;
+        const allSessions = await ImagingLogManager.getAllSessions();
+        return allSessions.find(s => s.date === night);
     },
 
     /**
@@ -78,19 +104,15 @@ const LogAnalysisManager = {
             guideSettleTimeS: SettingsManager.getGuideSettleTimeS(),
         };
 
-        const night = asiairParsed.date;
-        if (night) {
-            const allSessions = await ImagingLogManager.getAllSessions();
-            const matched = allSessions.find(s => s.date === night);
-            if (matched) {
-                context.matchedImagingLogSession = matched;
-                context.telescopeName = matched.telescope ?? null;
-                context.telescope = matched.telescope ? DataManager.getTelescope(matched.telescope) : null;
-                context.sensorName = matched.sensor ?? null;
-                context.sensor = matched.sensor ? DataManager.getSensor(matched.sensor) : null;
-                context.locationName = matched.location ?? null;
-                context.location = matched.location ? DataManager.getLocation(matched.location) : null;
-            }
+        const matched = await this.nightImagingSession(asiairParsed.date);
+        if (matched) {
+            context.matchedImagingLogSession = matched;
+            context.telescopeName = matched.telescope ?? null;
+            context.telescope = matched.telescope ? DataManager.getTelescope(matched.telescope) : null;
+            context.sensorName = matched.sensor ?? null;
+            context.sensor = matched.sensor ? DataManager.getSensor(matched.sensor) : null;
+            context.locationName = matched.location ?? null;
+            context.location = matched.location ? DataManager.getLocation(matched.location) : null;
         }
 
         const fused = SessionFusion.fuseNight(asiairParsed, phd2);

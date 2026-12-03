@@ -196,6 +196,7 @@ const APP_CONFIG = {
     DEFAULT_MIN_ALTITUDE_DEG: 35, // Min Altitude for every tool until one is set (#419)
     FILTER_MIN_SIZE_RANGE: [0.1, 999], // Settings bounds for Min Target Size, arcmin (#329)
     FILTER_MAX_MAG_RANGE: [-5, 20],    // Settings bounds for Limiting Magnitude (#329)
+    LOG_CLOCK_CHANGE_TOLERANCE_S: 60, // a log time stepping back an hour, give or take this, is a fall-back (Issue #397)
     HALF_YEAR_MS: 182.5 * 24 * 3600 * 1000, // a zone's standard offset is the smaller of now and half a year on (Issue #366)
 
     // IndexedDB store names

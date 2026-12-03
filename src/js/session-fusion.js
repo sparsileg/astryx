@@ -20,6 +20,8 @@ const SessionFusion = {
      * @returns {object} FusedSession
      */
     fuseNight(asiairParsed, phd2Parsed = null) {
+        // The night's clock change, for its times and report (Issue #397)
+        AsiairLogParser.clockChange = asiairParsed.clockChange ?? null;
         const lightRuns = (asiairParsed.runs || []).filter(r => r.kind === 'light');
 
         if (lightRuns.length === 0) {
@@ -151,9 +153,13 @@ const SessionFusion = {
         const frames = [];
         const drops = [];
 
+        let previousStart = null;
         for (const session of phd2Parsed.sessions) {
-            const sessionStartMs = Phd2LogParser._parsePhd2Time(session.startTime)?.getTime() ?? NaN;
+            // On the Session Log's evening clock, across a clock change (Issue #397)
+            const start = AsiairLogParser.toEveningClock(Phd2LogParser._parsePhd2Time(session.startTime), previousStart);
+            const sessionStartMs = start?.getTime() ?? NaN;
             if (Number.isNaN(sessionStartMs)) continue;
+            previousStart = start;
             const pixelScale = session.equipment?.pixelScaleArcsec ?? phd2Parsed.equipment?.pixelScale ?? null;
 
             for (const frame of session.frames) {

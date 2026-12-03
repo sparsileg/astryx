@@ -15,10 +15,14 @@ const AsiairLogParser = {
      * Performs no writes — see updateLearnedValues() for the deliberate,
      * explicitly-invoked counterpart (ELR.p1-4).
      * @param {string} text - Raw log file contents
+     * @param {object} [location] - the night's location, { timezone, timeZone },
+     *   when known: a clock change is then found from its zone (Issue #397)
      * @returns {object} Parsed session data
      */
-    parse(text) {
-        const allLines = text.trim().split('\n').map(l => l.trim()).filter(l => l);
+    parse(text, location = null) {
+        const { lines: allLines, clockChange } = this._correctClockChange(
+            text.trim().split('\n').map(l => l.trim()).filter(l => l), location);
+        this.clockChange = clockChange;
 
         // --- Legacy single-target pipeline. The Combined Report still reads
         // its summary, events and parse failures.
@@ -56,7 +60,131 @@ const AsiairLogParser = {
             unmatchedLines: this._findUnmatchedLines(rawLines),
         };
 
-        return { date, events, parseFailures, wallClock, summary, recommendations, runs, gaps, plans, source };
+        return { date, events, parseFailures, wallClock, summary, recommendations, runs, gaps, plans, source, clockChange };
+    },
+
+    // -------------------------------------------------------------------------
+    // Clock changes (Issue #397)
+    // -------------------------------------------------------------------------
+
+    // The ASIAir logs local clock time, daylight saving included, and every
+    // duration is a difference of two log times. Across a clock change
+    // those are an hour off, so parse() puts every log time on the
+    // evening's clock first: the clock in use when the log begins, an
+    // hour on after a fall-back and an hour back after a spring-forward.
+    // The change, if any, is kept in clockChange, which logClock() uses so
+    // report times still read as the log's own.
+    clockChange: null,
+
+    _LOG_TIME: /(\d{4})([/-])(\d{2})\2(\d{2}) (\d{2}):(\d{2}):(\d{2})/g,
+
+    /**
+     * The lines with every log time on the evening's clock, and the clock
+     * change found: { textAt, at, shiftS, fromZone, logStart } (textAt is
+     * the first changed time as the log has it, at the same time on the
+     * evening's clock), or null. With a location the change comes from its
+     * zone, a repeated hour resolved by order since log times only go
+     * forward. Without one only a fall-back is found, as a step back of
+     * more than a minute and at most an hour (an hour less whatever ran
+     * between the two lines): a step forward can't be told from a real
+     * hour's pause.
+     */
+    _correctClockChange(lines, location) {
+        const times = lines.map(line => {
+            const m = line.match(/(\d{4})[/-](\d{2})[/-](\d{2}) (\d{2}):(\d{2}):(\d{2})/);
+            return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : null;
+        });
+        const first = times.find(t => t !== null);
+        if (first === undefined) return { lines, clockChange: null };
+
+        const shifts = location?.timeZone ? this._zoneShifts(times, location) : this._detectedShifts(times);
+        const changedAt = shifts.findIndex(shift => shift !== 0);
+        if (changedAt < 0) return { lines, clockChange: null };
+
+        const shiftMs = shifts[changedAt];
+        const clockChange = {
+            textAt: new Date(times[changedAt]),
+            at: new Date(times[changedAt] + shiftMs),
+            shiftS: shiftMs / 1000,
+            fromZone: !!location?.timeZone,
+            logStart: new Date(first),
+        };
+        const corrected = lines.map((line, i) => shifts[i] === 0 ? line : line.replace(this._LOG_TIME, (...m) => {
+            const time = new Date(Date.UTC(+m[1], +m[3] - 1, +m[4], +m[5], +m[6], +m[7]) + shifts[i]);
+            return TimeUtils.formatWallClock(time).replaceAll('/', m[2]);
+        }));
+        return { lines: corrected, clockChange };
+    },
+
+    // Each line's shift onto the evening's clock, from the location's zone
+    _zoneShifts(times, location) {
+        const offsets = [location.timezone, location.timezone + 1];
+        let previous = -Infinity;
+        let eveningOffsetMs = null;
+        let lastOffsetMs = null;
+        return times.map(t => {
+            if (t === null) return 0;
+            // The instants this clock time can be; none in a skipped hour
+            const instants = offsets.map(o => t - o * 3600000)
+                .filter(instant => TimeUtils.locationOffsetHours(new Date(instant), location) * 3600000 === t - instant)
+                .sort((a, b) => a - b);
+            const instant = instants.find(i => i >= previous - APP_CONFIG.LOG_CLOCK_CHANGE_TOLERANCE_S * 1000)
+                ?? instants[instants.length - 1] ?? t - (lastOffsetMs ?? location.timezone * 3600000);
+            lastOffsetMs = t - instant;
+            eveningOffsetMs ??= lastOffsetMs;
+            previous = instant;
+            return instant + eveningOffsetMs - t;
+        });
+    },
+
+    // Each line's shift onto the evening's clock, from a step back of an hour
+    _detectedShifts(times) {
+        const toleranceMs = APP_CONFIG.LOG_CLOCK_CHANGE_TOLERANCE_S * 1000;
+        let shift = 0;
+        let previous = null;
+        return times.map(t => {
+            if (t === null) return shift;
+            // Log times only go forward: a step back of up to an hour is the
+            // clock going back, whatever ran between the two lines
+            const step = t - previous;
+            if (shift === 0 && previous !== null && step < -toleranceMs && step >= -3600000 - toleranceMs) shift = 3600000;
+            previous = t + shift;
+            return shift;
+        });
+    },
+
+    /**
+     * A parsed log time as the log's own clock shows it: the evening's
+     * clock undone after a clock change (Issue #397)
+     */
+    logClock(date) {
+        const change = this.clockChange;
+        return change && date >= change.at ? new Date(date.getTime() - change.shiftS * 1000) : date;
+    },
+
+    /**
+     * Another log's clock time (a PHD2 session start) on this log's
+     * evening clock. In a fall-back's repeated hour a time is taken as the
+     * second pass when it would otherwise come before previous, the time
+     * before it in that log (Issue #397).
+     */
+    toEveningClock(date, previous = null) {
+        const change = this.clockChange;
+        if (!change || !date || date < change.textAt) return date;
+        const shifted = new Date(date.getTime() + change.shiftS * 1000);
+        if (change.shiftS < 0 || date >= change.at) return shifted;
+        return previous && date < previous ? shifted : date;
+    },
+
+    /**
+     * The instant of a parsed log time at the night's location. After a
+     * clock change the evening's clock runs on unbroken from the log's
+     * start, so the instant follows from there (Issue #397).
+     */
+    toInstant(date, location) {
+        const change = this.clockChange;
+        if (!change) return TimeUtils.wallClockToInstant(date, location);
+        return new Date(TimeUtils.wallClockToInstant(change.logStart, location).getTime() + (date - change.logStart));
     },
 
     // -------------------------------------------------------------------------
@@ -1901,7 +2029,7 @@ const AsiairLogParser = {
 
     fmtTime(date) {
         if (!date) return '';
-        return TimeUtils.formatWallClock(date).slice(11, 16);
+        return TimeUtils.formatWallClock(this.logClock(date)).slice(11, 16);
     },
 
     fmtMinutes(seconds) {

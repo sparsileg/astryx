@@ -151,7 +151,7 @@ const SessionReportView = {
         if (fs.night) return fs.night;
         if (!fs.span) return '';
         const fmtLocal = (d) => {
-            return TimeUtils.formatWallClock(d).slice(0, 10).replace(/\//g, '-');
+            return TimeUtils.formatWallClock(AsiairLogParser.logClock(d)).slice(0, 10).replace(/\//g, '-');
         };
         const d1 = fmtLocal(fs.span.from), d2 = fmtLocal(fs.span.to);
         return d1 === d2 ? d1 : `${d1} / ${d2}`;
@@ -586,7 +586,20 @@ const SessionReportView = {
         if (settles > 0) notes.push(`${settles} settle scan(s) had no end in the log and were left out of the durations rather than estimated.`);
         if (flips > 0) notes.push(`${flips} meridian flip(s) had no end line in the log (Autorun stopped or the log ended during the flip, or imaging went on without one); the flip time was left out.`);
         if (untimed > 0) notes.push(`${untimed} sub line(s) had no readable time in the log and were left out.`);
+        const clockText = this._clockChangeText(context);
+        if (clockText) notes.push(clockText);
         return notes.join(' ');
+    },
+
+    // A clock change the parser corrected, for Data Quality (Issue #397)
+    _clockChangeText(context) {
+        const change = context?.asiairParsed?.clockChange;
+        if (!change) return '';
+        const back = change.shiftS > 0;
+        const how = change.fromZone ? 'from the location\'s time zone' : 'from the log\'s times, which stepped back an hour';
+        return `The clock went ${back ? 'back' : 'forward'} an hour at ${TimeUtils.formatWallClock(change.textAt).slice(11, 16)} `
+            + `(daylight saving ${back ? 'ended' : 'began'}; found ${how}). Durations across it are counted in real time; `
+            + 'the times shown are the log\'s own.';
     },
 
     // -------------------------------------------------------------------------
@@ -673,7 +686,7 @@ const SessionReportView = {
             'RMS RA (arcsec)', 'RMS Dec (arcsec)', 'RMS Total (arcsec)', 'Peak (arcsec)', 'Temp (°C)', 'Dropped frames', 'Unsettled start', 'Tier'];
         const rows = fs.subs.map(s => {
             const g = s.guide;
-            const [date, time] = s.startedAt ? TimeUtils.formatWallClock(s.startedAt).split(' ') : ['', ''];
+            const [date, time] = s.startedAt ? TimeUtils.formatWallClock(AsiairLogParser.logClock(s.startedAt)).split(' ') : ['', ''];
             return [
                 s.target, s.imageNo, s.sequenceNo + 1, date.replace(/\//g, '-'), time, s.exposureS ?? '',
                 number(g?.rmsRa), number(g?.rmsDec), number(g?.rmsTotal), number(g?.peakTotal),

@@ -242,9 +242,10 @@ const SessionRecommendations = {
         if (!event.pauseStartedAt || !event.flipStartedAt) return null;
         if (typeof findTargetTransit !== 'function' || typeof dateToJD !== 'function' || typeof jdToDate !== 'function') return null;
 
-        // The log's times are wall clock at the location (Issue #303)
-        const pauseMs = TimeUtils.wallClockToInstant(event.pauseStartedAt, location).getTime();
-        const flipMs = TimeUtils.wallClockToInstant(event.flipStartedAt, location).getTime();
+        // The log's times are wall clock at the location (Issue #303), on
+        // the evening's clock across a clock change (Issue #397)
+        const pauseMs = AsiairLogParser.toInstant(event.pauseStartedAt, location).getTime();
+        const flipMs = AsiairLogParser.toInstant(event.flipStartedAt, location).getTime();
         const centerJD = dateToJD(new Date(pauseMs));
         const windowDays = 6 / 24;
         const transitJD = findTargetTransit(centerJD - windowDays, centerJD + windowDays,

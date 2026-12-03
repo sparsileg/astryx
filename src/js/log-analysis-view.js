@@ -69,7 +69,7 @@ const LogAnalysisView = {
             // loads (Issue #408)
             let log;
             try {
-                log = LogAnalysisManager.parseLog(text);
+                log = await LogAnalysisManager.parseLog(text);
             } catch (e) {
                 console.error(`Parsing ${fileName} failed:`, e);
                 UIManager.showToast(`Couldn't read ${fileName}: ${e.message ?? e}`, 'error');
