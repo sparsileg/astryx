@@ -87,7 +87,7 @@ each with its time. They're in three rows:
 
 | Row | Markers |
 |:---------|:------------------------------|
-| Top | Astronomical dusk and dawn: the Sun 18° below the horizon. |
+| Top | Astronomical dusk and dawn: the Sun 18° below the horizon. On a night without astronomical darkness, nautical dusk and dawn, or sunset and sunrise (see below). |
 | Middle | Moonrise and moonset. |
 | Bottom | When the target rises above, and sets below, your minimum altitude and horizon. |
 
@@ -201,6 +201,12 @@ with narrowband filters, and globular clusters can be good targets even
 with a bright Moon. Save the dark nights for faint galaxies and reflection
 nebulae.
 :::
+
+At high latitudes near midsummer the Sun may never get 18° below the
+horizon. On such a night Daily Visibility works over the darkest window there is:
+from nautical dusk to nautical dawn (the Sun 12° below), or from sunset to
+sunrise when even that never comes. Target Details then starts with a line saying which, such as "No astronomical darkness: from nautical dusk to dawn", and the dusk and dawn markers are named to match. Where the Sun doesn't set at
+all, there's no night, and the view says so in place of the timeline.
 
 ## Reading the Night
 

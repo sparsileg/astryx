@@ -44,9 +44,13 @@ time zone. They agree when your computer is in the location's time zone.
 **Daily Visibility shows yesterday's date.** After midnight and before
 noon, it starts at the night you're in, which began yesterday evening.
 
-**"No astronomical night at this location/date".** At high latitudes in
-summer, the Sun never gets 18° below the horizon, so there's no
-astronomical darkness to plan in. Choose another date.
+**"No astronomical darkness: from nautical dusk to dawn".** At high
+latitudes in summer, the Sun never gets 18° below the horizon. Daily
+Visibility, the Target Optimizer, the Sequence Planner, and the To-Do list
+then work over the darkest window the night has, and say which.
+
+**"The sun doesn't set at … so there's no night".** Near midsummer above
+the Arctic Circle the Sun stays up all night. Choose another date.
 
 ## Planning
 

@@ -471,7 +471,7 @@ const SeqPlanView = {
         this.currentSession = this.buildSessionConfig();
         const plan = SeqPlanCalculations.buildPlan(this.currentTargets, this.currentSession);
         if (!plan) {
-            UIManager.showToast('No astronomical night at this location/date', 'error');
+            UIManager.showToast(this._noNightMessage(), 'error');
             this.isInitializing = false;
             this.clearPlan();
             return;
@@ -495,7 +495,7 @@ const SeqPlanView = {
                 // Whole minutes, so typing dusk's own minute doesn't warn
                 const minutes = Math.floor((session.duskJD - customStartJD) * 1440);
                 if (minutes >= 1) {
-                    UIManager.showToast(`Start time ${session.customStartTime} is ${minutes} min before astronomical dusk`, 'warning', APP_CONFIG.TOAST_LONG_DURATION_MS);
+                    UIManager.showToast(`Start time ${session.customStartTime} is ${minutes} min before ${DARK_WINDOWS[session.darkness].dusk.toLowerCase()}`, 'warning', APP_CONFIG.TOAST_LONG_DURATION_MS);
                 }
             }
         }
@@ -625,6 +625,13 @@ const SeqPlanView = {
     },
 
     /**
+     * Why there's no plan: the sun doesn't set (Issue #384)
+     */
+    _noNightMessage() {
+        return `The sun doesn't set at ${this.currentSession.locationName} on ${TimeUtils.formatDisplayDate(this.currentSession.date)}, so there's no night to plan`;
+    },
+
+    /**
      * Display calculation results
      */
     displayResults() {
@@ -646,6 +653,7 @@ const SeqPlanView = {
                 <span><strong>Date:</strong> ${TimeUtils.formatDisplayDate(this.currentSession.date)}</span>
                 <span><strong>Location:</strong> ${HtmlUtils.escapeHtml(this._getDropdownValue('seq-plan-location-menu'))}</span>
                 <span><strong>Session:</strong> ${this._localTime(startTime)} - ${this._localTime(endTime)} (${duration.toFixed(1)}h)</span>
+                ${DARK_WINDOWS[this.currentSession.darkness].note ? `<span class="seq-plan-window-note">${HtmlUtils.escapeHtml(DARK_WINDOWS[this.currentSession.darkness].note)}</span>` : ''}
             </p>
             <h4 class="seq-plan-sequence-heading">Target Sequence:</h4>
     `;
@@ -987,7 +995,7 @@ const SeqPlanView = {
         this.currentSession = this.buildSessionConfig();
         const plan = SeqPlanCalculations.buildPlan(this.currentTargets, this.currentSession);
         if (!plan) {
-            UIManager.showToast('No astronomical night at this location/date', 'error');
+            UIManager.showToast(this._noNightMessage(), 'error');
             return;
         }
         if (plan.results.length === 0) {
@@ -1030,7 +1038,7 @@ const SeqPlanView = {
         this.currentSession = this.buildSessionConfig();
         const plan = SeqPlanCalculations.replan(this.calculatedResults, this.currentSession);
         if (!plan) {
-            UIManager.showToast('No astronomical night at this location/date', 'error');
+            UIManager.showToast(this._noNightMessage(), 'error');
             return;
         }
         this.calculatedResults = plan.results;

@@ -120,6 +120,12 @@ horizon costs a target, open it in **Daily Visibility** and turn
 | Pin | Adds the target to Pinned Targets, ready for the Sequence Planner. |
 | × | Removes the card from the results. Use it to drop targets you don't want before looking at Best Combinations. |
 
+At high latitudes near midsummer the Sun may never get 18° below the
+horizon. On such a night the Optimizer works over the darkest window there is:
+from nautical dusk to nautical dawn (the Sun 12° below), or from sunset to
+sunrise when even that never comes. The results summary then says which, such as "No astronomical darkness: from nautical dusk to dawn". Where the Sun doesn't set at
+all, there's no night, and the Optimizer says so in place of results.
+
 ## Best Combinations
 
 The Sequence Planner schedules targets one after another, so a long night

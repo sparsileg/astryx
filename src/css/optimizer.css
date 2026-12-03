@@ -65,6 +65,11 @@
 }
 
 /* Count plus the score explanation labels (Issue #99) */
+/* The window worked over on a night without astronomical darkness (Issue #384) */
+.optimizer-window-note {
+    color: var(--warning-color);
+}
+
 .optimizer-summary-left {
     display: flex;
     flex-wrap: wrap;

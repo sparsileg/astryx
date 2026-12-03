@@ -63,8 +63,15 @@ test('Daily Visibility, Sequence Planner, and Best Months use the same dusk and 
         const dateStr = isoDate(night.date);
         const daily = Daily.calculateTwilightTimes(dateStr, site);
         const seqPlan = SeqPlan.calculateSessionTiming(dateStr, site);
-        assertSameTime(daily.duskJD, night.duskJD, `${name} ${dateStr} dusk`);
-        assertSameTime(daily.dawnJD, night.dawnJD, `${name} ${dateStr} dawn`);
+        if (night.duskJD !== null && night.dawnJD !== null) {
+            assert.strictEqual(daily.darkness, 'astronomical', `${name} ${dateStr}`);
+            assertSameTime(daily.duskJD, night.duskJD, `${name} ${dateStr} dusk`);
+            assertSameTime(daily.dawnJD, night.dawnJD, `${name} ${dateStr} dawn`);
+        } else {
+            // Best Months scores the night 0; the others take its darkest window (Issues #376, #384)
+            assert.ok([null, 'nautical', 'sunset'].includes(daily.darkness), `${name} ${dateStr}: ${daily.darkness}`);
+        }
+        assert.strictEqual(seqPlan?.darkness ?? null, daily.darkness, `${name} ${dateStr} session darkness`);
         assertSameTime(seqPlan?.duskJD ?? null, daily.duskJD, `${name} ${dateStr} session dusk`);
         assertSameTime(seqPlan?.dawnJD ?? null, daily.dawnJD, `${name} ${dateStr} session dawn`);
     });
@@ -185,4 +192,25 @@ test('Daily Visibility\'s separation is the closest approach over the target\'s 
     }
     // That night the Moon is closest between the target's rise and set
     assert.deepStrictEqual(closerBetween, ['2026-02-23']);
+});
+
+test('On a night without astronomical darkness every view takes the darkest window there is, and says which (Issues #376, #384, #426)', () => {
+    const DARK_WINDOWS = get(context, 'DARK_WINDOWS');
+    const m31 = { ra: 0.712, dec: 41.27 };
+    for (const [site, darkness] of [['london', 'nautical'], ['helsinki', 'sunset'], ['home', 'astronomical']]) {
+        context.DataManager = { getLocation: () => location(SITES[site]) };
+        const data = Daily.assembleSkyglowData(m31, '2026-06-21', site, 30, false);
+        assert.strictEqual(data.darkness, darkness, site);
+        assert.ok(data.duskJD < data.dawnJD, site);
+        const session = SeqPlan.calculateSessionTiming('2026-06-21', SITES[site]);
+        assert.strictEqual(session.darkness, darkness, `${site} session`);
+        assertSameTime(session.duskJD, data.duskJD, `${site} session dusk`);
+        assertSameTime(session.dawnJD, data.dawnJD, `${site} session dawn`);
+        assert.strictEqual(DARK_WINDOWS[darkness].note === null, darkness === 'astronomical', `${site} note`);
+    }
+    // Where the sun doesn't set there's no night to show or plan
+    context.DataManager = { getLocation: () => location(SITES.tromso) };
+    const tromso = Daily.assembleSkyglowData(m31, '2026-06-21', 'tromso', 30, false);
+    assert.deepStrictEqual({ ...tromso }, { noNight: true, date: '2026-06-21', locationName: 'tromso', minAltitude: 30, useHorizon: false });
+    assert.strictEqual(SeqPlan.calculateSessionTiming('2026-06-21', SITES.tromso), null);
 });

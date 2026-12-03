@@ -25,12 +25,13 @@ const DailyVisibilityCalculations = {
     },
 
     /**
-     * Astronomical dusk and the next dawn for a YYYY-MM-DD date; both null
-     * on a night with no darkness
+     * The darkest window of a YYYY-MM-DD night (findDarkestWindow):
+     * { duskJD, dawnJD, darkness }, all null when the sun doesn't set
+     * (Issue #376)
      */
     calculateTwilightTimes(date, location) {
-        // Parse the date string into a local-noon Date object — findAstronomicalDusk/
-        // findNextAstronomicalDawn build their own timezone-independent instant
+        // Parse the date string into a local-noon Date object — findDarkestWindow
+        // builds its own timezone-independent instant
         // internally from this, via the single canonical implementation in astro-sun.js.
         const dateParts = date.split('-');
         const localDate = new Date(
@@ -41,10 +42,8 @@ const DailyVisibilityCalculations = {
         );
         const isDST = SettingsManager.isDSTOnDate(localDate, location);
 
-        const duskJD = findAstronomicalDusk(localDate, location.latitude, location.longitude, location.timezone, isDST);
-        const dawnJD = findNextAstronomicalDawn(localDate, location.latitude, location.longitude, location.timezone, isDST);
-
-        return duskJD && dawnJD ? { duskJD, dawnJD } : { duskJD: null, dawnJD: null };
+        return findDarkestWindow(localDate, location.latitude, location.longitude, location.timezone, isDST)
+            ?? { duskJD: null, dawnJD: null, darkness: null };
     },
 
 
@@ -105,14 +104,20 @@ const DailyVisibilityCalculations = {
 
     /**
      * Assemble skyglowData object for a single date/target/location.
-     * Called directly when navigating to Daily Visibility.
+     * Called directly when navigating to Daily Visibility. On a night
+     * without astronomical darkness it covers the darkest window there is,
+     * named by `darkness`; when the sun doesn't set it's only
+     * { noNight: true } and the night's inputs (Issue #376). Null when the
+     * location is missing.
      */
     assembleSkyglowData(target, dateStr, locationName, minAltitude, useHorizon) {
         const location = DataManager.getLocation(locationName);
         if (!location) return null;
 
         const twilight = this.calculateTwilightTimes(dateStr, location);
-        if (!twilight.duskJD || !twilight.dawnJD) return null;
+        if (!twilight.duskJD || !twilight.dawnJD) {
+            return { noNight: true, date: dateStr, locationName, minAltitude, useHorizon };
+        }
 
         const horizonArray = (useHorizon && location.horizon) ? location.horizon : null;
 
@@ -138,7 +143,8 @@ const DailyVisibilityCalculations = {
             longitude: location.longitude,
             locationName: locationName,
             minAltitude: minAltitude,
-            useHorizon: useHorizon
+            useHorizon: useHorizon,
+            darkness: twilight.darkness
         };
     }
 

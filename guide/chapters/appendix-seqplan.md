@@ -6,7 +6,9 @@ exposures. See [Sequence Planner](sequence-planner.md) for how to use it.
 ## The Session
 
 The night runs from astronomical dusk (the Sun 18° below the horizon), or
-your Custom start, to astronomical dawn. Within it, the session:
+your Custom start, to astronomical dawn. On a night without astronomical
+darkness it runs over the darkest window there is: nautical dusk to dawn,
+or sunset to sunrise (see [Sequence Planner](sequence-planner.md)). Within it, the session:
 
 - starts when the first target in the plan is above your minimum altitude
   and horizon profile, if that's later than the start, and

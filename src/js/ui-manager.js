@@ -2033,7 +2033,7 @@ const UIManager = {
         );
 
         if (!skyglowData) {
-            UIManager.showToast('Could not calculate visibility for this date/location', 'error');
+            UIManager.showToast('Location not found', 'error');
             return;
         }
 

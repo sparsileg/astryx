@@ -50,7 +50,7 @@ const TimeInput = {
     },
 
     /**
-     * Fill an empty box with the night's astronomical dusk in the location's time,
+     * Fill an empty box with the night's dusk (its darkest window's start) in the location's time,
      * rounded up to the minute so the start is never seconds before dusk
      */
     prefillDusk(input, date, location) {

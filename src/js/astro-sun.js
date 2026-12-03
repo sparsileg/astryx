@@ -20,6 +20,16 @@ const TWILIGHT_COARSE_STEP_DAYS = 10 / 1440;   // 10 minutes
 const TWILIGHT_COARSE_STEPS = 144;             // 24 hours of coarse steps
 const TWILIGHT_REFINE_DAYS = 1 / 1440;         // 1 minute
 
+// The windows a night is worked over, darkest first: on a night without
+// astronomical darkness, the darkest of the others there is (Issues #376,
+// #384). Sunset and sunrise are the sun's upper limb on the horizon,
+// with refraction: its centre 0.833 deg below.
+const DARK_WINDOWS = {
+    astronomical: { sunAltitude: ASTRONOMICAL_TWILIGHT_DEG, dusk: 'Astronomical Dusk', dawn: 'Astronomical Dawn', note: null },
+    nautical: { sunAltitude: -12, dusk: 'Nautical Dusk', dawn: 'Nautical Dawn', note: 'No astronomical darkness: from nautical dusk to dawn' },
+    sunset: { sunAltitude: -0.833, dusk: 'Sunset', dawn: 'Sunrise', note: 'No astronomical or nautical darkness: from sunset to sunrise' },
+};
+
 /**
  * Calculate sun position
  * @param {number} jd - Julian Date
@@ -180,6 +190,20 @@ function sunAltitudeAt(jd, latitude, longitude) {
  * @returns {number|null} Dusk JD when sun goes below -18°, or null if no dusk
  */
 function findAstronomicalDusk(localDate, latitude, longitude, timezone, isDST) {
+    return findDusk(localDate, latitude, longitude, timezone, isDST, ASTRONOMICAL_TWILIGHT_DEG);
+}
+
+/**
+ * Find dusk for a given date: when the sun goes below sunAltitude
+ * @param {Date} localDate - Date at local noon
+ * @param {number} latitude - Observer latitude (degrees)
+ * @param {number} longitude - Observer longitude (degrees)
+ * @param {number} timezone - Timezone offset in standard time (hours, e.g., -5 for EST)
+ * @param {boolean} isDST - Whether DST is active on this date
+ * @param {number} sunAltitude - The sun's altitude that ends the day (degrees)
+ * @returns {number|null} Dusk JD, or null if the sun doesn't go below it
+ */
+function findDusk(localDate, latitude, longitude, timezone, isDST, sunAltitude) {
     // Start from noon of the specified date. Built via Date.UTC so the
     // browser's local timezone never enters the calculation — otherwise
     // localNoon.getTime() already carries the browser's offset, and
@@ -189,7 +213,7 @@ function findAstronomicalDusk(localDate, latitude, longitude, timezone, isDST) {
     const noonJD = dateToJD(utcNoon);
 
     // Coarse-then-refine search (perf): scan at 10-minute steps to bracket
-    // the -18 crossing, then binary-search within that bracket down to
+    // the crossing, then binary-search within that bracket down to
     // 1-minute precision — same result as the old 1-minute linear scan
     // (to the minute), ~10x fewer getSunPosition/getAltitude evaluations.
 
@@ -197,7 +221,7 @@ function findAstronomicalDusk(localDate, latitude, longitude, timezone, isDST) {
     let sunPos = getSunPosition(jd);
     let altitude = getAltitude(jd, sunPos.ra, sunPos.dec, latitude, longitude);
 
-    if (altitude <= ASTRONOMICAL_TWILIGHT_DEG) {
+    if (altitude <= sunAltitude) {
         return jd; // Already below threshold at noon (edge case, e.g. polar)
     }
 
@@ -209,7 +233,7 @@ function findAstronomicalDusk(localDate, latitude, longitude, timezone, isDST) {
         sunPos = getSunPosition(jd);
         altitude = getAltitude(jd, sunPos.ra, sunPos.dec, latitude, longitude);
 
-        if (altitude <= ASTRONOMICAL_TWILIGHT_DEG) {
+        if (altitude <= sunAltitude) {
             bracketStartJD = jd - TWILIGHT_COARSE_STEP_DAYS;
             bracketEndJD = jd;
             break;
@@ -221,22 +245,22 @@ function findAstronomicalDusk(localDate, latitude, longitude, timezone, isDST) {
         // (the first or last dark nights near the poles): check the sun's
         // lowest point. Dusk then lies between the last sample and it.
         const midnightJD = findSolarMidnight(noonJD, longitude);
-        if (sunAltitudeAt(midnightJD, latitude, longitude) > ASTRONOMICAL_TWILIGHT_DEG) {
-            return null; // No astronomical dusk (e.g., polar regions in summer)
+        if (sunAltitudeAt(midnightJD, latitude, longitude) > sunAltitude) {
+            return null; // No dusk (e.g., polar regions in summer)
         }
         bracketStartJD = noonJD + Math.floor((midnightJD - noonJD) / TWILIGHT_COARSE_STEP_DAYS) * TWILIGHT_COARSE_STEP_DAYS;
         bracketEndJD = midnightJD;
     }
 
     // Refine within the 10-minute bracket to 1-minute precision
-    let lowJD = bracketStartJD;  // altitude > ASTRONOMICAL_TWILIGHT_DEG here
-    let highJD = bracketEndJD;   // altitude <= ASTRONOMICAL_TWILIGHT_DEG here
+    let lowJD = bracketStartJD;  // altitude > sunAltitude here
+    let highJD = bracketEndJD;   // altitude <= sunAltitude here
 
     while ((highJD - lowJD) > TWILIGHT_REFINE_DAYS) {
         const midJD = (lowJD + highJD) / 2;
         const midSunPos = getSunPosition(midJD);
         const midAltitude = getAltitude(midJD, midSunPos.ra, midSunPos.dec, latitude, longitude);
-        if (midAltitude <= ASTRONOMICAL_TWILIGHT_DEG) {
+        if (midAltitude <= sunAltitude) {
             highJD = midJD;
         } else {
             lowJD = midJD;
@@ -258,8 +282,23 @@ function findAstronomicalDusk(localDate, latitude, longitude, timezone, isDST) {
  *     sun never gets below -18° that night (or never rises above it)
  */
 function findNextAstronomicalDawn(localDate, latitude, longitude, timezone, isDST) {
+    return findNextDawn(localDate, latitude, longitude, timezone, isDST, ASTRONOMICAL_TWILIGHT_DEG);
+}
+
+/**
+ * Find dawn for the morning after a given date: when the sun comes back above sunAltitude
+ * @param {Date} localDate - Reference date (dawn will be on the next morning)
+ * @param {number} latitude - Observer latitude (degrees)
+ * @param {number} longitude - Observer longitude (degrees)
+ * @param {number} timezone - Timezone offset in standard time (hours, e.g., -5 for EST)
+ * @param {boolean} isDST - Whether DST is active on this date
+ * @param {number} sunAltitude - The sun's altitude that ends the night (degrees)
+ * @returns {number|null} Dawn JD, or null if the sun never gets below
+ *     sunAltitude that night (or never rises above it)
+ */
+function findNextDawn(localDate, latitude, longitude, timezone, isDST, sunAltitude) {
     // Start from noon of the given date, as findAstronomicalDusk does, and
-    // find the first rise above -18 after the sun has been below it. Starting
+    // find the first rise above sunAltitude after the sun has been below it. Starting
     // at the next local midnight instead returned 00:00 as "dawn" whenever
     // darkness began after midnight — short nights where solar midnight falls
     // after clock midnight (e.g. Seattle or western France in June) — putting
@@ -270,7 +309,7 @@ function findNextAstronomicalDawn(localDate, latitude, longitude, timezone, isDS
     const noonJD = dateToJD(utcNoon);
 
     // Coarse-then-refine search (perf): scan at 10-minute steps to bracket
-    // the -18 crossing, then binary-search within that bracket down to
+    // the crossing, then binary-search within that bracket down to
     // 1-minute precision — same result as the old 1-minute linear scan
     // (to the minute), ~10x fewer getSunPosition/getAltitude evaluations.
 
@@ -283,7 +322,7 @@ function findNextAstronomicalDawn(localDate, latitude, longitude, timezone, isDS
         const sunPos = getSunPosition(jd);
         const altitude = getAltitude(jd, sunPos.ra, sunPos.dec, latitude, longitude);
 
-        if (altitude < ASTRONOMICAL_TWILIGHT_DEG) {
+        if (altitude < sunAltitude) {
             darkSeen = true;
         } else if (darkSeen) {
             bracketStartJD = jd - TWILIGHT_COARSE_STEP_DAYS;
@@ -297,7 +336,7 @@ function findNextAstronomicalDawn(localDate, latitude, longitude, timezone, isDS
         // check the sun's lowest point. Dawn then lies between it and the
         // next sample.
         const midnightJD = findSolarMidnight(noonJD, longitude);
-        if (sunAltitudeAt(midnightJD, latitude, longitude) < ASTRONOMICAL_TWILIGHT_DEG) {
+        if (sunAltitudeAt(midnightJD, latitude, longitude) < sunAltitude) {
             bracketStartJD = midnightJD;
             bracketEndJD = noonJD + Math.ceil((midnightJD - noonJD) / TWILIGHT_COARSE_STEP_DAYS) * TWILIGHT_COARSE_STEP_DAYS;
         }
@@ -308,14 +347,14 @@ function findNextAstronomicalDawn(localDate, latitude, longitude, timezone, isDS
     }
 
     // Refine within the 10-minute bracket to 1-minute precision
-    let lowJD = bracketStartJD;  // altitude < ASTRONOMICAL_TWILIGHT_DEG here
-    let highJD = bracketEndJD;   // altitude >= ASTRONOMICAL_TWILIGHT_DEG here
+    let lowJD = bracketStartJD;  // altitude < sunAltitude here
+    let highJD = bracketEndJD;   // altitude >= sunAltitude here
 
     while ((highJD - lowJD) > TWILIGHT_REFINE_DAYS) {
         const midJD = (lowJD + highJD) / 2;
         const midSunPos = getSunPosition(midJD);
         const midAltitude = getAltitude(midJD, midSunPos.ra, midSunPos.dec, latitude, longitude);
-        if (midAltitude >= ASTRONOMICAL_TWILIGHT_DEG) {
+        if (midAltitude >= sunAltitude) {
             highJD = midJD;
         } else {
             lowJD = midJD;
@@ -323,6 +362,29 @@ function findNextAstronomicalDawn(localDate, latitude, longitude, timezone, isDS
     }
 
     return highJD;
+}
+
+/**
+ * The darkest window of the night starting on a date: astronomical dusk to
+ * dawn; on a night without astronomical darkness, nautical dusk to dawn;
+ * without that either, sunset to sunrise. Daily Visibility, the To Do List,
+ * the Target Optimizer and the Sequence Planner all work over it (Issues
+ * #376, #384).
+ * @param {Date} localDate - Date at local noon
+ * @param {number} latitude - Observer latitude (degrees)
+ * @param {number} longitude - Observer longitude (degrees)
+ * @param {number} timezone - Timezone offset in standard time (hours)
+ * @param {boolean} isDST - Whether DST is active on this date
+ * @returns {Object|null} { duskJD, dawnJD, darkness: a DARK_WINDOWS key },
+ *     or null when the sun doesn't set
+ */
+function findDarkestWindow(localDate, latitude, longitude, timezone, isDST) {
+    for (const [darkness, { sunAltitude }] of Object.entries(DARK_WINDOWS)) {
+        const duskJD = findDusk(localDate, latitude, longitude, timezone, isDST, sunAltitude);
+        const dawnJD = findNextDawn(localDate, latitude, longitude, timezone, isDST, sunAltitude);
+        if (duskJD && dawnJD) return { duskJD, dawnJD, darkness };
+    }
+    return null;
 }
 
 // ----------------------------------------------------------------------

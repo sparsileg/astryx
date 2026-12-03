@@ -371,18 +371,19 @@ const ToDoView = {
         const night = this.selectedNoon();
         const isDST = SettingsManager.isDSTOnDate(night, location);
 
-        const duskJD = findAstronomicalDusk(night, location.latitude, location.longitude, location.timezone, isDST);
-        const dawnJD = findNextAstronomicalDawn(night, location.latitude, location.longitude, location.timezone, isDST);
-
-        if (!duskJD || !dawnJD) {
+        // The darkest window there is, as the Optimizer and Sequence
+        // Planner use (Issues #376, #384)
+        const darkWindow = findDarkestWindow(night, location.latitude, location.longitude, location.timezone, isDST);
+        if (!darkWindow) {
             this.nightMessage = `
             <div class="todo-empty-message">
-                <p class="todo-empty-title">⚠️ No astronomical darkness</p>
-                <p>At this location and date, there is no astronomical darkness.</p>
+                <p class="todo-empty-title">⚠️ The sun doesn't set</p>
+                <p>At this location and date, the sun doesn't set, so there's no night to show.</p>
             </div>
         `;
             return;
         }
+        const { duskJD, dawnJD, darkness } = darkWindow;
 
         const minAltitude = SettingsManager.getGlobalMinAltitude();
         const minDarkHours = APP_CONFIG.MIN_CONTINUOUS_DARK_HOURS;
@@ -454,6 +455,7 @@ const ToDoView = {
             notObservable: notObservable,
             duskJD: duskJD,
             dawnJD: dawnJD,
+            darkness: darkness,
             location: location
         };
     },
@@ -580,7 +582,7 @@ const ToDoView = {
             return;
         }
 
-        const { duskJD, dawnJD, location } = this.riseTimeData;
+        const { duskJD, dawnJD, darkness, location } = this.riseTimeData;
         const minAltitude = SettingsManager.getGlobalMinAltitude();
 
         // Filter rows to only include label rows and observable targets
@@ -679,7 +681,8 @@ const ToDoView = {
         ctx.font = '0.9rem sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(`${formattedDate}  •  Minimum altitude: ${minAltitude}°`, chartCenter, padding + 15);
-        ctx.fillText(`Astronomical dusk: ${duskTime}  •  Astronomical dawn: ${dawnTime}`, chartCenter, padding + 35);
+        const edges = DARK_WINDOWS[darkness];
+        ctx.fillText(`${edges.dusk}: ${duskTime}  •  ${edges.dawn}: ${dawnTime}${edges.note ? `  •  ${edges.note}` : ''}`, chartCenter, padding + 35);
 
         // Reset hit regions for click handling
         this._chartHitRegions = [];

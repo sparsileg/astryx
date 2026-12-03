@@ -7,7 +7,8 @@ use it.
 ## The Night
 
 The night runs from the start you chose (astronomical dusk, or your Custom
-time) to astronomical dawn, at the location chosen in the sidebar. A
+time) to astronomical dawn, or over the night's darkest window when it has
+no astronomical darkness (see [Target Optimizer](target-optimizer.md)), at the location chosen in the sidebar. A
 target's **window** is the time it spends above both the Min Altitude from
 Settings and the location's horizon profile during the night.
 

@@ -233,6 +233,15 @@ const OptimizerView = {
      * this replaces the toasts a run used to show (Issue #99)
      * @param {string} text
      */
+    /**
+     * The window ranked over, on a night without astronomical darkness
+     * (Issue #384); empty otherwise
+     */
+    _windowNoteHtml() {
+        const note = DARK_WINDOWS[this.currentSession.darkness].note;
+        return note ? `<span class="optimizer-window-note">${HtmlUtils.escapeHtml(note)}</span>` : '';
+    },
+
     showMessage(text) {
         this.currentResults = null;
         this.currentCombos = null;
@@ -289,7 +298,7 @@ const OptimizerView = {
         // Calculate dusk/dawn for the session
         const timing = SeqPlanCalculations.calculateSessionTiming(date, location);
         if (!timing) {
-            this.showMessage('No astronomical night at this location on this date');
+            this.showMessage(`The sun doesn't set at ${locationName} on ${TimeUtils.formatDisplayDate(date)}, so there's no night to rank`);
             return;
         }
 
@@ -303,7 +312,7 @@ const OptimizerView = {
                 // Whole minutes, so typing dusk's own minute doesn't warn
                 const minutes = Math.floor((timing.duskJD - customStartJD) * 1440);
                 if (minutes >= 1) {
-                    UIManager.showToast(`Start time ${customStartTime} is ${minutes} min before astronomical dusk`, 'warning', APP_CONFIG.TOAST_LONG_DURATION_MS);
+                    UIManager.showToast(`Start time ${customStartTime} is ${minutes} min before ${DARK_WINDOWS[timing.darkness].dusk.toLowerCase()}`, 'warning', APP_CONFIG.TOAST_LONG_DURATION_MS);
                 }
             }
             sessionStartJD = customStartJD ?? timing.duskJD;
@@ -315,6 +324,7 @@ const OptimizerView = {
             location,
             minAltitude: SettingsManager.getGlobalMinAltitude(),
             duskJD: timing.duskJD,
+            darkness: timing.darkness,
             sessionStartJD,
             sessionEndJD: timing.dawnJD
         };
@@ -396,6 +406,7 @@ const OptimizerView = {
                     <div class="optimizer-results-summary">
                         <span class="optimizer-summary-left">
                             <span>Scored the top ${this.scoredCount} of ${this.totalEvaluated} targets${removed > 0 ? `; ${removed} removed` : ''}</span>
+                            ${this._windowNoteHtml()}
                             <span class="tooltip-host has-tip" data-tooltip-key="to_scores">Scores</span>
                             <span class="tooltip-host has-tip" data-tooltip-key="to_composite">Composite score</span>
                         </span>
@@ -541,6 +552,7 @@ const OptimizerView = {
                 <div class="card-body">
                     <div class="optimizer-results-summary">
                         <span class="optimizer-summary-left">
+                            ${this._windowNoteHtml()}
                             <span class="tooltip-host has-tip" data-tooltip-key="to_coverage">Coverage</span>
                             <span class="tooltip-host has-tip" data-tooltip-key="to_comboScore">Combo score</span>
                         </span>
@@ -726,7 +738,7 @@ const OptimizerView = {
         );
 
         if (!skyglowData) {
-            UIManager.showToast('No visibility data for this target on this date', 'warning');
+            UIManager.showToast('Location not found', 'error');
             return;
         }
 

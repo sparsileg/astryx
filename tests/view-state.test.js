@@ -18,6 +18,7 @@ const context = loadApp([
     'js/data-manager.js',
     'js/utils-time.js',
     'js/astro-core.js',
+    'js/astro-sun.js',
     'js/target-search.js',
     'js/daily-visibility-view.js',
     'js/seqplan-view.js',
@@ -208,7 +209,7 @@ test('A pin keeps the name and position, as the detail modal pins (Issue #332)',
 test('A failed plan leaves the Sequence Planner responsive and clears the old plan (Issue #330)', async () => {
     context.SeqPlanTimeline = { ctx: null };
     SeqPlanView.saveSettings = async () => {};
-    SeqPlanView.buildSessionConfig = () => ({});
+    SeqPlanView.buildSessionConfig = () => ({ date: '2026-06-21', locationName: 'Tromsø' });
 
     SeqPlanView.calculatedResults = [{ targetId: 'old' }];
     SeqPlanView.validateInputs = () => false;
@@ -217,7 +218,7 @@ test('A failed plan leaves the Sequence Planner responsive and clears the old pl
     assert.strictEqual(SeqPlanView.calculatedResults.length, 0, 'old plan cleared');
 
     SeqPlanView.validateInputs = () => true;
-    for (const [why, plan] of [['no astronomical night', null], ['no target high enough', { results: [], skipped: [], events: [] }]]) {
+    for (const [why, plan] of [['the sun doesn\'t set', null], ['no target high enough', { results: [], skipped: [], events: [] }]]) {
         SeqPlanView.calculatedResults = [{ targetId: 'old' }];
         context.SeqPlanCalculations = { buildPlan: () => plan };
         await SeqPlanView.generatePlan();
@@ -334,11 +335,17 @@ test('The Optimizer\'s summary keeps the scored count and why the rest were left
         totalEvaluated: 210, scoredCount: 1, displayMode: 'individual',
         eliminationCounts: { 'window too short': 3, 'below top 37': 158 },
         currentResults: [{ id: 'M 31' }],
+        currentSession: { darkness: 'astronomical' },
     });
     try {
         OptimizerView.removeCandidate(0);
         assert.match(container.innerHTML, /Scored the top 1 of 210 targets; 1 removed/);
         assert.match(container.innerHTML, /3 window too short &bull; 158 below top 37/);
+        assert.doesNotMatch(container.innerHTML, /optimizer-window-note/);
+        // On a night without astronomical darkness the summary says what was ranked (Issue #384)
+        Object.assign(OptimizerView, { currentResults: [{ id: 'M 31' }], currentSession: { darkness: 'nautical' } });
+        OptimizerView.removeCandidate(0);
+        assert.match(container.innerHTML, /<span class="optimizer-window-note">No astronomical darkness: from nautical dusk to dawn<\/span>/);
     } finally {
         context.document = savedDocument;
         OptimizerView.currentResults = null;

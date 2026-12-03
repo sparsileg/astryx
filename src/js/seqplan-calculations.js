@@ -6,11 +6,13 @@
 const SeqPlanCalculations = {
 
     /**
-     * Calculate dusk and dawn times only
-     * Session start/end will be determined after target optimization
+     * The night's darkest window (findDarkestWindow): astronomical dusk to
+     * dawn, or nautical, or sunset to sunrise (Issue #384). Session
+     * start/end will be determined after target optimization
      * @param {string} dateStr - Date in YYYY-MM-DD format
      * @param {Object} location - Location record (latitude, longitude, timezone, timeZone)
-     * @returns {Object|null} { duskJD, dawnJD }
+     * @returns {Object|null} { duskJD, dawnJD, darkness }, or null when the
+     *     sun doesn't set
      */
     calculateSessionTiming(dateStr, location) {
         const dateParts = dateStr.split('-');
@@ -24,16 +26,7 @@ const SeqPlanCalculations = {
         // location objects don't carry an isDST property — compute it the
         // same way every other caller does (todo-view, best-months, yearly)
         const isDST = SettingsManager.isDSTOnDate(localDate, location);
-        const duskJD = findAstronomicalDusk(localDate, location.latitude, location.longitude,
-                                            location.timezone, isDST);
-        const dawnJD = findNextAstronomicalDawn(localDate, location.latitude, location.longitude,
-                                                location.timezone, isDST);
-
-        if (!duskJD || !dawnJD) {
-            return null;
-        }
-
-        return { duskJD, dawnJD };
+        return findDarkestWindow(localDate, location.latitude, location.longitude, location.timezone, isDST);
     },
 
     /**
@@ -406,8 +399,8 @@ const SeqPlanCalculations = {
      * that offset, so a fall-back night's repeated hour is its first
      * reading and a spring-forward night's skipped hour is refused (Issue #385).
      * @param {string} customStartTime - Local time (HH:MM)
-     * @param {number} duskJD - Astronomical dusk
-     * @param {number} dawnJD - Astronomical dawn
+     * @param {number} duskJD - Dusk of the night's darkest window
+     * @param {number} dawnJD - Dawn of the night's darkest window
      * @param {Object} location - Location data (timezone, timeZone)
      * @returns {number|null} JD, or null if the clock doesn't read that time
      *     between the earliest allowed start and dawn
@@ -689,9 +682,9 @@ const SeqPlanCalculations = {
      * @param {Array} targets - Pinned targets; each one's allocation is reset
      *     to an equal split before optimizing
      * @param {Object} session - Session configuration (SeqPlanView.buildSessionConfig);
-     *     gains duskJD, dawnJD, sessionStartJD, and sessionEndJD
+     *     gains duskJD, dawnJD, darkness, sessionStartJD, and sessionEndJD
      * @returns {Object|null} { ordered, results, skipped, events }, or null
-     *     when the night has no astronomical darkness. `ordered` is the order
+     *     when the sun doesn't set. `ordered` is the order
      *     before allocations were optimized. `skipped` holds the targets not
      *     visible long enough to plan; only plans of more than
      *     SEQ_PLAN_MAX_REORDER_TARGETS targets skip any.
@@ -730,9 +723,9 @@ const SeqPlanCalculations = {
      * change to the date, location, or overhead settings.
      * @param {Array} targets - Targets in plan order, with allocations
      * @param {Object} session - Session configuration; gains duskJD, dawnJD,
-     *     sessionStartJD, and sessionEndJD
-     * @returns {Object|null} { results, events }, or null when the night has
-     *     no astronomical darkness
+     *     darkness, sessionStartJD, and sessionEndJD
+     * @returns {Object|null} { results, events }, or null when the sun
+     *     doesn't set
      */
     replan(targets, session) {
         const timing = this.calculateSessionTiming(session.date, session.location);

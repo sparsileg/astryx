@@ -72,7 +72,7 @@ const DailyVisibilityView = {
         // The timeline and strips take the theme's colors when drawn (Issue #404)
         if (!this._appearanceHandler) {
             this._appearanceHandler = () => {
-                if (this.currentData) this.generateGradientTimeline(this.currentData);
+                if (this.currentData && !this.currentData.noNight) this.generateGradientTimeline(this.currentData);
             };
             document.addEventListener('appearance-changed', this._appearanceHandler);
         }
@@ -430,7 +430,7 @@ const DailyVisibilityView = {
             target, dateStr, locationName, minAltitude, useHorizon
         );
         if (!skyglowData) {
-            UIManager.showToast('Could not calculate visibility for this date/location', 'error');
+            UIManager.showToast('Location not found', 'error');
             return;
         }
 
@@ -442,8 +442,25 @@ const DailyVisibilityView = {
      * Perform daily visibility analysis - main entry point
      */
     performAnalysis(data) {
-        // Hide message, show content
         const messageDiv = document.getElementById('daily-visibility-message');
+
+        // The sun doesn't set: say so in place of the night, so no earlier
+        // night is left on screen under this date (Issue #376)
+        if (data.noNight) {
+            const card = document.createElement('div');
+            card.className = 'card';
+            const body = document.createElement('div');
+            body.className = 'card-body';
+            body.textContent = `The sun doesn't set at ${data.locationName} on ${TimeUtils.formatDisplayDate(data.date)}, so there's no night to show.`;
+            card.appendChild(body);
+            messageDiv?.replaceChildren(card);
+            if (messageDiv) messageDiv.style.display = 'block';
+            document.getElementById('info-cards-container').style.display = 'none';
+            document.getElementById('timeline-section').style.display = 'none';
+            return;
+        }
+
+        // Hide message, show content
         if (messageDiv) messageDiv.style.display = 'none';
 
         // Show analysis sections
@@ -526,6 +543,9 @@ const DailyVisibilityView = {
         const hasCoords = !isNaN(targetRA) && !isNaN(targetDEC);
 
         const rows = [['Min altitude', `${data.minAltitude}°`]];
+        // The window the card covers, on a night without astronomical darkness (Issue #376)
+        const windowNote = DARK_WINDOWS[data.darkness].note;
+        if (windowNote) rows.unshift([null, windowNote]);
 
         // Rise time
         if (data.neverRises) {
@@ -765,8 +785,8 @@ const DailyVisibilityView = {
         };
 
         // Add markers for all events
-        addMarker(timelineData.duskJD, '☀️↓', 'Astronomical Dusk');
-        addMarker(timelineData.dawnJD, '☀️↑', 'Astronomical Dawn');
+        addMarker(timelineData.duskJD, '☀️↓', DARK_WINDOWS[data.darkness].dusk);
+        addMarker(timelineData.dawnJD, '☀️↑', DARK_WINDOWS[data.darkness].dawn);
         timelineData.targetRises.forEach(jd => addMarker(jd, '✨↑', 'Target Rise'));
         timelineData.targetSets.forEach(jd => addMarker(jd, '✨↓', 'Target Set'));
         addMarker(timelineData.moonriseJD, '🌙↑', 'Moonrise');
