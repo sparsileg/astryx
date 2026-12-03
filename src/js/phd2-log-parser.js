@@ -793,7 +793,7 @@ const Phd2LogParser = {
             return { ...s, stats: null, dropCount };
         }
 
-        const ps = (s.equipment && s.equipment.pixelScaleArcsec) || fallbackPixelScale || 1;
+        const ps = (s.equipment && s.equipment.pixelScaleArcsec) || fallbackPixelScale || 1; // conventions: allow (a 0 scale is missing)
         const settledFinite = allFinite.filter(f => f.settled);
 
         const settled = this._rmsStats(settledFinite, ps);
@@ -878,7 +878,7 @@ const Phd2LogParser = {
 
         if (fullSessions.length === 0) return null;
 
-        const fallbackPs = equipment.pixelScale || 1;
+        const fallbackPs = equipment.pixelScale || 1; // conventions: allow (a 0 scale is missing)
         const T = this.THRESHOLDS;
 
         // Sessions whose own settled RMS already clears the critical

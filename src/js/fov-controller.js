@@ -93,7 +93,7 @@ const FOVView = {
         let resizeTimer = null;
         this._windowResizeHandler = () => {
             clearTimeout(resizeTimer);
-            resizeTimer = setTimeout(() => this.refit(), 200);
+            resizeTimer = setTimeout(() => this.refit(), APP_CONFIG.RESIZE_REDRAW_DELAY_MS);
         };
         window.addEventListener('resize', this._windowResizeHandler);
         const canvasWrap = document.querySelector('.fov-canvas-wrap');
@@ -492,8 +492,8 @@ const FOVView = {
         }
 
         const commonName = this.currentTarget.common ?? '';
-        const sizeMax = parseFloat(this.currentTarget.size_max) || 0;
-        const sizeMin = parseFloat(this.currentTarget.size_min) || 0;
+        const sizeMax = parseFloat(this.currentTarget.size_max) || 0; // conventions: allow (NaN means no size)
+        const sizeMin = parseFloat(this.currentTarget.size_min) || 0; // conventions: allow (NaN means no size)
 
         // The common name shares the Object line, so the card is the same
         // height for every target; a name too long for it ends in an ellipsis
@@ -621,8 +621,8 @@ const FOVView = {
         const offset = this.targetFrameOffset() ?? { skyX: 0, skyY: 0 };
         const targetForCanvas = this.currentTarget && this.showTarget && inView ? {
             ...this.currentTarget,
-            size_max: parseFloat(this.currentTarget.size_max) || 0,
-            size_min: parseFloat(this.currentTarget.size_min) || 0,
+            size_max: parseFloat(this.currentTarget.size_max) || 0, // conventions: allow (NaN means no size)
+            size_min: parseFloat(this.currentTarget.size_min) || 0, // conventions: allow (NaN means no size)
             skyX: offset.skyX,
             skyY: offset.skyY
         } : null;

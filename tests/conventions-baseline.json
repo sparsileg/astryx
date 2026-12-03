@@ -1,0 +1,65 @@
+{
+  "js/app.js": {
+    "consoleLog": 2
+  },
+  "js/daily-visibility-view.js": {
+    "styleLiteral": 6
+  },
+  "js/data-manager.js": {
+    "consoleLog": 1
+  },
+  "js/db-manager-tauri.js": {
+    "consoleLog": 1
+  },
+  "js/db-manager-web.js": {
+    "consoleLog": 11
+  },
+  "js/dropdown-position.js": {
+    "styleLiteral": 1
+  },
+  "js/fov-canvas.js": {
+    "styleLiteral": 3,
+    "orNumber": 2
+  },
+  "js/fov-controller.js": {
+    "styleLiteral": 2,
+    "orNumber": 1
+  },
+  "js/imaging-log-view.js": {
+    "styleLiteral": 1
+  },
+  "js/session-detectors.js": {
+    "orNumber": 1
+  },
+  "js/session-fusion.js": {
+    "orNumber": 4
+  },
+  "js/session-invariants.js": {
+    "orNumber": 3
+  },
+  "js/session-report-view.js": {
+    "orNumber": 2
+  },
+  "js/settings-manager.js": {
+    "consoleLog": 1
+  },
+  "js/target-filter.js": {
+    "staticStyleAttr": 7,
+    "styleLiteral": 3
+  },
+  "js/todo-view.js": {
+    "staticStyleAttr": 3,
+    "styleLiteral": 1
+  },
+  "js/tutorial-engine.js": {
+    "styleLiteral": 22,
+    "consoleLog": 1
+  },
+  "js/ui-manager.js": {
+    "staticStyleAttr": 2,
+    "styleLiteral": 17
+  },
+  "index.html": {
+    "staticStyleAttr": 76
+  }
+}

@@ -50,6 +50,6 @@ const ColorUtils = {
         const g = Math.round(lerp(a.g, b.g));
         const bl = Math.round(lerp(a.b, b.b));
         const alpha = lerp(a.a, b.a);
-        return alpha === 1 ? `rgb(${r},${g},${bl})` : `rgba(${r},${g},${bl},${alpha})`;
+        return alpha === 1 ? `rgb(${r},${g},${bl})` : `rgba(${r},${g},${bl},${alpha})`; // conventions: allow (builds the CSS colour)
     }
 };
