@@ -150,6 +150,25 @@ const BackupManagerTauri = {
         return backupFolder !== '' ? backupFolder : await window.__TAURI__.path.downloadDir();
     },
 
+    /**
+     * Delete automatic backups beyond Settings' Keep newest and one per
+     * month. Rust finds the folder itself. A failed prune is logged and
+     * never fails the backup (Issue #365)
+     */
+    async _pruneAutoBackups() {
+        try {
+            // Not invoke(): its failure toast would read as a failed backup
+            const deleted = await window.__TAURI__.core.invoke('prune_backups', {
+                thisMonth: TimeUtils.nowDTG().slice(0, 6),
+                keepLast: SettingsManager.getBackupKeepLast(),
+                keepMonths: SettingsManager.getBackupKeepMonths()
+            });
+            Log.debug(`Auto-backup: pruned ${deleted.length} old automatic backup(s)`, deleted);
+        } catch (error) {
+            console.error('Pruning old automatic backups failed:', error);
+        }
+    },
+
     async executeAutoBackup(fromLastSession = false) {
         if (!SettingsManager.getAutoBackupEnabled()) return;
 
@@ -162,7 +181,8 @@ const BackupManagerTauri = {
 
             const backupData = await this.generateBackupData(selectedStores);
             const dtg = TimeUtils.nowDTG();
-            const baseName = `${BackupManagerWeb.fileNameBase()}-userdata-${dtg}`;
+            // -auto- marks an automatic backup: prune_backups deletes only these (Issue #365)
+            const baseName = `${BackupManagerWeb.fileNameBase()}-userdata-auto-${dtg}`;
             const savePath = `${backupFolder}/${baseName}.zip`;
 
             const jsonString = JSON.stringify(backupData, null, 2);
@@ -174,6 +194,7 @@ const BackupManagerTauri = {
             // Epoch ms, which a change of time zone can't shift (Issue #346)
             await SettingsManager.saveSetting('lastBackupTimestamp', Date.now());
             BackupReminder.onBackupComplete();
+            await this._pruneAutoBackups();
             UIManager.showToast(fromLastSession ? 'Auto-backup saved: changes from your last session' : 'Auto-backup saved', 'success');
         } catch (error) {
             console.error('Auto-backup failed:', error);

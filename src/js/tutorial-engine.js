@@ -151,6 +151,8 @@ const TutorialEngine = {
         const step = this._currentTutorial.steps[index];
         const total = this._currentTutorial.steps.length;
         Log.debug(`TutorialEngine: step ${index + 1}/${total} — type=${step.type} id=${step.id}`);
+        // Optional: bring the target into view first, e.g. a Settings group (Issue #365)
+        step.before?.();
         if (step.type === 'modal') {
             this._showModal(step, index, total);
         } else if (step.type === 'callout') {
@@ -577,6 +579,7 @@ const TutorialEngine = {
                     if (!step.target) {
                         console.warn(`${prefix}: callout has no target — will center on screen`);
                     } else {
+                        step.before?.();
                         // As the engine finds it: a hidden match is missing (Issue #448)
                         if (!this._findTarget(step.target)) {
                             console.warn(`${prefix}: target "${step.target}" not shown in the current DOM — may be in a modal`);

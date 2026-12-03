@@ -177,17 +177,39 @@ Everything in Settings has a sensible default, so you can leave it alone
 until you have a reason to change it. Open the system menu (≡), choose
 **Settings**, make your changes, and click **Save Settings**.
 
+Settings are in three groups: **General**, **Targets**, and **Backups**.
+Choose one from the list at the top to see its settings. Changes you make
+in any group are kept as you switch between them, and **Save Settings**
+saves them all.
+
+### General
+
 | Setting | Default | What it does |
 |:------|:---|:--------------|
 | DST Mode | Automatic | Automatic follows each location's time zone. **Always Active** and **Never Active** override it for every location; you shouldn't need them. |
-| Minimum Altitude | 35° | The lowest a target can be and still be high enough to image. It's the starting value in Daily Visibility, Yearly Observability, and the Sequence Planner, and the value the Target Optimizer, To Do List, and Visibility filter use. Changing it means recalculating Best Months; Astryx offers to. |
 | Date Format | Your computer's region | How dates are shown and typed: **mm/dd/yyyy**, **dd/mm/yyyy**, or **yyyy-mm-dd**. Astryx always stores dates as yyyy-mm-dd, so changing it changes only what you see. |
+
+### Targets
+
+| Setting | Default | What it does |
+|:------|:---|:--------------|
+| Minimum Altitude | 35° | The lowest a target can be and still be high enough to image. It's the starting value in Daily Visibility, Yearly Observability, and the Sequence Planner, and the value the Target Optimizer, To Do List, and Visibility filter use. Changing it means recalculating Best Months; Astryx offers to. |
 | Min Target Size | 4.0′ | The default minimum size, in arcminutes, for the Target Selection filters. Default value can be changed in the search view. |
 | Limiting Magnitude | 14.5 | The default faintest magnitude for the Target Selection filters. Default value can be changed in the search view. |
+
+### Backups
+
+| Setting | Default | What it does |
+|:------|:---|:--------------|
 | Automatic backups on change | On | Saves a backup a while after you change your data. |
 | Minutes before backup | 60 | How long after your last change the automatic backup waits. Each new change restarts the wait. |
-| Backup Folder | Not set | Where backups go. The web version always uses your browser's downloads folder. On the desktop app, until you choose a folder, automatic backups go to your Downloads folder and a manual backup asks where to save. |
+| Backup Folder | Downloads (default) | Where backups go. The web version always uses your browser's downloads folder. On the desktop app, choose a folder with **Browse…**; **Use Downloads** goes back to none. With none chosen, automatic backups go to your Downloads folder and a manual backup asks where to save. |
+| Keep the newest automatic backups | 10 | Desktop app only. After each automatic backup, older automatic backups beyond this many are deleted. Manual backups are never deleted. |
+| … plus one per month for (months) | 12 | Desktop app only. Also keeps the newest automatic backup of each of this many months; 0 keeps none. |
 | Backup reminder every | 7 days | How long after your last backup Astryx reminds you to make one. |
+
+Below them, a note shows when your last backup was made. See
+[Backup and Restore](backup-restore.md) for which backups are kept.
 
 ::: why
 The minimum altitude is the single setting that most affects what Astryx

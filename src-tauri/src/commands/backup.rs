@@ -1,10 +1,12 @@
 // src-tauri/src/commands/backup.rs
 // Reads a zipped Astryx backup file and returns the JSON contents as a string:
 // its first .json file, so a backup zipped again by hand still reads.
-// Writes backup files, and restores the ticked stores from backup data.
+// Writes backup files, prunes old automatic backups, and restores the ticked
+// stores from backup data.
 
 use crate::commands::settings::{self, APP_SETTINGS_ID};
 use crate::AstryxState;
+use std::collections::BTreeSet;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -81,6 +83,102 @@ fn may_write_backup(path: &Path, folders: &[PathBuf], chosen: bool) -> bool {
         .iter()
         .filter_map(|folder| folder.canonicalize().ok())
         .any(|folder| folder == parent)
+}
+
+/// Delete automatic backups beyond the retention rule (Issue #365), in the
+/// folder automatic backups go to: the stored Backup Folder, or Downloads.
+/// The page names no folder. `this_month` is the local YYYYMM. Returns the
+/// names deleted; a file that can't be deleted is skipped.
+#[tauri::command]
+pub fn prune_backups(
+    this_month: String,
+    keep_last: u32,
+    keep_months: u32,
+    app: AppHandle,
+    state: State<Arc<AstryxState>>,
+) -> Result<Vec<String>, String> {
+    let this_month =
+        yyyymm_index(&this_month).ok_or_else(|| format!("Not a YYYYMM month: {this_month}"))?;
+    let stored = settings::sql::get(&*state.conn()?, APP_SETTINGS_ID)?;
+    let folder = match stored.as_deref().and_then(backup_folder) {
+        Some(folder) => folder,
+        None => app.path().download_dir().map_err(|e| e.to_string())?,
+    };
+    let names: Vec<String> = std::fs::read_dir(&folder)
+        .map_err(|e| format!("Couldn't read {}: {e}", folder.display()))?
+        .filter_map(|entry| entry.ok())
+        .filter(|entry| entry.file_type().is_ok_and(|t| t.is_file()))
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .collect();
+    Ok(prune_plan(&names, this_month, keep_last, keep_months)
+        .into_iter()
+        .filter(|name| std::fs::remove_file(folder.join(name)).is_ok())
+        .collect())
+}
+
+/// A YYYYMM month as a count of months, so months subtract across years.
+fn yyyymm_index(yyyymm: &str) -> Option<i64> {
+    if yyyymm.len() != 6 || !yyyymm.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let year: i64 = yyyymm[..4].parse().ok()?;
+    let month: i64 = yyyymm[4..].parse().ok()?;
+    (1..=12).contains(&month).then_some(year * 12 + month - 1)
+}
+
+/// The DTG (YYYYMMDD-HHMMSS, local time) of an automatic backup's name:
+/// exactly `Astryx-v{version}-{letter}{schema}-userdata-auto-{DTG}.zip`.
+/// Anything else (a manual backup, a renamed file, a backup from before
+/// the marker, another app's file) is not one (Issue #365).
+fn auto_backup_dtg(name: &str) -> Option<&str> {
+    let rest = name.strip_prefix("Astryx-v")?.strip_suffix(".zip")?;
+    let (head, dtg) = rest.split_once("-userdata-auto-")?;
+    let (version, database) = head.rsplit_once('-')?;
+    let version_ok = version.starts_with(|c: char| c.is_ascii_digit())
+        && version.chars().all(|c| c.is_ascii_digit() || c == '.');
+    let mut db = database.chars();
+    let database_ok = db.next().is_some_and(|c| c.is_ascii_lowercase())
+        && !db.as_str().is_empty()
+        && db.as_str().chars().all(|c| c.is_ascii_digit());
+    let dtg_ok = dtg.len() == 15
+        && dtg.as_bytes()[8] == b'-'
+        && dtg[..8]
+            .bytes()
+            .chain(dtg[9..].bytes())
+            .all(|b| b.is_ascii_digit())
+        && yyyymm_index(&dtg[..6]).is_some();
+    (version_ok && database_ok && dtg_ok).then_some(dtg)
+}
+
+/// Which of `names` to delete: every automatic backup except the newest
+/// `keep_last`, and the newest of each of the last `keep_months` months
+/// up to `this_month` (a month count, see `yyyymm_index`). Kansha's rule
+/// (`kansha-core` `backup/retention.rs`). Pure; `prune_backups` applies it.
+fn prune_plan(names: &[String], this_month: i64, keep_last: u32, keep_months: u32) -> Vec<String> {
+    let mut auto: Vec<(&str, &String)> = names
+        .iter()
+        .filter_map(|name| auto_backup_dtg(name).map(|dtg| (dtg, name)))
+        .collect();
+    // Newest first; the name breaks a tie, so the plan is the same every time
+    auto.sort_by(|a, b| b.cmp(a));
+
+    // The newest is always kept: it is the backup just made
+    let keep_last = usize::try_from(keep_last.max(1)).unwrap_or(usize::MAX);
+    let mut keep: BTreeSet<&String> = auto.iter().take(keep_last).map(|(_, name)| *name).collect();
+    let first_month = this_month - i64::from(keep_months) + 1;
+    let mut months_seen = BTreeSet::new();
+    for (dtg, name) in &auto {
+        let Some(month) = yyyymm_index(&dtg[..6]) else {
+            continue;
+        };
+        if (first_month..=this_month).contains(&month) && months_seen.insert(month) {
+            keep.insert(name);
+        }
+    }
+    auto.iter()
+        .filter(|(_, name)| !keep.contains(name))
+        .map(|(_, name)| (*name).clone())
+        .collect()
 }
 
 /// Replace the restored stores in one transaction, so a restore that fails
@@ -355,6 +453,112 @@ pub(crate) mod sql {
         )
         .map_err(|e| e.to_string())?;
         insert_program_targets(conn, id, program)
+    }
+}
+
+#[cfg(test)]
+mod prune_tests {
+    use super::{auto_backup_dtg, prune_plan, yyyymm_index};
+
+    fn auto(dtg: &str) -> String {
+        format!("Astryx-v1.103.0-s2-userdata-auto-{dtg}.zip")
+    }
+
+    fn month(yyyymm: &str) -> i64 {
+        yyyymm_index(yyyymm).unwrap()
+    }
+
+    #[test]
+    fn only_an_exact_automatic_backup_name_is_one() {
+        assert_eq!(
+            auto_backup_dtg(&auto("20261202-134501")),
+            Some("20261202-134501")
+        );
+        assert!(auto_backup_dtg("Astryx-v1.103.0-d8-userdata-auto-20261202-134501.zip").is_some());
+        for name in [
+            "Astryx-v1.103.0-s2-userdata-20261202-134501.zip", // manual, or before the marker
+            "Astryx-v1.103.0-s2-partial-userdata-20261202-134501.zip",
+            "Astryx-v1.103.0-s2-userdata-auto-20261202-134501 (1).zip", // renamed
+            "Astryx-v1.103.0-s2-userdata-auto-20261202-134501.json",
+            "Astryx-v1.103.0-s2-userdata-auto-20261302-134501.zip", // month 13
+            "Astryx-v1.103.0-s2-userdata-auto-2026120-1345011.zip",
+            "Astryx-vX-s2-userdata-auto-20261202-134501.zip",
+            "Astryx-v1.103.0-S2-userdata-auto-20261202-134501.zip",
+            "Astryx-v1.103.0-s-userdata-auto-20261202-134501.zip",
+            "Other-v1.103.0-s2-userdata-auto-20261202-134501.zip",
+            "notes.txt",
+        ] {
+            assert_eq!(auto_backup_dtg(name), None, "{name}");
+        }
+    }
+
+    #[test]
+    fn keeps_the_newest_and_one_per_month() {
+        let names = vec![
+            auto("20261202-100000"),
+            auto("20261201-100000"),
+            auto("20261130-100000"), // beyond keep_last 2, newest of November
+            auto("20261129-100000"),
+            auto("20261015-100000"), // newest of October
+            auto("20260930-100000"), // newest of September, 4th month back
+        ];
+        assert_eq!(
+            prune_plan(&names, month("202612"), 2, 3),
+            vec![auto("20261129-100000"), auto("20260930-100000")]
+        );
+        // With 4 months, September is kept too
+        assert_eq!(
+            prune_plan(&names, month("202612"), 2, 4),
+            vec![auto("20261129-100000")]
+        );
+    }
+
+    #[test]
+    fn months_zero_keeps_only_the_newest() {
+        let names = vec![
+            auto("20261202-100000"),
+            auto("20261201-100000"),
+            auto("20261101-100000"),
+        ];
+        assert_eq!(
+            prune_plan(&names, month("202612"), 1, 0),
+            vec![auto("20261201-100000"), auto("20261101-100000")]
+        );
+    }
+
+    #[test]
+    fn the_newest_survives_a_keep_last_of_zero() {
+        let names = vec![auto("20261202-100000"), auto("20261201-100000")];
+        assert_eq!(
+            prune_plan(&names, month("202612"), 0, 0),
+            vec![auto("20261201-100000")]
+        );
+    }
+
+    #[test]
+    fn months_count_back_across_a_year() {
+        let names = vec![
+            auto("20270105-100000"),
+            auto("20261220-100000"),
+            auto("20261120-100000"),
+        ];
+        assert_eq!(
+            prune_plan(&names, month("202701"), 1, 2),
+            vec![auto("20261120-100000")]
+        );
+    }
+
+    #[test]
+    fn manual_unmarked_and_other_files_are_untouched() {
+        let names = vec![
+            auto("20261202-100000"),
+            "Astryx-v1.102.4-s2-userdata-20200101-100000.zip".to_owned(),
+            "Astryx-v1.103.0-s2-userdata-auto-20200101-100000-copy.zip".to_owned(),
+            "My Astryx backup.zip".to_owned(),
+            "kansha-backup-2020-01-01.zip".to_owned(),
+            "notes.txt".to_owned(),
+        ];
+        assert!(prune_plan(&names, month("202612"), 1, 0).is_empty());
     }
 }
 

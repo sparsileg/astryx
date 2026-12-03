@@ -17,7 +17,7 @@
 const APP_CONFIG = {
     APP_NAME: 'Astryx',
     APP_TITLE: 'Astryx - Astrophotography Planning Tool',
-    APP_VERSION: '1.102.4',
+    APP_VERSION: '1.103.0',
     DB_NAME: 'astryx-db',
     DB_VERSION: 8,
     TARGET_DATA_PATH: './data/',
@@ -256,6 +256,12 @@ const APP_CONFIG = {
     // Backup reminder constants
     BACKUP_REMINDER_INTERVAL_DAYS: 7,   // default reminder interval (days)
     DEFAULT_BACKUP_DELAY_MINUTES: 60,   // auto-backup waits this long after a change until a delay is set (#419)
+    // Desktop keeps the newest automatic backups plus the newest of each
+    // recent month, and deletes older ones (#365)
+    DEFAULT_BACKUP_KEEP_LAST: 10,
+    BACKUP_KEEP_LAST_RANGE: [1, 1000],
+    DEFAULT_BACKUP_KEEP_MONTHS: 12,
+    BACKUP_KEEP_MONTHS_RANGE: [0, 120], // 0 keeps no monthly backups
     BACKUP_REMINDER_AMBER_DAYS: 7,      // sidebar indicator turns the warning color after this many days
     BACKUP_REMINDER_RED_DAYS: 14,       // and bold after this many
     BACKUP_RESTORE_AGE_WARNING_DAYS: [30, 90, 180], // restore dialog: an older backup is marked age-30, age-90, age-180 (#338)

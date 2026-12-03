@@ -200,7 +200,8 @@ const BackupManagerWeb = {
 
         try {
             const dtg = TimeUtils.nowDTG();
-            const filename = `${this.fileNameBase()}-userdata-${dtg}`;
+            // -auto- marks an automatic backup, the only kind desktop prunes (Issue #365)
+            const filename = `${this.fileNameBase()}-userdata-auto-${dtg}`;
 
             const selectedStores = [
                 'settings', 'locations', 'telescopes', 'sensors', 'filters',

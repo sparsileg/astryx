@@ -8,6 +8,8 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    /* Keeps the ▼ clear of the text */
+    gap: 2em;
     padding: 0.5rem 0.75rem;
     background: var(--card-bg);
     border: 1px solid var(--border-color);

@@ -45,14 +45,13 @@
           </div>
           <div class="header-top">
             <h1 id="app-name"></h1>
-            <button id="system-menu-btn" class="system-btn
-                                                tooltip-host" data-tooltip-key="sb_system">≡</button>
+            <button id="system-menu-btn" class="system-btn">≡</button>
           </div>
           <div class="theme-selector">
             <div class="astryx-dropdown" id="theme-dropdown">
               <div class="astryx-dropdown-trigger tooltip-host" id="theme-dropdown-trigger" data-tooltip-key="sb_theme">
                 <span id="theme-dropdown-label">Dark</span>
-                <span class="astryx-dropdown-arrow"> </span>
+                <span class="astryx-dropdown-arrow">▼</span>
               </div>
               <div class="astryx-dropdown-menu" id="theme-dropdown-menu">
                 <div class="astryx-dropdown-item"
@@ -70,7 +69,7 @@
             <div class="astryx-dropdown" id="font-size-dropdown">
               <div class="astryx-dropdown-trigger tooltip-host" id="font-size-dropdown-trigger" data-tooltip-key="sb_fontSize">
                 <span id="font-size-dropdown-label"></span>
-                <span class="astryx-dropdown-arrow"> </span>
+                <span class="astryx-dropdown-arrow">▼</span>
               </div>
               <div class="astryx-dropdown-menu" id="font-size-dropdown-menu"></div>
             </div>
@@ -79,7 +78,7 @@
             <div class="astryx-dropdown" id="window-size-dropdown">
               <div class="astryx-dropdown-trigger tooltip-host" id="window-size-dropdown-trigger" data-tooltip-key="sb_windowSize">
                 <span id="window-size-dropdown-label">Window size</span>
-                <span class="astryx-dropdown-arrow"> </span>
+                <span class="astryx-dropdown-arrow">▼</span>
               </div>
               <div class="astryx-dropdown-menu" id="window-size-dropdown-menu"></div>
             </div>
@@ -89,7 +88,7 @@
               <div class="astryx-dropdown-trigger tooltip-host" id="location-dropdown-trigger" data-tooltip-key="sb_location">
                 <span id="location-dropdown-label">Select a
                   location...</span>
-                <span class="astryx-dropdown-arrow"> </span>
+                <span class="astryx-dropdown-arrow">▼</span>
               </div>
               <div class="astryx-dropdown-menu" id="location-dropdown-menu">
               </div>
@@ -332,7 +331,7 @@
                   <div class="astryx-dropdown" style="flex: 1;">
                     <div class="astryx-dropdown-trigger" id="target-filter-month-trigger">
                       <span id="target-filter-month-label">Any month</span>
-                      <span class="astryx-dropdown-arrow"> </span>
+                      <span class="astryx-dropdown-arrow">▼</span>
                     </div>
                     <div class="astryx-dropdown-menu" id="target-filter-month-menu">
                       <div class="astryx-dropdown-item" data-value="">Any month</div>
@@ -484,7 +483,7 @@
             <div class="astryx-dropdown compact" id="dv-min-alt-dropdown">
               <div class="astryx-dropdown-trigger" id="dv-min-alt-trigger">
                 <span id="dv-min-alt-label">30°</span>
-                <span class="astryx-dropdown-arrow"> </span>
+                <span class="astryx-dropdown-arrow">▼</span>
               </div>
               <div class="astryx-dropdown-menu" id="dv-min-alt-menu">
                 <div class="astryx-dropdown-item" data-value="5">5°</div>
@@ -571,115 +570,121 @@
       <!-- Settings Modal Template -->
       <template id="settings-template">
         <div>
-          <!-- Row 1: DST Mode | Minimum Altitude, side by side (Issue #99) -->
-          <div class="settings-inline-row">
-            <div class="form-group form-inline">
-              <label class="tooltip-host has-tip" data-tooltip-key="set_DST">DST Mode</label>
-              <div class="astryx-dropdown" id="dst-mode-dropdown">
-                <div class="astryx-dropdown-trigger" id="dst-mode-trigger">
-                  <span id="dst-mode-label">Automatic</span>
-                  <span class="astryx-dropdown-arrow"> </span>
-                </div>
-                <div class="astryx-dropdown-menu" id="dst-mode-menu">
-                  <div class="astryx-dropdown-item selected" data-value="auto">Automatic</div>
-                  <div class="astryx-dropdown-item" data-value="always">Always Active</div>
-                  <div class="astryx-dropdown-item" data-value="never">Never Active</div>
-                </div>
-              </div>
+          <!-- One group at a time, chosen here; the menu is built from the
+               .settings-group sections below (Issue #365) -->
+          <div class="astryx-dropdown" id="settings-group-dropdown">
+            <div class="astryx-dropdown-trigger" id="settings-group-trigger">
+              <span id="settings-group-label"></span>
+              <span class="astryx-dropdown-arrow">▼</span>
             </div>
-            <div class="form-group form-inline">
-              <label class="tooltip-host has-tip" data-tooltip-key="set_minAlt">Minimum Altitude</label>
-              <div class="astryx-dropdown" id="global-min-altitude-dropdown">
-                <div class="astryx-dropdown-trigger" id="global-min-altitude-trigger">
-                  <span id="global-min-altitude-label">35°</span>
-                  <span class="astryx-dropdown-arrow"> </span>
-                </div>
-                <div class="astryx-dropdown-menu" id="global-min-altitude-menu">
-                  <div class="astryx-dropdown-item" data-value="5">5°</div>
-                  <div class="astryx-dropdown-item" data-value="10">10°</div>
-                  <div class="astryx-dropdown-item" data-value="15">15°</div>
-                  <div class="astryx-dropdown-item" data-value="20">20°</div>
-                  <div class="astryx-dropdown-item" data-value="25">25°</div>
-                  <div class="astryx-dropdown-item" data-value="30">30°</div>
-                  <div class="astryx-dropdown-item selected" data-value="35">35°</div>
-                  <div class="astryx-dropdown-item" data-value="40">40°</div>
-                  <div class="astryx-dropdown-item" data-value="45">45°</div>
-                  <div class="astryx-dropdown-item" data-value="50">50°</div>
-                  <div class="astryx-dropdown-item" data-value="55">55°</div>
-                  <div class="astryx-dropdown-item" data-value="60">60°</div>
-                </div>
-              </div>
-            </div>
+            <div class="astryx-dropdown-menu" id="settings-group-menu"></div>
           </div>
-          <!-- Row 2: Date Format (issue #274) -->
-          <div class="settings-two-col">
-            <div class="form-group form-inline">
-              <label class="tooltip-host has-tip" data-tooltip-key="set_dateFormat">Date Format</label>
-              <div class="astryx-dropdown" id="date-format-dropdown">
-                <div class="astryx-dropdown-trigger" id="date-format-trigger">
-                  <span id="date-format-label">mm/dd/yyyy</span>
-                  <span class="astryx-dropdown-arrow"> </span>
+          <div class="card settings-card">
+            <div class="card-header"><h2 id="settings-group-heading"></h2></div>
+            <div class="settings-groups">
+              <section class="settings-group form-group" data-group="general" data-label="General">
+                <label class="tooltip-host has-tip" data-tooltip-key="set_DST">DST Mode</label>
+                <div class="astryx-dropdown" id="dst-mode-dropdown">
+                  <div class="astryx-dropdown-trigger" id="dst-mode-trigger">
+                    <span id="dst-mode-label">Automatic</span>
+                    <span class="astryx-dropdown-arrow">▼</span>
+                  </div>
+                  <div class="astryx-dropdown-menu" id="dst-mode-menu">
+                    <div class="astryx-dropdown-item selected" data-value="auto">Automatic</div>
+                    <div class="astryx-dropdown-item" data-value="always">Always Active</div>
+                    <div class="astryx-dropdown-item" data-value="never">Never Active</div>
+                  </div>
                 </div>
-                <div class="astryx-dropdown-menu" id="date-format-menu">
-                  <div class="astryx-dropdown-item" data-value="mdy">mm/dd/yyyy</div>
-                  <div class="astryx-dropdown-item" data-value="dmy">dd/mm/yyyy</div>
-                  <div class="astryx-dropdown-item" data-value="ymd">yyyy-mm-dd</div>
+                <label class="tooltip-host has-tip" data-tooltip-key="set_dateFormat">Date Format</label>
+                <div class="astryx-dropdown" id="date-format-dropdown">
+                  <div class="astryx-dropdown-trigger" id="date-format-trigger">
+                    <span id="date-format-label">mm/dd/yyyy</span>
+                    <span class="astryx-dropdown-arrow">▼</span>
+                  </div>
+                  <div class="astryx-dropdown-menu" id="date-format-menu">
+                    <div class="astryx-dropdown-item" data-value="mdy">mm/dd/yyyy</div>
+                    <div class="astryx-dropdown-item" data-value="dmy">dd/mm/yyyy</div>
+                    <div class="astryx-dropdown-item" data-value="ymd">yyyy-mm-dd</div>
+                  </div>
                 </div>
-              </div>
+              </section>
+              <section class="settings-group form-group" data-group="targets" data-label="Targets">
+                <label class="tooltip-host has-tip" data-tooltip-key="set_minAlt">Minimum Altitude</label>
+                <div class="astryx-dropdown" id="global-min-altitude-dropdown">
+                  <div class="astryx-dropdown-trigger" id="global-min-altitude-trigger">
+                    <span id="global-min-altitude-label">35°</span>
+                    <span class="astryx-dropdown-arrow">▼</span>
+                  </div>
+                  <div class="astryx-dropdown-menu" id="global-min-altitude-menu">
+                    <div class="astryx-dropdown-item" data-value="5">5°</div>
+                    <div class="astryx-dropdown-item" data-value="10">10°</div>
+                    <div class="astryx-dropdown-item" data-value="15">15°</div>
+                    <div class="astryx-dropdown-item" data-value="20">20°</div>
+                    <div class="astryx-dropdown-item" data-value="25">25°</div>
+                    <div class="astryx-dropdown-item" data-value="30">30°</div>
+                    <div class="astryx-dropdown-item selected" data-value="35">35°</div>
+                    <div class="astryx-dropdown-item" data-value="40">40°</div>
+                    <div class="astryx-dropdown-item" data-value="45">45°</div>
+                    <div class="astryx-dropdown-item" data-value="50">50°</div>
+                    <div class="astryx-dropdown-item" data-value="55">55°</div>
+                    <div class="astryx-dropdown-item" data-value="60">60°</div>
+                  </div>
+                </div>
+                <label for="filter-min-size" class="tooltip-host has-tip" data-tooltip-key="set_filterMinSize">Min Target Size (arcmin)</label>
+                <input type="text" id="filter-min-size" class="settings-input-short">
+                <label for="filter-max-mag" class="tooltip-host has-tip" data-tooltip-key="set_filterMaxMag">Limiting Magnitude</label>
+                <input type="text" id="filter-max-mag" class="settings-input-short">
+              </section>
+              <section class="settings-group form-group" data-group="backups" data-label="Backups">
+                <label for="auto-backup-enabled" class="tooltip-host has-tip" data-tooltip-key="set_autoBU">Automatic backups on change</label>
+                <input type="checkbox" id="auto-backup-enabled">
+                <label class="tooltip-host has-tip" data-tooltip-key="set_backupDelay">Minutes before backup</label>
+                <div class="astryx-dropdown" id="backup-delay-dropdown">
+                  <div class="astryx-dropdown-trigger" id="backup-delay-trigger">
+                    <span id="backup-delay-label">60</span>
+                    <span class="astryx-dropdown-arrow">▼</span>
+                  </div>
+                  <div class="astryx-dropdown-menu" id="backup-delay-menu">
+                    <div class="astryx-dropdown-item" data-value="1">1</div>
+                    <div class="astryx-dropdown-item" data-value="5">5</div>
+                    <div class="astryx-dropdown-item" data-value="20">20</div>
+                    <div class="astryx-dropdown-item selected" data-value="60">60</div>
+                  </div>
+                </div>
+                <!-- Full width: the heading, the path, then the buttons. The web
+                     shows fixed text and no buttons (Issue #365) -->
+                <div class="settings-folder" id="backup-folder-row">
+                  <label for="backup-folder-input" class="tooltip-host has-tip" data-tooltip-key="set_backupFolder">Backup Folder</label>
+                  <input type="text" id="backup-folder-input" readonly>
+                  <div class="settings-control">
+                    <button type="button" class="btn btn-sm btn-secondary" id="backup-folder-browse" hidden>Browse…</button>
+                    <button type="button" class="btn btn-sm btn-secondary" id="backup-folder-downloads" hidden>Use Downloads</button>
+                  </div>
+                </div>
+                <!-- Pruning is desktop only: a web page can't delete downloads (Issue #365) -->
+                <label for="backup-keep-last" class="tooltip-host has-tip desktop-only" data-tooltip-key="set_backupKeepLast">Keep the newest automatic backups</label>
+                <input type="text" id="backup-keep-last" class="settings-input-short desktop-only">
+                <label for="backup-keep-months" class="tooltip-host has-tip desktop-only" data-tooltip-key="set_backupKeepMonths">… plus one per month for (months)</label>
+                <input type="text" id="backup-keep-months" class="settings-input-short desktop-only">
+                <label class="tooltip-host has-tip" data-tooltip-key="set_backupReminder">Backup reminder every</label>
+                <div class="settings-control">
+                  <div class="astryx-dropdown" id="backup-reminder-dropdown">
+                    <div class="astryx-dropdown-trigger" id="backup-reminder-trigger">
+                      <span id="backup-reminder-label">7</span>
+                      <span class="astryx-dropdown-arrow">▼</span>
+                    </div>
+                    <div class="astryx-dropdown-menu" id="backup-reminder-menu">
+                      <div class="astryx-dropdown-item" data-value="1">1</div>
+                      <div class="astryx-dropdown-item" data-value="3">3</div>
+                      <div class="astryx-dropdown-item selected" data-value="7">7</div>
+                      <div class="astryx-dropdown-item" data-value="30">30</div>
+                    </div>
+                  </div>
+                  <span>days</span>
+                </div>
+                <p class="settings-note" id="backup-note"></p>
+              </section>
             </div>
-          </div>
-          <!-- Row 3: Filter defaults - Min Size | Max Magnitude -->
-          <div class="settings-two-col">
-            <div class="form-group form-inline">
-              <label for="filter-min-size" class="tooltip-host has-tip" data-tooltip-key="set_filterMinSize">Min Target Size (arcmin)</label>
-              <input type="text" id="filter-min-size" class="settings-input-short">
-            </div>
-            <div class="form-group form-inline">
-              <label for="filter-max-mag" class="tooltip-host has-tip" data-tooltip-key="set_filterMaxMag">Limiting Magnitude</label>
-              <input type="text" id="filter-max-mag" class="settings-input-short">
-            </div>
-          </div>
-          <!-- Row 4: Automatic Backups | Minutes before backup -->
-          <div class="settings-inline-row">
-            <label for="auto-backup-enabled" class="tooltip-host has-tip" data-tooltip-key="set_autoBU">Automatic backups on change</label>
-            <input type="checkbox" id="auto-backup-enabled">
-            <label class="settings-inline-spaced tooltip-host has-tip" data-tooltip-key="set_backupDelay">Minutes before backup</label>
-            <div class="astryx-dropdown" id="backup-delay-dropdown">
-              <div class="astryx-dropdown-trigger" id="backup-delay-trigger">
-                <span id="backup-delay-label">60</span>
-                <span class="astryx-dropdown-arrow"> </span>
-              </div>
-              <div class="astryx-dropdown-menu" id="backup-delay-menu">
-                <div class="astryx-dropdown-item" data-value="1">1</div>
-                <div class="astryx-dropdown-item" data-value="5">5</div>
-                <div class="astryx-dropdown-item" data-value="20">20</div>
-                <div class="astryx-dropdown-item selected" data-value="60">60</div>
-              </div>
-            </div>
-          </div>
-          <!-- Row: Backup Folder (Tauri only; web shows fixed read-only text) -->
-          <div class="form-group form-inline" id="backup-folder-row">
-            <label for="backup-folder-input" class="tooltip-host has-tip" data-tooltip-key="set_backupFolder">Backup Folder</label>
-            <input type="text" id="backup-folder-input" class="settings-input-path" readonly>
-            <button type="button" class="btn btn-sm btn-secondary" id="backup-folder-browse">Browse</button>
-            <button type="button" class="btn btn-sm btn-secondary" id="backup-folder-clear">Clear</button>
-          </div>
-          <!-- Row 5: Backup reminder interval -->
-          <div class="settings-inline-row settings-inline-row-spaced">
-            <label class="tooltip-host has-tip" data-tooltip-key="set_backupReminder">Backup reminder every</label>
-            <div class="astryx-dropdown" id="backup-reminder-dropdown">
-              <div class="astryx-dropdown-trigger" id="backup-reminder-trigger">
-                <span id="backup-reminder-label">7</span>
-                <span class="astryx-dropdown-arrow"> </span>
-              </div>
-              <div class="astryx-dropdown-menu" id="backup-reminder-menu">
-                <div class="astryx-dropdown-item" data-value="1">1</div>
-                <div class="astryx-dropdown-item" data-value="3">3</div>
-                <div class="astryx-dropdown-item selected" data-value="7">7</div>
-                <div class="astryx-dropdown-item" data-value="30">30</div>
-              </div>
-            </div>
-            <span>days</span>
           </div>
         </div>
       </template>
@@ -710,7 +715,7 @@
                 <div class="astryx-dropdown" id="manage-bortle-dropdown">
                   <div class="astryx-dropdown-trigger" id="manage-bortle-trigger">
                     <span id="manage-bortle-label">1 - Excellent dark sky</span>
-                    <span class="astryx-dropdown-arrow"> </span>
+                    <span class="astryx-dropdown-arrow">▼</span>
                   </div>
                   <div class="astryx-dropdown-menu" id="manage-bortle-menu">
                     <div class="astryx-dropdown-item selected" data-value="1">1 - Excellent dark sky</div>
@@ -1022,7 +1027,7 @@
                     <div class="astryx-dropdown" id="fov-telescope-dropdown">
                       <div class="astryx-dropdown-trigger" id="fov-telescope-trigger">
                         <span id="fov-telescope-label">Select telescope...</span>
-                        <span class="astryx-dropdown-arrow"> </span>
+                        <span class="astryx-dropdown-arrow">▼</span>
                       </div>
                       <div class="astryx-dropdown-menu" id="fov-telescope-menu"></div>
                     </div>
@@ -1032,7 +1037,7 @@
                     <div class="astryx-dropdown" id="fov-sensor-dropdown">
                       <div class="astryx-dropdown-trigger" id="fov-sensor-trigger">
                         <span id="fov-sensor-label">Select sensor...</span>
-                        <span class="astryx-dropdown-arrow"> </span>
+                        <span class="astryx-dropdown-arrow">▼</span>
                       </div>
                       <div class="astryx-dropdown-menu" id="fov-sensor-menu"></div>
                     </div>
@@ -1114,7 +1119,7 @@
           <div class="astryx-dropdown" id="project-status-dropdown">
             <div class="astryx-dropdown-trigger" id="project-status-trigger">
               <span id="project-status-label">Planning</span>
-              <span class="astryx-dropdown-arrow"> </span>
+              <span class="astryx-dropdown-arrow">▼</span>
             </div>
             <div class="astryx-dropdown-menu" id="project-status-menu">
               <div class="astryx-dropdown-item selected" data-value="Planning">Planning</div>
@@ -1203,7 +1208,7 @@
               <div class="astryx-dropdown" id="program-catalog-prefix-dropdown">
                 <div class="astryx-dropdown-trigger" id="program-catalog-prefix-trigger">
                   <span id="program-catalog-prefix-label">Select catalog...</span>
-                  <span class="astryx-dropdown-arrow"> </span>
+                  <span class="astryx-dropdown-arrow">▼</span>
                 </div>
                 <div class="astryx-dropdown-menu" id="program-catalog-prefix-menu">
                   <div class="astryx-dropdown-item" data-value="">Select catalog...</div>
@@ -1256,7 +1261,7 @@
                 <div class="astryx-dropdown" id="session-location-dropdown">
                   <div class="astryx-dropdown-trigger" id="session-location-trigger">
                     <span id="session-location-label">Select location...</span>
-                    <span class="astryx-dropdown-arrow"> </span>
+                    <span class="astryx-dropdown-arrow">▼</span>
                   </div>
                   <div class="astryx-dropdown-menu" id="session-location-menu"></div>
                 </div>
@@ -1267,7 +1272,7 @@
                 <div class="astryx-dropdown" id="session-telescope-dropdown">
                   <div class="astryx-dropdown-trigger" id="session-telescope-trigger">
                     <span id="session-telescope-label">Select telescope...</span>
-                    <span class="astryx-dropdown-arrow"> </span>
+                    <span class="astryx-dropdown-arrow">▼</span>
                   </div>
                   <div class="astryx-dropdown-menu" id="session-telescope-menu"></div>
                 </div>
@@ -1278,7 +1283,7 @@
                 <div class="astryx-dropdown" id="session-sensor-dropdown">
                   <div class="astryx-dropdown-trigger" id="session-sensor-trigger">
                     <span id="session-sensor-label">Select sensor...</span>
-                    <span class="astryx-dropdown-arrow"> </span>
+                    <span class="astryx-dropdown-arrow">▼</span>
                   </div>
                   <div class="astryx-dropdown-menu" id="session-sensor-menu"></div>
                 </div>
@@ -1289,7 +1294,7 @@
                 <div class="astryx-dropdown" id="session-filter-dropdown">
                   <div class="astryx-dropdown-trigger" id="session-filter-trigger">
                     <span id="session-filter-label">Select filter...</span>
-                    <span class="astryx-dropdown-arrow"> </span>
+                    <span class="astryx-dropdown-arrow">▼</span>
                   </div>
                   <div class="astryx-dropdown-menu" id="session-filter-menu"></div>
                 </div>
@@ -1320,7 +1325,7 @@
                 <div class="astryx-dropdown" id="session-bin-dropdown">
                   <div class="astryx-dropdown-trigger" id="session-bin-trigger">
                     <span id="session-bin-label">1x1</span>
-                    <span class="astryx-dropdown-arrow"> </span>
+                    <span class="astryx-dropdown-arrow">▼</span>
                   </div>
                   <div class="astryx-dropdown-menu" id="session-bin-menu">
                     <div class="astryx-dropdown-item selected" data-value="1x1">1x1</div>
@@ -1401,7 +1406,7 @@
                 <div class="astryx-dropdown" id="session-clouds-dropdown">
                   <div class="astryx-dropdown-trigger" id="session-clouds-trigger">
                     <span id="session-clouds-label">Unknown</span>
-                    <span class="astryx-dropdown-arrow"> </span>
+                    <span class="astryx-dropdown-arrow">▼</span>
                   </div>
                   <div class="astryx-dropdown-menu" id="session-clouds-menu">
                     <div class="astryx-dropdown-item selected" data-value="">Unknown</div>
@@ -1417,7 +1422,7 @@
                 <div class="astryx-dropdown" id="session-smoke-dropdown">
                   <div class="astryx-dropdown-trigger" id="session-smoke-trigger">
                     <span id="session-smoke-label">Unknown</span>
-                    <span class="astryx-dropdown-arrow"> </span>
+                    <span class="astryx-dropdown-arrow">▼</span>
                   </div>
                   <div class="astryx-dropdown-menu" id="session-smoke-menu">
                     <div class="astryx-dropdown-item selected" data-value="">Unknown</div>
@@ -1433,7 +1438,7 @@
                 <div class="astryx-dropdown" id="session-seeing-dropdown">
                   <div class="astryx-dropdown-trigger" id="session-seeing-trigger">
                     <span id="session-seeing-label">Unknown</span>
-                    <span class="astryx-dropdown-arrow"> </span>
+                    <span class="astryx-dropdown-arrow">▼</span>
                   </div>
                   <div class="astryx-dropdown-menu" id="session-seeing-menu">
                     <div class="astryx-dropdown-item selected" data-value="">Unknown</div>
@@ -1451,7 +1456,7 @@
                 <div class="astryx-dropdown" id="session-transparency-dropdown">
                   <div class="astryx-dropdown-trigger" id="session-transparency-trigger">
                     <span id="session-transparency-label">Unknown</span>
-                    <span class="astryx-dropdown-arrow"> </span>
+                    <span class="astryx-dropdown-arrow">▼</span>
                   </div>
                   <div class="astryx-dropdown-menu" id="session-transparency-menu">
                     <div class="astryx-dropdown-item selected" data-value="">Unknown</div>
@@ -1562,7 +1567,7 @@
                   <div class="astryx-dropdown" id="imaging-log-status-dropdown">
                     <div class="astryx-dropdown-trigger" id="imaging-log-status-trigger">
                       <span id="imaging-log-status-label">All But Completed</span>
-                      <span class="astryx-dropdown-arrow"> </span>
+                      <span class="astryx-dropdown-arrow">▼</span>
                     </div>
                     <div class="astryx-dropdown-menu" id="imaging-log-status-menu">
                       <div class="astryx-dropdown-item" data-value="">All Statuses</div>
@@ -1581,7 +1586,7 @@
                   <div class="astryx-dropdown" id="imaging-log-sort-dropdown">
                     <div class="astryx-dropdown-trigger" id="imaging-log-sort-trigger">
                       <span id="imaging-log-sort-label">Last Modified (newest)</span>
-                      <span class="astryx-dropdown-arrow"> </span>
+                      <span class="astryx-dropdown-arrow">▼</span>
                     </div>
                     <div class="astryx-dropdown-menu" id="imaging-log-sort-menu">
                       <div class="astryx-dropdown-item selected" data-value="modified-desc">Last Modified (newest)</div>
@@ -1733,7 +1738,7 @@
             <div class="astryx-dropdown" id="best-months-location-dropdown" style="flex: 1; max-width: 200px;">
               <div class="astryx-dropdown-trigger" id="best-months-location-trigger">
                 <span id="best-months-location-label">Select...</span>
-                <span class="astryx-dropdown-arrow"> </span>
+                <span class="astryx-dropdown-arrow">▼</span>
               </div>
               <div class="astryx-dropdown-menu" id="best-months-location-menu">
                 <div class="astryx-dropdown-item" data-value="">Select...</div>
@@ -1784,7 +1789,7 @@
                 <div class="astryx-dropdown" id="todo-sort-dropdown">
                   <div class="astryx-dropdown-trigger" id="todo-sort-trigger">
                     <span id="todo-sort-label">Rise Time</span>
-                    <span class="astryx-dropdown-arrow"> </span>
+                    <span class="astryx-dropdown-arrow">▼</span>
                   </div>
                   <div class="astryx-dropdown-menu" id="todo-sort-menu">
                     <div class="astryx-dropdown-item" data-value="rise">Rise Time</div>
@@ -1830,7 +1835,7 @@
                   <div class="astryx-dropdown seq-plan-ss-wide" id="seq-plan-start-time-dropdown">
                     <div class="astryx-dropdown-trigger" id="seq-plan-start-time-trigger">
                       <span id="seq-plan-start-time-label">Dusk</span>
-                      <span class="astryx-dropdown-arrow"> </span>
+                      <span class="astryx-dropdown-arrow">▼</span>
                     </div>
                     <div class="astryx-dropdown-menu" id="seq-plan-start-time-menu">
                       <div class="astryx-dropdown-item selected" data-value="dusk">Dusk</div>
@@ -1848,7 +1853,7 @@
                   <div class="astryx-dropdown seq-plan-ss-location" id="seq-plan-location-dropdown">
                     <div class="astryx-dropdown-trigger" id="seq-plan-location-trigger">
                       <span id="seq-plan-location-label">Select location...</span>
-                      <span class="astryx-dropdown-arrow"> </span>
+                      <span class="astryx-dropdown-arrow">▼</span>
                     </div>
                     <div class="astryx-dropdown-menu" id="seq-plan-location-menu">
                     </div>
@@ -1859,7 +1864,7 @@
                   <div class="astryx-dropdown seq-plan-ss-number" id="seq-plan-min-altitude-dropdown">
                     <div class="astryx-dropdown-trigger" id="seq-plan-min-altitude-trigger">
                       <span id="seq-plan-min-altitude-label">35°</span>
-                      <span class="astryx-dropdown-arrow"> </span>
+                      <span class="astryx-dropdown-arrow">▼</span>
                     </div>
                     <div class="astryx-dropdown-menu" id="seq-plan-min-altitude-menu">
                       <div class="astryx-dropdown-item" data-value="5">5°</div>
@@ -1896,7 +1901,7 @@
                     <div class="astryx-dropdown seq-plan-ss-number" id="seq-plan-af-interval-dropdown">
                       <div class="astryx-dropdown-trigger" id="seq-plan-af-interval-trigger">
                         <span id="seq-plan-af-interval-label">30</span>
-                        <span class="astryx-dropdown-arrow"> </span>
+                        <span class="astryx-dropdown-arrow">▼</span>
                       </div>
                       <div class="astryx-dropdown-menu" id="seq-plan-af-interval-menu">
                         <div class="astryx-dropdown-item" data-value="0">0</div>
@@ -1913,7 +1918,7 @@
                     <div class="astryx-dropdown seq-plan-ss-number" id="seq-plan-af-duration-dropdown">
                       <div class="astryx-dropdown-trigger" id="seq-plan-af-duration-trigger">
                         <span id="seq-plan-af-duration-label">2</span>
-                        <span class="astryx-dropdown-arrow"> </span>
+                        <span class="astryx-dropdown-arrow">▼</span>
                       </div>
                       <div class="astryx-dropdown-menu" id="seq-plan-af-duration-menu">
                         <div class="astryx-dropdown-item" data-value="0">0</div>
@@ -1935,7 +1940,7 @@
                     <div class="astryx-dropdown seq-plan-ss-number" id="seq-plan-flip-pause-dropdown">
                       <div class="astryx-dropdown-trigger" id="seq-plan-flip-pause-trigger">
                         <span id="seq-plan-flip-pause-label">4</span>
-                        <span class="astryx-dropdown-arrow"> </span>
+                        <span class="astryx-dropdown-arrow">▼</span>
                       </div>
                       <div class="astryx-dropdown-menu" id="seq-plan-flip-pause-menu">
                         <div class="astryx-dropdown-item" data-value="1">1</div>
@@ -1957,7 +1962,7 @@
                     <div class="astryx-dropdown seq-plan-ss-number" id="seq-plan-flip-duration-dropdown">
                       <div class="astryx-dropdown-trigger" id="seq-plan-flip-duration-trigger">
                         <span id="seq-plan-flip-duration-label">2</span>
-                        <span class="astryx-dropdown-arrow"> </span>
+                        <span class="astryx-dropdown-arrow">▼</span>
                       </div>
                       <div class="astryx-dropdown-menu" id="seq-plan-flip-duration-menu">
                         <div class="astryx-dropdown-item" data-value="1">1</div>
@@ -1979,7 +1984,7 @@
                     <div class="astryx-dropdown seq-plan-ss-number" id="seq-plan-flip-offset-dropdown">
                       <div class="astryx-dropdown-trigger" id="seq-plan-flip-offset-trigger">
                         <span id="seq-plan-flip-offset-label">0</span>
-                        <span class="astryx-dropdown-arrow"> </span>
+                        <span class="astryx-dropdown-arrow">▼</span>
                       </div>
                       <div class="astryx-dropdown-menu" id="seq-plan-flip-offset-menu">
                         <div class="astryx-dropdown-item selected" data-value="0">0</div>
@@ -2006,7 +2011,7 @@
                     <div class="astryx-dropdown seq-plan-ss-number" id="seq-plan-cal-duration-dropdown">
                       <div class="astryx-dropdown-trigger" id="seq-plan-cal-duration-trigger">
                         <span id="seq-plan-cal-duration-label">5</span>
-                        <span class="astryx-dropdown-arrow"> </span>
+                        <span class="astryx-dropdown-arrow">▼</span>
                       </div>
                       <div class="astryx-dropdown-menu" id="seq-plan-cal-duration-menu">
                         <div class="astryx-dropdown-item" data-value="1">1</div>
@@ -2024,7 +2029,7 @@
                     <div class="astryx-dropdown seq-plan-ss-number" id="seq-plan-frames-per-dither-dropdown">
                       <div class="astryx-dropdown-trigger" id="seq-plan-frames-per-dither-trigger">
                         <span id="seq-plan-frames-per-dither-label">3</span>
-                        <span class="astryx-dropdown-arrow"> </span>
+                        <span class="astryx-dropdown-arrow">▼</span>
                       </div>
                       <div class="astryx-dropdown-menu" id="seq-plan-frames-per-dither-menu">
                         <div class="astryx-dropdown-item" data-value="0">0</div>
@@ -2095,7 +2100,7 @@
                 <div class="astryx-dropdown" id="sky-location-dropdown">
                   <div class="astryx-dropdown-trigger" id="sky-location-trigger">
                     <span id="sky-location-label"></span>
-                    <span class="astryx-dropdown-arrow"> </span>
+                    <span class="astryx-dropdown-arrow">▼</span>
                   </div>
                   <div class="astryx-dropdown-menu" id="sky-location-menu"></div>
                 </div>
@@ -2117,7 +2122,7 @@
                     <div class="astryx-dropdown" id="dust-telescope-dropdown">
                     <div class="astryx-dropdown-trigger" id="dust-telescope-trigger">
                       <span id="dust-telescope-label">Select telescope...</span>
-                      <span class="astryx-dropdown-arrow"> </span>
+                      <span class="astryx-dropdown-arrow">▼</span>
                     </div>
                     <div class="astryx-dropdown-menu" id="dust-telescope-menu"></div>
                   </div>
@@ -2127,7 +2132,7 @@
                     <div class="astryx-dropdown" id="dust-sensor-dropdown">
                       <div class="astryx-dropdown-trigger" id="dust-sensor-trigger">
                         <span id="dust-sensor-label">Select sensor...</span>
-                        <span class="astryx-dropdown-arrow"> </span>
+                        <span class="astryx-dropdown-arrow">▼</span>
                       </div>
                       <div class="astryx-dropdown-menu" id="dust-sensor-menu"></div>
                     </div>
@@ -2271,7 +2276,7 @@
                   <div class="astryx-dropdown" id="optimizer-start-dropdown">
                     <div class="astryx-dropdown-trigger" id="optimizer-start-trigger">
                       <span id="optimizer-start-label">Dusk</span>
-                      <span class="astryx-dropdown-arrow"> </span>
+                      <span class="astryx-dropdown-arrow">▼</span>
                     </div>
                     <div class="astryx-dropdown-menu" id="optimizer-start-menu">
                       <div class="astryx-dropdown-item" data-value="dusk">Dusk</div>
@@ -2284,7 +2289,7 @@
                   <div class="astryx-dropdown" id="optimizer-source-dropdown">
                     <div class="astryx-dropdown-trigger" id="optimizer-source-trigger">
                       <span id="optimizer-source-label">To Do List</span>
-                      <span class="astryx-dropdown-arrow"> </span>
+                      <span class="astryx-dropdown-arrow">▼</span>
                     </div>
                     <div class="astryx-dropdown-menu" id="optimizer-source-menu">
                       <div class="astryx-dropdown-item" data-value="todo">To Do List</div>
@@ -2319,7 +2324,7 @@
               <div class="astryx-dropdown compact" id="yo-min-alt-dropdown">
                 <div class="astryx-dropdown-trigger" id="yo-min-alt-trigger">
                   <span id="yo-min-alt-label">35°</span>
-                  <span class="astryx-dropdown-arrow"> </span>
+                  <span class="astryx-dropdown-arrow">▼</span>
                 </div>
                 <div class="astryx-dropdown-menu" id="yo-min-alt-menu">
                   <div class="astryx-dropdown-item" data-value="5">5°</div>

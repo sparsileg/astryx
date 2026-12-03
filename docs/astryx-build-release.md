@@ -41,7 +41,7 @@ compiled. Every command below uses `cargo tauri`
 directly rather than an `npm run tauri` wrapper, because there is no
 `npm` layer to wrap.
 
-**One version number, two places.** The version (currently `1.102.4`)
+**One version number, two places.** The version (currently `1.103.0`)
 lives in both of these, and every bump edits both (Issue #414):
 
 - `src-tauri/Cargo.toml`'s `[package] version` — the desktop app's

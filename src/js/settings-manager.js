@@ -479,6 +479,25 @@ const SettingsManager = {
         await this.saveSettings();
     },
 
+    // Desktop backup retention (Issue #365)
+    getBackupKeepLast() {
+        return this.settings.backupKeepLast ?? APP_CONFIG.DEFAULT_BACKUP_KEEP_LAST;
+    },
+
+    async setBackupKeepLast(count) {
+        this.settings.backupKeepLast = count;
+        await this.saveSettings();
+    },
+
+    getBackupKeepMonths() {
+        return this.settings.backupKeepMonths ?? APP_CONFIG.DEFAULT_BACKUP_KEEP_MONTHS;
+    },
+
+    async setBackupKeepMonths(months) {
+        this.settings.backupKeepMonths = months;
+        await this.saveSettings();
+    },
+
     getBackupReminderDays() {
         return this.settings.backupReminderDays ?? APP_CONFIG.BACKUP_REMINDER_INTERVAL_DAYS;
     },

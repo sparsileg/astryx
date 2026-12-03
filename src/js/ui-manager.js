@@ -1119,9 +1119,55 @@ const UIManager = {
     },
 
     /**
+     * Show one Settings group and name it in the dropdown and card heading.
+     * The tutorial calls this to reach each control (Issue #365)
+     */
+    showSettingsGroup(groupId) {
+        // Settings isn't open, e.g. when TutorialEngine.validate runs the step
+        if (!document.getElementById('settings-group-dropdown')) return;
+        const groups = document.querySelectorAll('#modal-body .settings-group');
+        groups.forEach(section => section.classList.toggle('active', section.dataset.group === groupId));
+        const label = document.querySelector(`#modal-body .settings-group[data-group="${groupId}"]`)?.dataset.label ?? '';
+        document.getElementById('settings-group-label').textContent = label;
+        document.getElementById('settings-group-heading').textContent = label;
+        document.querySelectorAll('#settings-group-menu .astryx-dropdown-item').forEach(item =>
+            item.classList.toggle('selected', item.dataset.value === groupId));
+    },
+
+    /**
+     * Build the Settings group dropdown from the template's sections and
+     * open on the first (Issue #365)
+     */
+    _setupSettingsGroups() {
+        const dropdown = document.getElementById('settings-group-dropdown');
+        const menu = document.getElementById('settings-group-menu');
+        const sections = [...document.querySelectorAll('#modal-body .settings-group')];
+        sections.forEach(section => {
+            const item = document.createElement('div');
+            item.className = 'astryx-dropdown-item';
+            item.dataset.value = section.dataset.group;
+            item.textContent = section.dataset.label;
+            menu.appendChild(item);
+        });
+        document.getElementById('settings-group-trigger').addEventListener('click', (e) => {
+            e.stopPropagation();
+            dropdown.classList.toggle('open');
+        });
+        menu.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const item = e.target.closest('.astryx-dropdown-item');
+            if (!item) return;
+            this.showSettingsGroup(item.dataset.value);
+            dropdown.classList.remove('open');
+        });
+        this.showSettingsGroup(sections[0].dataset.group);
+    },
+
+    /**
      * Populate settings modal with current values
      */
     populateSettingsModal() {
+        this._setupSettingsGroups();
         const dstConfig = SettingsManager.getDSTConfig();
 
         // DST mode dropdown
@@ -1225,39 +1271,39 @@ const UIManager = {
 
         // Backup folder — Tauri only; web has no filesystem access and
         // always saves to the browser's downloads folder.
+        const isTauriBuild = typeof window.__TAURI__ !== 'undefined';
         const backupFolderInput = document.getElementById('backup-folder-input');
         const backupFolderBrowseBtn = document.getElementById('backup-folder-browse');
-        const backupFolderClearBtn = document.getElementById('backup-folder-clear');
-        const isTauriBuild = typeof window.__TAURI__ !== 'undefined';
-        if (backupFolderInput) {
-            if (isTauriBuild) {
-                backupFolderInput.value = SettingsManager.getBackupFolder();
-                // Empty: automatic backups go to Downloads, a manual backup asks (Issue #288)
-                backupFolderInput.placeholder = 'Not set';
-                if (backupFolderBrowseBtn) backupFolderBrowseBtn.hidden = false;
-                if (backupFolderClearBtn) backupFolderClearBtn.hidden = false;
-
-                if (backupFolderBrowseBtn) {
-                    backupFolderBrowseBtn.addEventListener('click', async () => {
-                        try {
-                            const selected = await window.__TAURI__.dialog.open({ directory: true });
-                            if (selected) backupFolderInput.value = selected;
-                        } catch (error) {
-                            console.error('Backup folder browse failed:', error);
-                        }
-                    });
+        const backupFolderDownloadsBtn = document.getElementById('backup-folder-downloads');
+        if (isTauriBuild) {
+            // Empty: automatic backups go to Downloads, a manual backup asks (Issue #288)
+            backupFolderInput.value = SettingsManager.getBackupFolder();
+            backupFolderInput.placeholder = 'Downloads (default)';
+            // Use Downloads only while a folder is set, as in Kansha (Issue #365)
+            const showDownloadsBtn = () => { backupFolderDownloadsBtn.hidden = backupFolderInput.value === ''; };
+            backupFolderBrowseBtn.hidden = false;
+            showDownloadsBtn();
+            backupFolderBrowseBtn.addEventListener('click', async () => {
+                try {
+                    const selected = await window.__TAURI__.dialog.open({ directory: true });
+                    if (selected) backupFolderInput.value = selected;
+                    showDownloadsBtn();
+                } catch (error) {
+                    console.error('Backup folder browse failed:', error);
                 }
-                if (backupFolderClearBtn) {
-                    backupFolderClearBtn.addEventListener('click', () => {
-                        backupFolderInput.value = '';
-                    });
-                }
-            } else {
-                backupFolderInput.value = 'Your downloads folder';
-                if (backupFolderBrowseBtn) backupFolderBrowseBtn.hidden = true;
-                if (backupFolderClearBtn) backupFolderClearBtn.hidden = true;
-            }
+            });
+            backupFolderDownloadsBtn.addEventListener('click', () => {
+                backupFolderInput.value = '';
+                showDownloadsBtn();
+            });
+            document.getElementById('backup-keep-last').value = SettingsManager.getBackupKeepLast();
+            document.getElementById('backup-keep-months').value = SettingsManager.getBackupKeepMonths();
+        } else {
+            backupFolderInput.value = 'Your browser\'s downloads folder';
+            // Only desktop deletes old automatic backups (Issue #365)
+            document.querySelectorAll('#modal-body .desktop-only').forEach(el => { el.hidden = true; });
         }
+        document.getElementById('backup-note').textContent = this._backupNote(isTauriBuild);
 
         // Backup delay
         const backupDelayMenu = document.getElementById('backup-delay-menu');
@@ -1321,16 +1367,38 @@ const UIManager = {
     },
 
     /**
-     * Check a typed number in a Settings field. Returns the number, null when
-     * the field is blank, or undefined after showing an error.
+     * The Backups group's note: the last backup, and what is kept (Issue #365)
      */
-    _settingsNumber(modalBody, id, label, [min, max]) {
+    _backupNote(isTauriBuild) {
+        const lastBackup = SettingsManager.getSetting('lastBackupTimestamp');
+        const lastMs = lastBackup ? TimeUtils.dtgToMs(lastBackup) : NaN;
+        let last = 'none yet';
+        if (!isNaN(lastMs)) {
+            const when = new Date(lastMs);
+            const time = `${String(when.getHours()).padStart(2, '0')}:${String(when.getMinutes()).padStart(2, '0')}`;
+            last = `${TimeUtils.formatDisplayDate(TimeUtils.formatDateForInput(when))} ${time}`;
+        }
+        const kept = isTauriBuild
+            ? 'Manual backups are never deleted.'
+            : 'Your browser keeps every backup; delete old ones from its downloads folder yourself.';
+        return `Last backup: ${last}. ${kept}`;
+    },
+
+    /**
+     * Check a typed number in a Settings field. Returns the number, null when
+     * the field is blank, or undefined after showing an error. A whole
+     * number field refuses fractions (Issue #365).
+     */
+    _settingsNumber(modalBody, id, label, [min, max], whole = false) {
         const field = modalBody.querySelector('#' + id);
         const raw = field?.value.trim() ?? '';
         if (raw === '') return null;
-        const value = parseFloat(raw);
-        if (isNaN(value) || value < min || value > max) {
-            this.showToast(`${label} must be between ${min} and ${max}`, 'error');
+        const value = Number(raw);
+        if (isNaN(value) || value < min || value > max || (whole && !Number.isInteger(value))) {
+            const kind = whole ? 'a whole number' : 'a number';
+            this.showToast(`${label} must be ${kind} between ${min} and ${max}`, 'error');
+            // The field may be in a group that isn't shown (Issue #365)
+            this.showSettingsGroup(field.closest('.settings-group').dataset.group);
             field.focus();
             return undefined;
         }
@@ -1346,6 +1414,11 @@ const UIManager = {
         if (filterMinSize === undefined) return false;
         const filterMaxMag = this._settingsNumber(modalBody, 'filter-max-mag', 'Limiting Magnitude', APP_CONFIG.FILTER_MAX_MAG_RANGE);
         if (filterMaxMag === undefined) return false;
+        // Blank on the web, where the fields are hidden
+        const backupKeepLast = this._settingsNumber(modalBody, 'backup-keep-last', 'Keep the newest automatic backups', APP_CONFIG.BACKUP_KEEP_LAST_RANGE, true);
+        if (backupKeepLast === undefined) return false;
+        const backupKeepMonths = this._settingsNumber(modalBody, 'backup-keep-months', 'Months of monthly backups', APP_CONFIG.BACKUP_KEEP_MONTHS_RANGE, true);
+        if (backupKeepMonths === undefined) return false;
 
         // Only an actual change counts toward the automatic backup
         const settingsBefore = JSON.stringify(SettingsManager.getSettings());
@@ -1384,6 +1457,12 @@ const UIManager = {
         }
         if (filterMaxMag !== null) {
             await SettingsManager.setFilterMaxMag(filterMaxMag);
+        }
+        if (backupKeepLast !== null) {
+            await SettingsManager.setBackupKeepLast(backupKeepLast);
+        }
+        if (backupKeepMonths !== null) {
+            await SettingsManager.setBackupKeepMonths(backupKeepMonths);
         }
 
         this.showToast('Settings saved successfully', 'success');

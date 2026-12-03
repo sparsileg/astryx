@@ -576,49 +576,91 @@ input[type="number"] {
     gap: 1rem;
 }
 
-/* Settings row whose fields sit side by side rather than in columns (Issue #99) */
-.settings-inline-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 2.5rem;
-    margin-bottom: 0.5rem;
+/* Settings: one group at a time, chosen from #settings-group-dropdown (Issue #365) */
+.settings-card {
+    margin: 1rem 0 0;
 }
 
-/* Settings rows of a label, control, label, control (Issue #444) */
-.settings-inline-row {
+/* As wide as its longest choice, not the whole dialog */
+#settings-group-dropdown {
+    width: max-content;
+}
+
+/* The groups share one grid cell, so the card is as tall as the fullest
+   group and keeps its height as the group changes */
+.settings-groups {
+    display: grid;
+    padding-top: 1rem;
+}
+
+/* Labels right-aligned in the first column, controls in the second */
+.settings-group.form-group {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template-columns: fit-content(60%) minmax(0, 1fr);
+    align-items: center;
+    align-content: start;
+    gap: 0.75rem 1rem;
+    margin-bottom: 0;
+}
+
+.settings-group:not(.active) {
+    visibility: hidden;
+}
+
+.settings-group.form-group > label {
+    margin-bottom: 0;
+    text-align: right;
+}
+
+.settings-group > .astryx-dropdown,
+.settings-group > input[type="checkbox"] {
+    justify-self: start;
+}
+
+/* .form-group makes inputs full width; the checkbox sits beside its label */
+.settings-group.form-group > input[type="checkbox"] {
+    width: auto;
+}
+
+/* A control followed by its unit or buttons */
+.settings-control {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-}
-
-.settings-inline-row-spaced {
-    margin-top: 0.5rem;
-}
-
-.settings-inline-row label {
-    margin-bottom: 0;
-    display: inline;
-}
-
-.settings-inline-row label.settings-inline-spaced {
-    margin-left: 1rem;
 }
 
 .form-group .settings-input-short {
     width: 5rem;
 }
 
-.form-group .settings-input-path {
-    width: 14rem;
+/* Hidden on the web: the Backups group's desktop-only rows (Issue #365) */
+.settings-group > [hidden] {
+    display: none;
 }
 
-/* Two-column settings row */
-.settings-two-col {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1rem;
-    margin-bottom: 0.5rem;
+/* The Backup Folder takes the full width: heading, path, then buttons */
+.settings-folder {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    min-width: 0;
+}
+
+.form-group .settings-folder label {
+    margin-bottom: 0;
+}
+
+/* Wraps to the width the settings take: width 0 keeps the note from
+   widening the grid, min-width 100% then fills it */
+.settings-note {
+    grid-column: 1 / -1;
+    width: 0;
+    min-width: 100%;
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.85rem;
 }
 
 /* Wide enough that its choices don't wrap (issue #274) */

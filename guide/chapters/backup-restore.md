@@ -73,7 +73,32 @@ doesn't count as a change.
   **downloaded**, not saved; check your downloads folder now and then. The
   desktop app writes the file itself and says if that fails.
 
+An automatic backup's name has **-auto-** before the date and time, for
+example Astryx-v1.103.0-s2-userdata-auto-20261202-134501.zip. A backup you
+make yourself has no **-auto-**.
+
 See [Getting Started](getting-started.md) for these settings.
+
+### Which Automatic Backups Are Kept
+
+On the desktop app, automatic backups would otherwise pile up in the
+folder, hundreds of them after a year. So after each automatic backup,
+Astryx deletes the older ones, keeping:
+
+- the newest **Keep the newest automatic backups** (10 unless you change
+  it), and
+- the newest automatic backup of each of the last **… plus one per month
+  for (months)** months (12 unless you change it; 0 keeps none), the
+  current month included.
+
+Only files whose name is exactly an automatic backup's, with **-auto-**,
+are ever deleted. Manual backups, backups you've renamed, automatic
+backups made before Astryx 1.103.0 (they have no **-auto-**), and any other
+file in the folder are never touched. If a file can't be deleted, Astryx
+leaves it and carries on; the backup itself has still been saved.
+
+The web version can't delete files from your downloads folder, so it
+keeps every backup. Delete old ones yourself now and then.
 
 ## The Backup Reminder
 

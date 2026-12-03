@@ -196,6 +196,7 @@ pub fn run() {
             // Backup
             commands::backup::read_zip_backup,
             commands::backup::write_backup_file,
+            commands::backup::prune_backups,
             commands::backup::restore_stores,
             // Tutorial Progress
             commands::tutorial_progress::get_tutorial_progress,
