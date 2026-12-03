@@ -66,8 +66,8 @@ Builds, installers, and the GitHub Actions release workflow:
     both, plus the Rust command and the schema.
 - **Targets are held in memory** (all ~14K). That's deliberate; keep it.
 - **User Guide** source is `guide/` (chapters in `guide/chapters/`, built with
-  `just guide`). The HTML in `src/help/` is old MkDocs output whose source was
-  removed from `astryx-data` in October 2026; don't edit it.
+  `just guide`). Help opens the Guide PDF on astryx.tools
+  (`APP_CONFIG.USER_GUIDE_URL`).
 - **Target database** (`src/data/astryx-targets-*.csv`, `targets-meta.json`)
   is built in the `astryx-data` repo (`build.sh`, then `deploy.sh` copies it
   here). Don't hand-edit it here.
