@@ -618,11 +618,6 @@ input[type="number"] {
     justify-self: start;
 }
 
-/* .form-group makes inputs full width; the checkbox sits beside its label */
-.settings-group.form-group > input[type="checkbox"] {
-    width: auto;
-}
-
 /* A control followed by its unit or buttons */
 .settings-control {
     display: flex;
@@ -675,7 +670,7 @@ input[type="number"] {
 }
 
 .form-group.form-inline select,
-.form-group.form-inline input {
+.form-group.form-inline input:not([type="checkbox"]) {
     flex: 1;
 }
 
@@ -894,39 +889,38 @@ select {
 
 /* end of Sequence Planner styles */
 
-/* specific style for sliders and checkboxes */
-/* Checkbox styling to match theme */
-input[type="checkbox"] {
-    accent-color: var(--primary-color);
-    cursor: pointer;
+/* Every checkbox is drawn here rather than by the browser: the desktop
+   (WebKitGTK) app draws native ones from the GTK theme, which showed none
+   in dropdown menus and an invisible unticked box on the Matrix theme.
+   Colors come from the theme: the box is --input-bg and --border-color,
+   ticked it is --primary-color with a --checkbox-tick tick. Sized in em,
+   so it follows the text size */
+:root {
+    --checkbox-size: 1.25em;
 }
 
-/* Checkboxes drawn here rather than by the browser: the desktop (WebKitGTK)
-   app draws native ones from the GTK theme, which showed none in dropdown
-   menus and an invisible unticked box on the Matrix theme. Sizes stay with
-   each module. */
-.astryx-dropdown-item input[type="checkbox"],
-.backup-restore-checkbox-item input[type="checkbox"],
-.backup-restore-confirmation input[type="checkbox"] {
+input[type="checkbox"] {
     -webkit-appearance: none;
     appearance: none;
     position: relative;
     flex-shrink: 0;
+    width: var(--checkbox-size);
+    height: var(--checkbox-size);
+    padding: 0;
+    margin: 0;
+    vertical-align: middle;
     background: var(--input-bg);
     border: 1px solid var(--border-color);
     border-radius: 3px;
+    cursor: pointer;
 }
 
-.astryx-dropdown-item input[type="checkbox"]:checked,
-.backup-restore-checkbox-item input[type="checkbox"]:checked,
-.backup-restore-confirmation input[type="checkbox"]:checked {
+input[type="checkbox"]:checked {
     background: var(--primary-color);
     border-color: var(--primary-color);
 }
 
-.astryx-dropdown-item input[type="checkbox"]:checked::after,
-.backup-restore-checkbox-item input[type="checkbox"]:checked::after,
-.backup-restore-confirmation input[type="checkbox"]:checked::after {
+input[type="checkbox"]:checked::after {
     content: '';
     position: absolute;
     left: 50%;
@@ -940,14 +934,12 @@ input[type="checkbox"] {
     transform: translate(-50%, -60%) rotate(45deg);
 }
 
-.astryx-dropdown-item input[type="checkbox"]:focus-visible,
-.backup-restore-checkbox-item input[type="checkbox"]:focus-visible,
-.backup-restore-confirmation input[type="checkbox"]:focus-visible {
+input[type="checkbox"]:focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 1px;
 }
 
-.backup-restore-checkbox-item input[type="checkbox"]:disabled {
+input[type="checkbox"]:disabled {
     opacity: 0.6;
     cursor: default;
 }

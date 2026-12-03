@@ -92,13 +92,6 @@
     background: var(--card-hover);
 }
 
-/* Drawn in base.css rather than by the browser */
-.astryx-dropdown-item input[type="checkbox"] {
-    width: 16px;
-    height: 16px;
-    margin: 0;
-}
-
 .astryx-dropdown-item label {
     cursor: pointer;
     margin: 0;
