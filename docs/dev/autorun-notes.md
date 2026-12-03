@@ -898,3 +898,27 @@ Remaining queue, with models:
 - **#360** workflow part done. `.github/workflows/release.yml` has a new first job `check` that `publish-tauri` needs: the Cargo.toml version must equal `APP_CONFIG.APP_VERSION` and, on a tag push, the tag must be `v` + that version (a manual run compares the two files only); then the Node tests in four time zones, `cargo fmt --check`, clippy `-D warnings` and `cargo test --lib` (the steps of `just check`, written out as `just` isn't on the runner). The four actions are pinned to SHAs with the tag in a comment (checkout 3d3c42e v7.0.1, rust-toolchain 3900882 = `stable` branch head, rust-cache d1527c8 v2.9.3, tauri-action 1deb371 v1.0.0). The fixed-name steps copy this version's exact file (`Astryx_<version>_amd64.deb`, `Astryx_<version>_x64-setup.exe`, version from Cargo.toml; a missing file fails) and upload to the release `tauri-action` made, by its `releaseId` output, so a manual run works. YAML parses and the version `sed` lines give 1.103.0 for both files; actionlint isn't installed and the workflow can't be run here. `docs/astryx-build-release.md` §4/§5b describe it. Not done, see Waiting for Stan: the Cloudflare build command and `serve@14`. Stan: on the next tag (try a `v…-rc.1` first): `check` runs and passes before the builds start; the bundle paths `src-tauri/target/release/bundle/deb|nsis/` and file names in the two fixed-name steps are inferred, so confirm they find the files (the Windows one was never confirmed); a manual `workflow_dispatch` run now creates a draft and uploads to it; a tag that differs from Cargo.toml fails in `check`.
 - **#451** draft only (nothing in `guide/chapters/` changed). `docs/dev/guide-voice-draft-451.md` shows the one open item of the issue (Tip and Why this matters boxes) on `getting-started.md`, the chapter with the issue's own example: its 5 boxes with the original beside each draft, plus the six voice rules applied (situation first, at most one aside, plain words, no puns or exclamation marks, no new claims, facts and links identical). Result: 3 boxes get one opening sentence, 1 a reordered clause, 2 stay as they are. The other 16 chapters with boxes are not drafted. Not done: tutorial welcome steps matching the openings (optional). Stan: read the draft and say whether this voice is right; if yes the same size of change goes into the other chapters' boxes. Question added to Waiting for Stan (a garbled sentence in the horizon Tip).
 - **#450** item 3 done: `tests/ui/checks.mjs` "#450 After a restore reloads the app, the backup-restore tutorial resumes at the step it was on" (`just ui-checks 450`, passes). It builds a real backup zip, runs the tutorial from Select Your Backup File through the restore dialog (Continue, Next, confirm box), clicks Restore, and fails unless the reloaded app resumes by itself at Restore Complete. No app bug found; the earlier failures were the check clicking before the callout's click listener existed. Acceptance ("with 16a reverted the run fails") not tried. `tests/ui/tutorials.mjs` unchanged (its own restore step still calls `start()` itself).
+
+## Run 3 (Stan, 2026-12-03: finish everything decided)
+
+Same rules as Run 2 (subagent per issue on its model, own tests only, main session runs `just test-js`
+in the background and pushes when green, at most two in flight; `just ui-checks`, `just ui-tutorials`
+and a final `just test-js` at the end). Run 2's "kept for a session with Stan" items are now in scope.
+Parts that still wait on a decision (#410 / #440 item 6 and the AF factor, #451's other chapters, #462)
+stay under "Waiting for Stan".
+
+Queue, in order:
+
+| Issue | What | Model |
+|---|---|---|
+| #449 | check astryx.tools for /help/ links; add `src/_redirects` if any | Sonnet |
+| #450 | item 2's 16b cases (moved/gone stepId, index past the end), if not already covered | Sonnet |
+| #437 + #440 | #437 items 3 and 6, #440 items 1 and 4 | Sonnet |
+| #426 + #431 | #426 items 2 and 5, #431 items 2-3 | Sonnet |
+| #411 | item 1: theme and font size before first paint | Opus |
+| #412 | item 2: one dropdown wiring helper, view by view | Opus |
+| #444 | item 8 keyboard access; Best Months template inline styles | Opus |
+| #453 | item 1: the template inline styles to CSS | Sonnet |
+| #445 + #454 | browser checks: #445 items 5, 7-10; #454 item 3 | Sonnet |
+
+### Run 3 log
