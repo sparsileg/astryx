@@ -1097,6 +1097,47 @@ const CHECKS = [
         },
     },
     {
+        issue: 450, name: 'After a restore reloads the app, the backup-restore tutorial resumes at the step it was on',
+        run: async page => {
+            // A real user-data backup, zipped as the app does, to feed the restore picker
+            const base64 = await page.evaluate(async () => {
+                const data = await BackupManager.generateBackupData(['locations']);
+                const zip = new JSZip();
+                zip.file('backup.json', JSON.stringify(data));
+                return zip.generateAsync({ type: 'base64' });
+            });
+            // Start the tutorial at "Select Your Backup File" and do what it says
+            await page.evaluate(async () => {
+                const steps = TUTORIAL_REGISTRY.tutorials['backup-restore'].steps;
+                await TutorialEngine.start('backup-restore');
+                TutorialEngine._teardown();
+                TutorialEngine._currentStepIndex = steps.findIndex(s => s.id === 'browse-file');
+            });
+            await page.click('#system-menu-btn');
+            await page.click('[data-action="new-restore"]');
+            await page.evaluate(() => TutorialEngine._showStep(TutorialEngine._currentStepIndex));
+            await page.waitForTimeout(SETTLE_MS); // the picker wires its file input after it opens
+            await page.setInputFiles('#restore-file-input', { name: 'backup.zip', mimeType: 'application/zip', buffer: Buffer.from(base64, 'base64') });
+            await page.click('#modal-save-btn'); // Continue: the click step moves on
+            await page.locator('#restore-stores-list input[type="checkbox"]').first().waitFor();
+            await page.waitForTimeout(SETTLE_MS); // the confirm checkbox gets its handler after the list
+            const stepNow = () => page.evaluate(() => TutorialEngine._currentTutorial.steps[TutorialEngine._currentStepIndex]);
+            for (let n = 0; n < 10 && (await stepNow()).id !== 'restore-warning'; n++) {
+                await page.locator('.tutorial-btn-next').click();
+                await page.waitForTimeout(SETTLE_MS);
+            }
+            await page.check('#restore-confirm-checkbox');
+            await page.waitForFunction(() => TutorialEngine._currentTutorial.steps[TutorialEngine._currentStepIndex].id === 'restore-targets');
+            await page.locator('.tutorial-callout', { hasText: 'Restore Targets' }).waitFor(); // listening for the click
+            // Restore: the app reloads, and the tutorial must come back by itself
+            await untilReady(page, () => page.click('#modal-save-btn'));
+            await page.waitForFunction(() => TutorialEngine._currentTutorial, null, { timeout: TOAST_MS * 3 });
+            const shown = await page.evaluate(() => TutorialEngine._currentTutorial.steps[TutorialEngine._currentStepIndex].id);
+            assert.strictEqual(shown, 'restore-complete', 'resumed at the step after the Restore click');
+            assert.ok(await page.locator('.tutorial-modal', { hasText: 'Restore Complete' }).count(), 'its modal is showing');
+        },
+    },
+    {
         issue: 363, name: 'About shows the same versions as the sidebar, and no database folder on the web',
         run: async page => {
             await page.click('#system-menu-btn');
