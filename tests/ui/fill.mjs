@@ -1,6 +1,9 @@
 // Data entry the tutorial stepper performs before it clicks a step's target,
 // keyed "<tutorial id>/<step id>". Keep in step with the tutorials' forms.
 // Views that draw for the current location and target need both chosen first.
+import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
+
 async function chooseLocationAndTarget(page) {
     await page.click('#location-dropdown-trigger');
     await page.click('#location-dropdown-menu .astryx-dropdown-item:has-text("Test Site")');
@@ -56,7 +59,10 @@ export const FILL = {
         await page.setInputFiles('#restore-file-input', backup.path);
     },
     'log-analysis/log-file': async page => {
-        const dir = new URL('../../regression-tests/TestLogs/', import.meta.url).pathname;
+        // The log corpus: regression-tests/TestLogs when there is one, else
+        // ASTRYX_LOGS or ~/Active/Releases/logs (neither is in the repo)
+        const local = new URL('../../regression-tests/TestLogs/', import.meta.url).pathname;
+        const dir = existsSync(local) ? local : (process.env.ASTRYX_LOGS ?? `${homedir()}/Active/Releases/logs`) + '/';
         await page.setInputFiles('#log-file', [
             dir + 'Autorun_Log_2026-02-03_201817.txt',
             dir + 'PHD2_GuideLog_2026-02-03_200708.txt',

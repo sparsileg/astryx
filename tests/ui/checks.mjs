@@ -974,11 +974,12 @@ const CHECKS = [
             await page.fill('#fov-rotation-input', '45');
             assert.deepStrictEqual(await snapshot(), await expected(45), 'Actual');
             await page.fill('#fov-rotation-input', '-30');
-            assert.deepStrictEqual(await snapshot(), await expected(330), 'negative rotation shown as 0-359');
+            // One range everywhere, (−180°, 180°] (Issue #433)
+            assert.deepStrictEqual(await snapshot(), await expected(-30), 'negative rotation kept in (-180, 180]');
 
             await page.click('[data-mode="larger"]');
             await page.waitForTimeout(SETTLE_MS);
-            assert.deepStrictEqual(await snapshot(), await expected(330), 'Wider');
+            assert.deepStrictEqual(await snapshot(), await expected(-30), 'Wider');
 
             // No common name: the designation alone, no stray separator
             await page.evaluate(() => { FOVView.currentTarget = DataManager.getTarget('NGC 743'); });

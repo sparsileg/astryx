@@ -74,7 +74,9 @@ try {
         await page.evaluate(i => { TutorialEngine._teardown(); return TutorialEngine.start(i); }, id);
         const total = await page.evaluate(() => TutorialEngine._currentTutorial.steps.length);
         console.log(`\n${id} (${total} steps)`);
-        for (let n = 0; n < total; n++) {
+        // Until the last step is done, not a fixed count: a restore reloads
+        // the app and resumes from saved progress, which can show a step again
+        for (let n = 0, last = false; !last && n < 3 * total; n++) {
             await page.waitForTimeout(SETTLE_MS);
             // A restore reloads the app and ends the run; resume from saved progress
             if (!await page.evaluate(() => TutorialEngine._currentTutorial)) {
@@ -91,12 +93,18 @@ try {
                 // Same test the engine uses to decide whether to anchor the callout
                 return { index: TutorialEngine._currentStepIndex, step: s,
                          found: !!s.target && !!document.querySelector(s.target),
-                         visible: !!s.target && !!TutorialEngine._findTarget(s.target) };
+                         visible: !!s.target && !!TutorialEngine._findTarget(s.target),
+                         // A desktop-only control is hidden on the web, where its step is
+                         // centered by design (Issue #365)
+                         desktopOnly: !!s.target && !!document.querySelector(s.target)?.classList.contains('desktop-only') };
             });
             const { step } = info;
+            last = info.index === total - 1;
             const label = `${String(info.index + 1).padStart(2)} ${step.id}`;
             const needsTarget = step.type === 'callout' && step.target;
-            if (needsTarget && !info.visible) {
+            if (needsTarget && !info.visible && info.desktopOnly) {
+                console.log(`  ${label}: ok (desktop only, centered on the web)`);
+            } else if (needsTarget && !info.visible) {
                 const why = info.found ? 'hidden' : 'missing';
                 console.log(`  ${label}: TARGET ${why} (${step.target})`);
                 problems.push(`${id}/${step.id}: target ${why} ${step.target}`);
