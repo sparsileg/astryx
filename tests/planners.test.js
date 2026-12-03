@@ -304,6 +304,23 @@ test('Target Optimizer: with every card removed, Best Combinations has empty gro
     assert.deepStrictEqual(JSON.parse(JSON.stringify(Optimizer.generateCombinations([]))), { singles: [], pairs: [], triplets: [] });
 });
 
+test('Target Optimizer: under a full Moon a far target scores well on Moon and a near one doesn\'t; a faint crescent costs little (Issue #381)', () => {
+    const moonScores = (date, targets) => {
+        const loc = location('home');
+        const timing = SeqPlan.calculateSessionTiming(date, loc);
+        const session = { date, location: loc, minAltitude: 30, duskJD: timing.duskJD, sessionStartJD: timing.duskJD, sessionEndJD: timing.dawnJD };
+        const list = Object.entries(targets).map(([id, t]) => ({ id, name: id, common: '', type: 'GALXY', ...t }));
+        return Object.fromEntries(Optimizer.scoreCandidates(list, session).scored.map(c => [c.id, c.scores.moon]));
+    };
+    // 23 Dec 2026, full Moon: M 63 about 80° away, M 35 about 3°; before, both 0
+    const full = moonScores('2026-12-23', { M63: { ra: 13.264, dec: 42.03 }, M35: { ra: 6.15, dec: 24.33 } });
+    assert.ok(full.M63 >= 70, `M 63 ${full.M63}`);
+    assert.ok(full.M35 <= 15, `M 35 ${full.M35}`);
+    // 20 Feb 2026, a 16% crescent 22° from M 33: the dial's Negligible; before, 21
+    const crescent = moonScores('2026-02-20', { M33: { ra: 1.564, dec: 30.66 } });
+    assert.ok(crescent.M33 >= 95, `M 33 ${crescent.M33}`);
+});
+
 test('Target Optimizer scores the longest stretch of a split window and lists the rest (Issue #380)', () => {
     const score = (site, horizon, minAltitude, target) => {
         const loc = location(site, horizon);

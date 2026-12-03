@@ -158,7 +158,8 @@ const APP_CONFIG = {
     },
     OPTIMIZER_MIN_WINDOW_HOURS: 1,      // shorter windows are left out; this long scores 0
     OPTIMIZER_FULL_WINDOW_HOURS: 8,     // a window this long or longer scores 100
-    OPTIMIZER_MOON_FULL_SEPARATION_DEG: 90, // a Moon-up sample this far away loses nothing to separation
+    MOON_HAZE_FULL_SEPARATION_DEG: 90,  // a full Moon's haze reaches a target this far away (Issue #381)
+    MOON_HAZE_DIMMING_LIMIT_MAG: 6,     // magnitudes below full at which the haze vanishes (thin crescent)
     OPTIMIZER_MOON_STEP_MINUTES: 15,    // Moon score sample interval
     OPTIMIZER_COMBINATIONS_PER_SIZE: 5, // solo targets, pairs and triplets shown
 

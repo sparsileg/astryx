@@ -48,12 +48,20 @@ the Moon is below the horizon (the same horizon the Moon's rise and set
 times use), and otherwise:
 
 ```
-(1 − illumination) × separation ÷ 90°, with separation capped at 90°
+separation ÷ haze reach, capped at 1
 ```
 
-*Illumination* is the Moon's illuminated fraction for the night, from 0 at
-new Moon to 1 at full; *separation* is the angle between the Moon and the
-target. The Moon score is the average of the checks, times 100.
+*Separation* is the angle between the Moon and the target. The *haze
+reach* is how far the Moon's light spreads, the haze the Daily Visibility
+dial draws: 90° for a full Moon, about 66° at 75%, 51° at half, 31° at 25%,
+and nothing for a crescent under about 5%. It follows the Moon's brightness
+as the eye sees it, in magnitudes, so it falls off slowly from full and
+quickly near new. A check with no haze scores 1. The Moon score is the
+average of the checks, times 100.
+
+So a target outside the haze loses nothing even under a full Moon, a target
+deep in it scores near 0, and a Moon the dial rates Negligible costs
+nothing.
 
 The **Moon** figure on each card is the closest the Moon comes to the target
 during its window, whether the Moon is up or not, found as the Imaging Log

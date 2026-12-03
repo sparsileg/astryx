@@ -275,6 +275,28 @@ function getMoonPhaseDimming(illuminationPercent) {
 }
 
 /**
+ * Moon brightness 0-1 on a magnitude (log) scale, as the eye sees it:
+ * 1 at full, 0 at MOON_HAZE_DIMMING_LIMIT_MAG magnitudes fainter.
+ * @param {number} illuminationPercent - Illuminated fraction, 0-100
+ * @returns {number}
+ */
+function getMoonBrightness(illuminationPercent) {
+    return Math.max(0, 1 - getMoonPhaseDimming(illuminationPercent) / APP_CONFIG.MOON_HAZE_DIMMING_LIMIT_MAG);
+}
+
+/**
+ * How far the moon's haze reaches: MOON_HAZE_FULL_SEPARATION_DEG at full,
+ * proportionally less as it fades, 0 for a thin crescent. A target beyond
+ * it is untouched. The Daily Visibility dial draws this haze and the
+ * Optimizer's Moon score uses it, so the two agree (Issue #381).
+ * @param {number} illuminationPercent - Illuminated fraction, 0-100
+ * @returns {number} Degrees
+ */
+function getMoonHazeReach(illuminationPercent) {
+    return APP_CONFIG.MOON_HAZE_FULL_SEPARATION_DEG * getMoonBrightness(illuminationPercent);
+}
+
+/**
  * Whether the moon is above the horizon at any moment in a window.
  * Uses the same horizon threshold as calculateMoonRiseSet.
  * @param {number} startJD - Window start (normally astronomical dusk)

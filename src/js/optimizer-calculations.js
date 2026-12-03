@@ -54,7 +54,7 @@ const OptimizerCalculations = {
 
         // The night's moon illumination, sampled as every other view samples it
         // (the session runs to dawn but may start after dusk)
-        const moonIllum = getNightMoonPhase(duskJD, sessionEndJD).illumination / 100;
+        const hazeReach = getMoonHazeReach(getNightMoonPhase(duskJD, sessionEndJD).illumination);
 
         // Moon samples on a session-anchored grid, made once for every
         // candidate (Issue #215); each candidate uses those in its own window
@@ -111,19 +111,20 @@ const OptimizerCalculations = {
             const moonSeparation = getMinMoonSeparation(windowStartJD, windowEndJD, candidate.ra, candidate.dec,
                 location.latitude, location.longitude, -90);
 
-            // Time-weighted moon score across target's visible window
-            // Moon-down periods contribute 1.0, moon-up periods contribute illumination × separation factor
+            // Time-weighted moon score across target's visible window: a
+            // Moon-down sample scores 1, a Moon-up one its separation as a
+            // share of the Moon's haze reach, the Daily Visibility dial's
+            // model, so a far target scores well under a full Moon and a
+            // thin crescent costs nothing (Issue #381)
             let moonScoreSamples = 0;
             let moonScoreSum = 0;
             for (const m of moonSamples) {
                 if (m.jd < windowStartJD || m.jd > windowEndJD) continue;
                 if (m.up) {
-                    // Moon above horizon - apply illumination and separation penalty
                     const sep = getAngularSeparation(candidate.ra, candidate.dec, m.ra, m.dec);
-                    moonScoreSum += (1 - moonIllum) * Math.min(1, sep / APP_CONFIG.OPTIMIZER_MOON_FULL_SEPARATION_DEG);
+                    moonScoreSum += hazeReach > 0 ? Math.min(1, sep / hazeReach) : 1;
                 } else {
-                    // Moon below horizon - full score for this sample
-                    moonScoreSum += 1.0;
+                    moonScoreSum += 1;
                 }
                 moonScoreSamples++;
             }

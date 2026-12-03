@@ -99,7 +99,7 @@ The cards are ranked by **Composite Score**, best first. Each card has:
 | Window | A long window. One hour scores 0; eight hours or more scores 100. |
 | Altitude | A high peak. Peaking at your Min Altitude scores 0; straight overhead scores 100. |
 | Centering | Crossing the meridian, its highest point, in the middle of the night. |
-| Moon | The Moon down, faint, or far away during the window. |
+| Moon | The Moon down, or the target outside its haze, during the window. |
 
 The Composite Score weighs Window and Moon at 30% each, Altitude at 25%,
 and Centering at 15%. [Target Optimizer Scoring](appendix-optimizer.md) gives the

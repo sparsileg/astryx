@@ -52,5 +52,5 @@ test('Interference is Negligible with the Moon down all night, or too faint for 
     assert.strictEqual(level(5, 100, false), 'Negligible');
     assert.strictEqual(level(5, 0), 'Negligible', 'new Moon');
     // Exactly when the dial draws no haze
-    assert.strictEqual(DVMoonDial.brightness(0), 0);
+    assert.strictEqual(get(context, 'getMoonHazeReach(0)'), 0);
 });

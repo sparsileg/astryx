@@ -32,9 +32,7 @@ const DVMoonDial = {
     TICK_LENGTH: 6,
     TICK_ANGLES: [20, 40, 60, 90, 180],
     ANGLE_TEXT_INSET: 30,    // label distance inside the rim, at the 90° mark
-    HAZE_FULL_SEPARATION: 90,    // a full moon's haze reaches a target this far away
     HAZE_TOUCH_FRACTION: 0.75,   // ...at this fraction of the haze radius, where it is still visible
-    HAZE_DIMMING_LIMIT: 6,       // magnitudes below full at which the haze vanishes (thin crescent)
     HAZE_OPACITY_MIN: 0.3,       // haze density of the faintest moon that has haze
     HAZE_OPACITY_MAX: 0.9,       // haze density of a full moon
     // Interference levels by separation for a full moon; a fainter moon's
@@ -66,25 +64,17 @@ const DVMoonDial = {
 
         els.angleText.textContent = `${Math.round(night.separation)}°`;
 
-        const brightness = this.brightness(night.illumination);
+        const brightness = getMoonBrightness(night.illumination);
         const target = {
             theta: night.longitudeOffset,
             separation: night.separation,
             eclipticLatitude: night.eclipticLatitude,
-            hazeReach: this.HAZE_FULL_SEPARATION * brightness,
+            hazeReach: getMoonHazeReach(night.illumination),
             hazeOpacity: (night.moonUp && brightness > 0)
                 ? this.HAZE_OPACITY_MIN + (this.HAZE_OPACITY_MAX - this.HAZE_OPACITY_MIN) * brightness
                 : 0
         };
         this.animateTo(target);
-    },
-
-    /**
-     * Moon brightness 0-1 on a magnitude (log) scale, as the eye sees it:
-     * 1 at full, 0 at HAZE_DIMMING_LIMIT magnitudes fainter.
-     */
-    brightness(illumination) {
-        return Math.max(0, 1 - getMoonPhaseDimming(illumination) / this.HAZE_DIMMING_LIMIT);
     },
 
     /**
@@ -94,9 +84,9 @@ const DVMoonDial = {
      * @returns {string}
      */
     interferenceLevel(night) {
-        const reach = this.HAZE_FULL_SEPARATION * this.brightness(night.illumination);
+        const reach = getMoonHazeReach(night.illumination);
         if (!night.moonUp || reach <= 0) return 'Negligible';
-        const fullMoonSeparation = night.separation * this.HAZE_FULL_SEPARATION / reach;
+        const fullMoonSeparation = night.separation * APP_CONFIG.MOON_HAZE_FULL_SEPARATION_DEG / reach;
         const level = this.INTERFERENCE_LEVELS.find(([limit]) => fullMoonSeparation < limit);
         return level ? level[1] : 'Negligible';
     },
