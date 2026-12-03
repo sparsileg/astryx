@@ -834,6 +834,29 @@ Suggested order: small bugs (#459 #461 #460 #458), then #368 #366, #449, the bro
 #386 (+ #431), #381, #383 (+ #429), #380, #405, #374, #422, #433, #432 (+ #434), #448 (+ #450), #454,
 #445, #456, #360, #451 last.
 
+Testing and models from #374 on (Stan, 2026-12-03):
+- Each issue goes to a subagent on the model tagged below; the main session keeps the queue, the
+  background tests and the pushes.
+- While working: the issue's own tests (every test file that loads a source file it changed), waited for.
+- Done: commit locally, then `just test-js` in the background on a scratchpad worktree of that commit,
+  and start the next issue. Green: push. Red: stop and fix it in a new commit (naming the issue) before
+  going further. #451 and #360 change no JS and skip test-js (#360: check the YAML parses).
+- At the end of the run: `just ui-checks`, `just ui-tutorials`, and one more full `just test-js`.
+
+Remaining queue, with models:
+| Issue | Model |
+|---|---|
+| #374 minor planets at RA 0h, Dec 0° | Opus |
+| #422 astronomy and Best Months cleanup | Opus |
+| #433 Viewfinder cleanup | Sonnet |
+| #432 (+ #434 slow-tiles test) slow sky image | Opus |
+| #448 items 2, 5, 8 (+ #450) tutorial engine/menu cleanup and tests | Sonnet |
+| #454 conventions as tests | Sonnet |
+| #445 app shell tests | Sonnet |
+| #456 Optimizer cards show Imaging Log projects | Opus |
+| #360 workflow part | Sonnet |
+| #451 draft only | Sonnet |
+
 ### Waiting for Stan
 - **#410 slow AF.** The decision was "keep 1.5 × the median (it scales with each rig)". In the code it doesn't: D11 uses 1.5 × `AF_DURATION_TYPICAL_S`, the corpus's fixed 109 s, so it's 163 s on every rig. The doc now says so. Options: (A) leave it fixed (done, nothing to change); (B) 1.5 × the night's own median AF duration (scales with the rig, but a night where every AF is slow flags none); (C) 1.5 × the user's learned median AF duration over past nights, like the guiding bands (needs learning AF durations).
 - **#441 `pixelScale || 1`.** Left as is, as the passed part said: a parsed 0 pixel scale under `??` would zero every RMS, where `|| 1` reads it as unknown. Confirm leaving it, or say if you'd rather a 0 be treated as missing explicitly (`ps > 0 ? ps : 1`).
