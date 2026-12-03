@@ -191,6 +191,15 @@ test('analyze-logs: the two logs in either order write the report\'s PDF and lea
     }
 });
 
+test('analyze-logs: the Session Log alone writes the report without guiding and learns the night (Issue #441)', async () => {
+    const { code, stderr, stdout, learnedNights } = await analyzeLogs(FILES, 'autorun.txt', null);
+    assert.strictEqual(code, CliTasks.EXIT.OK, stderr.join('\n'));
+    const pdf = Buffer.from(stdout).toString();
+    assert.match(pdf, /M 31/);
+    assert.match(pdf, /No PHD2 guide log for this night/);
+    assert.strictEqual(learnedNights, 1);
+});
+
 test('analyze-logs refuses with exit code 1, nothing written and nothing learned, as the Guide describes (Issue #442)', async () => {
     const refused = async (files, log1, log2, message) => {
         const { code, stderr, stdout, learnedNights } = await analyzeLogs(files, log1, log2);
@@ -202,6 +211,7 @@ test('analyze-logs refuses with exit code 1, nothing written and nothing learned
         return stderr[0];
     };
     const notes = { ...FILES, 'notes.txt': 'Some notes from the night\n' };
+    assert.match(await refused(FILES, 'guide.txt', null, 'guide log alone'), /guide\.txt is a PHD2 Guide Log; give the night's Session Log too/);
     assert.match(await refused(notes, 'notes.txt', 'guide.txt', 'not a log'), /notes\.txt isn't an ASIAir Autorun log or a PHD2 guide log/);
     assert.match(await refused(FILES, 'missing.txt', 'guide.txt', 'missing file'), /No such file: missing\.txt/);
     assert.match(await refused({ ...FILES, 'other.txt': SESSION_LOG }, 'autorun.txt', 'other.txt', 'two Session Logs'),

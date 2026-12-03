@@ -19,12 +19,13 @@ const CliTasks = {
             return CliTasks.EXIT.OK;
         },
 
-        // The Log Analysis view's steps for one pair of logs, with the
+        // The Log Analysis view's steps for a night's logs, with the
         // Download PDF Report button's PDF written to stdout (issue #293).
+        // The guide log is optional, as in the view (issue #441).
         // cli.rs has already refused a stdout that isn't redirected.
         'analyze-logs': async ({ log1, log2 }) => {
             const logs = {};
-            for (const path of [log1, log2]) {
+            for (const path of [log1, log2].filter(p => p != null)) {
                 const text = await CliTasks.readFile(path);
                 let log;
                 try {
@@ -39,10 +40,11 @@ const CliTasks = {
                 logs[log.kind] = { path, parsed: log.parsed };
             }
             const { session, guide } = logs;
+            if (!session) throw new Error(`${guide.path} is a PHD2 Guide Log; give the night's Session Log too`);
 
             // Refused before learning, so the wrong night's Session Log
             // isn't averaged in
-            if (!LogAnalysisManager.logsFromSameNight(session.parsed, guide.parsed)) {
+            if (guide && !LogAnalysisManager.logsFromSameNight(session.parsed, guide.parsed)) {
                 const ranges = LogAnalysisManager.logTimeRanges(session.parsed, guide.parsed);
                 const range = ({ start, end }) => `${CliTasks._dateTime(start)} to ${CliTasks._dateTime(end)}`;
                 throw new Error('the logs don\'t overlap in time, so they\'re from different nights:\n'
@@ -55,7 +57,7 @@ const CliTasks = {
                 await CliTasks.stderr(`Learned ${name}: ${SessionRecommendations._learnedValueText(session.parsed, which, learned)}`);
             }
 
-            const { fused, context } = await LogAnalysisManager.analyze(session.parsed, guide.parsed, learned);
+            const { fused, context } = await LogAnalysisManager.analyze(session.parsed, guide?.parsed ?? null, learned);
             await LogAnalysisManager.learnGuideRms(fused, context);
             const pdf = await SessionReportPdf.bytes(fused, context);
             if (!pdf) throw new Error(`${session.path} has no light subs, so there's no report`);

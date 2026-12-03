@@ -519,26 +519,12 @@ const SessionReportView = {
         if (summary.calCount > 0) {
             rows.push({ label: 'Guide Calibration (incl. settle)', time: fmtMinutes(summary.calTotalS), pct: fmtPct(summary.calPct) });
         }
-        if (summary.meridianTotalS > 0 && context.asiairParsed.runs) {
-            // Independently computed from run events rather than a
-            // single combined summary.meridianTotalS field, so the
-            // Time Accounting split matches the Timeline split
-            // (Issue #255) without requiring a parser change.
-            let pauseTotalS = 0, flipTotalS = 0;
-            for (const run of context.asiairParsed.runs.filter(r => r.kind === 'light')) {
-                for (const entry of run.events) {
-                    if (entry.type !== 'meridian_flip') continue;
-                    if (entry.pauseStartedAt && entry.flipStartedAt) {
-                        pauseTotalS += (entry.flipStartedAt.getTime() - entry.pauseStartedAt.getTime()) / 1000;
-                    }
-                    if (entry.flipStartedAt && entry.flipEndedAt) {
-                        flipTotalS += (entry.flipEndedAt.getTime() - entry.flipStartedAt.getTime()) / 1000;
-                    }
-                }
-            }
+        if (summary.meridianTotalS > 0) {
+            // The parser's split, which equals the run events' on every
+            // corpus night (Issues #255, #441)
             const share = s => summary.totalTrackedS > 0 ? (s / summary.totalTrackedS) * 100 : 0;
-            rows.push({ label: 'Meridian Flip — Waiting', time: fmtMinutes(pauseTotalS), pct: fmtPct(share(pauseTotalS)) });
-            rows.push({ label: 'Meridian Flip', time: fmtMinutes(flipTotalS), pct: fmtPct(share(flipTotalS)) });
+            rows.push({ label: 'Meridian Flip — Waiting', time: fmtMinutes(summary.pauseTotalS), pct: fmtPct(share(summary.pauseTotalS)) });
+            rows.push({ label: 'Meridian Flip', time: fmtMinutes(summary.flipTotalS), pct: fmtPct(share(summary.flipTotalS)) });
         }
         if (summary.ditherCount > 0) {
             rows.push({

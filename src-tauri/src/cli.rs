@@ -46,21 +46,23 @@ pub enum Command {
     #[command(after_help = EXIT_CODES)]
     ResetLearned,
 
-    /// Analyze a Session Log with its PHD2 Guide Log; the PDF report goes to stdout
+    /// Analyze a Session Log, with its PHD2 Guide Log if there is one; the PDF report goes to stdout
     ///
     /// Example: astryx analyze-logs Autorun_Log.txt PHD2_GuideLog.txt > report.pdf
+    ///          astryx analyze-logs Autorun_Log.txt > report.pdf
     ///
     /// The Session Log's Sub Gap and Dither Duration are averaged into the
-    /// learned values, as when the logs are loaded in Log Analysis. Messages
-    /// go to stderr.
+    /// learned values, as when the logs are loaded in Log Analysis. Without
+    /// a guide log the report has no guiding, as in Log Analysis (issue #441).
+    /// Messages go to stderr.
     #[command(after_help = EXIT_CODES, verbatim_doc_comment)]
     AnalyzeLogs {
-        /// The ASIAir Session Log or the PHD2 Guide Log
+        /// The ASIAir Session Log, or the PHD2 Guide Log when the Session Log comes second
         #[arg(value_name = "LOG")]
         log1: String,
-        /// The other log
+        /// The other log, if any
         #[arg(value_name = "LOG")]
-        log2: String,
+        log2: Option<String>,
     },
 }
 
@@ -76,7 +78,7 @@ pub fn parse() -> Option<Command> {
         let _ = writeln!(
             std::io::stderr(),
             "analyze-logs writes a PDF to stdout; redirect it to a file:\n  \
-             astryx analyze-logs <LOG> <LOG> > report.pdf"
+             astryx analyze-logs <LOG> [LOG] > report.pdf"
         );
         std::process::exit(EXIT_USAGE);
     }
@@ -178,11 +180,18 @@ mod tests {
             parse_from(&["astryx", "analyze-logs", "a.txt", "b.txt"]),
             Ok(Some(Command::AnalyzeLogs {
                 log1: "a.txt".to_string(),
-                log2: "b.txt".to_string(),
+                log2: Some("b.txt".to_string()),
+            }))
+        );
+        // The Session Log alone (issue #441)
+        assert_eq!(
+            parse_from(&["astryx", "analyze-logs", "a.txt"]),
+            Ok(Some(Command::AnalyzeLogs {
+                log1: "a.txt".to_string(),
+                log2: None,
             }))
         );
         assert!(parse_from(&["astryx", "analyze-logs"]).is_err());
-        assert!(parse_from(&["astryx", "analyze-logs", "a.txt"]).is_err());
         assert!(parse_from(&["astryx", "analyze-logs", "a.txt", "b.txt", "c.txt"]).is_err());
     }
 
@@ -190,7 +199,7 @@ mod tests {
     fn analyze_logs_needs_stdout_redirected() {
         let analyze = Some(Command::AnalyzeLogs {
             log1: String::new(),
-            log2: String::new(),
+            log2: None,
         });
         assert!(writes_pdf_to_terminal(&analyze, true));
         assert!(!writes_pdf_to_terminal(&analyze, false));

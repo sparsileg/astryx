@@ -67,7 +67,7 @@ isn't reliable, because the prompt doesn't wait for Astryx.
 | Task | What it does |
 |:----------------------|:----------------------------------------------------|
 | `reset-learned` | Sets the learned Sub Gap and Dither Duration back to their defaults, and forgets the nights they were learned from. Use it after changing something that alters them, such as your camera, mount, dither size, or settle settings; loading your Session Logs again teaches Astryx your rig's values. It prints "Learned Sub Gap and Dither Duration reset to their defaults" when it's done. |
-| `analyze-logs` | Analyzes one night's Session Log and PHD2 Guide Log, as loading them in [Log Analysis](log-analysis.md) does, and writes the Combined Report's PDF. See below. |
+| `analyze-logs` | Analyzes one night's Session Log, with its PHD2 Guide Log if you have one, as loading them in [Log Analysis](log-analysis.md) does, and writes the Combined Report's PDF. See below. |
 
 ## Analyzing Logs
 
@@ -77,6 +77,14 @@ so send it to a file with `>`:
 
 ```
 astryx analyze-logs Autorun_Log_2026-10-12_193023.txt PHD2_GuideLog_2026-10-12_195105.txt > 2026-10-12.pdf
+```
+
+For a night without guiding, or whose guide log is lost, give the Session
+Log alone. As in Log Analysis, the report then has no guiding, and the
+night is still learned from:
+
+```
+astryx analyze-logs Autorun_Log_2026-10-12_193023.txt > 2026-10-12.pdf
 ```
 
 Without `>`, Astryx refuses rather than fill the terminal with the PDF. To
@@ -93,8 +101,8 @@ Learned Dither Duration: 20.8s (was 20.9s; this log's 19.0s included, average of
 ```
 
 Astryx refuses, with exit code 1 and nothing learned, when a file is
-missing or isn't a log, when both files are the same kind of log, or when
-the logs don't overlap in time. For the last, it prints when each log
+missing or isn't a log, when both files are the same kind of log, when
+the only log is a guide log, or when the logs don't overlap in time. For the last, it prints when each log
 starts and ends. A night with only flats, darks, or bias frames has no
 report, so it also ends with exit code 1. When a task fails, the file after `>` is still created,
 empty; delete it.

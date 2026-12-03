@@ -52,7 +52,7 @@ pub fn cli_read_file(path: String, cli: tauri::State<'_, CliCommand>) -> Result<
 /// Whether `path` is a file the subcommand names, exactly as typed.
 fn named_on_command_line(command: &Option<Command>, path: &str) -> bool {
     match command {
-        Some(Command::AnalyzeLogs { log1, log2 }) => path == log1 || path == log2,
+        Some(Command::AnalyzeLogs { log1, log2 }) => path == log1 || log2.as_deref() == Some(path),
         Some(Command::ResetLearned) | None => false,
     }
 }
@@ -76,12 +76,18 @@ mod tests {
     fn only_the_logs_named_on_the_command_line_are_read() {
         let analyze = Some(Command::AnalyzeLogs {
             log1: "Autorun_Log.txt".into(),
-            log2: "logs/PHD2_GuideLog.txt".into(),
+            log2: Some("logs/PHD2_GuideLog.txt".into()),
         });
         assert!(named_on_command_line(&analyze, "Autorun_Log.txt"));
         assert!(named_on_command_line(&analyze, "logs/PHD2_GuideLog.txt"));
         assert!(!named_on_command_line(&analyze, "/home/me/.ssh/id_ed25519"));
         assert!(!named_on_command_line(&analyze, "./Autorun_Log.txt"));
+        let alone = Some(Command::AnalyzeLogs {
+            log1: "Autorun_Log.txt".into(),
+            log2: None,
+        });
+        assert!(named_on_command_line(&alone, "Autorun_Log.txt"));
+        assert!(!named_on_command_line(&alone, ""));
         assert!(!named_on_command_line(
             &Some(Command::ResetLearned),
             "Autorun_Log.txt"
