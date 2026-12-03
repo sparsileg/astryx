@@ -1,0 +1,3 @@
+# The old MkDocs help (removed, #449) was served at /help/. Send it to the Guide.
+/help https://astryx.tools/astryx_assets/astryx-guide.pdf 301
+/help/* https://astryx.tools/astryx_assets/astryx-guide.pdf 301
