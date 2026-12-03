@@ -923,6 +923,10 @@ Queue, in order:
 | #410 | decided 2026-12-03: slow AF at 1.5 × the rig's own median AF time, learned like the guiding bands (163 s until learned); with #440 item 6; corpus before/after | Opus |
 | #441 | decided 2026-12-03: guide pixel scale from the log, else computed from pixel size × binning ÷ focal length, else the previous session's; none → RMS in pixels, arcsec thresholds skipped; corpus before/after | Opus |
 | #451 | decided 2026-12-03: draft voice for every chapter's Tip/Why boxes and the tutorials' welcome steps; fix Getting Started's horizon Tip order | Sonnet |
+| #463 | cancel the previous target's sky image download when the target changes (found in #432) | Sonnet |
+| #465 | Viewfinder annotation, first step: Annotate checkbox, target-database layer, layer interface | Opus |
+| #462 | minor planet positions, in steps: math + MPC fetch/1-day cache + Object Detail first, then each view | Opus |
+| #464 | major planets (astryx-data branch; Stan deploys) and Pluto/Makemake/Haumea/Eris; after #462's math | Opus |
 
 ### Run 3 log
 - **#449** done. Links to /help/: none found. Repo grep (src, guide, docs, README, src-tauri, tests) has none beyond the CLAUDE.md/notes text already removed; astryx.tools home, astryx-downloads, -features and -walkthrough pages contain no `/help` link; astryx.tools/help/ is 404. But `https://app.astryx.tools/help/` returned 200 (the old pages were live and indexable), so I added `src/_redirects` (`/help` and `/help/*` to the Guide PDF `APP_CONFIG.USER_GUIDE_URL`, 301). `wrangler.jsonc` uses Workers static assets with `directory: ./src`, which reads `_redirects` from that directory; no test reads it (none changed). The file also ships in the desktop bundle (a few hundred bytes, harmless). Not deployed. Stan: after the merge deploys, `curl -sI https://app.astryx.tools/help/` should give 301 to the PDF (and `/help/index.html`, `/help/search/x`); if it still gives 200 or 404, the deploy hasn't picked up `_redirects`. Skip the redirect (delete the file) if you'd rather it 404.
