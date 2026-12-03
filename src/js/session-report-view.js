@@ -572,11 +572,12 @@ const SessionReportView = {
         return notes;
     },
 
-    // Settle scans and meridian flips (Issue #319) that never found their
-    // end line. Their time is left out of the durations rather than
-    // estimated. Also sub lines with no readable time, left out
-    // (Issue #408). Shared with the PDF.
-    _settleScanFailureText(context) {
+    // Data Quality's notes, one paragraph each, shared with the PDF: settle
+    // scans and meridian flips (Issue #319) that never found their end line,
+    // their time left out of the durations rather than estimated; sub lines
+    // with no readable time, left out (Issue #408); a clock change
+    // (Issue #397); and the detectors' context notes (Issue #439)
+    _dataQualityNotes(context) {
         const failures = context?.asiairParsed?.parseFailures ?? [];
         const count = type => failures.filter(f => f.type === type).length;
         const flips = count('meridian_flip');
@@ -588,7 +589,7 @@ const SessionReportView = {
         if (untimed > 0) notes.push(`${untimed} sub line(s) had no readable time in the log and were left out.`);
         const clockText = this._clockChangeText(context);
         if (clockText) notes.push(clockText);
-        return notes.join(' ');
+        return [notes.join(' '), ...SessionDetectors.dataQualityNotes(context)].filter(Boolean);
     },
 
     // A clock change the parser corrected, for Data Quality (Issue #397)
@@ -1457,8 +1458,7 @@ const SessionReportView = {
         html += `</p>`;
 
         html += `<p class="session-report-note-small">Subs without guide data: ${fs.coverage.subsWithoutGuideData ?? '—'}</p>`;
-        const settleScanText = this._settleScanFailureText(context);
-        if (settleScanText) html += `<p class="session-report-note-small">${settleScanText}</p>`;
+        for (const note of this._dataQualityNotes(context)) html += `<p class="session-report-note-small">${HtmlUtils.escapeHtml(note)}</p>`;
 
         html += this._buildMeridianVerificationHtml(context);
 

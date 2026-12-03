@@ -45,6 +45,44 @@ const SessionDetectors = {
         return findings;
     },
 
+    // Context for Data Quality rather than findings, which keep what's
+    // worth acting on (Issue #439): the log's disabled/enabled gaps, the
+    // calibration rate spread, and too few AF runs for a focus trend.
+    // Each a sentence; shared by the screen and the PDF.
+    dataQualityNotes(context) {
+        const notes = [];
+        const asiairParsed = context?.asiairParsed;
+        const phd2Parsed = context?.phd2Parsed;
+
+        // Log times are local to the ASIAir, as everywhere else in the report
+        const gaps = (asiairParsed?.gaps ?? []).map(gap =>
+            `${AsiairLogParser.fmtTime(gap.startedAt)} to ${AsiairLogParser.fmtTime(gap.endedAt)} (${AsiairLogParser.fmtMinutes(gap.durationS)})`);
+        if (gaps.length > 0) notes.push(`The log was disabled ${gaps.join(', ')}; nothing was logged in between.`);
+
+        const cals = (phd2Parsed?.calibrations ?? []).filter(c => c.west.ratePxPerSec !== null);
+        if (cals.length > 1) {
+            const rates = cals.map(c => c.west.ratePxPerSec);
+            const sorted = [...rates].sort((a, b) => a - b);
+            // The mean of the middle two of an even count
+            const median = SessionFusion._median(rates);
+            const maxDev = Math.max(...rates.map(r => Math.abs(r - median) / median));
+            notes.push(`${cals.length} guide calibrations, rate ${sorted[0].toFixed(3)}-${sorted[sorted.length - 1].toFixed(3)} px/sec `
+                + `(${(maxDev * 100).toFixed(0)}% largest spread from the median). Calibrations at different declinations `
+                + 'usually differ by the mount\'s real rate there; a wide spread on the same target is worth checking '
+                + '(cable snag, clutch slip, balance).');
+        }
+
+        if (asiairParsed) {
+            const points = this._focusDriftPoints(asiairParsed).length;
+            const minPoints = APP_CONFIG.LOG_ANALYSIS.FOCUS_DRIFT_MIN_POINTS;
+            if (points < minPoints) {
+                notes.push(`${points} successful autofocus run(s) with a temperature reading: too few for a focus/temperature `
+                    + `coefficient, which needs ${minPoints}.`);
+            }
+        }
+        return notes;
+    },
+
     // -------------------------------------------------------------------------
     // D3 — Unsettled exposure start
     // -------------------------------------------------------------------------
@@ -439,8 +477,9 @@ const SessionDetectors = {
     // D5 — Manual intervention (ELR.p4-2)
     // -------------------------------------------------------------------------
 
-    // Manual autorun stops, cancelled AF, paused Plan Tonight groups, and
-    // Log disabled/enabled gaps. Required exclusion: a manual stop on a
+    // Manual autorun stops, cancelled AF and paused Plan Tonight groups
+    // (Log disabled/enabled gaps are in Data Quality, Issue #439).
+    // Required exclusion: a manual stop on a
     // flat-kind run immediately followed by another flat-kind run at a
     // different exposure is exposure tuning, not an incident — verified
     // against 2026-06-15's raw structure (3 flat runs ending in
@@ -485,19 +524,6 @@ const SessionDetectors = {
                     timeRange: { from: plan.startedAt, to: plan.endedAt },
                 }));
             }
-        }
-
-        for (const gap of context.asiairParsed.gaps || []) {
-            findings.push(SessionInvariants.createFinding({
-                code: 'D5_MANUAL_INTERVENTION',
-                severity: 'info',
-                confidence: 'measured',
-                title: `Log gap (${AsiairLogParser.fmtMinutes(gap.durationS)})`,
-                // Log times are local to the ASIAir, as everywhere else in the report
-                detail: `Log disabled ${AsiairLogParser.fmtTime(gap.startedAt)} to ${AsiairLogParser.fmtTime(gap.endedAt)}.`,
-                evidence: [{ source: 'asiair', value: gap.durationS }],
-                timeRange: { from: gap.startedAt, to: gap.endedAt },
-            }));
         }
 
         return findings;
@@ -577,7 +603,18 @@ const SessionDetectors = {
         const failed = afEvents.filter(e => e.outcome === 'failed');
         const failureRate = failed.length / afEvents.length;
         const failureElevated = APP_CONFIG.LOG_ANALYSIS.AF_FAILURE_ELEVATED_FRACTION;
-        if (failureRate > failureElevated) {
+        // A rate only from enough runs: one failure in 3 isn't 33% (Issue #439)
+        const minRuns = APP_CONFIG.LOG_ANALYSIS.AF_FAILURE_RATE_MIN_RUNS;
+        if (afEvents.length < minRuns && failed.length > 0) {
+            findings.push(SessionInvariants.createFinding({
+                code: 'D11_AF_FAILURES',
+                severity: 'info',
+                confidence: 'measured',
+                title: `${failed.length} of ${afEvents.length} autofocus runs failed`,
+                detail: `Too few runs tonight for a failure rate (that needs ${minRuns}). Reference: 95.6% success across 225 events.`,
+                evidence: failed.map(e => ({ source: 'asiair', timestamp: e.start })),
+            }));
+        } else if (afEvents.length >= minRuns && failureRate > failureElevated) {
             findings.push(SessionInvariants.createFinding({
                 code: 'D11_AF_FAILURE_RATE',
                 severity: 'warning',
@@ -636,21 +673,10 @@ const SessionDetectors = {
     // r²=0.975 (2026-07-23).
     D13_focusDrift(fusedSession, context) {
         if (!context || !context.asiairParsed) return [];
-        const afEvents = context.asiairParsed.runs.filter(r => r.kind === 'light')
-            .flatMap(r => r.events)
-            .filter(e => e.type === 'autofocus' && e.outcome === 'success' && e.temperatureC !== null && e.focuserPosition !== null);
+        const afEvents = this._focusDriftPoints(context.asiairParsed);
 
-        const minPoints = APP_CONFIG.LOG_ANALYSIS.FOCUS_DRIFT_MIN_POINTS;
-        if (afEvents.length < minPoints) {
-            return [SessionInvariants.createFinding({
-                code: 'D13_FOCUS_DRIFT_INSUFFICIENT_DATA',
-                severity: 'info',
-                confidence: 'measured',
-                title: `Only ${afEvents.length} usable AF event(s) tonight — not enough to regress a focus/temperature trend`,
-                detail: `Need at least ${minPoints} successful AF cycles with temperature readings for a meaningful fit. No coefficient reported rather than one derived from too little data.`,
-                evidence: [],
-            })];
-        }
+        // Too few is said in Data Quality (dataQualityNotes, Issue #439)
+        if (afEvents.length < APP_CONFIG.LOG_ANALYSIS.FOCUS_DRIFT_MIN_POINTS) return [];
 
         const temps = afEvents.map(e => e.temperatureC);
         const positions = afEvents.map(e => e.focuserPosition);
@@ -689,12 +715,20 @@ const SessionDetectors = {
         })];
     },
 
+    // Successful AF runs with a temperature and focuser position
+    _focusDriftPoints(asiairParsed) {
+        return asiairParsed.runs.filter(r => r.kind === 'light')
+            .flatMap(r => r.events)
+            .filter(e => e.type === 'autofocus' && e.outcome === 'success' && e.temperatureC !== null && e.focuserPosition !== null);
+    },
+
     // -------------------------------------------------------------------------
     // D10 — Calibration outlier (ELR.p4-3, unvalidated — ships info-only)
     // -------------------------------------------------------------------------
 
-    // Reports each night's calibrations relative to each other — rate
-    // spread and orthogonality error — as descriptive context rather than
+    // Reports each night's calibrations: star lost during one, and
+    // orthogonality error; the rate spread across them is in Data Quality
+    // (dataQualityNotes, Issue #439). As descriptive context rather than
     // a fixed pass/fail threshold. Same-night rate deviation varies
     // enormously across the corpus (0.4% to 63%) and a lot of that spread
     // is legitimate: a multi-target Plan Tonight night recalibrating at
@@ -706,25 +740,7 @@ const SessionDetectors = {
     // what happened that night.
     D10_calibrationOutlier(fusedSession, context) {
         if (!context || !context.phd2Parsed || context.phd2Parsed.calibrations.length === 0) return [];
-        const cals = context.phd2Parsed.calibrations.filter(c => c.west.ratePxPerSec !== null);
         const findings = [];
-
-        if (cals.length > 1) {
-            const rates = cals.map(c => c.west.ratePxPerSec);
-            const sorted = [...rates].sort((a, b) => a - b);
-            // The mean of the middle two of an even count (Issue #439)
-            const median = SessionFusion._median(rates);
-            const maxDev = Math.max(...rates.map(r => Math.abs(r - median) / median));
-
-            findings.push(SessionInvariants.createFinding({
-                code: 'D10_CALIBRATION_RATE_SPREAD',
-                severity: 'info',
-                confidence: 'measured',
-                title: `${cals.length} calibrations tonight, rate ${sorted[0].toFixed(3)}-${sorted[sorted.length - 1].toFixed(3)} px/sec (${(maxDev * 100).toFixed(0)}% max spread from median)`,
-                detail: `Context, not a verdict: a wide spread across calibrations aimed at different targets/declinations is often just the mount's real rate at each pointing. A wide spread between calibrations on the *same* target is the more worth checking case — cable snag, clutch slip, or balance shift — but this detector doesn't yet distinguish the two.`,
-                evidence: cals.map(c => ({ source: 'phd2', timestamp: c.startedAt, value: c.west.ratePxPerSec })),
-            }));
-        }
 
         for (const cal of context.phd2Parsed.calibrations) {
             if (cal.starLostDuringCalibration > 0) {

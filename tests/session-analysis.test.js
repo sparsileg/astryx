@@ -599,7 +599,7 @@ test('a sub line with no time is left out and counted (Issue #408)', () => {
     const parsed = parse(lines);
     assert.deepStrictEqual([...parsed.runs[0].blocks.flatMap(b => b.subs).map(s => s.imageNo)], [1, 3, 4]);
     assert.strictEqual(parsed.parseFailures.filter(f => f.type === 'untimed_sub').length, 1);
-    assert.match(SessionReportView._settleScanFailureText({ asiairParsed: parsed }), /1 sub line\(s\) had no readable time/);
+    assert.match(SessionReportView._dataQualityNotes({ asiairParsed: parsed }).join(' '), /1 sub line\(s\) had no readable time/);
 });
 
 // Issue #436
@@ -631,11 +631,11 @@ test('every line of the test nights is one the parser knows', () => {
 });
 
 // Issue #439
-test('D10 measures the calibration rate spread from the true median of an even count', () => {
+test('The calibration rate spread is measured from the true median of an even count', () => {
     const calibration = rate => ({ startedAt: '2026-10-12 20:00:00', west: { ratePxPerSec: rate }, starLostDuringCalibration: 0, orthogonalityErrorDeg: null });
-    const [spread] = SessionDetectors.D10_calibrationOutlier({}, { phd2Parsed: { calibrations: [calibration(1), calibration(2)] } });
+    const [spread] = SessionDetectors.dataQualityNotes({ phd2Parsed: { calibrations: [calibration(1), calibration(2)] } });
     // From the median 1.5, not the upper 2.0 (which gave 50%)
-    assert.strictEqual(spread.title, '2 calibrations tonight, rate 1.000-2.000 px/sec (33% max spread from median)');
+    assert.match(spread, /^2 guide calibrations, rate 1\.000-2\.000 px\/sec \(33% largest spread from the median\)/);
 });
 
 // Issue #441
@@ -728,5 +728,49 @@ test('D15 flags a Bin2 lock near the right or bottom edge, measured against the 
         'Guide session 1: lock position 20px from frame edge',
         'Guide session 2: lock position 15px from frame edge',
         'Guide session 4: lock position 30px from frame edge',
+    ]);
+});
+
+// Issue #439 item 5: a failure rate only from 5 or more AF runs; below
+// that, the count, at info
+test('D11 gives an AF failure rate from 5 runs; below that, the count at info', () => {
+    const night = (outcomes) => ({ runs: [{ kind: 'light', events: outcomes.map((outcome, i) => ({
+        type: 'autofocus', outcome, start: new Date(Date.UTC(2026, 9, 12, 20 + i)), durationS: 100, achievedStarSize: null,
+    })) }] });
+    const titles = outcomes => SessionDetectors.D11_afHealth({}, { asiairParsed: night(outcomes) }).map(f => `${f.severity}: ${f.title}`);
+    assert.deepStrictEqual([...titles(['success', 'failed', 'success'])], ['info: 1 of 3 autofocus runs failed']);
+    assert.deepStrictEqual([...titles(['success', 'success', 'success'])], []);
+    assert.deepStrictEqual([...titles(['success', 'failed', 'success', 'success', 'success'])],
+        ['warning: AF failure rate 20% (1/5) — above the reference rate']);
+    assert.deepStrictEqual([...titles(Array(10).fill('success'))], []);
+});
+
+// Issue #439 item 4: log gaps, the calibration rate spread and too few AF
+// runs for a focus trend are Data Quality notes, not findings
+test('Log gaps, the calibration spread and too few AF runs go to Data Quality, not the findings', () => {
+    const asiairParsed = parse([
+        ...runStart('2026/10/12 20:00:00'),
+        '2026/10/12 20:01:00 Exposure 300.0s image 1#',
+        '2026/10/12 20:06:01 Exposure 300.0s image 2#',
+        'Log disabled at 2026/10/12 20:11:02',
+        'Log enabled at 2026/10/12 20:31:02',
+        '2026/10/12 20:31:10 Exposure 300.0s image 3#',
+        '2026/10/12 20:36:20 [Autorun|End] Finish Autorun',
+    ]);
+    assert.strictEqual(asiairParsed.gaps.length, 1);
+    const cal = rate => ({ startedAt: '2026-10-12 19:50:00', west: { ratePxPerSec: rate }, starLostDuringCalibration: 0, orthogonalityErrorDeg: 0.5 });
+    const phd2Parsed = { sessions: [], calibrations: [cal(0.70), cal(0.72), cal(0.74), cal(0.80)] };
+    const context = { asiairParsed, phd2Parsed };
+    const fused = SessionFusion.fuseNight(asiairParsed);
+    const codes = SessionDetectors.runAll(fused, context).map(f => f.code);
+    for (const gone of ['D5_MANUAL_INTERVENTION', 'D10_CALIBRATION_RATE_SPREAD', 'D13_FOCUS_DRIFT_INSUFFICIENT_DATA']) {
+        assert.ok(!codes.includes(gone), `${gone} in ${codes.join(', ')}`);
+    }
+    const notes = SessionReportView._dataQualityNotes(context);
+    assert.deepStrictEqual([...notes], [
+        'The log was disabled 20:11 to 20:31 (20.0m); nothing was logged in between.',
+        // Median of 4 is the mean of the middle two, 0.73: 0.80 is 10% above it
+        '4 guide calibrations, rate 0.700-0.800 px/sec (10% largest spread from the median). Calibrations at different declinations usually differ by the mount\'s real rate there; a wide spread on the same target is worth checking (cable snag, clutch slip, balance).',
+        '0 successful autofocus run(s) with a temperature reading: too few for a focus/temperature coefficient, which needs 5.',
     ]);
 });

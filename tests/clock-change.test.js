@@ -127,7 +127,7 @@ test('Report times are the log\'s own, and Data Quality says the clock changed',
             const label = `${name}${withLocation ? '' : ', no location'}`;
             assert.deepStrictEqual([...fused.subs].map(s => TimeUtils.formatWallClock(AsiairLogParser.logClock(s.startedAt))), subTimes, label);
             assert.deepStrictEqual([...fused.subs].map(s => AsiairLogParser.fmtTime(s.startedAt)), subTimes.map(t => t.slice(11, 16)), label);
-            const note = SessionReportView._settleScanFailureText({ asiairParsed });
+            const note = SessionReportView._dataQualityNotes({ asiairParsed }).join(' ');
             const changedAt = TimeUtils.formatWallClock(asiairParsed.clockChange.textAt).slice(11, 16);
             assert.ok(note.includes(`The clock went ${back ? 'back' : 'forward'} an hour at ${changedAt}`), `${label}: ${note}`);
         }

@@ -542,8 +542,7 @@ const SessionReportPdf = {
         if (unmatched.samples) unmatchedText += ` — e.g. ${unmatched.samples}`;
         content.push({ text: unmatchedText, style: 'sectionNote' });
         content.push({ text: `Subs without guide data: ${fs.coverage.subsWithoutGuideData ?? '—'}`, style: 'sectionNote' });
-        const settleScanText = SessionReportView._settleScanFailureText(context);
-        if (settleScanText) content.push({ text: settleScanText, style: 'sectionNote' });
+        for (const note of SessionReportView._dataQualityNotes(context)) content.push({ text: note, style: 'sectionNote' });
 
         const rows = SessionRecommendations.buildMeridianVerification(context);
         if (rows.length > 0) {

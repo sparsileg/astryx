@@ -474,6 +474,7 @@ const APP_CONFIG = {
         // Autofocus (seconds / fraction)
         AF_DURATION_TYPICAL_S: 109,
         AF_FAILURE_ELEVATED_FRACTION: 0.10,
+        AF_FAILURE_RATE_MIN_RUNS: 5,          // D11: AF runs needed before a failure rate is given (Issue #439)
 
         // PHD2 dropped-frame rate (fraction of frames) — corpus baseline
         // 1.18%.
