@@ -4,6 +4,7 @@
 mod cli;
 mod commands;
 mod db;
+mod window_size;
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -119,9 +120,11 @@ pub fn run() {
                 .first()
                 .ok_or("tauri.conf.json defines no window")?
                 .clone();
-            tauri::WebviewWindowBuilder::from_config(app.handle(), &window_config)?
+            let window = tauri::WebviewWindowBuilder::from_config(app.handle(), &window_config)?
                 .visible(app.state::<CliCommand>().0.is_none())
                 .build()?;
+            // The window-state plugin has restored it by now (Issue #458)
+            window_size::keep_restored_size(&window);
             Ok(())
         })
         .plugin(tauri_plugin_dialog::init())
