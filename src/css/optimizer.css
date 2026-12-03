@@ -236,12 +236,51 @@
 
 .optimizer-combo-target {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
+    justify-content: space-between;
+    gap: 0.5rem;
     font-size: 0.85rem;
     padding: 0.25rem 0;
     border-top: 1px solid var(--border-color);
+    align-items: flex-start;
+}
+
+.optimizer-combo-target-info {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
     align-items: baseline;
+}
+
+/* A target's Imaging Log projects, right of a separator, one line each;
+   on a combo line, a second project leaves the left blank (Issue #456) */
+.optimizer-projects {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.15rem;
+    align-self: stretch;
+    padding-left: 0.75rem;
+    border-left: 1px solid var(--optimizer-project-separator);
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.optimizer-combo-target .optimizer-projects {
+    justify-content: flex-start;
+    flex-shrink: 0;
+}
+
+.optimizer-project-line {
+    display: flex;
+    gap: 0.25rem;
+    align-items: baseline;
+    white-space: nowrap;
+}
+
+.optimizer-project-link {
+    cursor: pointer;
+    color: var(--optimizer-project-link);
+    text-decoration: underline;
 }
 
 /* Remove button */

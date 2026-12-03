@@ -141,6 +141,8 @@
     --fov-moon-ring: #771a1a;
     --fov-moon-dash: rgba(221, 102, 68, 0.9);
     --fov-wider-shade: rgba(10, 0, 0, 0.6);
+    --optimizer-project-separator: var(--border-color);   /* Optimizer card | Existing Project (Issue #456) */
+    --optimizer-project-link: var(--primary-color);
 }
 
 .tutorial-modal,

@@ -494,14 +494,76 @@ const ImagingLogManager = {
      * @returns {function(string): boolean}
      */
     imagedTest(projects) {
-        const imaged = this.imagedDesignations(projects);
-        const counted = new Set(imaged);
-        imaged.forEach(designation => this.otherDesignations(designation).forEach(other => counted.add(other)));
-        // One pass over the catalogue, not a lookup per program target
-        DataManager.getTargets().forEach(target => {
-            if (target.other?.split(',').some(other => imaged.has(other.trim()))) counted.add(target.object);
+        const byDesignation = this.projectsByDesignation(projects);
+        return designation => byDesignation.has(designation);
+    },
+
+    /**
+     * The projects for each designation, matched as imagedTest matches
+     * (Issue #394): designation -> Set of projects (Issue #456)
+     * @returns {Map<string, Set<Object>>}
+     */
+    projectsByDesignation(projects) {
+        const naming = new Map();
+        projects.forEach(project => project.targetDesignations.forEach(designation => {
+            if (!naming.has(designation)) naming.set(designation, new Set());
+            naming.get(designation).add(project);
+        }));
+        const byDesignation = new Map();
+        const add = (designation, named) => {
+            if (!byDesignation.has(designation)) byDesignation.set(designation, new Set());
+            named.forEach(project => byDesignation.get(designation).add(project));
+        };
+        naming.forEach((named, designation) => {
+            add(designation, named);
+            this.otherDesignations(designation).forEach(other => add(other, named));
         });
-        return designation => counted.has(designation);
+        // One pass over the catalogue, not a lookup per target
+        DataManager.getTargets().forEach(target => {
+            target.other?.split(',').forEach(other => {
+                const named = naming.get(other.trim());
+                if (named) add(target.object, named);
+            });
+        });
+        return byDesignation;
+    },
+
+    /**
+     * A target's existing projects for the Target Optimizer's cards, every
+     * status counted, from projects and sessions read once per run: a
+     * lookup from designation to [{ id, name, completed, firstDate,
+     * lastDate, seconds, sessionCount }], earliest first, projects with no
+     * sessions last. Imaging counts Original exposures where Used is 0 or
+     * blank, as the Activity tab does (Issue #282); the project cards keep
+     * counting Used (Issue #456)
+     * @returns {function(string): Array<Object>}
+     */
+    existingProjectsLookup(projects, sessions) {
+        const byDesignation = this.projectsByDesignation(projects);
+        const sessionsByProject = this.groupSessionsByProject(sessions);
+        const summaries = new Map();
+        const summary = project => {
+            if (summaries.has(project.id)) return summaries.get(project.id);
+            const own = sessionsByProject.get(project.id) ?? [];
+            const dates = own.map(session => session.date).filter(Boolean).sort();
+            const result = {
+                id: project.id,
+                name: project.name,
+                completed: project.status === 'Completed',
+                firstDate: dates[0] ?? null,
+                lastDate: dates[dates.length - 1] ?? null,
+                seconds: own.reduce((sum, session) => {
+                    const used = Number(session.usedExposures ?? 0);
+                    const count = used > 0 ? used : Number(session.numExposures ?? 0);
+                    return sum + Number(session.subLength ?? 0) * count;
+                }, 0),
+                sessionCount: own.length
+            };
+            summaries.set(project.id, result);
+            return result;
+        };
+        return designation => [...(byDesignation.get(designation) ?? [])].map(summary)
+            .sort((a, b) => (a.firstDate === null) - (b.firstDate === null) || (a.firstDate ?? '').localeCompare(b.firstDate ?? ''));
     },
 
     /**

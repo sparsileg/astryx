@@ -97,6 +97,19 @@ The cards are ranked by **Composite Score**, best first. Each card has:
   the night. Only the Window counts in the scores.
 - Four scores from 0 to 100, **Window**, **Altitude**, **Centering**, and
   **Moon**, and the **Composite Score** that combines them.
+- On the right, after a line, any Imaging Log project you already have for
+  the target, one line each:
+  `Existing Project (Completed) · 10/03/2026 – 11/28/2026 · Imaging: 7.0h`.
+  The Optimizer still suggests targets you've imaged; this tells you so.
+  A project counts if it names the target or one of the target's other
+  designations (an NGC 1976 project shows on M 42), whatever its status;
+  **(Completed)** appears only for a Completed project. The dates are the
+  first and last session's, and **Imaging** is the sub length times the
+  Used exposures, or the Original exposures for a session whose Used is 0
+  or blank, over all the project's sessions and filters (the project's own
+  card counts Used only, so it can show less). A project with no
+  sessions says **No imaging yet**. Click **Existing Project** to open the
+  project in the Imaging Log.
 
 | Score | What scores high |
 |:-----------|:----------------------------------------------------------|
@@ -148,7 +161,8 @@ five each:
   Composite Scores and the hours each one is the best placed, so it isn't a
   0-to-100 score. Scores compare across all three lists: a pair that
   scores more than the best solo target makes better use of the night.
-- Each target's **Window**, **Peak**, and **Score**.
+- Each target's **Window**, **Peak**, and **Score**, and on the right its
+  existing Imaging Log projects, as on a result card.
 
 Each part of the night goes to whichever of the combination's targets is
 highest then. So a pair that follows one another across the night scores

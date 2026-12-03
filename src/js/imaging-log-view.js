@@ -10,6 +10,7 @@ const ImagingLogView = {
     expandedProjectIds: new Set(),
     selectedTargets: [],
     _projectListRenderId: 0, // Issue #334: a render overtaken by a newer one is dropped
+    _projectToOpen: null, // Issue #456: set by openProject for init
 
     /**
      * Initialize view
@@ -30,6 +31,21 @@ const ImagingLogView = {
 
         // Load initial data
         await this.renderProjectList();
+
+        // A project another view asked to open (Issue #456)
+        if (this._projectToOpen !== null) {
+            const projectId = this._projectToOpen;
+            this._projectToOpen = null;
+            await this.navigateToProject(projectId);
+        }
+    },
+
+    /**
+     * Open the Imaging Log at a project, from another view (Issue #456)
+     */
+    openProject(projectId) {
+        this._projectToOpen = projectId;
+        window.location.hash = '#imaging-log';
     },
 
     /**

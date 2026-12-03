@@ -32,6 +32,9 @@ const OptimizerView = {
     // location's record and the candidates as they were (Issue #382)
     resultsInputs: null,
 
+    // A target's Imaging Log projects, read once per run or render (Issue #456)
+    _existingProjects: () => [],
+
     // Document listeners while the view is open (Issue #382)
     _rerunHandler: null,
     _todoUpdatedHandler: null,
@@ -54,16 +57,72 @@ const OptimizerView = {
         // out of date, so it runs again with the same inputs (Issue #332).
         this.restoreResultsInputs();
         if (this.currentResults && this.currentResults.length > 0 && this.resultsCurrent()) {
-            if (this.displayMode === 'combinations' && this.currentCombos) {
-                this.renderCombinations(this.currentCombos);
-            } else {
-                this.renderResults(this.currentResults);
-            }
+            this._renderRestored();
         } else {
             this.execute();
         }
 
         Log.debug('Target Optimizer initialized');
+    },
+
+    /**
+     * Show the last run's results, with the Imaging Log projects as they
+     * are now (Issue #456)
+     */
+    async _renderRestored() {
+        const runId = this._runId;
+        await this._readExistingProjects();
+        if (runId !== this._runId) return;
+        if (this.displayMode === 'combinations' && this.currentCombos) {
+            this.renderCombinations(this.currentCombos);
+        } else {
+            this.renderResults(this.currentResults);
+        }
+    },
+
+    /**
+     * Read the Imaging Log's projects and sessions for the cards, once per
+     * run or render, not per card (Issue #456)
+     */
+    async _readExistingProjects() {
+        try {
+            const [projects, sessions] = await Promise.all([ImagingLogManager.getAllProjects(), ImagingLogManager.getAllSessions()]);
+            this._existingProjects = ImagingLogManager.existingProjectsLookup(projects, sessions);
+        } catch (error) {
+            console.error('Error reading Imaging Log projects:', error);
+            this._existingProjects = () => [];
+        }
+    },
+
+    /**
+     * A target's Imaging Log projects, one line each, for the right of its
+     * card or combo line after a separator; empty when it has none
+     * (Issue #456)
+     */
+    _existingProjectsHtml(designation) {
+        const projects = this._existingProjects(designation);
+        if (projects.length === 0) return '';
+        const lines = projects.map(project => {
+            const link = `<span class="optimizer-project-link" data-project-id="${HtmlUtils.escapeHtml(project.id)}" title="${HtmlUtils.escapeHtml(project.name)}">Existing Project</span>`
+                + (project.completed ? ' (Completed)' : '');
+            if (project.sessionCount === 0) {
+                return `<div class="optimizer-project-line">${link}<span class="opt-sep">·</span><span>No imaging yet</span></div>`;
+            }
+            const first = TimeUtils.formatDisplayDate(project.firstDate);
+            const dates = project.firstDate === project.lastDate ? first : `${first} – ${TimeUtils.formatDisplayDate(project.lastDate)}`;
+            return `<div class="optimizer-project-line">${link}<span class="opt-sep">·</span><span>${dates}</span>`
+                + `<span class="opt-sep">·</span><span>Imaging: ${ImagingLogView.formatIntegrationTime(project.seconds)}</span></div>`;
+        });
+        return `<div class="optimizer-projects">${lines.join('')}</div>`;
+    },
+
+    /** Existing Project opens that project in the Imaging Log (Issue #456) */
+    _attachProjectLinks(container) {
+        container.querySelectorAll('.optimizer-project-link').forEach(link => {
+            link.addEventListener('click', (e) => {
+                ImagingLogView.openProject(parseInt(e.currentTarget.dataset.projectId));
+            });
+        });
     },
 
     /**
@@ -354,6 +413,8 @@ const OptimizerView = {
             this.showMessage('No targets meet minimum visibility requirements on this night');
             return;
         }
+        await this._readExistingProjects();
+        if (runId !== this._runId) return;
 
         this.totalEvaluated = totalEvaluated;
         this.scoredCount = results.length;
@@ -485,6 +546,7 @@ const OptimizerView = {
                             </div>
                         </div>
                     </div>
+                    ${this._existingProjectsHtml(target.id)}
                 </div>
             `;
         });
@@ -496,6 +558,7 @@ const OptimizerView = {
         `;
 
         container.innerHTML = html;
+        this._attachProjectLinks(container);
 
         // Attach remove button listeners
         container.querySelectorAll('.optimizer-remove-btn').forEach(btn => {
@@ -594,11 +657,14 @@ const OptimizerView = {
                     const commonDisplay = t.common ? t.common.split(',')[0].trim() : '';
                     targetsHtml += `
                         <div class="optimizer-combo-target">
-                            <span class="opt-name">${HtmlUtils.escapeHtml(t.name)}</span>
-                            ${commonDisplay ? `<span class="opt-sep">·</span><span class="opt-meta">${HtmlUtils.escapeHtml(commonDisplay)}</span>` : ''}
-                            <span class="opt-sep">·</span><span class="opt-meta">Window: ${windowStart} – ${windowEnd} (${t.windowHours.toFixed(1)}h)</span>
-                            <span class="opt-sep">·</span><span class="opt-meta">Peak: ${t.peakAltitude.toFixed(1)}°</span>
-                            <span class="opt-sep">·</span><span class="opt-meta">Score: ${t.scores.composite}</span>
+                            <div class="optimizer-combo-target-info">
+                                <span class="opt-name">${HtmlUtils.escapeHtml(t.name)}</span>
+                                ${commonDisplay ? `<span class="opt-sep">·</span><span class="opt-meta">${HtmlUtils.escapeHtml(commonDisplay)}</span>` : ''}
+                                <span class="opt-sep">·</span><span class="opt-meta">Window: ${windowStart} – ${windowEnd} (${t.windowHours.toFixed(1)}h)</span>
+                                <span class="opt-sep">·</span><span class="opt-meta">Peak: ${t.peakAltitude.toFixed(1)}°</span>
+                                <span class="opt-sep">·</span><span class="opt-meta">Score: ${t.scores.composite}</span>
+                            </div>
+                            ${this._existingProjectsHtml(t.id)}
                         </div>
                     `;
                 });
@@ -631,6 +697,7 @@ const OptimizerView = {
         `;
 
         container.innerHTML = html;
+        this._attachProjectLinks(container);
 
         // Attach mode toggle listeners
         container.querySelectorAll('.optimizer-mode-btn').forEach(btn => {
