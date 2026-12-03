@@ -42,9 +42,15 @@ struct Cli {
 #[derive(Subcommand, Serialize, Clone, Debug, PartialEq)]
 #[serde(tag = "command", rename_all = "kebab-case")]
 pub enum Command {
-    /// Reset the learned Sub Gap and Dither Duration to their defaults
+    /// Reset the learned Sub Gap and Dither Duration to their defaults, and forget the learned guiding and autofocus medians
     #[command(after_help = EXIT_CODES)]
     ResetLearned,
+
+    /// Show the guiding and autofocus medians Log Analysis has learned, per telescope and sensor
+    ///
+    /// The same table as Learned from your nights in Log Analysis (issue #466).
+    #[command(after_help = EXIT_CODES)]
+    Learned,
 
     /// Analyze a Session Log, with its PHD2 Guide Log if there is one; the PDF report goes to stdout
     ///
@@ -175,6 +181,15 @@ mod tests {
     }
 
     #[test]
+    fn learned() {
+        assert_eq!(
+            parse_from(&["astryx", "learned"]),
+            Ok(Some(Command::Learned))
+        );
+        assert!(parse_from(&["astryx", "learned", "extra"]).is_err());
+    }
+
+    #[test]
     fn analyze_logs() {
         assert_eq!(
             parse_from(&["astryx", "analyze-logs", "a.txt", "b.txt"]),
@@ -215,6 +230,7 @@ mod tests {
             &["astryx", "help", "reset-learned"],
             &["astryx", "reset-learned", "--help"],
             &["astryx", "help", "analyze-logs"],
+            &["astryx", "help", "learned"],
         ] {
             assert_eq!(parse_from(args), Err(ErrorKind::DisplayHelp), "{args:?}");
         }

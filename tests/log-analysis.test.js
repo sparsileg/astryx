@@ -31,6 +31,7 @@ const context = loadApp([
     'js/imaging-log-manager.js',
     'js/log-analysis-manager.js',
     'js/cli-tasks.js',
+    'js/log-analysis-view.js',
 ]);
 const { LogAnalysisManager, CliTasks, AsiairLogParser, SettingsManager, TimeUtils } =
     get(context, '({ LogAnalysisManager, CliTasks, AsiairLogParser, SettingsManager, TimeUtils })');
@@ -435,4 +436,159 @@ test('After five learned nights on the same telescope and sensor, an AF is slow 
 
     await SettingsManager.resetLearnedValues();
     assert.strictEqual(SettingsManager.getLearnedAfDuration().length, 0);
+});
+
+// --- Learned from your nights (Issue #466) ---
+
+const LogAnalysisView = get(context, 'LogAnalysisView');
+
+/** Run `astryx learned` with invoke() stubbed; returns { code, stdout } */
+async function learnedCommand() {
+    const out = { code: null, stdout: '' };
+    context.window = {
+        __TAURI__: {
+            core: {
+                invoke: async (command, args) => {
+                    if (command === 'cli_write_stdout') out.stdout += new TextDecoder().decode(Uint8Array.from(args.bytes));
+                    else if (command === 'cli_exit') out.code = args.code;
+                    else if (command !== 'cli_write_stderr') throw new Error(`unexpected invoke ${command}`);
+                },
+            },
+        },
+    };
+    context.TextEncoder = TextEncoder;
+    await CliTasks.run({ command: 'learned' });
+    return out;
+}
+
+const plain = value => JSON.parse(JSON.stringify(value));
+// A night's date as the screen shows it, in the chosen Date Format
+const day = date => TimeUtils.formatDisplayDate(date);
+
+test('Learned from your nights: nothing learned shows the guiding row empty, its five nights to go, and the reference figures', async () => {
+    await SettingsManager.resetLearnedValues();
+    const summary = LogAnalysisManager.learnedSummary();
+    assert.deepStrictEqual(plain(summary.guiding), { nights: 0, inUse: false, moreNights: 5, medianPx: null, newest: null });
+    assert.deepStrictEqual(plain(summary.rigs), []);
+    assert.deepStrictEqual(plain(LogAnalysisManager.learnedRows(summary)), [{
+        label: 'Guiding, all rigs (imaging px)', nights: 0, af: '—', guiding: '—', newest: '—',
+        status: '5 more nights before it\'s used', inUse: false, rig: null,
+    }]);
+    assert.strictEqual(LogAnalysisManager.learnedReferenceText(summary),
+        'Until a figure is in use, the reference rig\'s: guiding median 1.12" (1.17 px at 0.96"/px), autofocus 109 s.');
+});
+
+test('Learned from your nights: guiding is one row for all rigs, autofocus one per rig, each in use from five nights', async () => {
+    await SettingsManager.resetLearnedValues();
+    Object.assign(EQUIPMENT.telescope, { focalLength: 500 });
+    Object.assign(EQUIPMENT.sensor, { pixelSizeX: 3.76, pixelSizeY: 3.76 });
+    try {
+        for (const [day, rmsPx] of [[10, 1], [11, 2], [12, 3]]) await SettingsManager.addLearnedGuideRms({ start: `2025/10/${day} 20:00:00`, rmsPx });
+        for (const day of [10, 11, 12, 13, 14]) {
+            await SettingsManager.addLearnedAfDuration({ start: `2025/10/${day} 20:00:00`, telescope: 'RedCat 51', sensor: 'ASI2600MM', afS: 140 + day });
+        }
+        await SettingsManager.addLearnedAfDuration({ start: '2025/10/09 20:00:00', telescope: 'Other', sensor: 'ASI2600MM', afS: 60 });
+
+        let summary = LogAnalysisManager.learnedSummary();
+        assert.deepStrictEqual(plain(summary.guiding), { nights: 3, inUse: false, moreNights: 2, medianPx: 2, newest: '2025/10/12 20:00:00' });
+        const scale = 206265 * 3.76 / 1000 / 500;
+        const [other, redcat] = summary.rigs;
+        assert.deepStrictEqual([other.telescope, other.nights, other.inUse, other.moreNights, other.afMedianS, other.guideMedianArcsec],
+            ['Other', 1, false, 4, 60, null]);
+        assert.deepStrictEqual([redcat.telescope, redcat.nights, redcat.inUse, redcat.moreNights, redcat.afMedianS, redcat.newest],
+            ['RedCat 51', 5, true, 0, 152, '2025/10/14 20:00:00']);
+        assert.ok(Math.abs(redcat.guideMedianArcsec - 2 * scale) < 1e-9);
+
+        const rows = LogAnalysisManager.learnedRows(summary);
+        assert.deepStrictEqual(plain(rows.map(r => [r.label, r.nights, r.af, r.guiding, r.newest, r.status])), [
+            ['Guiding, all rigs (imaging px)', 3, '—', '2.00 px', day('2025-10-12'), '2 more nights before it\'s used'],
+            ['Other + ASI2600MM', 1, '60 s', '—', day('2025-10-09'), '4 more nights before it\'s used'],
+            ['RedCat 51 + ASI2600MM', 5, '152 s', `${(2 * scale).toFixed(2)}"`, day('2025-10-14'), 'In use'],
+        ]);
+
+        // Two more guiding nights put guiding in use
+        for (const day of [13, 14]) await SettingsManager.addLearnedGuideRms({ start: `2025/10/${day} 20:00:00`, rmsPx: 2 });
+        summary = LogAnalysisManager.learnedSummary();
+        assert.deepStrictEqual([summary.guiding.nights, summary.guiding.inUse, summary.guiding.moreNights], [5, true, 0]);
+        assert.strictEqual(LogAnalysisManager.learnedRows(summary)[0].status, 'In use');
+    } finally {
+        delete EQUIPMENT.telescope.focalLength;
+        delete EQUIPMENT.sensor.pixelSizeX;
+        delete EQUIPMENT.sensor.pixelSizeY;
+    }
+});
+
+test('Learned from your nights: reset forgets one rig\'s autofocus, the guiding, or both, and keeps the Sub Gap', async () => {
+    await SettingsManager.resetLearnedValues();
+    SettingsManager.settings.learnedSubGapS = 3.5;
+    const seed = async () => {
+        await SettingsManager.addLearnedGuideRms({ start: '2025/10/10 20:00:00', rmsPx: 1 });
+        await SettingsManager.addLearnedAfDuration({ start: '2025/10/10 20:00:00', telescope: 'RedCat 51', sensor: 'ASI2600MM', afS: 100 });
+        await SettingsManager.addLearnedAfDuration({ start: '2025/10/11 20:00:00', telescope: 'Other', sensor: 'ASI2600MM', afS: 60 });
+    };
+    const rigNames = () => LogAnalysisManager.learnedSummary().rigs.map(r => r.telescope);
+
+    await seed();
+    await LogAnalysisManager.forgetLearned({ rig: { telescope: 'Other', sensor: 'ASI2600MM' } });
+    assert.deepStrictEqual(plain(rigNames()), ['RedCat 51']);
+    assert.strictEqual(SettingsManager.getLearnedGuideRms().length, 1);
+
+    await LogAnalysisManager.forgetLearned({ guiding: true });
+    assert.strictEqual(SettingsManager.getLearnedGuideRms().length, 0);
+    assert.deepStrictEqual(plain(rigNames()), ['RedCat 51']);
+
+    await seed();
+    await LogAnalysisManager.forgetLearned();
+    assert.strictEqual(SettingsManager.getLearnedGuideRms().length, 0);
+    assert.deepStrictEqual(plain(rigNames()), []);
+    assert.strictEqual(SettingsManager.settings.learnedSubGapS, 3.5);
+
+    // Saved, so it holds after a restart on either platform
+    const saved = stores[get(context, 'APP_CONFIG.STORES.SETTINGS')].get('app-settings').data;
+    assert.strictEqual(saved.learnedGuideRms, undefined);
+    assert.strictEqual(saved.learnedAfDuration, undefined);
+});
+
+test('astryx learned prints the same rows as the screen, then the reference figures', async () => {
+    await SettingsManager.resetLearnedValues();
+    await SettingsManager.addLearnedAfDuration({ start: '2025/10/10 20:00:00', telescope: 'RedCat 51', sensor: 'ASI2600MM', afS: 100 });
+    const { code, stdout } = await learnedCommand();
+    assert.strictEqual(code, CliTasks.EXIT.OK);
+    const lines = stdout.split('\n');
+    assert.match(lines[0], /^Learned for\s+Nights\s+Median AF\s+Median Guiding RMS\s+Newest Night\s+Status$/);
+    assert.match(lines[1], /^Guiding, all rigs \(imaging px\)\s+0\s+—\s+—\s+—\s+5 more nights before it's used$/);
+    assert.ok(lines[2].startsWith('RedCat 51 + ASI2600MM'));
+    assert.deepStrictEqual(lines[2].split(/\s{2,}/), ['RedCat 51 + ASI2600MM', '1', '100 s', '—', day('2025-10-10'), '4 more nights before it\'s used']);
+    // Columns line up
+    assert.strictEqual(lines[1].indexOf('  0  ') + 2, lines[0].indexOf('Nights'));
+    assert.strictEqual(lines[2].indexOf('  1  ') + 2, lines[0].indexOf('Nights'));
+    assert.strictEqual(lines[4], LogAnalysisManager.learnedReferenceText(LogAnalysisManager.learnedSummary()));
+});
+
+test('Learned from your nights shows telescope and sensor names as text, never markup', async () => {
+    await SettingsManager.resetLearnedValues();
+    const canary = '<b class="canary">"\'&';
+    await SettingsManager.addLearnedAfDuration({ start: '2025/10/10 20:00:00', telescope: canary, sensor: canary, afS: 100 });
+    const summary = LogAnalysisManager.learnedSummary();
+    const html = LogAnalysisView._learnedHtml(LogAnalysisManager.learnedRows(summary), summary);
+    assert.ok(!html.includes('<b class="canary">'));
+    assert.ok(html.includes('&lt;b class=&quot;canary&quot;&gt;&quot;&#39;&amp; + &lt;b class=&quot;canary&quot;&gt;'));
+    // A Reset per row with nights, and Reset All
+    assert.ok(html.includes('data-learned-reset="1"'));
+    assert.ok(!html.includes('data-learned-reset="0"'));
+    assert.ok(html.includes('data-learned-reset="all"'));
+    await SettingsManager.resetLearnedValues();
+});
+
+test('A finding that quotes a learned median links to Learned from your nights; one on the reference doesn\'t', () => {
+    const SessionReportView = get(context, 'SessionReportView');
+    const finding = code => ({ code, severity: 'info', title: 't', detail: 'd', confidence: 'measured', affectedSubs: [], ruledOut: [] });
+    const fs = basis => ({ findings: [finding('D8_ELEVATED_GUIDING'), finding('D11_AF_DURATION_OUTLIER')], rmsBands: { basis } });
+    const links = (guideBasis, afBasis) => SessionReportView._findingItems(fs(guideBasis), { afDuration: { basis: afBasis } })
+        .map(i => i.quotesLearned);
+    assert.deepStrictEqual(plain(links('learned', 'learned')), [true, true]);
+    assert.deepStrictEqual(plain(links('rig', 'reference')), [false, false]);
+    assert.deepStrictEqual(plain(links('learned', 'reference')), [true, false]);
+    const html = SessionReportView._buildFindingsHtml(fs('learned'), { afDuration: { basis: 'reference' } });
+    assert.strictEqual(html.split('class="log-learned-link"').length - 1, 1);
 });

@@ -127,6 +127,7 @@ const TOOLTIPS = {
     ts_type:        'Include targets of the types\nyou tick. None ticked\nmatches nothing',
     util_skyConditions: 'Opens forecast, satellite cloud and\nlight pollution pages for the location\nyou choose. Starts on your current\nlocation. Requires internet access',
     log_analysis:   'Astryx tells the two logs apart\nby their contents and combines\nthem into one report, with\nPDF and CSV output',
+    log_learned:    'Your own guiding and autofocus\nmedians, learned from the logs\nyou load, and how close each is\nto being used in the report',
     log_guideStability: 'Enter your ASIAir\'s Guide Stability\nand Settle Time so the report can\ntell whether dithers settled in\ntime for the night\'s guiding, and\nsuggest a looser setting if not.\nThe logs don\'t record them',
     util_dustMote:  'Estimates how far a dust particle is from\nyour sensor based on the size of its shadow\nin your calibration frames.',
     util_dustFocalRatio:'The focal ratio (f-number) of your imaging\ntrain, including any reducer or Barlow.\nAuto-filled when you select a telescope above,\nor enter manually.',

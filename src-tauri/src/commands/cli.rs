@@ -53,7 +53,7 @@ pub fn cli_read_file(path: String, cli: tauri::State<'_, CliCommand>) -> Result<
 fn named_on_command_line(command: &Option<Command>, path: &str) -> bool {
     match command {
         Some(Command::AnalyzeLogs { log1, log2 }) => path == log1 || log2.as_deref() == Some(path),
-        Some(Command::ResetLearned) | None => false,
+        Some(Command::ResetLearned | Command::Learned) | None => false,
     }
 }
 
@@ -90,6 +90,10 @@ mod tests {
         assert!(!named_on_command_line(&alone, ""));
         assert!(!named_on_command_line(
             &Some(Command::ResetLearned),
+            "Autorun_Log.txt"
+        ));
+        assert!(!named_on_command_line(
+            &Some(Command::Learned),
             "Autorun_Log.txt"
         ));
         assert!(!named_on_command_line(&None, "Autorun_Log.txt"));

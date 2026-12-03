@@ -19,6 +19,12 @@ const CliTasks = {
             return CliTasks.EXIT.OK;
         },
 
+        // Log Analysis' Learned from your nights, as text on stdout (Issue #466)
+        learned: async () => {
+            await CliTasks.stdout(new TextEncoder().encode(CliTasks._learnedText(LogAnalysisManager.learnedSummary())));
+            return CliTasks.EXIT.OK;
+        },
+
         // The Log Analysis view's steps for a night's logs, with the
         // Download PDF Report button's PDF written to stdout (issue #293).
         // The guide log is optional, as in the view (issue #441).
@@ -69,6 +75,17 @@ const CliTasks = {
 
     // LogAnalysisManager.parseLog kinds, as the Log Analysis view names them
     LOG_NAMES: { session: 'Session Log', guide: 'PHD2 Guide Log' },
+
+    // LogAnalysisManager.learnedRows() as a table with padded columns,
+    // then the reference figures (Issue #466)
+    _learnedText(summary) {
+        const header = ['Learned for', 'Nights', 'Median AF', 'Median Guiding RMS', 'Newest Night', 'Status'];
+        const rows = LogAnalysisManager.learnedRows(summary)
+            .map(r => [r.label, String(r.nights), r.af, r.guiding, r.newest, r.status]);
+        const widths = header.map((h, i) => Math.max(h.length, ...rows.map(r => r[i].length)));
+        const line = cells => cells.map((c, i) => c.padEnd(widths[i])).join('  ').trimEnd();
+        return [line(header), ...rows.map(line), '', LogAnalysisManager.learnedReferenceText(summary), ''].join('\n');
+    },
 
     // A log time in the chosen Date Format, e.g. 2026-10-12 21:04
     _dateTime(date) {

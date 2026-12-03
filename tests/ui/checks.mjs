@@ -1479,6 +1479,56 @@ const CHECKS = [
             assert.ok(shownAsText >= 4, `the canary text showed in only ${shownAsText} places, so the check may not be reaching the stored strings`);
         },
     },
+    {
+        issue: 466, name: 'Log Analysis: Learned from your nights opens from the keyboard, lists guiding and each rig, and Reset asks first and saves',
+        run: async page => {
+            await page.evaluate(async () => {
+                for (const day of [10, 11, 12, 13, 14]) {
+                    await SettingsManager.addLearnedAfDuration({ start: `2025/10/${day} 20:00:00`, telescope: 'RedCat 51', sensor: 'ASI2600MM', afS: 100 + day });
+                }
+                await SettingsManager.addLearnedAfDuration({ start: '2025/10/09 20:00:00', telescope: 'Other <i>', sensor: 'ASI2600MM', afS: 60 });
+                await SettingsManager.addLearnedGuideRms({ start: '2025/10/14 20:00:00', rmsPx: 1.2 });
+            });
+            await openView(page, 'log-analysis');
+            const body = page.locator('#log-learned-body');
+            assert.ok(await body.isHidden(), 'collapsed at first');
+            await page.focus('#log-learned-toggle');
+            await page.keyboard.press('Enter');
+            await body.waitFor();
+            assert.strictEqual(await page.getAttribute('#log-learned-toggle', 'aria-expanded'), 'true');
+            const rows = () => page.$$eval('.log-learned-table tbody tr', trs => trs.map(tr => [...tr.cells].slice(0, 6).map(td => td.textContent.trim())));
+            const before = await rows();
+            assert.deepStrictEqual(before.map(r => [r[0], r[1], r[5]]), [
+                ['Guiding, all rigs (imaging px)', '1', '4 more nights before it\'s used'],
+                ['Other <i> + ASI2600MM', '1', '4 more nights before it\'s used'],
+                ['RedCat 51 + ASI2600MM', '5', 'In use'],
+            ]);
+            assert.strictEqual(before[2][2], '112 s');
+
+            // No keeps everything; Yes forgets that rig, and the change is saved
+            page.answers.push(false);
+            await page.click('.log-learned-table tbody tr:nth-child(2) [data-learned-reset]');
+            await page.waitForTimeout(SETTLE_MS);
+            assert.strictEqual((await rows()).length, 3);
+            page.answers.push(true);
+            await page.click('.log-learned-table tbody tr:nth-child(2) [data-learned-reset]');
+            await toast(page, 'success', 'Learned figures forgotten');
+            assert.deepStrictEqual((await rows()).map(r => r[0]), ['Guiding, all rigs (imaging px)', 'RedCat 51 + ASI2600MM']);
+            assert.match(page.dialogs.at(-1), /^Forget the learned autofocus figures for Other <i> \+ ASI2600MM\?/);
+            await reload(page);
+            const stored = await page.evaluate(async () => (await DBManager.get(APP_CONFIG.STORES.SETTINGS, 'app-settings')).data);
+            assert.deepStrictEqual(stored.learnedAfDuration.map(n => n.telescope), Array(5).fill('RedCat 51'));
+
+            // Reset All forgets guiding and every rig
+            await openView(page, 'log-analysis');
+            await page.click('#log-learned-toggle');
+            page.answers.push(true);
+            await page.click('[data-learned-reset="all"]');
+            await toast(page, 'success', 'Learned figures forgotten');
+            assert.deepStrictEqual((await rows()).map(r => [r[0], r[1]]), [['Guiding, all rigs (imaging px)', '0']]);
+            assert.strictEqual(await page.locator('[data-learned-reset]').count(), 0);
+        },
+    },
 ];
 
 // ---------------------------------------------------------------------------

@@ -577,6 +577,25 @@ const SettingsManager = {
         await this.saveSettings();
     },
 
+    // Forgets the learned guiding nights, from Log Analysis' Learned from
+    // your nights (Issue #466)
+    async removeLearnedGuideRms() {
+        delete this.settings.learnedGuideRms;
+        await this.saveSettings();
+    },
+
+    // Forgets one telescope and sensor's learned AF nights, or with no rig
+    // every rig's (Issue #466)
+    async removeLearnedAfDuration(rig = null) {
+        if (rig) {
+            this.settings.learnedAfDuration = this.getLearnedAfDuration()
+                .filter(n => n.telescope !== rig.telescope || n.sensor !== rig.sensor);
+        } else {
+            delete this.settings.learnedAfDuration;
+        }
+        await this.saveSettings();
+    },
+
     getLearnedDitherDurationS() {
         return this.settings.learnedDitherDurationS ?? APP_CONFIG.DEFAULT_DITHER_DURATION_S;
     },

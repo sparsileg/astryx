@@ -9,6 +9,7 @@ const LogAnalysisView = {
     _asiairParsed: null,
     _phd2Parsed: null,
     _learned: null,
+    _learnedRows: [],
     _dropZone: null,
     _unlistenDragDrop: null,
 
@@ -18,6 +19,7 @@ const LogAnalysisView = {
     init() {
         this._initLogPicker();
         this.initGuideSettingInputs();
+        this._initLearned();
         if (window.__TAURI__) {
             this._initTauriDragDrop();
         } else {
@@ -210,6 +212,87 @@ const LogAnalysisView = {
     },
 
     /**
+     * Learned from your nights (Issue #466): a collapsed section listing
+     * what Log Analysis has learned, with resets. A finding that quotes a
+     * learned median links to it.
+     */
+    _initLearned() {
+        const toggle = document.getElementById('log-learned-toggle');
+        const body = document.getElementById('log-learned-body');
+        if (!toggle || !body) return;
+        toggle.addEventListener('click', () => this._setLearnedOpen(toggle.getAttribute('aria-expanded') !== 'true'));
+        body.addEventListener('click', (e) => {
+            const button = e.target.closest('[data-learned-reset]');
+            if (button) this._resetLearned(button.dataset.learnedReset);
+        });
+        document.getElementById('session-analysis-accordions')?.addEventListener('click', (e) => {
+            if (e.target.closest('.log-learned-link')) this.showLearned();
+        });
+    },
+
+    _setLearnedOpen(open) {
+        const toggle = document.getElementById('log-learned-toggle');
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.closest('.log-learned-card').classList.toggle('open', open);
+        document.getElementById('log-learned-body').hidden = !open;
+        if (open) this._renderLearned();
+    },
+
+    /** Opens Learned from your nights and brings it into view */
+    showLearned() {
+        this._setLearnedOpen(true);
+        const toggle = document.getElementById('log-learned-toggle');
+        toggle.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        toggle.focus({ preventScroll: true });
+    },
+
+    _renderLearned() {
+        const body = document.getElementById('log-learned-body');
+        if (!body) return;
+        const summary = LogAnalysisManager.learnedSummary();
+        this._learnedRows = LogAnalysisManager.learnedRows(summary);
+        body.innerHTML = this._learnedHtml(this._learnedRows, summary);
+    },
+
+    // The section's table; rows are LogAnalysisManager.learnedRows(), whose
+    // telescope and sensor names are the user's own
+    _learnedHtml(rows, summary) {
+        const esc = HtmlUtils.escapeHtml;
+        const anything = summary.guiding.nights > 0 || summary.rigs.length > 0;
+        const tableRows = rows.map((row, i) => `
+            <tr>
+                <td>${esc(row.label)}</td>
+                <td>${row.nights}</td>
+                <td>${esc(row.af)}</td>
+                <td>${esc(row.guiding)}</td>
+                <td>${esc(row.newest)}</td>
+                <td class="${row.inUse ? 'log-learned-in-use' : 'log-learned-pending'}">${esc(row.status)}</td>
+                <td>${row.nights > 0 ? `<button type="button" class="btn btn-secondary btn-sm" data-learned-reset="${i}">Reset</button>` : ''}</td>
+            </tr>`).join('');
+        return `
+            <p class="log-learned-note">Each Session Log you load teaches Astryx your own guiding and autofocus figures, once its night has an Imaging Log session with a telescope and sensor. Guiding is kept in imaging pixels, so one median fits every rig; autofocus is kept per telescope and sensor. ${esc(LogAnalysisManager.learnedReferenceText(summary))}</p>
+            <table class="session-table log-learned-table">
+                <thead><tr><th>Learned for</th><th>Nights</th><th>Median AF</th><th>Median Guiding RMS</th><th>Newest Night</th><th>Status</th><th></th></tr></thead>
+                <tbody>${tableRows}</tbody>
+            </table>
+            ${anything ? '<div class="log-learned-actions"><button type="button" class="btn btn-secondary btn-sm" data-learned-reset="all">Reset All</button></div>' : ''}`;
+    },
+
+    // which: 'all', or a row's index in _learnedRows
+    async _resetLearned(which) {
+        const row = which === 'all' ? null : this._learnedRows[Number(which)];
+        const message = which === 'all'
+            ? 'Forget every learned guiding and autofocus figure? Log Analysis goes back to the reference rig\'s until it learns them again. The learned Sub Gap and Dither Duration are kept.'
+            : `Forget the learned ${row.rig ? `autofocus figures for ${row.label}` : 'guiding figures for all rigs'}? Log Analysis goes back to the reference rig's until it learns them again.`;
+        if (!await UIManager.confirm(message)) return;
+        if (which === 'all') await LogAnalysisManager.forgetLearned();
+        else if (row.rig) await LogAnalysisManager.forgetLearned({ rig: row.rig });
+        else await LogAnalysisManager.forgetLearned({ guiding: true });
+        this._renderLearned();
+        UIManager.showToast('Learned figures forgotten; a loaded report keeps its figures until the logs are loaded again', 'success');
+    },
+
+    /**
      * Renders the Combined Report (ELR.p5-1) once the Session Log is
      * loaded, with or without the PHD2 log. PHD2 alone can't fuse
      * (fuseNight requires the ASIAir side), so a PHD2 log on its own only
@@ -230,6 +313,7 @@ const LogAnalysisView = {
         await LogAnalysisManager.learnGuideRms(fused, context);
         await LogAnalysisManager.learnAfDuration(context);
         SessionReportView.render(fused, context);
+        if (document.getElementById('log-learned-toggle')?.getAttribute('aria-expanded') === 'true') this._renderLearned();
     },
 
     /**

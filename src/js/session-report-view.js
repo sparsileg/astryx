@@ -720,6 +720,7 @@ const SessionReportView = {
                 confidence: f.confidence,
                 affectedSubs: f.affectedSubs,
                 ruledOut: f.ruledOut,
+                quotesLearned: this._quotesLearnedMedian(f, fs, context),
             });
         }
 
@@ -744,6 +745,14 @@ const SessionReportView = {
         return items;
     },
 
+    // Whether a finding quotes a median learned from the user's own nights,
+    // so the screen links it to Learned from your nights (Issue #466)
+    _quotesLearnedMedian(finding, fs, context) {
+        if (finding.code === 'D8_ELEVATED_GUIDING') return fs.rmsBands?.basis === 'learned';
+        if (finding.code === 'D11_AF_DURATION_OUTLIER') return context?.afDuration?.basis === 'learned';
+        return false;
+    },
+
     _findingCounts(fs, context) {
         const bySeverity = { critical: 0, warning: 0, info: 0 };
         this._findingItems(fs, context).forEach(f => { bySeverity[f.severity] += 1; });
@@ -762,6 +771,7 @@ const SessionReportView = {
             html += `<li><strong>${this._severityLabel(item.severity)} — ${HtmlUtils.escapeHtml(item.title)}</strong>`;
             html += ` <span class="session-report-muted">(${item.confidence})</span>`;
             if (item.detail) html += `<br>${HtmlUtils.escapeHtml(item.detail)}`;
+            if (item.quotesLearned) html += ` <button type="button" class="log-learned-link">See Learned from your nights</button>`;
             if (item.affectedSubs && item.affectedSubs.length > 0) {
                 html += `<br><span class="session-report-muted">Affected: ${item.affectedSubs.join(', ')}</span>`;
             }

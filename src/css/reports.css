@@ -81,6 +81,69 @@
 }
 
 /* ============================================================================
+   Learned from your nights (Issue #466): collapsed until its header is pressed
+   ============================================================================ */
+
+/* Without a divider under the header while collapsed */
+.log-learned-card:not(.open) .card-header {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.log-learned-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--text-color);
+    font: inherit;
+    cursor: pointer;
+}
+
+.log-learned-toggle:focus-visible {
+    outline: 2px solid var(--focus-outline);
+    outline-offset: 2px;
+}
+
+.log-learned-card.open .analysis-accordion-arrow {
+    transform: rotate(90deg);
+}
+
+.log-learned-note {
+    margin-top: 0;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.log-learned-in-use {
+    color: var(--success-color);
+}
+
+.log-learned-pending {
+    color: var(--text-secondary);
+}
+
+.log-learned-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 0.75rem;
+}
+
+/* A finding's link to the section, read as a link */
+.log-learned-link {
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--primary-color);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+/* ============================================================================
    Session Analysis Accordions
    ============================================================================ */
 

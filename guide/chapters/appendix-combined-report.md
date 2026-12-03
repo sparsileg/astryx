@@ -81,4 +81,5 @@ Autofocus length is the exception: Astryx learns how long your autofocus
 runs take on each telescope and sensor. After 5 nights whose Imaging Log
 session names the same telescope and sensor, a run counts as slow when it
 takes over 1.5 times your median for that rig; until then, over 1.5 times
-the reference rig's 109 seconds.
+the reference rig's 109 seconds. **Learned from your nights** in
+[Log Analysis](log-analysis.md) shows what has been learned so far.

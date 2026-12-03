@@ -200,4 +200,107 @@ const LogAnalysisManager = {
         if (afS === null || !start || !context.telescopeName || !context.sensorName) return;
         await SettingsManager.addLearnedAfDuration({ start, telescope: context.telescopeName, sensor: context.sensorName, afS });
     },
+
+    /**
+     * What Log Analysis has learned from the user's nights, for the Learned
+     * from your nights section and `astryx learned` (Issue #466):
+     * { guiding, rigs, reference }. The guiding nights aren't kept per rig
+     * (in imaging pixels, one median fits every rig), so guiding is one
+     * entry; each rig (Imaging Log telescope + sensor) with AF nights is
+     * one more, with the guiding median at its own pixel scale. Medians are
+     * over the same newest nights a new night is compared against.
+     */
+    learnedSummary() {
+        const guideMin = APP_CONFIG.GUIDE_RMS_LEARNED_MIN_NIGHTS;
+        const afMin = APP_CONFIG.AF_DURATION_LEARNED_MIN_NIGHTS;
+        const progress = (count, min) => ({ nights: count, inUse: count >= min, moreNights: Math.max(0, min - count) });
+
+        const guideNights = SettingsManager.getLearnedGuideRms();
+        const recentGuide = this._recentLearned(guideNights, null);
+        const guiding = {
+            ...progress(guideNights.length, guideMin),
+            medianPx: SessionFusion._median(recentGuide.map(n => n.rmsPx)),
+            newest: recentGuide[0]?.start ?? null,
+        };
+
+        const byRig = new Map();
+        for (const night of SettingsManager.getLearnedAfDuration()) {
+            const key = JSON.stringify([night.telescope, night.sensor]);
+            if (!byRig.has(key)) byRig.set(key, []);
+            byRig.get(key).push(night);
+        }
+        const rigs = [...byRig.values()].map(nights => {
+            const { telescope, sensor } = nights[0];
+            const recent = this._recentLearned(nights, null);
+            const imagingScale = FOVCalculations.plateScale(DataManager.getTelescope(telescope), DataManager.getSensor(sensor));
+            return {
+                telescope,
+                sensor,
+                ...progress(nights.length, afMin),
+                afMedianS: SessionFusion._median(recent.map(n => n.afS)),
+                newest: recent[0]?.start ?? null,
+                imagingScale,
+                guideMedianArcsec: guiding.medianPx !== null && imagingScale ? guiding.medianPx * imagingScale : null,
+            };
+        }).sort((a, b) => `${a.telescope} ${a.sensor}`.localeCompare(`${b.telescope} ${b.sensor}`));
+
+        const guidePixelScale = APP_CONFIG.GUIDE_RMS_REFERENCE_PIXEL_SCALE;
+        const guideArcsec = APP_CONFIG.GUIDE_RMS_REFERENCE_MEDIAN;
+        return {
+            guiding,
+            rigs,
+            reference: { guideArcsec, guidePixelScale, guidePx: guideArcsec / guidePixelScale, afS: APP_CONFIG.LOG_ANALYSIS.AF_DURATION_TYPICAL_S },
+        };
+    },
+
+    /**
+     * learnedSummary() as text rows, the same for the screen and
+     * `astryx learned` (Issue #466): [{ label, nights, af, guiding, newest,
+     * status, inUse, rig }], guiding's first (rig null); '—' where there's no figure
+     */
+    learnedRows(summary) {
+        const none = '—';
+        const newest = start => (start ? TimeUtils.formatDisplayDate(start.slice(0, 10).replace(/\//g, '-')) : none);
+        const status = ({ inUse, moreNights }) => (inUse ? 'In use'
+            : `${moreNights} more night${moreNights === 1 ? '' : 's'} before it's used`);
+        const { guiding } = summary;
+        return [
+            {
+                label: 'Guiding, all rigs (imaging px)',
+                nights: guiding.nights,
+                af: none,
+                guiding: guiding.medianPx !== null ? `${guiding.medianPx.toFixed(2)} px` : none,
+                newest: newest(guiding.newest),
+                status: status(guiding),
+                inUse: guiding.inUse,
+                rig: null,
+            },
+            ...summary.rigs.map(r => ({
+                label: `${r.telescope} + ${r.sensor}`,
+                nights: r.nights,
+                af: r.afMedianS !== null ? `${r.afMedianS.toFixed(0)} s` : none,
+                guiding: r.guideMedianArcsec !== null ? `${r.guideMedianArcsec.toFixed(2)}"` : none,
+                newest: newest(r.newest),
+                status: status(r),
+                inUse: r.inUse,
+                rig: { telescope: r.telescope, sensor: r.sensor },
+            })),
+        ];
+    },
+
+    // The figures Log Analysis compares against until its own are in use
+    // (Issue #466)
+    learnedReferenceText(summary) {
+        const { guideArcsec, guidePx, guidePixelScale, afS } = summary.reference;
+        return `Until a figure is in use, the reference rig's: guiding median ${guideArcsec}" (${guidePx.toFixed(2)} px at ${guidePixelScale}"/px), autofocus ${afS} s.`;
+    },
+
+    // Forgets what was learned (Issue #466): the guiding nights, one rig's
+    // AF nights, or with neither named both. Sub Gap and Dither Duration
+    // aren't touched; `astryx reset-learned` resets those too
+    async forgetLearned({ guiding = false, rig = null } = {}) {
+        const all = !guiding && !rig;
+        if (guiding || all) await SettingsManager.removeLearnedGuideRms();
+        if (rig || all) await SettingsManager.removeLearnedAfDuration(rig);
+    },
 };

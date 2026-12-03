@@ -193,3 +193,35 @@ test('The backup dialog\'s counts and size estimates do nothing once the dialog 
         delete context.document;
     }
 });
+
+test('Learned guiding and autofocus nights go into a backup with Settings, count in the comparison, and come back whole on restore (Issue #466)', async () => {
+    loadFixture();
+    // Learning saves the settings record, as the app does
+    context.DBManager.put = async (store, record) => { db.settings[record.id] = structuredClone(record); };
+    const learnedOf = data => JSON.parse(JSON.stringify({ learnedGuideRms: data.learnedGuideRms, learnedAfDuration: data.learnedAfDuration }));
+    try {
+        await SettingsManager.addLearnedGuideRms({ start: '2025/10/10 20:00:00', rmsPx: 1.5 });
+        await SettingsManager.addLearnedAfDuration({ start: '2025/10/10 20:00:00', telescope: 'RedCat 51', sensor: 'ASI2600MM', afS: 120 });
+        const before = learnedOf(SettingsManager.settings);
+        assert.strictEqual(before.learnedAfDuration.length, 1);
+        const made = await BackupManagerWeb.generateBackupData(['settings']);
+        assert.deepStrictEqual(learnedOf(made.settings.data), before);
+        assert.strictEqual((await BackupManagerWeb.compareBackupToCurrent(made)).identical.settings, true);
+
+        // Learned since the backup: the comparison sees it, so they aren't ignored settings
+        for (const key of ['learnedGuideRms', 'learnedAfDuration']) {
+            assert.ok(!APP_CONFIG.BACKUP_COMPARE_IGNORED_SETTINGS.includes(key), key);
+        }
+        await SettingsManager.addLearnedAfDuration({ start: '2025/10/11 20:00:00', telescope: 'Other', sensor: 'ASI2600MM', afS: 60 });
+        assert.strictEqual((await BackupManagerWeb.compareBackupToCurrent(made)).identical.settings, false);
+
+        // A restore writes the backup's settings record whole: the night learned since is gone
+        await BackupManagerWeb.restoreStores(['settings'], made);
+        const restored = written.find(w => w.storeName === 'settings' && w.clear).records.find(r => r.id === 'app-settings');
+        assert.deepStrictEqual(learnedOf(restored.data), before);
+    } finally {
+        delete context.DBManager.put;
+        delete SettingsManager.settings.learnedGuideRms;
+        delete SettingsManager.settings.learnedAfDuration;
+    }
+});

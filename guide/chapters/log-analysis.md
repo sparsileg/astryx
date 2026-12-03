@@ -96,6 +96,50 @@ camera, mount, dither size, or settle settings, so old nights don't hold
 them back.
 :::
 
+## Learned from Your Nights
+
+Log Analysis also learns your own guiding and autofocus, so it judges
+your nights against your rig rather than the reference rig the checks
+were set from. A night is learned from when its Imaging Log session names
+a telescope and sensor.
+
+- **Guiding:** the settled guide RMS of each night, in imaging pixels.
+  In pixels, one median fits every rig you own, so guiding is learned once
+  for all your rigs.
+- **Autofocus:** the typical length of each night's autofocus runs,
+  learned separately for each telescope and sensor.
+
+Each figure is the median of your 20 most recent nights, and is used from
+the 5th night on. Until then the report uses the reference rig's: a
+guiding median of 1.12" at 0.96"/px, and 109 seconds for an autofocus run.
+
+The **Learned from your nights** card, below the Session Log Analysis
+card, shows what Astryx has learned. Click its title, or press Enter or
+Space on it, to open or close it. It lists:
+
+| Row | What it shows |
+|:----------------------|:----------------------------------------------------|
+| Guiding, all rigs | How many nights were learned, and your median settled guide RMS in imaging pixels. |
+| One row per telescope + sensor | How many nights were learned, your median autofocus length, and your guiding median at this rig's own pixel scale, in arcseconds. |
+
+Each row also gives the newest night learned and its **Status**: **In
+use**, or how many more nights it needs before it's used. The reference
+figures are given above the table, for comparison.
+
+**Reset** on a row forgets that row's nights; **Reset All** forgets every
+guiding and autofocus night. Astryx asks first. A reset doesn't change the
+Sub Gap and Dither Duration, and a report already open keeps its figures
+until you load its logs again. Loading your logs again teaches Astryx your
+figures again. Reset a rig after changing something that alters its
+autofocus or guiding, such as the focuser or the mount.
+
+A finding that quotes your own median, rather than the reference rig's,
+ends with **See Learned from your nights**, which opens the card.
+
+In the desktop app, `astryx learned` prints the same table in a terminal
+(see [The Command Line](appendix-command-line.md)). The learned nights
+are part of your Settings, so a backup with Settings ticked keeps them.
+
 ## The Combined Report
 
 ### Verdict
@@ -236,7 +280,9 @@ Every problem the analysis found, most severe first, each starting with
 its level (**Critical**, **Warning** or **Info**) and followed by the
 evidence behind it. Flagged events in the Session Timeline start with
 their level the same way. An Inferred finding also says what other explanations
-it ruled out. [Combined Report Details](appendix-combined-report.md) lists
+it ruled out. A finding measured against your own guiding or autofocus
+median links to the Learned from your nights card (see Learned from Your Nights
+above). [Combined Report Details](appendix-combined-report.md) lists
 the checks.
 
 ### Focus and Environment

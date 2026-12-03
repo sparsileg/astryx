@@ -20,6 +20,11 @@ A backup is one of two kinds:
 The target database is large and rarely changes, which is why it has its
 own backup.
 
+**Settings** also carries what Astryx has learned from your logs: the Sub
+Gap and Dither Duration, and the guiding and autofocus figures shown in
+[Log Analysis](log-analysis.md)'s **Learned from your nights**. Restoring
+Settings replaces them with the backup's.
+
 ## Making a Backup
 
 1. Open the system menu (≡) and click **Backup**.
