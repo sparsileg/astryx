@@ -235,6 +235,8 @@ const SessionDetectors = {
         // (1.16) and 2025-12-20 (1.18), neither of which is Dec-worse-
         // than-RA.
         if (ratio >= 1.0) return [];
+        // Not when the numbers shown would read as equal (Issue #459)
+        if (decRms.toFixed(2) === raRms.toFixed(2) || ratio.toFixed(2) === '1.00') return [];
 
         return [SessionInvariants.createFinding({
             code: 'D9_AXIS_RATIO_INVERSION',
@@ -461,7 +463,7 @@ const SessionDetectors = {
                     code: 'D5_MANUAL_INTERVENTION',
                     severity: 'info',
                     confidence: 'measured',
-                    title: `${event.kind === 'manualStop' ? 'Manual autorun stop' : 'Autofocus cancelled manually'} — run ${run.index} (${run.target})`,
+                    title: `${event.kind === 'manualStop' ? 'Manual autorun stop' : 'Autofocus cancelled manually'} — ${AsiairLogParser.fmtRun(run)}`,
                     detail: `At ${event.at ? AsiairLogParser.fmtTime(event.at) : 'unknown time'}.`,
                     evidence: [{ source: 'asiair', timestamp: event.at }],
                     timeRange: event.at ? { from: event.at, to: event.at } : null,
@@ -819,7 +821,7 @@ const SessionDetectors = {
                 code: 'D16_GUIDE_RECOVERY',
                 severity: 'info', // candidate/unvalidated per design doc — info regardless of frequency
                 confidence: 'inferred',
-                title: `${recoveries.length} mid-imaging guide-recovery cycle(s), run ${run.index} (${run.target}), ${(totalS / 60).toFixed(1)} min total`,
+                title: `${recoveries.length} mid-imaging guide-recovery cycle(s), ${AsiairLogParser.fmtRun(run)}, ${(totalS / 60).toFixed(1)} min total`,
                 detail: `A recurring lost-star/reselect/resume pattern during imaging, distinct from dither/AF/calibration settling. Frequent recovery cycling is usually about the guide star itself (faint, or near the search-region edge) rather than the mount or transparency — worth a look at search region and star-mass-tolerance settings if this recurs on future nights, independent of weather.`,
                 evidence: recoveries.map(e => ({ source: 'asiair', timestamp: e.startedAt, value: e.outcome })),
                 affectedSubs: affectedImg,

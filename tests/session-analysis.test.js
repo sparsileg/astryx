@@ -651,3 +651,14 @@ test('Focus reads D13 and D11 from the night\'s findings, and a calibration with
     const phd2Parsed = { sessions: [], calibrations: [calibration], equipment: {}, overall: null };
     assert.ok(SessionReportView._buildGuidingHtml(fs, { phd2Parsed }).includes('<td>0</td>\n'), 'star lost 0');
 });
+
+// Issue #459
+test('a night\'s runs are numbered from 1 in findings', () => {
+    assert.strictEqual(AsiairLogParser.fmtRun({ index: 0, target: 'Sh2-115' }), 'run 1 (Sh2-115)');
+});
+
+test('Dec over RA is not reported when the two read the same at 2 decimals', () => {
+    const subs = (ra, dec) => [{ guide: { rmsTotal: 0.9, rmsRa: ra, rmsDec: dec, frameCount: 10 } }];
+    assert.strictEqual(SessionDetectors.D9_axisRatioInversion({ subs: subs(0.631, 0.634) }).length, 0);
+    assert.strictEqual(SessionDetectors.D9_axisRatioInversion({ subs: subs(0.50, 0.63) }).length, 1);
+});

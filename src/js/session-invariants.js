@@ -408,7 +408,7 @@ const SessionInvariants = {
         for (const run of asiairParsed.runs.filter(r => r.kind === 'light')) {
             if (run.plannedFrames === null) continue;
             const captured = run.blocks.reduce((s, b) => s + b.subs.length, 0);
-            if (captured > run.plannedFrames) overages.push(`run ${run.index} (${run.target}): ${captured}/${run.plannedFrames}`);
+            if (captured > run.plannedFrames) overages.push(`${AsiairLogParser.fmtRun(run)}: ${captured}/${run.plannedFrames}`);
         }
         return this._result({
             id: 'I10',
@@ -426,7 +426,7 @@ const SessionInvariants = {
     // -------------------------------------------------------------------------
 
     _checkI11(fusedSession, asiairParsed) {
-        const missing = asiairParsed.runs.filter(r => !r.endReason).map(r => r.index);
+        const missing = asiairParsed.runs.filter(r => !r.endReason).map(r => AsiairLogParser.runNumber(r));
         return this._result({
             id: 'I11',
             expected: 'every run has an endReason',
@@ -449,7 +449,7 @@ const SessionInvariants = {
             const allSubs = run.blocks.flatMap(b => b.subs);
             const distinctExposures = [...new Set(allSubs.map(s => s.exposureS))];
             if (distinctExposures.length > 1) {
-                inconsistent.push(`run ${run.index} (${run.target}): [${distinctExposures.join(', ')}]`);
+                inconsistent.push(`${AsiairLogParser.fmtRun(run)}: [${distinctExposures.join(', ')}]`);
             }
         }
         return this._result({

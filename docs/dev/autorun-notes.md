@@ -829,3 +829,6 @@ Suggested order: small bugs (#459 #461 #460 #458), then #368 #366, #449, the bro
 (+ #437 item 3, #440 item 1), #438 (+ #440 item 4), #439, #410, #441, #370, #376/#384 (+ #426 item 2),
 #386 (+ #431), #381, #383 (+ #429), #380, #405, #374, #422, #433, #432 (+ #434), #448 (+ #450), #454,
 #445, #456, #360, #451 last.
+
+### Run 2 log
+- **#459** done. Runs print from 1 everywhere (`AsiairLogParser.fmtRun`/`runNumber`: D5, D15 recovery cycles, I10/I11/I12 invariant text). D9 skips a Dec>RA ratio whose shown numbers would read equal. Corpus: only run numbers moved (+1, 22 findings over 15 nights); no D9 change (the 2026-09-15 night isn't in the corpus). Stan: open 2026-09-15 Combined Report — no D9 finding, "run 1 (Sh2-115)".

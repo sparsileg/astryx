@@ -1881,6 +1881,15 @@ const AsiairLogParser = {
 
     fmtPct(pct) {
         return pct.toFixed(1) + '%';
+    },
+
+    // A night's runs are numbered from 1 for readers; run.index counts from 0 (Issue #459)
+    runNumber(run) {
+        return run.index + 1;
+    },
+
+    fmtRun(run) {
+        return `run ${this.runNumber(run)} (${run.target})`;
     }
 
 };
