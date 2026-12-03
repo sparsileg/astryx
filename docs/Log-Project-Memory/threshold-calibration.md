@@ -129,10 +129,10 @@ Adding guide re-select and settle (as the ASIAir report does) brings the effecti
 | Purpose | Value |
 |---|---|
 | Sequence-plan AF duration | 2.0 min (includes settle) |
-| "Slow AF" flag | > 1.5 × the 109 s median (163 s) |
+| "Slow AF" flag | > 1.5 × the rig's learned median AF duration; until learned, 1.5 × the 109 s median (163 s) |
 | AF failure rate flag | > 10% in one session |
 
-The slow-AF flag is 1.5 × the corpus median rather than the fixed 150 s first written here (Issue #410): 163 s lies above the reference rig's p90 (113 s) and below its maximum (225 s), so it catches the outliers the 150 s figure was meant for, and it is stated as a multiple so it follows the median if that is re-measured (`LOG_ANALYSIS.AF_DURATION_TYPICAL_S` × `AF_DURATION_OUTLIER_FACTOR`). It is the reference rig's median, not each rig's: a rig whose AF routine is simply longer still sees every AF flagged.
+The slow-AF flag is 1.5 × the corpus median rather than the fixed 150 s first written here (Issue #410): 163 s lies above the reference rig's p90 (113 s) and below its maximum (225 s), so it catches the outliers the 150 s figure was meant for, and it is stated as a multiple so it follows the median if that is re-measured (`LOG_ANALYSIS.AF_DURATION_TYPICAL_S` × `AF_DURATION_OUTLIER_FACTOR`). Since 2026-12-03 (Issue #410, Stan's decision) the median is each rig's own, learned the way the guiding bands are: every night whose Imaging Log session names a telescope and sensor stores its median successful AF duration under that pair (`settings.learnedAfDuration`, `LogAnalysisManager.learnAfDuration`); once `AF_DURATION_LEARNED_MIN_NIGHTS` (5) earlier nights on the same pair are learned, D11 flags an AF over 1.5 × their median (newest `ASIAIR_LEARNED_WINDOW_NIGHTS`, the night itself left out). Until then, and for a night with no telescope and sensor, it is 1.5 × the 109 s above (163 s). It is keyed by telescope and sensor rather than global like the guiding median, because AF duration has no physical scale to normalise it by (the guiding median is in imaging pixels): a second rig's longer AF routine would otherwise shift the first rig's flag. `astryx reset-learned` clears it.
 
 **Focuser temperature coefficient** (2026-07-23, 11 AF events): −20.2 steps/°C, r² = 0.975, max residual ±6.4 steps. Only one night has been regressed so far; this should be recomputed per night and trended, since a change in the coefficient indicates a mechanical change in the focuser or train.
 

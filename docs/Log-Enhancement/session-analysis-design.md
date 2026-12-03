@@ -420,6 +420,9 @@ one night (2026-05-11).
 ### D11 — Autofocus health
 Failure rate, duration outliers, achieved star-size trend.
 **Baseline:** median 109s, p90 113s, 95.6% success across 225 events.
+A run is slow over 1.5 × the median AF duration of the user's own earlier
+nights on the same telescope and sensor, once 5 are learned; until then
+1.5 × the 109s baseline (163s). Issue #410, threshold-calibration.md §5.
 
 ### D12 — Plate-solve degradation
 Repeated `Too far from center`, `Mount slews failed`, `Plate Solve

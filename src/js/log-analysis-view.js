@@ -228,6 +228,7 @@ const LogAnalysisView = {
         const { fused, context } = await LogAnalysisManager.analyze(this._asiairParsed, this._phd2Parsed, this._learned);
         // Deliberate, like updateLearnedValues (Issue #410)
         await LogAnalysisManager.learnGuideRms(fused, context);
+        await LogAnalysisManager.learnAfDuration(context);
         SessionReportView.render(fused, context);
     },
 

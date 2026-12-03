@@ -456,6 +456,12 @@ const APP_CONFIG = {
     GUIDE_RMS_REFERENCE_MEDIAN:      1.12,  // arcsec
     GUIDE_RMS_LEARNED_MIN_NIGHTS:    5,
 
+    // D11's slow-AF flag is LOG_ANALYSIS.AF_DURATION_OUTLIER_FACTOR × the
+    // reference median AF_DURATION_TYPICAL_S until this many nights on the
+    // same telescope and sensor are learned, then × that rig's own median
+    // (Issue #410, threshold-calibration.md §5)
+    AF_DURATION_LEARNED_MIN_NIGHTS: 5,
+
     // ASIAir Autorun log analysis (ELR.p1-3). Safety-net bound for the
     // bounded settle-terminator scan (dither/AF/calibration) — real
     // terminators land within ~60-90s in the corpus; this is a ceiling
@@ -579,7 +585,7 @@ const APP_CONFIG = {
         CLOUD_COOLING_SEARCH_MIN: 30,         // D2: look this far either side of a window for a cooling reversal (AF runs about hourly)
         CADENCE_IRREGULAR_FACTOR: 1.5,        // D7: a frame interval over this multiple of the session's median interval is irregular (§10, Issue #399)
         ORTHOGONALITY_OUTLIER_DEG: 3.5,       // D10: just outside the corpus range of -3.40° to 2.40°
-        AF_DURATION_OUTLIER_FACTOR: 1.5,      // D11: an AF cycle over this multiple of AF_DURATION_TYPICAL_S is slow
+        AF_DURATION_OUTLIER_FACTOR: 1.5,      // D11: an AF cycle over this multiple of the rig's learned median (else AF_DURATION_TYPICAL_S) is slow
         AF_STAR_SIZE_GROWTH_FACTOR: 1.3,      // D11: last third's mean achieved star size over the first third's by this factor
         STAR_NUMBER_DECLINE_FRACTION: 0.6,    // D12: last plate-solve star count below this fraction of the first
         FOCUS_DRIFT_MIN_POINTS: 5,            // D13: successful AF cycles needed to fit focus against temperature

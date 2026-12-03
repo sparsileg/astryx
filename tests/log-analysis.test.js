@@ -366,3 +366,73 @@ test('analyze scales the bands to the night\'s rig, and after five learned night
         delete EQUIPMENT.sensor.pixelSizeY;
     }
 });
+
+// --- Slow AF against the rig's own median (Issue #410) ---
+
+/** The Autorun log with one successful autofocus of afS seconds after its last sub */
+function withAf(log, afS) {
+    const lines = log.split('\n');
+    const t = TimeUtils.parseWallClock(lines.pop().slice(0, 19)).getTime();
+    const at = seconds => TimeUtils.formatWallClock(new Date(t + seconds * 1000));
+    return [...lines, `${at(0)} [AutoFocus|Begin] Run AF`, `${at(afS)} [AutoFocus|End] Auto focus succeeded`,
+        `${at(afS + 1)} [Autorun|End] Finish Autorun`].join('\n');
+}
+const slowAf = ctx => ctx.findings.filter(f => f.code === 'D11_AF_DURATION_OUTLIER');
+
+test('Without learned nights an AF is slow over 1.5 times the reference 109 s', () => {
+    const run = afS => {
+        const fused = { findings: [] };
+        return SessionDetectors.D11_afHealth(fused, { asiairParsed: parsed(withAf(SESSION_LOG, afS)) })
+            .filter(f => f.code === 'D11_AF_DURATION_OUTLIER');
+    };
+    assert.strictEqual(run(160).length, 0);
+    const [finding] = run(170);
+    assert.strictEqual(finding.title, '1 AF cycle(s) took over 1.5x the typical 109s');
+    assert.ok(finding.detail.startsWith('Reference median is 109s, from the reference rig'));
+});
+
+test('After five learned nights on the same telescope and sensor, an AF is slow over 1.5 times their median', async () => {
+    imagingLogSession('2025-10-23');
+    const af170 = parsed(withAf(SESSION_LOG, 170));
+    let { fused, context: ctx } = await LogAnalysisManager.analyze(af170, null, null);
+    assert.strictEqual(ctx.afDuration.basis, 'reference');
+    assert.strictEqual(slowAf(fused).length, 1);
+
+    // Analysing learns nothing; learnAfDuration does, under the rig, once per night
+    assert.strictEqual(SettingsManager.getLearnedAfDuration().length, 0);
+    await LogAnalysisManager.learnAfDuration(ctx);
+    await LogAnalysisManager.learnAfDuration(ctx);
+    assert.deepStrictEqual([...SettingsManager.getLearnedAfDuration()].map(n => ({ ...n })),
+        [{ start: '2025/10/23 20:04:00', telescope: 'RedCat 51', sensor: 'ASI2600MM', afS: 170 }]);
+
+    // Four earlier nights at 150 s on this rig and one on another: with this night's own left out, still too few
+    for (const day of [10, 11, 12, 13]) {
+        await SettingsManager.addLearnedAfDuration({ start: `2025/10/${day} 20:00:00`, telescope: 'RedCat 51', sensor: 'ASI2600MM', afS: 150 });
+    }
+    await SettingsManager.addLearnedAfDuration({ start: '2025/10/09 20:00:00', telescope: 'Other', sensor: 'ASI2600MM', afS: 60 });
+    ({ fused, context: ctx } = await LogAnalysisManager.analyze(af170, null, null));
+    assert.strictEqual(ctx.afDuration.basis, 'reference');
+    assert.strictEqual(slowAf(fused).length, 1);
+
+    // A fifth: the median is 150 s, so 170 s is no longer slow and 230 s is
+    await SettingsManager.addLearnedAfDuration({ start: '2025/10/14 20:00:00', telescope: 'RedCat 51', sensor: 'ASI2600MM', afS: 150 });
+    ({ fused, context: ctx } = await LogAnalysisManager.analyze(af170, null, null));
+    assert.deepStrictEqual({ ...ctx.afDuration }, { medianS: 150, nights: 5, basis: 'learned' });
+    assert.strictEqual(slowAf(fused).length, 0);
+    ({ fused } = await LogAnalysisManager.analyze(parsed(withAf(SESSION_LOG, 230)), null, null));
+    const [finding] = slowAf(fused);
+    assert.strictEqual(finding.title, '1 AF cycle(s) took over 1.5x the typical 150s');
+    assert.ok(finding.detail.startsWith('Your median AF duration over 5 earlier nights with this telescope and sensor is 150s.'));
+
+    // Without the rig, the reference median, whatever was learned; and nothing is learned
+    imagingLogSession('2025-10-22');
+    ({ fused, context: ctx } = await LogAnalysisManager.analyze(af170, null, null));
+    assert.strictEqual(ctx.afDuration.basis, 'reference');
+    assert.strictEqual(slowAf(fused).length, 1);
+    const before = SettingsManager.getLearnedAfDuration().length;
+    await LogAnalysisManager.learnAfDuration(ctx);
+    assert.strictEqual(SettingsManager.getLearnedAfDuration().length, before);
+
+    await SettingsManager.resetLearnedValues();
+    assert.strictEqual(SettingsManager.getLearnedAfDuration().length, 0);
+});

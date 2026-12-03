@@ -50,7 +50,7 @@ and **Info** is for the record.
 | Elevated guiding | Settled RMS of 1.3″ or more: Info when elevated, Warning when high, Critical at 4″. |
 | Axis-ratio inversion | Dec RMS higher than RA RMS, which often points to balance, backlash, or polar alignment. |
 | Calibration outlier | PHD2 calibrations that disagree with each other, lost the star, or have a large orthogonality error. |
-| Autofocus health | Autofocus failing more than usual, runs taking over 1.5 times the typical length, or star size growing through the night. |
+| Autofocus health | Autofocus failing more than usual, runs taking over 1.5 times the typical length (your own typical length for that telescope and sensor, once Astryx has learned it), or star size growing through the night. |
 | Plate-solve degradation | Plate solves that didn't center cleanly, or a falling star count. |
 | Focus drift | The night's focus change per degree of temperature, when there are enough autofocus runs. |
 | Dropped frames | The share of guide frames PHD2 dropped. Warning above 2%. |
@@ -76,3 +76,9 @@ logs and 19 PHD2 logs. They suit a typical small refractor on a strain-wave
 mount with a guide camera. A very different rig may trip some checks more,
 or less, often than it should. When a finding quotes a **reference**
 figure, such as a median or a range, it's that rig's, not yours.
+
+Autofocus length is the exception: Astryx learns how long your autofocus
+runs take on each telescope and sensor. After 5 nights whose Imaging Log
+session names the same telescope and sensor, a run counts as slow when it
+takes over 1.5 times your median for that rig; until then, over 1.5 times
+the reference rig's 109 seconds.

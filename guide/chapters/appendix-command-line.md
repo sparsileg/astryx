@@ -66,7 +66,7 @@ isn't reliable, because the prompt doesn't wait for Astryx.
 
 | Task | What it does |
 |:----------------------|:----------------------------------------------------|
-| `reset-learned` | Sets the learned Sub Gap and Dither Duration back to their defaults, and forgets the nights they were learned from. Use it after changing something that alters them, such as your camera, mount, dither size, or settle settings; loading your Session Logs again teaches Astryx your rig's values. It prints "Learned Sub Gap and Dither Duration reset to their defaults" when it's done. |
+| `reset-learned` | Sets the learned Sub Gap and Dither Duration back to their defaults, and forgets the nights they were learned from. Use it after changing something that alters them, such as your camera, mount, dither size, or settle settings; loading your Session Logs again teaches Astryx your rig's values. It also forgets the guiding and autofocus figures learned from your logs. It prints "Learned Sub Gap and Dither Duration reset to their defaults; learned guiding and autofocus figures forgotten" when it's done. |
 | `analyze-logs` | Analyzes one night's Session Log, with its PHD2 Guide Log if you have one, as loading them in [Log Analysis](log-analysis.md) does, and writes the Combined Report's PDF. See below. |
 
 ## Analyzing Logs

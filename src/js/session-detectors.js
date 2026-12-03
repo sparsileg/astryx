@@ -7,7 +7,8 @@
  * Each detector is (fusedSession, context) => Finding[], reusing the
  * Finding model/factory from session-invariants.js rather than duplicating
  * it. context carries the raw parser outputs some detectors need beyond
- * what fusion retains: { asiairParsed, phd2Parsed }.
+ * what fusion retains: { asiairParsed, phd2Parsed }, and afDuration, the
+ * rig's afDurationReference() when LogAnalysisManager.analyze has learned it.
  */
 
 const SessionDetectors = {
@@ -606,13 +607,28 @@ const SessionDetectors = {
     // D11 — Autofocus health (ELR.p4-3)
     // -------------------------------------------------------------------------
 
+    // The light runs' autofocus events, which D11 reads and
+    // LogAnalysisManager.learnAfDuration learns from
+    afEvents(asiairParsed) {
+        return asiairParsed.runs.filter(r => r.kind === 'light')
+            .flatMap(r => r.events).filter(e => e.type === 'autofocus');
+    },
+
+    // The median AF duration D11's slow-AF flag is a multiple of: the
+    // reference rig's, or once enough nights are learned, the median of the
+    // nights learned for this night's telescope and sensor (Issue #410)
+    afDurationReference(learnedMedianS = null, nights = 0) {
+        return learnedMedianS === null
+            ? { medianS: APP_CONFIG.LOG_ANALYSIS.AF_DURATION_TYPICAL_S, nights: 0, basis: 'reference' }
+            : { medianS: learnedMedianS, nights, basis: 'learned' };
+    },
+
     // Failure rate, duration outliers, and a within-night star-size trend.
     // Corpus baseline: 95.6% success, median 109s (n=225, threshold-
     // calibration.md §5).
     D11_afHealth(fusedSession, context) {
         if (!context || !context.asiairParsed) return [];
-        const afEvents = context.asiairParsed.runs.filter(r => r.kind === 'light')
-            .flatMap(r => r.events).filter(e => e.type === 'autofocus');
+        const afEvents = this.afEvents(context.asiairParsed);
         if (afEvents.length === 0) return [];
         const findings = [];
 
@@ -641,16 +657,21 @@ const SessionDetectors = {
             }));
         }
 
-        const typical = APP_CONFIG.LOG_ANALYSIS.AF_DURATION_TYPICAL_S;
+        // Against the rig's own median once learned (Issue #410)
+        const af = context.afDuration ?? this.afDurationReference();
+        const typical = af.medianS;
         const slowFactor = APP_CONFIG.LOG_ANALYSIS.AF_DURATION_OUTLIER_FACTOR;
         const outliers = afEvents.filter(e => e.outcome === 'success' && e.durationS && e.durationS > typical * slowFactor);
         if (outliers.length > 0) {
+            const basis = af.basis === 'learned'
+                ? `Your median AF duration over ${af.nights} earlier nights with this telescope and sensor is ${typical.toFixed(0)}s.`
+                : `Reference median is ${typical}s, from the reference rig; after ${APP_CONFIG.AF_DURATION_LEARNED_MIN_NIGHTS} nights with a telescope and sensor in the Imaging Log, that rig's own median is used.`;
             findings.push(SessionInvariants.createFinding({
                 code: 'D11_AF_DURATION_OUTLIER',
                 severity: 'info',
                 confidence: 'measured',
-                title: `${outliers.length} AF cycle(s) took over ${slowFactor}x the typical ${typical}s`,
-                detail: `Reference median is ${typical}s. Slower cycles usually trace back to the AF star itself (faint, or a rough V-curve) rather than the focuser mechanism.`,
+                title: `${outliers.length} AF cycle(s) took over ${slowFactor}x the typical ${typical.toFixed(0)}s`,
+                detail: `${basis} Slower cycles usually trace back to the AF star itself (faint, or a rough V-curve) rather than the focuser mechanism.`,
                 evidence: outliers.map(e => ({ source: 'asiair', value: e.durationS })),
             }));
         }

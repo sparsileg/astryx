@@ -15,7 +15,7 @@ const CliTasks = {
     tasks: {
         'reset-learned': async () => {
             await SettingsManager.resetLearnedValues();
-            await CliTasks.stderr('Learned Sub Gap and Dither Duration reset to their defaults');
+            await CliTasks.stderr('Learned Sub Gap and Dither Duration reset to their defaults; learned guiding and autofocus figures forgotten');
             return CliTasks.EXIT.OK;
         },
 
@@ -59,6 +59,7 @@ const CliTasks = {
 
             const { fused, context } = await LogAnalysisManager.analyze(session.parsed, guide?.parsed ?? null, learned);
             await LogAnalysisManager.learnGuideRms(fused, context);
+            await LogAnalysisManager.learnAfDuration(context);
             const pdf = await SessionReportPdf.bytes(fused, context);
             if (!pdf) throw new Error(`${session.path} has no light subs, so there's no report`);
             await CliTasks.stdout(pdf);

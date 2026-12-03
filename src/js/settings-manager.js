@@ -564,6 +564,19 @@ const SettingsManager = {
         await this.saveSettings();
     },
 
+    // Each learned night's median AF duration, { start, telescope, sensor,
+    // afS }, by the Session Log's start; D11's slow-AF flag follows the
+    // median of the nights on the same telescope and sensor (Issue #410).
+    // A night learned again replaces its figure
+    getLearnedAfDuration() {
+        return this.settings.learnedAfDuration ?? [];
+    },
+
+    async addLearnedAfDuration(night) {
+        this.settings.learnedAfDuration = [...this.getLearnedAfDuration().filter(n => n.start !== night.start), night];
+        await this.saveSettings();
+    },
+
     getLearnedDitherDurationS() {
         return this.settings.learnedDitherDurationS ?? APP_CONFIG.DEFAULT_DITHER_DURATION_S;
     },
@@ -575,6 +588,7 @@ const SettingsManager = {
         this.settings.learnedDitherDurationS = APP_CONFIG.DEFAULT_DITHER_DURATION_S;
         delete this.settings.learnedNights;
         delete this.settings.learnedGuideRms;
+        delete this.settings.learnedAfDuration;
         this._deleteLearnedBefore295();
         await this.saveSettings();
     },

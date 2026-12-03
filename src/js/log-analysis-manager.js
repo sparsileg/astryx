@@ -111,8 +111,12 @@ const LogAnalysisManager = {
 
         // The guiding bands for this night's rig (Issue #410)
         const imagingScale = FOVCalculations.plateScale(context.telescope, context.sensor);
-        const { medianPx, nights } = this._learnedGuideRms(this._nightStart(asiairParsed));
+        const start = this._nightStart(asiairParsed);
+        const { medianPx, nights } = this._learnedGuideRms(start);
         const rmsBands = Phd2LogParser.rmsBands(imagingScale, medianPx, nights);
+        // ...and D11's slow-AF median for its telescope and sensor
+        const learnedAf = this._learnedAfDuration(start, context.telescopeName, context.sensorName);
+        context.afDuration = SessionDetectors.afDurationReference(learnedAf.medianS, learnedAf.nights);
 
         // Re-detect the guide anomalies against this night's subs, so each
         // one names the subs it affects, and both they and the headline
@@ -137,18 +141,31 @@ const LogAnalysisManager = {
         return start ? TimeUtils.formatWallClock(start) : null;
     },
 
+    // The most recent learned nights other than this one (Issue #410)
+    _recentLearned(nights, start) {
+        return nights.filter(n => n.start !== start)
+            .sort((a, b) => TimeUtils.parseWallClock(b.start) - TimeUtils.parseWallClock(a.start))
+            .slice(0, APP_CONFIG.ASIAIR_LEARNED_WINDOW_NIGHTS);
+    },
+
     // The median settled RMS in imaging pixels of the most recent learned
     // nights other than this one, once there are enough (Issue #410)
     _learnedGuideRms(start) {
-        const nights = SettingsManager.getLearnedGuideRms()
-            .filter(n => n.start !== start)
-            .sort((a, b) => TimeUtils.parseWallClock(b.start) - TimeUtils.parseWallClock(a.start))
-            .slice(0, APP_CONFIG.ASIAIR_LEARNED_WINDOW_NIGHTS);
+        const nights = this._recentLearned(SettingsManager.getLearnedGuideRms(), start);
         if (nights.length < APP_CONFIG.GUIDE_RMS_LEARNED_MIN_NIGHTS) return { medianPx: null, nights: 0 };
-        const values = nights.map(n => n.rmsPx).sort((a, b) => a - b);
-        const mid = Math.floor(values.length / 2);
-        const medianPx = values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2;
-        return { medianPx, nights: nights.length };
+        return { medianPx: SessionFusion._median(nights.map(n => n.rmsPx)), nights: nights.length };
+    },
+
+    // The median of the most recent learned nights' AF durations on this
+    // telescope and sensor, this night left out, once there are enough;
+    // none without both (Issue #410)
+    _learnedAfDuration(start, telescope, sensor) {
+        const none = { medianS: null, nights: 0 };
+        if (!telescope || !sensor) return none;
+        const nights = this._recentLearned(
+            SettingsManager.getLearnedAfDuration().filter(n => n.telescope === telescope && n.sensor === sensor), start);
+        if (nights.length < APP_CONFIG.AF_DURATION_LEARNED_MIN_NIGHTS) return none;
+        return { medianS: SessionFusion._median(nights.map(n => n.afS)), nights: nights.length };
     },
 
     /**
@@ -163,5 +180,22 @@ const LogAnalysisManager = {
         const start = this._nightStart(context.asiairParsed);
         if (rms == null || !scale || !start) return;
         await SettingsManager.addLearnedGuideRms({ start, rmsPx: rms / scale });
+    },
+
+    /**
+     * Learns the night's median successful AF duration for its telescope
+     * and sensor, for later nights' slow-AF flag (Issue #410). A deliberate
+     * write by the caller, like learnGuideRms: only a night whose Imaging
+     * Log session names both, with a timed successful AF run, is learned;
+     * loading it again replaces it.
+     */
+    async learnAfDuration(context) {
+        const durations = SessionDetectors.afEvents(context.asiairParsed)
+            .filter(e => e.outcome === 'success' && e.durationS)
+            .map(e => e.durationS);
+        const afS = SessionFusion._median(durations);
+        const start = this._nightStart(context.asiairParsed);
+        if (afS === null || !start || !context.telescopeName || !context.sensorName) return;
+        await SettingsManager.addLearnedAfDuration({ start, telescope: context.telescopeName, sensor: context.sensorName, afS });
     },
 };
