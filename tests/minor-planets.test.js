@@ -55,6 +55,7 @@ Object.assign(context, {
     setTimeout,
     localStorage: { setItem: () => {}, getItem: () => null, removeItem: () => {} },
     window: {},
+    App: { currentView: null },
 });
 Object.assign(UIManager, {
     showToast: (message, type) => toasts.push([message, type]),
@@ -128,22 +129,30 @@ test('The Sequence Planner leaves a pinned minor planet out, and says so (Issue 
     assert.deepStrictEqual(toasts.map(([message]) => message), ['Left out of the plan, position changes nightly: MP 1']);
 });
 
-test('A minor planet never becomes the Current Target (Issue #374)', () => {
+test('A minor planet or planet becomes the Current Target like any other (Issue #462 step 2)', () => {
     VisibilityTargets.setCurrentTarget(M31);
     VisibilityTargets.setCurrentTarget(CERES);
-    assert.strictEqual(VisibilityTargets.currentTarget.object, 'M 31');
+    assert.strictEqual(VisibilityTargets.currentTarget.object, 'MP 1');
+    VisibilityTargets.setCurrentTarget(M31);
 });
 
-test('The To Do List gives a minor planet no times and lists it as not observable (Issue #374)', () => {
-    context.ToDoManager = { getToDoTargets: () => [CERES, M31] };
+test('The To Do List times a planet, and lists a minor planet with no orbit as not observable, saying why (Issues #374, #462)', async () => {
+    // Planets aren't in the bundled catalogue yet (Issue #464)
+    const MARS = { object: 'Mars', catalogue: 'Planet', type: 'PLNET', ra: 0, dec: 0 };
+    context.ToDoManager = { getToDoTargets: () => [CERES, M31, MARS] };
     SettingsManager.settings.selectedLocation = 'test';
     ToDoView.selectedDate = '2026-10-17';
     ToDoView.calculateNight();
     const { observable, notObservable } = ToDoView.riseTimeData;
     assert.deepStrictEqual([...observable.map(i => i.target.object)], ['M 31']);
-    assert.deepStrictEqual([...notObservable.map(i => [i.target.object, i.timesText])],
-        [['MP 1', 'position changes nightly, not computed']]);
-    assert.match(observable[0].timesText, /^Rise: .+, Set: .+$/);
+    // The web app is fetching (and can't fetch) its orbit; Mars rises at
+    // 04:22, too short before dawn
+    assert.deepStrictEqual([...notObservable.map(i => i.target.object)], ['Mars', 'MP 1']);
+    assert.strictEqual(notObservable[1].timesText, 'Fetching the orbit…');
+    for (const info of [observable[0], notObservable[0]]) assert.match(info.timesText, /^Rise: \d\d:\d\d, Set: .+$/);
+    await get(context, 'MinorPlanetOrbits').refresh([CERES]);
+    ToDoView.calculateNight();
+    assert.match(ToDoView.riseTimeData.notObservable[1].timesText, /^No orbit: .*the web app can't ask it for orbits yet/);
 });
 
 test('Object Detail shows no observability for a minor planet, nor a position without its orbit (Issues #374, #462)', async () => {

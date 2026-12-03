@@ -1795,9 +1795,9 @@ const UIManager = {
         const obTitle = root.querySelector('#target-detail-ob-title');
         obTitle.innerHTML = `Observability from ${HtmlUtils.escapeHtml(obsLocation)}`;
 
-        // No position, so nothing to work out (Issue #374)
+        // Worked out by the views that place it at each time (Issues #374, #462)
         if (!hasFixedPosition(target)) {
-            observabilitySection.innerHTML = `<p class="detail-note">Its position changes nightly and is worked out only here so far, so Best Months, the Optimizer, the Sequence Planner, Daily Visibility, Yearly Observability and the Viewfinder leave it out.</p>`;
+            observabilitySection.innerHTML = `<p class="detail-note">Its position changes nightly: Daily Visibility, Yearly Observability, the To Do List and the Viewfinder place it where it is at each time; Best Months, the Optimizer and the Sequence Planner leave it out.</p>`;
             return;
         }
 

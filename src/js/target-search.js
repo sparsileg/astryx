@@ -152,11 +152,10 @@ const VisibilityTargets = {
 
     /**
      * Make a target the Current Target for every view, without opening its details.
-     * A target with no fixed position never becomes it: every view that
-     * shows the Current Target works from its position (Issue #374)
+     * A planet or minor planet becomes it too: each view places it at the
+     * times it samples (Issue #462 step 2)
      */
     setCurrentTarget(target) {
-        if (!hasFixedPosition(target)) return;
         this.currentTarget = target;
 
         // Only set if DailyVisibilityCalculations exists
@@ -259,9 +258,9 @@ const VisibilityTargets = {
         const { target: targetToSelect, limited } = this._resolveSaved(target);
 
         // Views that show the current target switch to it at once, for
-        // comparing pinned targets; elsewhere, or with no fixed position to
-        // show there, it opens in the detail modal (Issue #374)
-        if (App.currentView?.followsCurrentTarget && hasFixedPosition(targetToSelect)) {
+        // comparing pinned targets; elsewhere it opens in the detail modal
+        // (Issues #374, #462)
+        if (App.currentView?.followsCurrentTarget) {
             this.changeCurrentTarget(targetToSelect);
         } else {
             this.select(targetToSelect);

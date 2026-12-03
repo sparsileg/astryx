@@ -120,7 +120,14 @@ with the view: an object is named when it's at least 3% of the view's longer
 side, or brighter than magnitude 12 in a 1° view (11 in 2°, 10 in 4°, and so
 on). At most 25 are named, the largest first, and a name that would cover
 one already drawn is left out. The current target is always named. Minor
-planets aren't marked, since their position changes.
+planets and planets aren't marked, since their position changes.
+
+When the current target is a planet or a minor planet, the Viewfinder
+centres it where it is now during tonight's darkness, or at the middle of
+the coming night in daytime, and draws it as a small ringed dot in place of
+a size outline. Dots mark its track through the night, one an hour, with
+the first and last hour's time beside them. The Current Target card gives
+the time it's placed for.
 
 The overlays, the frame and the N marker follow the theme: in Night they're
 all red, so nothing bright is drawn over the sky. The sky image itself keeps

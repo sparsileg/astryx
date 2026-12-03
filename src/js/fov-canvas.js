@@ -151,8 +151,10 @@ const FOVCanvas = {
      * @param {object} target - Target object with size_max and size_min, and
      *   skyX/skyY: its offset from the frame's center in arcminutes, or null
      * @param {Object[]} annotations - from FOVAnnotation.annotate, or none
+     * @param {Object[]} [track] - a planet's or minor planet's hourly marks,
+     *   { frameX, frameY, label } as annotations place them (Issue #462 step 2)
      */
-    render(fovData, target, annotations) {
+    render(fovData, target, annotations, track = []) {
         if (!this.ctx) return;
 
         this.clear();
@@ -173,7 +175,9 @@ const FOVCanvas = {
             this.ctx.drawImage(this.dssImage, -side / 2, -side / 2, side, side);
         }
 
-        if (target && target.size_max && target.size_min) {
+        if (target?.moving) {
+            this.drawMovingIcon(target.skyX * scale, target.skyY * scale);
+        } else if (target && target.size_max && target.size_min) {
             this.drawTarget(target.skyX * scale, target.skyY * scale, target.size_max * scale, target.size_min * scale);
         }
 
@@ -184,6 +188,7 @@ const FOVCanvas = {
         this.ctx.restore();
 
         this.drawAnnotations(annotations, scale);
+        this.drawTrack(track, scale);
         this.drawFOVBorder(width, height);
         if (this.showCrosshair) this.drawCrosshair(width / 2, height / 2, 0);
         this.drawNorthMarker(skyAngle);
@@ -396,6 +401,64 @@ const FOVCanvas = {
         this.ctx.strokeStyle = this.colors.frame;
         this.ctx.lineWidth = 2;
         this.ctx.strokeRect(0, 0, width, height);
+    },
+
+    /**
+     * A planet's or minor planet's icon: a ring with a dot at its centre,
+     * at its position rather than an outline of its size (Issue #462 step 2)
+     */
+    drawMovingIcon(centerX, centerY) {
+        const ctx = this.ctx;
+        const r = APP_CONFIG.FOV_MOVING_ICON_RADIUS_PX;
+        ctx.save();
+        ctx.setLineDash([]);
+        for (const [color, width] of [[this.colors.outlineShadow, 5], [this.colors.targetOutline, 2]]) {
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, r, 0, 2 * Math.PI);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = width;
+            ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, r / 4, 0, 2 * Math.PI);
+        ctx.fillStyle = this.colors.targetOutline;
+        ctx.fill();
+        ctx.restore();
+    },
+
+    /**
+     * A planet's or minor planet's track over the night: a dot at each
+     * mark, its local time beside the first and last (Issue #462 step 2)
+     * @param {Object[]} track - { frameX, frameY, label }, arcminutes from
+     *   the view's center
+     * @param {number} scale - pixels per arcminute
+     */
+    drawTrack(track, scale) {
+        if (!track.length) return;
+        const ctx = this.ctx;
+        const fontPx = SettingsManager.scaledPx(APP_CONFIG.FOV_ANNOTATION_FONT_PX);
+        const gap = APP_CONFIG.FOV_ANNOTATION_LABEL_GAP_PX;
+        ctx.save();
+        ctx.font = `${fontPx}px sans-serif`;
+        ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        ctx.setLineDash([]);
+        track.forEach((mark, i) => {
+            const x = this.width / 2 + mark.frameX * scale;
+            const y = this.height / 2 + mark.frameY * scale;
+            ctx.beginPath();
+            ctx.arc(x, y, APP_CONFIG.FOV_TRACK_MARK_RADIUS_PX, 0, 2 * Math.PI);
+            ctx.fillStyle = this.colors.targetOutline;
+            ctx.strokeStyle = this.colors.annotationHalo;
+            ctx.lineWidth = APP_CONFIG.FOV_ANNOTATION_HALO_PX;
+            ctx.stroke();
+            ctx.fill();
+            if (i !== 0 && i !== track.length - 1) return;
+            const labelX = x + APP_CONFIG.FOV_TRACK_MARK_RADIUS_PX + gap;
+            ctx.strokeText(mark.label, labelX, y);
+            ctx.fillText(mark.label, labelX, y);
+        });
+        ctx.restore();
     },
 
     /**

@@ -72,7 +72,9 @@ const DailyVisibilityView = {
         // The timeline and strips take the theme's colors when drawn (Issue #404)
         if (!this._appearanceHandler) {
             this._appearanceHandler = () => {
-                if (this.currentData && !this.currentData.noNight) this.generateGradientTimeline(this.currentData);
+                if (this.currentData && !this.currentData.noNight && !this.currentData.noPosition) {
+                    this.generateGradientTimeline(this.currentData);
+                }
             };
             document.addEventListener('appearance-changed', this._appearanceHandler);
         }
@@ -433,14 +435,25 @@ const DailyVisibilityView = {
     performAnalysis(data) {
         const messageDiv = document.getElementById('daily-visibility-message');
 
-        // The sun doesn't set: say so in place of the night, so no earlier
-        // night is left on screen under this date (Issue #376)
-        if (data.noNight) {
+        // A minor planet's orbit is fetched when missing or a day old, and
+        // the night worked out again with it (Issue #462)
+        if (data.target) {
+            MinorPlanetOrbits.refresh([data.target]).then(changed => {
+                if (changed && this.currentData === data) this.recalculate();
+            });
+        }
+
+        // The sun doesn't set, or a minor planet has no orbit: say so in
+        // place of the night, so no earlier night is left on screen under
+        // this date (Issues #376, #462)
+        if (data.noNight || data.noPosition) {
             const card = document.createElement('div');
             card.className = 'card';
             const body = document.createElement('div');
             body.className = 'card-body';
-            body.textContent = `The sun doesn't set at ${data.locationName} on ${TimeUtils.formatDisplayDate(data.date)}, so there's no night to show.`;
+            body.textContent = data.noPosition
+                ? `${data.target.object}: ${MinorPlanetOrbits.noPositionText(data.target)}`
+                : `The sun doesn't set at ${data.locationName} on ${TimeUtils.formatDisplayDate(data.date)}, so there's no night to show.`;
             card.appendChild(body);
             messageDiv?.replaceChildren(card);
             if (messageDiv) messageDiv.style.display = 'block';
@@ -471,6 +484,11 @@ const DailyVisibilityView = {
 
         // Generate gradient timeline
         this.generateGradientTimeline(data);
+    },
+
+    /** Whether the night's data places the target: a moving target's ra is its track (Issue #462) */
+    hasCoords(data) {
+        return typeof data.ra === 'function' || (!isNaN(data.ra) && !isNaN(data.dec));
     },
 
     /**
@@ -529,12 +547,15 @@ const DailyVisibilityView = {
         const targetDEC = data.dec;
         const latitude = data.latitude;
         const longitude = data.longitude;
-        const hasCoords = !isNaN(targetRA) && !isNaN(targetDEC);
+        const hasCoords = this.hasCoords(data);
 
         const rows = [['Min altitude', `${data.minAltitude}°`]];
         // The window the card covers, on a night without astronomical darkness (Issue #376)
         const windowNote = DARK_WINDOWS[data.darkness].note;
         if (windowNote) rows.unshift([null, windowNote]);
+        // A near-Earth object's position is approximate this close (Issue #462)
+        const closeNote = MinorPlanetOrbits.closeApproachNote(targetRA, data.duskJD);
+        if (closeNote) rows.unshift([null, closeNote]);
 
         // Rise time
         if (data.neverRises) {
@@ -595,12 +616,14 @@ const DailyVisibilityView = {
         const separation = getMinMoonSeparation(startJD, endJD, data.ra, data.dec, data.latitude, data.longitude, -90);
 
         const moonPhase = getNightMoonPhase(data.duskJD, data.dawnJD);
+        // Sampled at the same point of every night so the dial steps evenly
+        const dialJD = (riseTime + setTime) / 2;
+        const target = positionAt(data.ra, data.dec, dialJD);
         const night = {
             moonUp: data.moonUp,
             separation: separation,
-            // Sampled at the same point of every night so the dial steps evenly
-            longitudeOffset: getMoonLongitudeOffset((riseTime + setTime) / 2, data.ra, data.dec),
-            eclipticLatitude: getEclipticCoordinates(data.ra, data.dec).latitude,
+            longitudeOffset: getMoonLongitudeOffset(dialJD, target.ra, target.dec),
+            eclipticLatitude: getEclipticCoordinates(target.ra, target.dec).latitude,
             illumination: moonPhase.illumination,
             waxing: moonPhase.phase < 180,
             latitude: data.latitude
@@ -698,7 +721,7 @@ const DailyVisibilityView = {
         const skyDark = ColorUtils.themeColor('--dv-sky-dark');
         const skyBright = ColorUtils.themeColor('--dv-sky-bright');
 
-        if (isNaN(targetRA) || isNaN(targetDEC)) {
+        if (!this.hasCoords(data)) {
             timeline.style.background = `linear-gradient(to right, ${skyDark}, ${ColorUtils.mix(skyDark, skyBright, APP_CONFIG.DV_SKY_DIM_FRACTION)}, ${skyBright})`;
             return;
         }
@@ -715,7 +738,8 @@ const DailyVisibilityView = {
             const moonPos = getMoonPosition(currentJD);
             const moonAltitude = getAltitude(currentJD, moonPos.ra, moonPos.dec, latitude, longitude);
             const targetAltitude = getAltitude(currentJD, targetRA, targetDEC, latitude, longitude);
-            const separation = getAngularSeparation(targetRA, targetDEC, moonPos.ra, moonPos.dec);
+            const target = positionAt(targetRA, targetDEC, currentJD);
+            const separation = getAngularSeparation(target.ra, target.dec, moonPos.ra, moonPos.dec);
 
             const moonPhase = getMoonPhase(currentJD);
 
@@ -800,7 +824,7 @@ const DailyVisibilityView = {
         const altitudeOutline = '5';       // width in pixels
         const altitudeLine = '2';          // width in pixels
 
-        if (isNaN(targetRA) || isNaN(targetDEC)) return;
+        if (!this.hasCoords(data)) return;
 
         // Check if horizon usage is enabled
         const useHorizon = data?.useHorizon ?? true;
@@ -908,7 +932,7 @@ const DailyVisibilityView = {
         const targetDEC = data.dec;
         const latitude = data.latitude;
         const longitude = data.longitude;
-        if (isNaN(targetRA) || isNaN(targetDEC)) return;
+        if (!this.hasCoords(data)) return;
         // Get timeline bounds from the timeline div
         const timelineStartJD = parseFloat(timeline.dataset.startJd);
         const timelineEndJD = parseFloat(timeline.dataset.endJd);

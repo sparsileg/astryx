@@ -95,14 +95,16 @@ const APP_CONFIG = {
     BEST_MONTHS_DEFAULT_SCORING: { altitude: 30, transitWeight: 0.60, darkHoursWeight: 0.40 },
     // Types whose catalogue RA/Dec is a placeholder (RA 0h, Dec 0°), not where
     // the object is: minor planets and the major planets move night to night.
-    // Search and Object Detail show them; Best Months and the planning views
-    // leave them out (Issues #374, #464)
+    // The views place them with getTargetPosition (Issue #462); the Optimizer
+    // leaves them out (Issues #374, #464)
     NO_FIXED_POSITION_TYPES: ['MPLAN', 'PLNET'],
     PLANET_TYPE: 'PLNET',   // the major planets, positioned by astro-planet.js (Issue #464)
     // Minor planet orbits from the Minor Planet Center (Issue #462): a saved
     // orbit is fetched again once it's this old; offline, it's used as it is
     MINOR_PLANET_ORBIT_CACHE_MS: 24 * 60 * 60 * 1000,
     MINOR_PLANET_ORBIT_KEY_PREFIX: 'mpcOrbit:',    // localStorage key, before the designation
+    // A view asks again for an orbit whose fetch failed after this long (Issue #462)
+    MINOR_PLANET_ORBIT_RETRY_MS: 5 * 60 * 1000,
     // Closer than this, a two-body position is flagged approximate (Issue #462)
     MINOR_PLANET_CLOSE_APPROACH_AU: 0.05,
     // Sky quality model (astro-sun.js), a heuristic ranking aid, not
@@ -214,6 +216,13 @@ const APP_CONFIG = {
     FOV_ANNOTATION_LABEL_GAP_PX: 3,
     FOV_ANNOTATION_LINE_PX: 1.5,
     FOV_ANNOTATION_HALO_PX: 3,
+    // A planet or minor planet in the Viewfinder (Issue #462 step 2): its
+    // track over the night marked every TRACK_STEP_HOURS, each mark
+    // TRACK_MARK_RADIUS_PX across, and the icon at its position
+    // MOVING_ICON_RADIUS_PX, in canvas pixels
+    FOV_TRACK_STEP_HOURS: 1,
+    FOV_TRACK_MARK_RADIUS_PX: 2.5,
+    FOV_MOVING_ICON_RADIUS_PX: 7,
 
     // Number of the top-ranked targets used to generate combinations
     TOP_RANKED_TARGETS: 37,

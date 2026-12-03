@@ -9,13 +9,18 @@
  * - findTargetRise/findTargetSet track a single rise and a single set;
  *   a below-threshold dip between two visible segments is handled
  *   separately by findVisibilityDip (see Issue #251).
+ * - A moving target (getTargetPosition) is placed at its position for each
+ *   time sampled (Issue #462); its position's own limits are in
+ *   astro-minor-planet.js and astro-planet.js. findTargetTransit finds its
+ *   transit to well under the search step; scanVisibility checks it at
+ *   every step, the sky's turning being no bound on its altitude's change.
  */
 
 /**
  * Whether a target's RA/Dec is where it is. A type in
- * APP_CONFIG.NO_FIXED_POSITION_TYPES (minor planets) moves night to night,
- * and the catalogue holds a placeholder for it, so nothing here may be
- * worked out for it (Issue #374). A record without a type (a saved
+ * APP_CONFIG.NO_FIXED_POSITION_TYPES (planets, minor planets) moves night
+ * to night, and the catalogue holds a placeholder for it (Issue #374): its
+ * position comes from getTargetPosition. A record without a type (a saved
  * reference) keeps its position.
  * @param {Object} target - a catalogue record, with its type
  * @returns {boolean}
@@ -25,12 +30,48 @@ function hasFixedPosition(target) {
 }
 
 /**
+ * Where a target is, in the form every astro-*.js function taking a
+ * target's raHours, decDeg takes it (Issue #462): a fixed target's catalogue
+ * RA/Dec; for a major planet, or a minor planet with an orbit, its track,
+ * jd => { ra, dec, distance, ... } seen from the observer (topocentric), as
+ * ra, with dec null (positionAt in astro-core.js).
+ * @param {Object} target - a catalogue record, with its type
+ * @param {Object|null} observer - { latitude, longitude, elevation }; null
+ *   for positions from the Earth's centre
+ * @param {Object|null} orbit - a minor planet's elements (MinorPlanetOrbits)
+ * @returns {Object|null} { ra, dec }, or null for a minor planet without an orbit
+ */
+function getTargetPosition(target, observer, orbit = null) {
+    if (hasFixedPosition(target)) return { ra: target.ra, dec: target.dec };
+    let at;
+    if (isMajorPlanet(target)) {
+        at = getPlanetTrack(target.object, observer);
+    } else if (orbit) {
+        at = getMinorPlanetTrack(orbit, observer);
+    } else {
+        return null;
+    }
+    // A search asks for the same instant more than once in a row
+    // (visibility, then altitude), so the last position is kept
+    let lastJD = null;
+    let last = null;
+    const track = jd => {
+        if (jd !== lastJD) {
+            last = at(jd);
+            lastJD = jd;
+        }
+        return last;
+    };
+    return { ra: track, dec: null };
+}
+
+/**
  * Find when target rises above minimum altitude (and horizon if provided) within search window
  * General-purpose version with explicit start/end times
  * @param {number} startJD - Search window start (Julian Date)
  * @param {number} endJD - Search window end (Julian Date)
- * @param {number} raHours - Target right ascension (hours)
- * @param {number} decDeg - Target declination (degrees)
+ * @param {number|Function} raHours - Target right ascension (hours), or a moving target's track (positionAt)
+ * @param {number|null} decDeg - Target declination (degrees)
  * @param {number} latitude - Observer latitude (degrees)
  * @param {number} longitude - Observer longitude (degrees)
  * @param {number} minAltitude - Minimum altitude threshold (degrees)
@@ -107,8 +148,8 @@ function findTargetSet(startJD, endJD, raHours, decDeg, latitude, longitude, min
  * them (Issue #405).
  * @param {number} startJD - Search window start (Julian Date)
  * @param {number} endJD - Search window end (Julian Date)
- * @param {number} raHours - Target right ascension (hours)
- * @param {number} decDeg - Target declination (degrees)
+ * @param {number|Function} raHours - Target right ascension (hours), or a moving target's track (positionAt)
+ * @param {number|null} decDeg - Target declination (degrees)
  * @param {number} latitude - Observer latitude (degrees)
  * @param {number} longitude - Observer longitude (degrees)
  * @param {number} minAltitude - Minimum altitude threshold (degrees)
@@ -132,8 +173,9 @@ function scanVisibility(startJD, endJD, raHours, decDeg, latitude, longitude, mi
     const low = Math.max(minAltitude, Math.min(...elevations));
     const high = Math.max(minAltitude, Math.max(...elevations));
     // The most altitude can change in a search step: the sky turns 360.99°
-    // a day, and altitude changes no faster than that (Issue #405)
-    const maxChangePerStep = 360 / SIDEREAL_DAY_RATIO * stepSize;
+    // a day, and altitude changes no faster than that (Issue #405). A moving
+    // target adds its own motion, so every step is checked (Issue #462)
+    const maxChangePerStep = typeof raHours === 'function' ? Infinity : 360 / SIDEREAL_DAY_RATIO * stepSize;
     const altitudeAt = jd => getAltitude(jd, raHours, decDeg, latitude, longitude);
 
     const stretches = [];
@@ -184,8 +226,8 @@ function scanVisibility(startJD, endJD, raHours, decDeg, latitude, longitude, mi
  * rise. See Issue #279.
  * @param {number} duskJD - Astronomical dusk (Julian Date), or any time
  *   whose stretch is wanted (findLongestNightVisibility)
- * @param {number} raHours - Target right ascension (hours)
- * @param {number} decDeg - Target declination (degrees)
+ * @param {number|Function} raHours - Target right ascension (hours), or a moving target's track (positionAt)
+ * @param {number|null} decDeg - Target declination (degrees)
  * @param {number} latitude - Observer latitude (degrees)
  * @param {number} longitude - Observer longitude (degrees)
  * @param {number} minAltitude - Minimum altitude threshold (degrees)
@@ -236,8 +278,8 @@ function findNightVisibility(duskJD, raHours, decDeg, latitude, longitude, minAl
  * between dusk and dawn gets findNightVisibility's stretch from dusk.
  * @param {number} duskJD - Start of the night (Julian Date)
  * @param {number} dawnJD - End of the night (Julian Date)
- * @param {number} raHours - Target right ascension (hours)
- * @param {number} decDeg - Target declination (degrees)
+ * @param {number|Function} raHours - Target right ascension (hours), or a moving target's track (positionAt)
+ * @param {number|null} decDeg - Target declination (degrees)
  * @param {number} latitude - Observer latitude (degrees)
  * @param {number} longitude - Observer longitude (degrees)
  * @param {number} minAltitude - Minimum altitude threshold (degrees)
@@ -264,8 +306,8 @@ function findLongestNightVisibility(duskJD, dawnJD, raHours, decDeg, latitude, l
  * below, as in findTargetRise/findTargetSet. See Issue #279.
  * @param {number} startJD - Window start (Julian Date)
  * @param {number} endJD - Window end (Julian Date)
- * @param {number} raHours - Target right ascension (hours)
- * @param {number} decDeg - Target declination (degrees)
+ * @param {number|Function} raHours - Target right ascension (hours), or a moving target's track (positionAt)
+ * @param {number|null} decDeg - Target declination (degrees)
  * @param {number} latitude - Observer latitude (degrees)
  * @param {number} longitude - Observer longitude (degrees)
  * @param {number} minAltitude - Minimum altitude threshold (degrees)
@@ -304,8 +346,8 @@ function getLowestAltitude(decDeg, latitude) {
  * target at or above minAltitude but behind the horizon (Issue #377)
  * @param {number} duskJD - Astronomical dusk
  * @param {number} dawnJD - Astronomical dawn
- * @param {number} raHours - Right ascension (hours)
- * @param {number} decDeg - Declination (degrees)
+ * @param {number|Function} raHours - Right ascension (hours), or a moving target's track (positionAt)
+ * @param {number|null} decDeg - Declination (degrees)
  * @param {number} latitude - Observer latitude (degrees)
  * @param {number} longitude - Observer longitude (degrees)
  * @param {number} minAltitude - Minimum altitude threshold (degrees)
@@ -323,6 +365,10 @@ function getBlockedMinutes(duskJD, dawnJD, raHours, decDeg, latitude, longitude,
     }
     return Math.round(blockedSteps * stepSize * 1440); // minutes per day
 }
+
+// Refinements of a moving target's transit: its RA changes by minutes of
+// time a day at most, so each one cuts the error a hundredfold (Issue #462)
+const TRACK_TRANSIT_ITERATIONS = 3;
 
 // The horizon line's base scan, every 5 minutes across a 24-hour timeline,
 // and the bisection steps that pin each kink in it (Issue #425)
@@ -351,8 +397,8 @@ const HORIZON_LINE_BISECT_STEPS = 30;
  * @param {number} minAltitude - Minimum altitude threshold (degrees)
  * @param {number} startJD - Window start (Julian Date)
  * @param {number} endJD - Window end (Julian Date)
- * @param {number} ra - Target right ascension (hours)
- * @param {number} dec - Target declination (degrees)
+ * @param {number|Function} ra - Target right ascension (hours), or a moving target's track (positionAt)
+ * @param {number|null} dec - Target declination (degrees)
  * @param {number} latitude - Observer latitude (degrees)
  * @param {number} longitude - Observer longitude (degrees)
  * @returns {Array<{jd:number, elev:number}>} Samples in time order
@@ -450,7 +496,7 @@ function getNoonToNoonWindow(dateStr, timezone, isDST) {
  * Find when target transits (crosses meridian, RA = LST) within search window
  * @param {number} startJD - Search window start (Julian Date)
  * @param {number} endJD - Search window end (Julian Date)
- * @param {number} raHours - Target right ascension (hours)
+ * @param {number|Function} raHours - Target right ascension (hours), or a moving target's track (positionAt)
  * @param {number} longitude - Observer longitude (degrees, West is negative)
  * @returns {number|null} JD when target transits, or null if not found
  */
@@ -458,9 +504,20 @@ function findTargetTransit(startJD, endJD, raHours, longitude) {
     // Transit: LST == RA. LST advances 24 sidereal hours per sidereal day,
     // i.e. 1 solar day advances LST by 24/0.9972695663 hours. Compute the
     // first transit at/after startJD directly — no scanning.
-    let dh = (raHours - getLST(startJD, longitude)) % 24;
-    if (dh < 0) dh += 24;
-    const transitJD = startJD + (dh / 24) * SIDEREAL_DAY_RATIO;
+    const firstTransit = ra => {
+        let dh = (ra - getLST(startJD, longitude)) % 24;
+        if (dh < 0) dh += 24;
+        return startJD + (dh / 24) * SIDEREAL_DAY_RATIO;
+    };
+    let transitJD;
+    if (typeof raHours === 'function') {
+        // A moving target: the transit of its RA at the last guess, from
+        // its RA at the start (Issue #462)
+        transitJD = startJD;
+        for (let n = 0; n < TRACK_TRANSIT_ITERATIONS; n++) transitJD = firstTransit(raHours(transitJD).ra);
+    } else {
+        transitJD = firstTransit(raHours);
+    }
     return transitJD <= endJD ? transitJD : null;
 }
 
@@ -471,15 +528,17 @@ function findTargetTransit(startJD, endJD, raHours, longitude) {
  * end of the window. The window must be shorter than a sidereal day.
  * @param {number} startJD - Window start (normally astronomical dusk)
  * @param {number} endJD - Window end (normally astronomical dawn)
- * @param {number} raHours - Target right ascension (hours)
- * @param {number} decDeg - Target declination (degrees)
+ * @param {number|Function} raHours - Target right ascension (hours), or a moving target's track (positionAt)
+ * @param {number|null} decDeg - Target declination (degrees)
  * @param {number} latitude - Observer latitude (degrees)
  * @param {number} longitude - Observer longitude (degrees, West is negative)
  * @returns {Object} { altitude: degrees, jd: when }
  */
 function getPeakAltitude(startJD, endJD, raHours, decDeg, latitude, longitude) {
     const transitJD = findTargetTransit(startJD, endJD, raHours, longitude);
-    if (transitJD !== null) return { altitude: 90 - Math.abs(latitude - decDeg), jd: transitJD };
+    if (transitJD !== null) {
+        return { altitude: 90 - Math.abs(latitude - positionAt(raHours, decDeg, transitJD).dec), jd: transitJD };
+    }
     const startAltitude = getAltitude(startJD, raHours, decDeg, latitude, longitude);
     const endAltitude = getAltitude(endJD, raHours, decDeg, latitude, longitude);
     return startAltitude >= endAltitude ? { altitude: startAltitude, jd: startJD } : { altitude: endAltitude, jd: endJD };
@@ -490,7 +549,7 @@ function getPeakAltitude(startJD, endJD, raHours, decDeg, latitude, longitude) {
  * near 24 is a transit in the middle of the night. Best Months and Yearly
  * Observability both score transit time with this (Issue #370).
  * @param {number} midnightJD - The night's solar midnight
- * @param {number} raHours - Target right ascension (hours)
+ * @param {number|Function} raHours - Target right ascension (hours), or a moving target's track (positionAt)
  * @param {number} longitude - Observer longitude (degrees, West is negative)
  * @returns {number} Hours after solar midnight
  */
@@ -507,24 +566,28 @@ function getTransitHour(midnightJD, raHours, longitude) {
  * @param {number|null} duskJD - Astronomical dusk, or null for no darkness
  * @param {number|null} dawnJD - Astronomical dawn, or null for no darkness
  * @param {number} longitude - Observer longitude (degrees, West is negative)
- * @returns {Object} { cosLST: number[], sinLST: number[], stepHours: the
- *   hours between samples }, empty without darkness
+ * @returns {Object} { jds: number[], cosLST: number[], sinLST: number[],
+ *   stepHours: the hours between samples }, empty without darkness; jds
+ *   place a moving target at each sample (Issue #462)
  */
 function getNightSamples(duskJD, dawnJD, longitude) {
+    const jds = [];
     const cosLST = [];
     const sinLST = [];
-    if (duskJD === null || dawnJD === null) return { cosLST, sinLST, stepHours: 0 };
+    if (duskJD === null || dawnJD === null) return { jds, cosLST, sinLST, stepHours: 0 };
 
     // The night in equal slices of about DARK_HOURS_STEP_MINUTES, sampled at
     // both ends of each, dusk and dawn included (Issue #304)
     const count = Math.max(1, Math.round((dawnJD - duskJD) * 1440 / APP_CONFIG.DARK_HOURS_STEP_MINUTES));
     const width = (dawnJD - duskJD) / count;
     for (let i = 0; i <= count; i++) {
-        const lst = hoursToRadians(getLST(duskJD + i * width, longitude));
+        const jd = duskJD + i * width;
+        const lst = hoursToRadians(getLST(jd, longitude));
+        jds.push(jd);
         cosLST.push(Math.cos(lst));
         sinLST.push(Math.sin(lst));
     }
-    return { cosLST, sinLST, stepHours: width * 24 };
+    return { jds, cosLST, sinLST, stepHours: width * 24 };
 }
 
 /**
@@ -532,8 +595,8 @@ function getNightSamples(duskJD, dawnJD, longitude) {
  * that counts "dark hours" uses this (Best Months, Yearly Observability,
  * the To-Do list), so they agree.
  * @param {Object} samples - From getNightSamples
- * @param {number} raHours - Target right ascension (hours)
- * @param {number} decDeg - Target declination (degrees)
+ * @param {number|Function} raHours - Target right ascension (hours), or a moving target's track (positionAt)
+ * @param {number|null} decDeg - Target declination (degrees)
  * @param {number} latitude - Observer latitude (degrees)
  * @param {number} minAltitude - Minimum altitude (degrees)
  * @param {Array} [horizonArray] - Horizon profile; the target must clear it
@@ -542,31 +605,14 @@ function getNightSamples(duskJD, dawnJD, longitude) {
  *   longest unbroken stretch
  */
 function getHoursAboveAltitude(samples, raHours, decDeg, latitude, minAltitude, horizonArray = null) {
-    // sin(alt) = sin(dec)sin(lat) + cos(dec)cos(lat)cos(LST - RA)
-    const dec = degreesToRadians(decDeg);
-    const lat = degreesToRadians(latitude);
-    const ra = hoursToRadians(raHours);
-    const a = Math.sin(dec) * Math.sin(lat);
-    const b = Math.cos(dec) * Math.cos(lat);
-    const cosRA = Math.cos(ra);
-    const sinRA = Math.sin(ra);
-    const sinMin = Math.sin(degreesToRadians(minAltitude));
+    // A moving target is placed at its position for each sample (Issue #462)
+    const above = typeof raHours === 'function'
+        ? i => {
+            const { ra, dec } = raHours(samples.jds[i]);
+            return aboveAltitudeAtSample(samples, ra, dec, latitude, minAltitude, horizonArray)(i);
+        }
+        : aboveAltitudeAtSample(samples, raHours, decDeg, latitude, minAltitude, horizonArray);
     const { stepHours } = samples;
-
-    // How far above minAltitude the target is at sample i (in sin(alt))
-    const aboveMin = i => a + b * (samples.cosLST[i] * cosRA + samples.sinLST[i] * sinRA) - sinMin;
-
-    // With a horizon profile, how far above the higher of minAltitude and
-    // the profile at the target's azimuth; Best Months never passes one
-    const aboveHorizon = i => {
-        const cosHA = samples.cosLST[i] * cosRA + samples.sinLST[i] * sinRA;
-        const sinHA = samples.sinLST[i] * cosRA - samples.cosLST[i] * sinRA;
-        const azimuth = (radiansToDegrees(Math.atan2(-Math.cos(dec) * sinHA,
-            Math.sin(dec) * Math.cos(lat) - Math.cos(dec) * Math.sin(lat) * cosHA)) + 360) % 360;
-        const floor = Math.max(minAltitude, getHorizonElevationAtAzimuth(azimuth, horizonArray));
-        return a + b * cosHA - Math.sin(degreesToRadians(floor));
-    };
-    const above = horizonArray === null ? aboveMin : aboveHorizon;
 
     // Each slice counts the part of it the target is up, its rise or set
     // found between the slice's two samples, so a run is measured to the
@@ -596,6 +642,38 @@ function getHoursAboveAltitude(samples, raHours, decDeg, latitude, minAltitude, 
         start = end;
     }
     return { totalHours, longestHours };
+}
+
+/**
+ * For getHoursAboveAltitude: how far above minAltitude (and the horizon
+ * profile, if any) a position is at sample i of a night, in sin(alt)
+ * @returns {Function} i => sin(alt) - sin(floor)
+ */
+function aboveAltitudeAtSample(samples, raHours, decDeg, latitude, minAltitude, horizonArray) {
+    // sin(alt) = sin(dec)sin(lat) + cos(dec)cos(lat)cos(LST - RA)
+    const dec = degreesToRadians(decDeg);
+    const lat = degreesToRadians(latitude);
+    const ra = hoursToRadians(raHours);
+    const a = Math.sin(dec) * Math.sin(lat);
+    const b = Math.cos(dec) * Math.cos(lat);
+    const cosRA = Math.cos(ra);
+    const sinRA = Math.sin(ra);
+    const sinMin = Math.sin(degreesToRadians(minAltitude));
+
+    // How far above minAltitude the target is at sample i (in sin(alt))
+    const aboveMin = i => a + b * (samples.cosLST[i] * cosRA + samples.sinLST[i] * sinRA) - sinMin;
+
+    // With a horizon profile, how far above the higher of minAltitude and
+    // the profile at the target's azimuth; Best Months never passes one
+    const aboveHorizon = i => {
+        const cosHA = samples.cosLST[i] * cosRA + samples.sinLST[i] * sinRA;
+        const sinHA = samples.sinLST[i] * cosRA - samples.cosLST[i] * sinRA;
+        const azimuth = (radiansToDegrees(Math.atan2(-Math.cos(dec) * sinHA,
+            Math.sin(dec) * Math.cos(lat) - Math.cos(dec) * Math.sin(lat) * cosHA)) + 360) % 360;
+        const floor = Math.max(minAltitude, getHorizonElevationAtAzimuth(azimuth, horizonArray));
+        return a + b * cosHA - Math.sin(degreesToRadians(floor));
+    };
+    return horizonArray === null ? aboveMin : aboveHorizon;
 }
 
 // ----------------------------------------------------------------------

@@ -1,0 +1,147 @@
+/**
+ * moving-targets.test.js
+ * Planets and minor planets in the views (Issue #462 step 2): the shared
+ * position at a time (getTargetPosition), and Daily Visibility, Yearly
+ * Observability and the Viewfinder placing Mars and Ceres where
+ * getPlanetPosition and getMinorPlanetPosition put them at the times each
+ * samples. Fixed targets keep their results: the snapshot and consistency
+ * tests hold those.
+ */
+
+const { test } = require('node:test');
+const assert = require('node:assert');
+const { loadApp, get } = require('./lib/app-context');
+const { SITES } = require('./lib/sites');
+
+const NOW = '2026-12-03T02:00:00Z';     // 21:00 at home, in darkness
+const context = loadApp([
+    'js/config.js',
+    'js/settings-manager.js',
+    'js/best-months.js',
+    'js/utils-time.js',
+    'js/astro-core.js',
+    'js/astro-moon.js',
+    'js/astro-sun.js',
+    'js/astro-target.js',
+    'js/astro-minor-planet.js',
+    'js/astro-planet.js',
+    'js/minor-planet-orbits.js',
+    'js/yearly-observability-calculations.js',
+    'js/daily-visibility-calculations.js',
+    'js/fov-calculations.js',
+    'js/fov-annotation.js',
+    'js/fov-controller.js',
+], [], { now: NOW });
+const { MinorPlanetOrbits, Daily, Yearly, FOVView, A } = get(context, `({
+    MinorPlanetOrbits, Daily: DailyVisibilityCalculations, Yearly: YearlyObservabilityCalculations, FOVView,
+    A: { getTargetPosition, getPlanetPosition, getMinorPlanetPosition, getAltitude, getPeakAltitude, positionAt, dateToJD }
+})`);
+
+const HOME = { ...SITES.home, horizon: get(context, 'APP_CONFIG.NOTIONAL_HORIZON') };
+const MARS = { object: 'Mars', catalogue: 'Planet', type: 'PLNET', ra: 0, dec: 0 };
+const CERES = { object: 'MP 1', common: 'Ceres', catalogue: 'Minor Planet', type: 'MPLAN', ra: 0, dec: 0 };
+const M42 = { object: 'M 42', type: 'BRTNB', ra: 5.588, dec: -5.39 };
+const CERES_ORBIT = MinorPlanetOrbits.parse(require('./fixtures/mpc/get-orb-ceres.json'));
+
+// Ceres' orbit saved, as the desktop app saves it
+const storage = new Map([[get(context, 'APP_CONFIG.MINOR_PLANET_ORBIT_KEY_PREFIX') + '1',
+    JSON.stringify({ orbit: CERES_ORBIT, fetchedAt: Date.parse(NOW) })]]);
+Object.assign(context, {
+    localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value), removeItem: () => {} },
+    window: {},
+    App: { currentView: null },
+    VisibilityTargets: { currentTarget: null },
+    DataManager: { getLocation: () => HOME },
+});
+get(context, 'SettingsManager').settings.selectedLocation = 'Home';
+
+/** Each target's position at a time, worked out in full */
+const exactly = {
+    Mars: jd => A.getPlanetPosition('Mars', jd, HOME),
+    'MP 1': jd => A.getMinorPlanetPosition(CERES_ORBIT, jd, HOME),
+};
+
+const arcsecApart = (a, b) => {
+    let dRa = (a.ra - b.ra) * 15;
+    dRa -= 360 * Math.round(dRa / 360);
+    return Math.hypot(dRa * Math.cos(b.dec * Math.PI / 180), a.dec - b.dec) * 3600;
+};
+// A track's interpolation adds well under an arcsecond (astro-minor-planet.js)
+const TRACK_TOLERANCE_ARCSEC = 1;
+const ALTITUDE_TOLERANCE_DEG = 0.01;
+// Rise and set are scanned minute by minute: at most a quarter degree of
+// altitude at the home site
+const MINUTE_OF_ALTITUDE_DEG = 0.25;
+
+test('getTargetPosition: a fixed target is itself, a planet and a minor planet a track, none without an orbit (Issue #462)', () => {
+    const fixed = A.getTargetPosition(M42, HOME);
+    assert.deepStrictEqual({ ...fixed }, { ra: 5.588, dec: -5.39 });
+    for (const target of [MARS, CERES]) {
+        const position = A.getTargetPosition(target, HOME, target === CERES ? CERES_ORBIT : null);
+        assert.strictEqual(typeof position.ra, 'function');
+        assert.strictEqual(position.dec, null);
+        for (let jd = 2461377.5; jd < 2461407.5; jd += 0.37) {
+            assert.ok(arcsecApart(position.ra(jd), exactly[target.object](jd)) < TRACK_TOLERANCE_ARCSEC, `${target.object} ${jd}`);
+            assert.deepStrictEqual({ ...A.positionAt(position.ra, position.dec, jd) }, { ...position.ra(jd) });
+        }
+    }
+    assert.strictEqual(A.getTargetPosition(CERES, HOME), null);
+    assert.strictEqual(MinorPlanetOrbits.positionOf({ ...CERES, object: 'MP 99' }, HOME), null);
+});
+
+test('Daily Visibility rises, sets and peaks a planet and a minor planet where they are at those times (Issue #462 step 2)', () => {
+    for (const [target, dateStr] of [[MARS, '2027-02-10'], [CERES, '2026-12-02']]) {
+        const data = Daily.assembleSkyglowData(target, dateStr, 'Home', 20, false);
+        assert.strictEqual(typeof data.ra, 'function');
+        assert.ok(data.riseJD !== null && data.setJD !== null, `${target.object} rises and sets`);
+        // At 20° to the scan's minute, the track's altitude the full position's
+        for (const jd of [data.riseJD, data.setJD]) {
+            const { ra, dec } = exactly[target.object](jd);
+            const altitude = A.getAltitude(jd, ra, dec, HOME.latitude, HOME.longitude);
+            assert.ok(Math.abs(altitude - 20) < MINUTE_OF_ALTITUDE_DEG, `${target.object} at 20° at ${jd}: ${altitude}`);
+            assert.ok(Math.abs(A.getAltitude(jd, data.ra, data.dec, HOME.latitude, HOME.longitude) - altitude) < ALTITUDE_TOLERANCE_DEG);
+        }
+        const peak = A.getPeakAltitude(data.duskJD, data.dawnJD, data.ra, data.dec, HOME.latitude, HOME.longitude);
+        const { ra, dec } = exactly[target.object](peak.jd);
+        assert.ok(Math.abs(A.getAltitude(peak.jd, ra, dec, HOME.latitude, HOME.longitude) - peak.altitude) < ALTITUDE_TOLERANCE_DEG);
+    }
+    // No orbit: says so instead
+    const none = Daily.assembleSkyglowData({ ...CERES, object: 'MP 99' }, '2026-12-02', 'Home', 20, false);
+    assert.strictEqual(none.noPosition, true);
+});
+
+test('Yearly Observability\'s nightly peak follows a planet and a minor planet; a fixed target\'s is as before (Issue #462 step 2)', () => {
+    const inputs = position => ({ ...HOME, ra: position.ra, dec: position.dec, targetType: 'MPLAN', minAltitude: 30 });
+    for (const target of [MARS, CERES]) {
+        const { data } = Yearly.calculateYearlyAltitudeData(inputs(MinorPlanetOrbits.positionOf(target, HOME)));
+        // Each night's peak as the full position at every time gives it
+        for (const night of [data[0], data[100], data[250]]) {
+            const isDST = get(context, 'SettingsManager').isDSTOnDate(night.date, HOME);
+            const duskJD = get(context, 'findAstronomicalDusk')(night.date, HOME.latitude, HOME.longitude, HOME.timezone, isDST);
+            const dawnJD = get(context, 'findNextAstronomicalDawn')(night.date, HOME.latitude, HOME.longitude, HOME.timezone, isDST);
+            const peak = A.getPeakAltitude(duskJD, dawnJD, exactly[target.object], null, HOME.latitude, HOME.longitude);
+            assert.ok(Math.abs(night.targetAltitude - peak.altitude) < ALTITUDE_TOLERANCE_DEG, `${target.object} night ${night.dayIndex}`);
+        }
+        const peaks = data.map(night => night.targetAltitude);
+        assert.ok(new Set(peaks.map(p => p.toFixed(1))).size > 10, `${target.object}'s peak changes over the year`);
+    }
+    const fixed = Yearly.calculateYearlyAltitudeData(inputs(MinorPlanetOrbits.positionOf(M42, HOME))).data;
+    const raw = Yearly.calculateYearlyAltitudeData({ ...HOME, ra: 5.588, dec: -5.39, targetType: 'MPLAN', minAltitude: 30 }).data;
+    assert.deepStrictEqual(fixed.map(n => n.targetAltitude), raw.map(n => n.targetAltitude));
+});
+
+test('The Viewfinder places a planet and a minor planet where they are now, with the night\'s hourly track (Issue #462 step 2)', () => {
+    const nowJD = A.dateToJD(new (get(context, 'Date'))());
+    for (const target of [MARS, CERES]) {
+        const placed = FOVView.placeTarget(target);
+        assert.strictEqual(placed.moving, true);
+        assert.strictEqual(FOVView.placedAt.jd, nowJD, 'at the time now, in darkness');
+        assert.ok(arcsecApart(placed, exactly[target.object](nowJD)) < TRACK_TOLERANCE_ARCSEC);
+        assert.ok(FOVView.trackMarks.length >= 10, `${FOVView.trackMarks.length} hourly marks`);
+        assert.match(FOVView.trackMarks[0].label, /^\d\d:00$/);
+        assert.notDeepStrictEqual({ ...FOVView.trackMarks[0], label: '' }, { ...FOVView.trackMarks.at(-1), label: '' });
+    }
+    assert.strictEqual(FOVView.placeTarget(M42), M42);
+    assert.deepStrictEqual([...FOVView.trackMarks], []);
+    assert.strictEqual(FOVView.placeTarget({ ...CERES, object: 'MP 99' }), null);
+});

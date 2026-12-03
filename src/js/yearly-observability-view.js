@@ -129,13 +129,15 @@ const YearlyObservabilityView = {
         // The view's dropdown while it's open; Settings Min Altitude when entering the view
         const yoLabel = document.getElementById('yo-min-alt-label');
         const minAltitude = yoLabel ? parseFloat(yoLabel.textContent) : SettingsManager.getGlobalMinAltitude();
+        // A moving target's track, placing it on each night (Issue #462)
+        const position = this.currentTarget ? MinorPlanetOrbits.positionOf(this.currentTarget, location) : null;
 
         return {
             targetName: this.currentTarget ? this.currentTarget.object : '',
             targetCommonName: this.currentTarget ? this.currentTarget.common : null,
             targetType: this.currentTarget ? this.currentTarget.type : null,
-            ra: this.currentTarget ? this.currentTarget.ra : null,
-            dec: this.currentTarget ? this.currentTarget.dec : null,
+            ra: position?.ra ?? null,
+            dec: position?.dec ?? null,
             latitude: location ? location.latitude : null,
             longitude: location ? location.longitude : null,
             timezone: location ? location.timezone : null,
@@ -159,7 +161,19 @@ const YearlyObservabilityView = {
             return;
         }
 
-        if (isNaN(inputs.ra) || isNaN(inputs.dec)) {
+        // A minor planet's orbit is fetched when missing or a day old, and
+        // the year worked out again with it; till then the graph says why
+        // there's none (Issue #462)
+        const target = this.currentTarget;
+        MinorPlanetOrbits.refresh([target]).then(fetched => {
+            if (fetched && this.currentTarget === target) this.calculateYearly();
+        });
+        if (inputs.ra === null && MinorPlanetOrbits.needsOrbit(target)) {
+            this.showNoPosition(target);
+            return;
+        }
+
+        if (typeof inputs.ra !== 'function' && (isNaN(inputs.ra) || isNaN(inputs.dec))) {
             UIManager.showToast('Please select a valid target with coordinates', 'error');
             return;
         }
@@ -189,6 +203,16 @@ const YearlyObservabilityView = {
 
         // Display the yearly observability graph
         this.displayYearlyObservabilityGraph(altitudeData, inputs);
+    },
+
+    /** In place of the graph: why a minor planet has no position (Issue #462) */
+    showNoPosition(target) {
+        this.lastGraphData = null;
+        const targetNameEl = document.getElementById('yo-target-name');
+        if (targetNameEl) targetNameEl.textContent = target.object + (target.common ? ` (${target.common})` : '');
+        const subtitleEl = document.getElementById('yo-subtitle');
+        if (subtitleEl) subtitleEl.textContent = MinorPlanetOrbits.noPositionText(target);
+        document.getElementById('yearly-observability-graph')?.replaceChildren();
     },
 
     /**

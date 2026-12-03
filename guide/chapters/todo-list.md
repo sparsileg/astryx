@@ -58,9 +58,10 @@ in two:
   That applies to targets that never drop below your minimum altitude
   (circumpolar targets) too: on a night with under two hours of
   darkness, nothing is Observable.
-- **Not Observable** holds the rest. A minor planet or a planet is listed
-  there with "position changes nightly, not computed" in place of its
-  times: the To Do List doesn't work out where it is yet.
+- **Not Observable** holds the rest. A planet or a minor planet is timed
+  where it is through the night, like any other target. A minor planet
+  without its orbit (in the web app, or before the desktop app has fetched
+  it) is listed here, with the reason in place of its times.
 
 The minimum altitude here is the **Min Altitude** in Settings.
 

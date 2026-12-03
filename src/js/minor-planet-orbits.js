@@ -9,9 +9,88 @@
  * The MPC's get-orb API takes a GET with a JSON body, which a webview's
  * fetch can't send, so the desktop app asks through its fetch_mpc_orbit
  * command and the web app can't ask at all yet.
+ *
+ * The views place a target with positionOf, at once from the saved orbit,
+ * and call refresh to fetch a missing or day-old one, calculating again
+ * when it brings a new orbit (Issue #462 step 2).
  */
 
 const MinorPlanetOrbits = {
+
+    // Fetches under way by designation, and the last fetch's note and
+    // failure time, for the views (Issue #462)
+    _fetching: new Map(),
+    _notes: new Map(),
+    _failedAt: new Map(),
+
+    /** Whether a target is a minor planet, whose position needs an orbit */
+    needsOrbit(target) {
+        return !hasFixedPosition(target) && !isMajorPlanet(target);
+    },
+
+    /**
+     * A target's position for the astro-*.js functions (getTargetPosition),
+     * topocentric from a location. A minor planet uses its saved orbit,
+     * however old (refresh fetches a newer one).
+     * @param {Object} target - a catalogue record
+     * @param {Object|null} location - { latitude, longitude, elevation }
+     * @returns {Object|null} { ra, dec }; null for a minor planet with no orbit
+     */
+    positionOf(target, location) {
+        const orbit = this.needsOrbit(target) ? this._load(this.designation(target))?.orbit ?? null : null;
+        return getTargetPosition(target, location ?? null, orbit);
+    },
+
+    /**
+     * Fetch the orbit of each minor planet among targets that has none saved,
+     * or one a day old, unless its last fetch failed less than
+     * APP_CONFIG.MINOR_PLANET_ORBIT_RETRY_MS ago.
+     * @param {Object[]} targets - catalogue records, any type
+     * @returns {Promise<boolean>} whether a fetch was made, so a view
+     *   calculates again with its orbit, or says why there's none
+     */
+    async refresh(targets) {
+        const now = Date.now();
+        const fetches = [];
+        for (const target of targets) {
+            if (!this.needsOrbit(target)) continue;
+            const designation = this.designation(target);
+            const saved = this._load(designation);
+            if (saved && now - saved.fetchedAt < APP_CONFIG.MINOR_PLANET_ORBIT_CACHE_MS) continue;
+            if (now - (this._failedAt.get(designation) ?? -Infinity) < APP_CONFIG.MINOR_PLANET_ORBIT_RETRY_MS) continue;
+            if (!this._fetching.has(designation)) {
+                this._fetching.set(designation, this.get(target).then(({ note }) => {
+                    this._fetching.delete(designation);
+                    this._notes.set(designation, note);
+                    if (note) this._failedAt.set(designation, Date.now());
+                }));
+            }
+            fetches.push(this._fetching.get(designation));
+        }
+        await Promise.all(fetches);
+        return fetches.length > 0;
+    },
+
+    /**
+     * The warning a view shows for a minor planet inside
+     * APP_CONFIG.MINOR_PLANET_CLOSE_APPROACH_AU at a time, or null
+     * @param {number|Function} ra - positionOf's ra: a moving target's track
+     */
+    closeApproachNote(ra, jd) {
+        if (typeof ra !== 'function') return null;
+        const { approximate, distance } = ra(jd);
+        return approximate
+            ? `${distance.toFixed(3)} AU from the Earth: its position is approximate this close; check it against JPL Horizons.`
+            : null;
+    },
+
+    /** What a view shows for a minor planet positionOf can't place */
+    noPositionText(target) {
+        const designation = this.designation(target);
+        if (this._fetching.has(designation)) return 'Fetching the orbit…';
+        const note = this._notes.get(designation);
+        return note ? `No orbit: ${note}` : 'No orbit yet';
+    },
 
     /** The MPC designation for a catalogue minor planet: "MP 4" is 4 */
     designation(target) {

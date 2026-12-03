@@ -6,6 +6,10 @@
 const FOVView = {
     followsCurrentTarget: true,     // redraws on current-target-changed
     currentTarget: null,
+    // A planet or minor planet: when it's placed, and its night's track
+    // as { ra, dec, label } marks (Issue #462 step 2)
+    placedAt: null,
+    trackMarks: [],
     showDSS: false,
     showTarget: true,
     annotate: false,                // the Annotate checkbox, remembered (Issue #465)
@@ -83,7 +87,7 @@ const FOVView = {
             // Always load last selected target to pick up any change since last visit
             VisibilityTargets.loadLastTarget();
             if (VisibilityTargets.currentTarget) {
-                this.currentTarget = VisibilityTargets.currentTarget;
+                this.currentTarget = this.placeTarget(VisibilityTargets.currentTarget);
                 this.displayTargetInfo();
             }
         }
@@ -465,12 +469,72 @@ const FOVView = {
     },
 
     /**
+     * The target as the view draws it. A planet or minor planet is placed
+     * where it is at the time now, during tonight's darkness, or else at
+     * the middle of the coming night, with its track over the night;
+     * a minor planet with no orbit yet is held back while its orbit is
+     * fetched, and the view drawn again with it (Issue #462 step 2)
+     * @returns {Object|null} the target, or a copy at the placed RA/Dec
+     */
+    placeTarget(target) {
+        this.placedAt = null;
+        this.trackMarks = [];
+        this._unplaced = null;
+        if (hasFixedPosition(target)) return target;
+
+        const location = DataManager.getLocation(SettingsManager.getSelectedLocation());
+        const position = MinorPlanetOrbits.positionOf(target, location);
+        MinorPlanetOrbits.refresh([target]).then(fetched => {
+            if (fetched && VisibilityTargets.currentTarget === target && App.currentView === this) this.render();
+        });
+        if (!position) {
+            this._unplaced = target;
+            return null;
+        }
+        const nowJD = dateToJD(new Date());
+        const night = location ? this.nightAround(location) : null;
+        const inNight = night && nowJD >= night.duskJD && nowJD <= night.dawnJD;
+        const jd = night && !inNight ? (night.duskJD + night.dawnJD) / 2 : nowJD;
+        if (night) {
+            const step = APP_CONFIG.FOV_TRACK_STEP_HOURS / 24;
+            for (let markJD = Math.ceil(night.duskJD / step) * step; markJD <= night.dawnJD; markJD += step) {
+                const { ra, dec } = position.ra(markJD);
+                this.trackMarks.push({ ra, dec, label: TimeUtils.formatLocalTime(jdToDate(markJD), location) });
+            }
+        }
+        this.placedAt = { jd, location, note: MinorPlanetOrbits.closeApproachNote(position.ra, jd) };
+        const { ra, dec } = position.ra(jd);
+        return { ...target, ra, dec, moving: true };
+    },
+
+    /**
+     * The darkest window of the night under way at a location, or of the
+     * coming one after local noon
+     * @returns {Object|null} { duskJD, dawnJD }
+     */
+    nightAround(location) {
+        const now = new Date();
+        const local = new Date(now.getTime() + TimeUtils.locationOffsetHours(now, location) * 3600000);
+        if (local.getUTCHours() < 12) local.setUTCDate(local.getUTCDate() - 1);
+        const localDate = new Date(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), 12);
+        const isDST = SettingsManager.isDSTOnDate(localDate, location);
+        return findDarkestWindow(localDate, location.latitude, location.longitude, location.timezone, isDST);
+    },
+
+    /**
      * Display current target info
      */
     displayTargetInfo() {
         const targetInfoDiv = document.getElementById('fov-target-info');
         if (!targetInfoDiv) return;
 
+        if (this._unplaced) {
+            const note = document.createElement('p');
+            note.className = 'fov-placeholder';
+            note.textContent = `${this._unplaced.object}: ${MinorPlanetOrbits.noPositionText(this._unplaced)}`;
+            targetInfoDiv.replaceChildren(note);
+            return;
+        }
         if (!this.currentTarget) {
             targetInfoDiv.innerHTML = '<p class="fov-placeholder">No target selected. Please select a target from Target Selection.</p>';
             return;
@@ -505,6 +569,13 @@ const FOVView = {
             ['Object:', objectText],
             ['Size:', sizeMax > 0 ? `${sizeMax.toFixed(1)} × ${sizeMin.toFixed(1)} arcmin` : 'Unknown']
         ];
+        // When a planet or minor planet is shown where it is (Issue #462 step 2)
+        if (this.placedAt) {
+            const { jd, location, note } = this.placedAt;
+            const when = location ? TimeUtils.formatLocalTimeWithDate(jdToDate(jd), location) : MinorPlanetOrbits.formatUTC(jdToDate(jd).getTime());
+            const track = this.trackMarks.length ? '; marks show the night hourly' : '';
+            rows.push(['Position:', `at ${when}${track}${note ? `. ${note}` : ''}`]);
+        }
         const grid = document.createElement('div');
         grid.className = 'fov-target-rows';
         for (const [label, value] of rows) {
@@ -633,7 +704,7 @@ const FOVView = {
             tanHeightArcmin: fovData.tanHeightArcmin,
             angleDeg: FOVCanvas.dragBoxAngle
         }) : [];
-        FOVCanvas.render(fovData, targetForCanvas, annotations);
+        FOVCanvas.render(fovData, targetForCanvas, annotations, this.placedTrack(fovData));
 
         const moonNote = document.getElementById('fov-moon-note');
         if (moonNote) {
@@ -918,6 +989,24 @@ ${targetRows}
         if (FOVCanvas.dragBox && this._widerCenter) {
             this.showCenterCoords(this.dragBoxCenter(fovData));
         }
+    },
+
+    /**
+     * A planet's or minor planet's track marks in the Actual frame, placed
+     * as Annotate places objects, with Target size ticked (Issue #462 step 2)
+     * @returns {Object[]} { frameX, frameY, label }
+     */
+    placedTrack(fovData) {
+        if (!this.showTarget || !this.trackMarks.length) return [];
+        const frame = {
+            ...this.frameCenter(),
+            tanWidthArcmin: fovData.tanWidthArcmin,
+            tanHeightArcmin: fovData.tanHeightArcmin,
+            angleDeg: FOVCanvas.dragBoxAngle
+        };
+        return this.trackMarks
+            .map(mark => ({ label: mark.label, ...FOVAnnotation.placeInFrame(frame, mark.ra, mark.dec) }))
+            .filter(mark => mark.frameX !== undefined);
     },
 
     /**

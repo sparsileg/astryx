@@ -28,6 +28,24 @@ const SIDEREAL_DAY_RATIO = 0.9972695663; // solar days per sidereal day
 const OBLIQUITY_J2000_DEG = 23.4393;     // mean obliquity of the ecliptic at J2000
 
 // ============================================================================
+// Moving targets (Issue #462)
+// ============================================================================
+
+/**
+ * A target's RA/Dec at a time. Every function in astro-*.js that takes a
+ * target's raHours, decDeg also takes a moving target (a planet, a minor
+ * planet): raHours is then its track, jd => { ra, dec }, and decDeg is null
+ * (getTargetPosition in astro-target.js gives either form).
+ * @param {number|Function} raHours - RA (hours), or a moving target's track
+ * @param {number|null} decDeg - Dec (degrees), null with a track
+ * @param {number} jd - Julian Date
+ * @returns {Object} { ra: hours, dec: degrees }
+ */
+function positionAt(raHours, decDeg, jd) {
+    return typeof raHours === 'function' ? raHours(jd) : { ra: raHours, dec: decDeg };
+}
+
+// ============================================================================
 // Unit Conversion Functions
 // ============================================================================
 
@@ -261,13 +279,15 @@ function getAngularSeparation(ra1, dec1, ra2, dec2) {
 /**
  * Calculate altitude of a celestial object
  * @param {number} jd - Julian Date
- * @param {number} raHours - Right ascension in hours
- * @param {number} decDeg - Declination in degrees
+ * @param {number|Function} raHours - Right ascension in hours, or a moving target's track (positionAt)
+ * @param {number|null} decDeg - Declination in degrees
  * @param {number} latitude - Observer's latitude in degrees
  * @param {number} longitude - Observer's longitude in degrees (West is negative)
  * @returns {number} Altitude in degrees
  */
 function getAltitude(jd, raHours, decDeg, latitude, longitude) {
+    // A moving target's position at the time (Issue #462)
+    if (typeof raHours === 'function') ({ ra: raHours, dec: decDeg } = raHours(jd));
     const lst = getLST(jd, longitude);
     let hourAngle = lst - raHours;
 
@@ -285,8 +305,8 @@ function getAltitude(jd, raHours, decDeg, latitude, longitude) {
 /**
  * Calculate azimuth of a celestial object
  * @param {number} jd - Julian Date
- * @param {number} raHours - Right ascension in hours
- * @param {number} decDeg - Declination in degrees
+ * @param {number|Function} raHours - Right ascension in hours, or a moving target's track (positionAt)
+ * @param {number|null} decDeg - Declination in degrees
  * @param {number} latitude - Observer's latitude in degrees
  * @param {number} longitude - Observer's longitude in degrees (West is negative)
  * @returns {number} Azimuth in degrees (0° = North, 90° = East, 180° = South, 270° = West)
@@ -299,13 +319,15 @@ function getAzimuth(jd, raHours, decDeg, latitude, longitude) {
  * Altitude and azimuth together, from one sidereal time and one set of sines
  * (Issue #315). The same numbers as getAltitude and getAzimuth.
  * @param {number} jd - Julian Date
- * @param {number} raHours - Right ascension in hours
- * @param {number} decDeg - Declination in degrees
+ * @param {number|Function} raHours - Right ascension in hours, or a moving target's track (positionAt)
+ * @param {number|null} decDeg - Declination in degrees
  * @param {number} latitude - Observer's latitude in degrees
  * @param {number} longitude - Observer's longitude in degrees (West is negative)
  * @returns {Object} { altitude, azimuth } in degrees (azimuth 0° = North, 90° = East)
  */
 function getAltAz(jd, raHours, decDeg, latitude, longitude) {
+    // A moving target's position at the time (Issue #462)
+    if (typeof raHours === 'function') ({ ra: raHours, dec: decDeg } = raHours(jd));
     const lst = getLST(jd, longitude);
     let hourAngle = lst - raHours;
 
@@ -424,8 +446,8 @@ function isAboveHorizon(altitude, azimuth, minAltitude, horizonArray) {
  * isAboveHorizon at an instant, computing azimuth only when a horizon
  * profile needs it (Issue #315)
  * @param {number} jd - Julian Date
- * @param {number} raHours - Right ascension in hours
- * @param {number} decDeg - Declination in degrees
+ * @param {number|Function} raHours - Right ascension in hours, or a moving target's track (positionAt)
+ * @param {number|null} decDeg - Declination in degrees
  * @param {number} latitude - Observer's latitude in degrees
  * @param {number} longitude - Observer's longitude in degrees (West is negative)
  * @param {number} minAltitude - Minimum altitude constraint in degrees

@@ -217,8 +217,8 @@ function getNightMoonPhase(duskJD, dawnJD) {
  * the target is at or above minAltitude — the worst case for imaging.
  * @param {number} startJD - Window start (normally astronomical dusk)
  * @param {number} endJD - Window end (normally astronomical dawn)
- * @param {number} raHours - Target right ascension (hours)
- * @param {number} decDeg - Target declination (degrees)
+ * @param {number|Function} raHours - Target right ascension (hours), or a moving target's track (positionAt)
+ * @param {number|null} decDeg - Target declination (degrees)
  * @param {number} latitude - Observer latitude (degrees)
  * @param {number} longitude - Observer longitude (degrees, West is negative)
  * @param {number} minAltitude - Minimum target altitude (degrees)
@@ -237,7 +237,8 @@ function getMinMoonSeparation(startJD, endJD, raHours, decDeg, latitude, longitu
         const jd = Math.min(startJD + i * stepSize, endJD);
         if (getAltitude(jd, raHours, decDeg, latitude, longitude) < minAltitude) return;
         const moonPos = getMoonPosition(jd);
-        const separation = getAngularSeparation(raHours, decDeg, moonPos.ra, moonPos.dec);
+        const target = positionAt(raHours, decDeg, jd);
+        const separation = getAngularSeparation(target.ra, target.dec, moonPos.ra, moonPos.dec);
         if (minSeparation === null || separation < minSeparation) {
             minSeparation = separation;
             minIndex = i;
@@ -371,14 +372,15 @@ function getEclipticCoordinates(raHours, decDeg) {
  * the moon is approaching (it moves east about 13° a day), positive once it
  * has passed; it runs smoothly through 0 and ±180 over a lunar month.
  * @param {number} jd - Julian Date
- * @param {number} raHours - Target right ascension (hours)
- * @param {number} decDeg - Target declination (degrees)
+ * @param {number|Function} raHours - Target right ascension (hours), or a moving target's track (positionAt)
+ * @param {number|null} decDeg - Target declination (degrees)
  * @returns {number} Degrees, -180 to 180
  */
 function getMoonLongitudeOffset(jd, raHours, decDeg) {
     const moonPos = getMoonPosition(jd);
+    const target = positionAt(raHours, decDeg, jd);
     const offset = getEclipticCoordinates(moonPos.ra, moonPos.dec).longitude -
-        getEclipticCoordinates(raHours, decDeg).longitude;
+        getEclipticCoordinates(target.ra, target.dec).longitude;
     return ((offset + 540) % 360) - 180;
 }
 

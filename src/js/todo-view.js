@@ -382,27 +382,37 @@ const ToDoView = {
 
         const nightSamples = getNightSamples(duskJD, dawnJD, location.longitude);
 
+        // A minor planet's orbit is fetched when missing or a day old, and
+        // the night worked out again with it (Issue #462 step 2)
+        MinorPlanetOrbits.refresh(toDoTargets).then(fetched => {
+            if (fetched && App.currentView === this) this.renderToDoList();
+        });
+
         // Calculate rise/set times for each target
         toDoTargets.forEach(target => {
-            // No position, so no rise or set: listed as not observable (Issue #374)
-            if (!hasFixedPosition(target)) {
+            // A planet or minor planet where it is at each time (Issue #462 step 2)
+            const position = MinorPlanetOrbits.positionOf(target, location);
+            // A minor planet with no orbit: listed as not observable, saying why
+            if (!position) {
                 notObservable.push({
-                    target: target, riseJD: dawnJD, setJD: dawnJD, riseTime: 'N/A', setTime: 'N/A',
-                    timesText: 'position changes nightly, not computed', darkHours: 0, isCircumpolar: false
+                    target: target, position: null, riseJD: dawnJD, setJD: dawnJD, riseTime: 'N/A', setTime: 'N/A',
+                    timesText: MinorPlanetOrbits.noPositionText(target), darkHours: 0, isCircumpolar: false
                 });
                 return;
             }
 
             // Clearing the horizon profile too, as Daily Visibility does with Horizon ticked (Issue #375)
             // The longest stretch in the night, as the Optimizer and Daily Visibility take it (Issue #380)
-            const { riseJD, setJD } = findLongestNightVisibility(duskJD, dawnJD, target.ra, target.dec,
+            const { riseJD, setJD } = findLongestNightVisibility(duskJD, dawnJD, position.ra, position.dec,
                                                   location.latitude, location.longitude, minAltitude, location.horizon);
 
-            // Never below minAltitude, from its lower culmination (Issue #375)
-            const isCircumpolar = getLowestAltitude(target.dec, location.latitude) >= minAltitude;
+            // Never below minAltitude, from its lower culmination (Issue #375);
+            // a moving target's Dec at the middle of the night
+            const dec = positionAt(position.ra, position.dec, (duskJD + dawnJD) / 2).dec;
+            const isCircumpolar = getLowestAltitude(dec, location.latitude) >= minAltitude;
 
             // Longest unbroken stretch above altitude in darkness
-            const darkHours = getHoursAboveAltitude(nightSamples, target.ra, target.dec, location.latitude, minAltitude,
+            const darkHours = getHoursAboveAltitude(nightSamples, position.ra, position.dec, location.latitude, minAltitude,
                                                     location.horizon).longestHours;
 
             // Format rise/set times
@@ -423,6 +433,7 @@ const ToDoView = {
 
             const targetInfo = {
                 target: target,
+                position: position,
                 riseJD: riseJD || duskJD,
                 setJD: setJD || dawnJD,
                 riseTime: riseTimeStr,
@@ -769,7 +780,7 @@ const ToDoView = {
             ctx.strokeRect(barX, barY, barWidth, barHeight);
 
             // Draw altitude graph inside bar
-            this.drawAltitudeGraph(ctx, info.target, barX, barY, barWidth, barHeight, duskJD, dawnJD, location);
+            if (info.position) this.drawAltitudeGraph(ctx, info.position, barX, barY, barWidth, barHeight, duskJD, dawnJD, location);
 
             ctx.fillStyle = barColors.text;
             ctx.font = `${SettingsManager.scaledPx(12)}px sans-serif`;
@@ -840,7 +851,7 @@ const ToDoView = {
     /**
      * Draw altitude graph inside a chart bar for a target.
      * @param {CanvasRenderingContext2D} ctx
-     * @param {Object} target - target object with ra, dec
+     * @param {Object} position - { ra, dec }, or a moving target's track (getTargetPosition)
      * @param {number} barX - left edge of bar in canvas pixels
      * @param {number} barY - top edge of bar in canvas pixels
      * @param {number} barWidth - width of bar in canvas pixels
@@ -849,7 +860,7 @@ const ToDoView = {
      * @param {number} dawnJD - end of window (JD)
      * @param {Object} location - location object with latitude, longitude
      */
-    drawAltitudeGraph(ctx, target, barX, barY, barWidth, barHeight, duskJD, dawnJD, location) {
+    drawAltitudeGraph(ctx, position, barX, barY, barWidth, barHeight, duskJD, dawnJD, location) {
         const samplePoints = APP_CONFIG.TODO_ALTITUDE_SAMPLE_POINTS;
         const style = APP_CONFIG.TODO_ALTITUDE_GRAPH_STYLE;
         const alpha = APP_CONFIG.TODO_ALTITUDE_GRAPH_ALPHA;
@@ -862,7 +873,7 @@ const ToDoView = {
         const points = [];
         for (let i = 0; i <= samplePoints; i++) {
             const jd = duskJD + (i / samplePoints) * (dawnJD - duskJD);
-            const alt = getAltitude(jd, target.ra, target.dec, location.latitude, location.longitude);
+            const alt = getAltitude(jd, position.ra, position.dec, location.latitude, location.longitude);
             // Map alt 0-90 to bar coordinates (bottom to top of bar)
             const clampedAlt = Math.max(0, Math.min(90, alt));
             const px = barX + (i / samplePoints) * barWidth;

@@ -118,3 +118,16 @@ function getPlanetPosition(name, jd, observer = null) {
         errorArcmin: PLANET_ERROR_ARCMIN[key],
     };
 }
+
+/**
+ * A major planet's track from a site (getAstrometricTrack in
+ * astro-minor-planet.js), each position as getPlanetPosition gives it
+ * (Issue #462 step 2)
+ * @returns {Function} jd (UTC) => { ra, dec, distance, errorArcmin }
+ */
+function getPlanetTrack(name, observer) {
+    const key = name.toLowerCase();
+    const elements = PLANET_ELEMENTS[key];
+    const track = getAstrometricTrack(jdTT => getStandishHeliocentric(elements, jdTT), observer);
+    return jd => ({ ...track(jd), errorArcmin: PLANET_ERROR_ARCMIN[key] });
+}

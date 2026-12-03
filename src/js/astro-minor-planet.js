@@ -24,6 +24,13 @@
  * - TT - UTC is fixed at 69.184 s (leap seconds since 2017), good while no
  *   leap second is added; it moves a main-belt position under 1".
  * - Elliptic orbits only (e < 1).
+ * - A track (getAstrometricTrack, which the views sample, Issue #462 step 2)
+ *   interpolates linearly between geocentric positions worked out once
+ *   every TRACK_NODE_DAYS, adding the site's parallax at the time itself,
+ *   with the light-time from the Earth's centre (the site changes it by
+ *   0.02 s at most). That adds well under an arcsecond farther than
+ *   APP_CONFIG.MINOR_PLANET_CLOSE_APPROACH_AU; closer, each position is
+ *   worked out in full.
  */
 
 const GAUSS_GRAVITATIONAL_CONSTANT = 0.01720209895;      // rad/day, k
@@ -38,6 +45,7 @@ const MOON_MASS_FRACTION = 0.0121505856;                   // Moon / (Earth + Mo
 const LIGHT_TIME_ITERATIONS = 3;
 const KEPLER_TOLERANCE_RAD = 1e-12;
 const KEPLER_MAX_ITERATIONS = 50;
+const TRACK_NODE_DAYS = 1 / 24;                            // a track's geocentric positions, hourly
 
 // The Earth-Moon barycentre's mean elements and rates per Julian century
 // from J2000 (E. M. Standish, "Keplerian Elements for Approximate Positions
@@ -200,6 +208,15 @@ function eclipticToEquatorial(v) {
  * @returns {Object} { ra: hours, dec: degrees, distance: AU }
  */
 function getAstrometricPosition(heliocentricAt, jd, observer) {
+    return equatorialToPosition(getAstrometricVector(heliocentricAt, jd, observer));
+}
+
+/**
+ * As getAstrometricPosition, as an equatorial J2000 vector from the
+ * observer to the body
+ * @returns {Object} { x, y, z } in AU
+ */
+function getAstrometricVector(heliocentricAt, jd, observer) {
     const jdTT = jd + TT_MINUS_UTC_DAYS;
     const earth = getEarthHeliocentric(jdTT);
     const site = observer ? getObserverGeocentric(jd, observer) : { x: 0, y: 0, z: 0 };
@@ -213,11 +230,51 @@ function getAstrometricPosition(heliocentricAt, jd, observer) {
         d = { x: p.x - from.x, y: p.y - from.y, z: p.z - from.z };
         lightTime = Math.hypot(d.x, d.y, d.z) / SPEED_OF_LIGHT_AU_PER_DAY;
     }
-    const eq = eclipticToEquatorial(d);
+    return eclipticToEquatorial(d);
+}
+
+/** RA/Dec and distance of an equatorial vector: { ra: hours, dec: degrees, distance: AU } */
+function equatorialToPosition(eq) {
     const distance = Math.hypot(eq.x, eq.y, eq.z);
     let ra = radiansToDegrees(Math.atan2(eq.y, eq.x)) / 15;
     if (ra < 0) ra += 24;
     return { ra, dec: radiansToDegrees(Math.asin(eq.z / distance)), distance };
+}
+
+/**
+ * A solar system body's track from a site, for sampling at many times
+ * (Issue #462 step 2): the same positions as getAstrometricPosition, within
+ * the limits in this file's header, for a fraction of the work. Geocentric
+ * positions are worked out once every TRACK_NODE_DAYS and kept.
+ * @param {Function} heliocentricAt - jdTT => its heliocentric J2000
+ *   ecliptic { x, y, z } in AU
+ * @param {Object|null} observer - { latitude, longitude, elevation }, or
+ *   null for positions from the Earth's centre
+ * @returns {Function} jd (UTC) => { ra: hours, dec: degrees, distance: AU }
+ */
+function getAstrometricTrack(heliocentricAt, observer) {
+    const nodes = new Map();
+    const node = k => {
+        let v = nodes.get(k);
+        if (!v) {
+            v = getAstrometricVector(heliocentricAt, k * TRACK_NODE_DAYS, null);
+            nodes.set(k, v);
+        }
+        return v;
+    };
+    return jd => {
+        const k = Math.floor(jd / TRACK_NODE_DAYS);
+        const f = jd / TRACK_NODE_DAYS - k;
+        const a = node(k);
+        const b = node(k + 1);
+        const geo = { x: a.x + f * (b.x - a.x), y: a.y + f * (b.y - a.y), z: a.z + f * (b.z - a.z) };
+        if (Math.hypot(geo.x, geo.y, geo.z) < APP_CONFIG.MINOR_PLANET_CLOSE_APPROACH_AU) {
+            return getAstrometricPosition(heliocentricAt, jd, observer);
+        }
+        if (!observer) return equatorialToPosition(geo);
+        const site = eclipticToEquatorial(getObserverGeocentric(jd, observer));
+        return equatorialToPosition({ x: geo.x - site.x, y: geo.y - site.y, z: geo.z - site.z });
+    };
 }
 
 /**
@@ -233,4 +290,17 @@ function getAstrometricPosition(heliocentricAt, jd, observer) {
 function getMinorPlanetPosition(elements, jd, observer = null) {
     const position = getAstrometricPosition(jdTT => getMinorPlanetHeliocentric(elements, jdTT), jd, observer);
     return { ...position, approximate: position.distance < APP_CONFIG.MINOR_PLANET_CLOSE_APPROACH_AU };
+}
+
+/**
+ * A minor planet's track from a site (getAstrometricTrack), each position
+ * as getMinorPlanetPosition gives it (Issue #462 step 2)
+ * @returns {Function} jd (UTC) => { ra, dec, distance, approximate }
+ */
+function getMinorPlanetTrack(elements, observer) {
+    const track = getAstrometricTrack(jdTT => getMinorPlanetHeliocentric(elements, jdTT), observer);
+    return jd => {
+        const position = track(jd);
+        return { ...position, approximate: position.distance < APP_CONFIG.MINOR_PLANET_CLOSE_APPROACH_AU };
+    };
 }

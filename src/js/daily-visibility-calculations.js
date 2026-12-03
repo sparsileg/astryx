@@ -109,8 +109,10 @@ const DailyVisibilityCalculations = {
      * Called directly when navigating to Daily Visibility. On a night
      * without astronomical darkness it covers the darkest window there is,
      * named by `darkness`; when the sun doesn't set it's only
-     * { noNight: true } and the night's inputs (Issue #376). Null when the
-     * location is missing.
+     * { noNight: true } and the night's inputs (Issue #376); for a minor
+     * planet without an orbit, { noPosition: true, target } and the inputs
+     * (Issue #462). Null when the location is missing. ra is a moving
+     * target's track (getTargetPosition), placing it at each time sampled.
      */
     assembleSkyglowData(target, dateStr, locationName, minAltitude, useHorizon) {
         const location = DataManager.getLocation(locationName);
@@ -121,14 +123,19 @@ const DailyVisibilityCalculations = {
             return { noNight: true, date: dateStr, locationName, minAltitude, useHorizon };
         }
 
+        const position = MinorPlanetOrbits.positionOf(target, location);
+        if (!position) {
+            return { noPosition: true, target, date: dateStr, locationName, minAltitude, useHorizon };
+        }
+
         const horizonArray = (useHorizon && location.horizon) ? location.horizon : null;
 
         const dayResult = this.calculateSingleDay(
             dateStr,
             twilight.duskJD,
             twilight.dawnJD,
-            target.ra,
-            target.dec,
+            position.ra,
+            position.dec,
             location,
             minAltitude,
             horizonArray
@@ -139,8 +146,9 @@ const DailyVisibilityCalculations = {
             ...dayResult,
             targetName: target.object,
             commonName: target.common ?? '',
-            ra: target.ra,
-            dec: target.dec,
+            target,
+            ra: position.ra,
+            dec: position.dec,
             latitude: location.latitude,
             longitude: location.longitude,
             locationName: locationName,

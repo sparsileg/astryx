@@ -178,11 +178,15 @@ location, and how far to trust the position (about an arcminute; 3′ for
 Jupiter and 5′ for Saturn). A planet's Magnitude is at its brightest.
 
 For both, the Observability section says the position changes nightly in
-place of the Best Month. You can still pin them, put them on your To Do
-List, and add them to an Imaging Program, but Best Months, the Target
-Optimizer, the Sequence Planner, Daily Visibility, Yearly Observability and
-the Viewfinder leave them out: selecting one doesn't make it the Current
-Target.
+place of the Best Month. Selecting one makes it the Current Target, and
+Daily Visibility, Yearly Observability, the To Do List and the Viewfinder
+place it where it is at each time they work out, seen from your location.
+A minor planet needs its orbit for that: in the desktop app it's fetched
+when a view needs it ("Fetching the orbit…" meanwhile); in the web app, and
+with no orbit, those views say so in place of its times. Close to the
+Earth a minor planet's position is approximate, and the views say so.
+Best Months, the Target Optimizer and the Sequence Planner still leave them
+out.
 
 Close the window with **Close** or the Esc key. The results list is still
 underneath.
