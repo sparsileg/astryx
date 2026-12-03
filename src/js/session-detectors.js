@@ -299,6 +299,8 @@ const SessionDetectors = {
             const geo = session.geometry;
             if (!geo || !geo.lockPosition || !geo.frameSize) continue;
             const { x, y } = geo.lockPosition;
+            // Both in the session's own pixels: PHD2 writes a binned
+            // session's full size binned too (640 x 480 at Bin2, Issue #438)
             const { w, h } = geo.frameSize;
             const edgeDistance = Math.min(x, y, w - x, h - y);
 

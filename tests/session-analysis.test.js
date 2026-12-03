@@ -697,3 +697,36 @@ test('a sub left out for an unreadable time explains its number gap and its bloc
     assert.ok(!failed.includes('I1') && !failed.includes('I4'), `failed: ${failed.join(', ')}`);
     assert.strictEqual(asiair.parseFailures.filter(f => f.type === 'untimed_sub').length, 1);
 });
+
+// Issue #438, #440 item 4: PHD2 writes a binned session's frame size and
+// lock position both in binned pixels ("full size = 640 x 480" at Bin2;
+// in the corpus 79 Bin2 sessions lock no further out than 591, 426), so a
+// Bin2 lock near the right or bottom edge is measured against 640 x 480
+test('D15 flags a Bin2 lock near the right or bottom edge, measured against the binned frame', () => {
+    const Phd2LogParser = get(context, 'Phd2LogParser');
+    const session = (start, binning, w, h, x, y) => [
+        `Guiding Begins at 2026-07-23 ${start}:00`,
+        `Pixel scale = ${(6.29 * binning).toFixed(2)} arc-sec/px, Binning = ${binning}, Focal length = 123 mm`,
+        'Exposure = 2000 ms',
+        `Camera = ZWO ASI120MM Mini, gain = 61, full size = ${w} x ${h}, no dark, no defect map, pixel size = 3.8 um`,
+        'Mount = ZWO000, xAngle = 0.0, xRate = 1.30, yAngle = 90.0, yRate = 1.30, parity = +/?',
+        `Lock position = ${x}, ${y}, Star position = ${x}, ${y}, HFD = 4.00 px`,
+        'Frame,Time,mount,dx,dy,RARawDistance,DECRawDistance,RAGuideDistance,DECGuideDistance,RADuration,RADirection,DECDuration,DECDirection,XStep,YStep,StarMass,SNR,ErrorCode',
+        '1,2.00,"Mount",0.05,0.03,0.10,0.00,0.00,0.00,50,W,40,S,,,3000,40.0,0',
+        `Guiding Ends at 2026-07-23 ${start}:30`,
+    ];
+    const text = [
+        'PHD2 version, Log version 2.5. Log enabled at 2026-07-23 02:00:00',
+        ...session('02:00', 2, 640, 480, 620, 240),   // 20 px from the right
+        ...session('02:10', 2, 640, 480, 320, 465),   // 15 px from the bottom
+        ...session('02:20', 2, 640, 480, 320, 240),   // centered
+        ...session('02:30', 1, 1280, 960, 1250, 480), // Bin1, 30 px from the right
+        ...session('02:40', 1, 1280, 960, 620, 240),  // Bin1, clear of every edge
+    ].join('\n');
+    const findings = SessionDetectors.D15_lockPositionEdge({}, { phd2Parsed: Phd2LogParser.parse(text) });
+    assert.deepStrictEqual([...findings].map(f => f.title), [
+        'Guide session 1: lock position 20px from frame edge',
+        'Guide session 2: lock position 15px from frame edge',
+        'Guide session 4: lock position 30px from frame edge',
+    ]);
+});
