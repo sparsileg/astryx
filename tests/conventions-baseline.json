@@ -56,10 +56,9 @@
     "consoleLog": 1
   },
   "js/ui-manager.js": {
-    "staticStyleAttr": 2,
-    "styleLiteral": 17
+    "staticStyleAttr": 2
   },
   "index.html": {
-    "staticStyleAttr": 76
+    "staticStyleAttr": 70
   }
 }

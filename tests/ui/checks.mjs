@@ -1158,6 +1158,48 @@ const CHECKS = [
             assert.ok(!about.folderShown, 'database folder hidden on the web');
         },
     },
+    {
+        issue: 444, name: 'Keyboard: a sidebar view opens on Enter; a dropdown opens, moves, picks and closes back to its trigger; ≡ and a dialog take and give back the focus',
+        run: async page => {
+            const focused = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.className);
+            await page.focus('#sidebar-to-do-list');
+            await page.keyboard.press('Enter');
+            await page.waitForFunction(() => location.hash === '#todo');
+
+            const themeOpen = () => page.locator('#theme-dropdown').evaluate(d => d.classList.contains('open'));
+            await page.focus('#theme-dropdown-trigger');
+            await page.keyboard.press('Enter');
+            assert.ok(await themeOpen(), 'Enter opens the theme dropdown');
+            assert.strictEqual(await page.evaluate(() => document.activeElement.textContent), 'Dark', 'on the theme in use');
+            await page.keyboard.press('ArrowDown');
+            assert.strictEqual(await page.evaluate(() => document.activeElement.textContent), 'Light');
+            await page.keyboard.press('Escape');
+            assert.ok(!await themeOpen(), 'Escape closes it');
+            assert.strictEqual(await focused(), 'theme-dropdown-trigger');
+            await page.keyboard.press('ArrowDown');
+            await page.keyboard.press('ArrowDown');
+            await page.keyboard.press('Enter');
+            assert.ok(!await themeOpen(), 'a pick closes it');
+            assert.strictEqual(await page.locator('#theme-dropdown-label').textContent(), 'Light');
+            assert.strictEqual(await focused(), 'theme-dropdown-trigger');
+
+            await page.focus('#system-menu-btn');
+            await page.keyboard.press('Enter');
+            assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.action), 'settings');
+            await page.keyboard.press('End');
+            assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.action), 'about');
+            await page.keyboard.press('Enter');
+            assert.ok(await modalOpen(page), 'About opens');
+            const dialog = await page.evaluate(() => ({
+                role: document.activeElement.getAttribute('role'),
+                label: document.getElementById(document.activeElement.getAttribute('aria-labelledby'))?.textContent,
+            }));
+            assert.deepStrictEqual(dialog, { role: 'dialog', label: 'About' }, 'the dialog has the focus');
+            await page.keyboard.press('Escape');
+            await modalClosed(page);
+            assert.strictEqual(await focused(), 'system-menu-btn', 'the focus is back on ≡');
+        },
+    },
 ];
 
 // ---------------------------------------------------------------------------

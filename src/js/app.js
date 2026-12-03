@@ -266,6 +266,12 @@ const App = {
                     window.location.hash = `#${view}`;
                 }
             });
+            // Issue #444: Tab reaches each item, Enter or Space opens it
+            item.addEventListener('keydown', (e) => {
+                if (!Dropdown.isPickKey(e.key)) return;
+                e.preventDefault();
+                item.click();
+            });
         });
 
         // App title click returns to home

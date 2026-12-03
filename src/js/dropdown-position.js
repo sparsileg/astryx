@@ -8,7 +8,8 @@
  *
  * Also the one place open dropdowns close: a click anywhere closes every
  * open dropdown it isn't inside, so opening one closes the others, and
- * Escape closes them all (Issue #412).
+ * Escape closes them all (Issue #412), giving the focus back to the trigger
+ * of the one it was in (Issue #444).
  */
 
 const DropdownPosition = {
@@ -21,9 +22,16 @@ const DropdownPosition = {
             this.closeOpenMenus(e.target);
             requestAnimationFrame(() => this.placeOpenMenus());
         }, true);
+        // Captured first, so Escape closes only the dropdown, not a dialog it's in
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') this.closeOpenMenus(null);
-        });
+            if (e.key !== 'Escape') return;
+            const open = [...document.querySelectorAll('.astryx-dropdown.open')];
+            if (open.length === 0) return;
+            e.stopPropagation();
+            const focused = open.find(dropdown => dropdown.contains(document.activeElement));
+            this.closeOpenMenus(null);
+            focused?.querySelector('.astryx-dropdown-trigger').focus();
+        }, true);
     },
 
     /** Close every open dropdown that doesn't contain the given element. */

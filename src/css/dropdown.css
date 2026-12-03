@@ -92,6 +92,18 @@
     background: var(--card-hover);
 }
 
+/* Keyboard focus (Issue #444): the trigger outside, an item inside, as
+   the menu clips its overflow */
+.astryx-dropdown-trigger:focus-visible {
+    outline: 2px solid var(--focus-outline);
+    outline-offset: 2px;
+}
+
+.astryx-dropdown-item:focus-visible {
+    outline: 2px solid var(--focus-outline);
+    outline-offset: -2px;
+}
+
 .astryx-dropdown-item label {
     cursor: pointer;
     margin: 0;

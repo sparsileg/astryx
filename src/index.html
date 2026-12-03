@@ -104,38 +104,38 @@
 
         <div class="sidebar-content">
           <ul class="nav-list">
-            <li class="nav-item tooltip-host"
+            <li class="nav-item tooltip-host" tabindex="0"
                 id="sidebar-target-selection"
                 data-view="target-select"
                 data-tooltip-key="sb_tgtSelect">Target Selection</li>
-            <li class="nav-item tooltip-host" id="sidebar-to-do-list"
+            <li class="nav-item tooltip-host" tabindex="0" id="sidebar-to-do-list"
                 data-view="todo" data-tooltip-key="sb_todoList">To Do
               List</li>
-            <li class="nav-item tooltip-host"
+            <li class="nav-item tooltip-host" tabindex="0"
                 id="sidebar-yearly-observability"
                 data-view="yearly-observability"
                 data-tooltip-key="sb_yearlyObs">Yearly
               Observability</li>
-            <li class="nav-item tooltip-host"
+            <li class="nav-item tooltip-host" tabindex="0"
                 id="sidebar-daily-visibility"
                 data-view="daily-visibility"
                 data-tooltip-key="sb_dailyVis">Daily Visibility</li>
-            <li class="nav-item tooltip-host" id="sidebar-viewfinder"
+            <li class="nav-item tooltip-host" tabindex="0" id="sidebar-viewfinder"
                 data-view="fov"
                 data-tooltip-key="sb_fov">Viewfinder</li>
-            <li class="nav-item tooltip-host"
+            <li class="nav-item tooltip-host" tabindex="0"
                 id="sidebar-target-optimizer" data-view="optimizer"
                 data-tooltip-key="sb_tgtOpt">Target Optimizer</li>
-            <li class="nav-item tooltip-host"
+            <li class="nav-item tooltip-host" tabindex="0"
                 id="sidebar-sequence-planner" data-view="seqplan"
                 data-tooltip-key="sb_seqPlanner">Sequence Planner</li>
-            <li class="nav-item tooltip-host" id="sidebar-imaging-log"
+            <li class="nav-item tooltip-host" tabindex="0" id="sidebar-imaging-log"
                 data-view="imaging-log"
                 data-tooltip-key="sb_imgLog">Imaging Log</li>
-            <li class="nav-item tooltip-host" id="sidebar-log-analysis"
+            <li class="nav-item tooltip-host" tabindex="0" id="sidebar-log-analysis"
                 data-view="log-analysis"
                 data-tooltip-key="sb_logAnalysis">Log Analysis</li>
-            <li class="nav-item tooltip-host" id="sidebar-utilities"
+            <li class="nav-item tooltip-host" tabindex="0" id="sidebar-utilities"
                 data-view="utilities"
                 data-tooltip-key="sb_utils">Utilities</li>
           </ul>
@@ -229,7 +229,7 @@
 
       <!-- Modal for dialogs -->
       <div id="modal" class="modal">
-        <div class="modal-content">
+        <div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
           <div class="modal-header">
             <div class="modal-header-left">
               <h3 id="modal-title">Modal Title</h3>
@@ -1697,8 +1697,8 @@
 
       <!-- Calculate Best Months Template -->
       <template id="best-months-template">
-        <div style="max-width: 550px;">
-          <p style="margin-bottom: 1rem; color: var(--text-secondary); line-height: 1.5;">
+        <div class="best-months">
+          <p class="best-months-intro">
             Calculates best observing month and visibility window for all
             targets viewable from the specified location. The scoring is
             based on type-specific weighted scoring of sky position,
@@ -1713,9 +1713,9 @@
             see the User Guide under Help in the menu.<br><br>
           </p>
 
-          <div style="display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem;">
-            <label style="white-space: nowrap;">Location:</label>
-            <div class="astryx-dropdown" id="best-months-location-dropdown" style="flex: 1; max-width: 200px;">
+          <div class="best-months-location-row">
+            <label>Location:</label>
+            <div class="astryx-dropdown" id="best-months-location-dropdown">
               <div class="astryx-dropdown-trigger" id="best-months-location-trigger">
                 <span id="best-months-location-label">Select...</span>
                 <span class="astryx-dropdown-arrow">▼</span>
@@ -1729,7 +1729,7 @@
           </div>
 
           <!-- Progress indicator (hidden initially) -->
-          <div id="best-months-progress">
+          <div id="best-months-progress" hidden>
             <div class="best-months-progress-track">
               <div id="best-months-progress-bar"></div>
             </div>
@@ -1741,11 +1741,11 @@
           </div>
 
           <!-- Results (hidden initially) -->
-          <div id="best-months-results">
+          <div id="best-months-results" hidden>
           </div>
         </div>
         <div class="form-actions">
-          <button class="btn-danger" data-action="cancel-calc" style="display: none;">Cancel</button>
+          <button class="btn-danger" data-action="cancel-calc" hidden>Cancel</button>
         </div>
       </template>
       <!-- end of Calculate Best Months template -->

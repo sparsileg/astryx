@@ -4,8 +4,10 @@
  * trigger opens and closes, picking an item updates the label, marks it
  * when asked and calls back, a disabled item does nothing, and with
  * DropdownPosition's capture listener only one dropdown is open at a time.
- * The page is a small stand-in DOM: elements with classes, a parent, and
- * click listeners that bubble until one stops propagation.
+ * From the keyboard (Issue #444): open, move, pick, and Escape back to the
+ * trigger. The page is a small stand-in DOM: elements with classes, a
+ * parent, listeners that bubble until one stops propagation, and the
+ * focused element.
  */
 
 const { test } = require('node:test');
@@ -13,7 +15,10 @@ const assert = require('node:assert');
 const { loadApp, get } = require('./lib/app-context');
 
 class El {
-    constructor(className = '', parent = null) {
+    constructor(className = '', parent = null, tag = 'div') {
+        this.tag = tag;
+        this.hidden = false;
+        this.attributes = {};
         this.classes = new Set(className.split(' ').filter(Boolean));
         this.children = [];
         this.parent = parent;
@@ -29,8 +34,9 @@ class El {
             toggle: (c, force = !classes.has(c)) => { force ? classes.add(c) : classes.delete(c); return force; },
         };
     }
-    // Selectors used by the code under test: '.a' or '.a.b'
+    // Selectors used by the code under test: '.a', '.a.b' or a tag name
     matches(selector) {
+        if (!selector.startsWith('.')) return this.tag === selector;
         return selector.split('.').filter(Boolean).every(c => this.classes.has(c));
     }
     descendants() {
@@ -47,11 +53,15 @@ class El {
         return false;
     }
     addEventListener(type, fn) { this.listeners.push({ type, fn }); }
+    setAttribute(name, value) { this.attributes[name] = value; }
+    focus() { page.activeElement = this; }
+    click() { click(this); }
 }
 
 const body = new El();
 const captureListeners = {};
 const page = {
+    activeElement: null,
     addEventListener: (type, fn) => { captureListeners[type] = fn; },
     querySelectorAll: selector => body.querySelectorAll(selector),
 };
@@ -70,6 +80,23 @@ function click(target) {
     for (let el = target; el && !stopped; el = el.parent) {
         el.listeners.filter(l => l.type === 'click').forEach(l => l.fn(event));
     }
+}
+
+// A key on the focused element: the document's capture listener, then
+// the element's listeners and its ancestors', until one stops propagation
+function press(key, target = page.activeElement) {
+    let stopped = false;
+    let prevented = false;
+    const event = {
+        key, target,
+        stopPropagation: () => { stopped = true; },
+        preventDefault: () => { prevented = true; },
+    };
+    captureListeners.keydown(event);
+    for (let el = target; el && !stopped; el = el.parent) {
+        el.listeners.filter(l => l.type === 'keydown').forEach(l => l.fn(event));
+    }
+    return { stopped, prevented };
 }
 
 // .astryx-dropdown > trigger (> label) + menu > items
@@ -147,7 +174,7 @@ test('A click outside closes it; so does Escape', () => {
     click(outside);
     assert.ok(!isOpen(d));
     click(d.trigger);
-    captureListeners.keydown({ key: 'Escape' });
+    press('Escape', outside);
     assert.ok(!isOpen(d));
 });
 
@@ -172,4 +199,99 @@ test('wireTrigger leaves the menu to its own handler, which keeps it open; close
     assert.ok(isOpen(d));
     Dropdown.close(d.dropdown);
     assert.ok(!isOpen(d));
+});
+
+test('The trigger is in the Tab order and says it opens a menu (Issue #444)', () => {
+    const d = makeDropdown(['a']);
+    Dropdown.wire(d.dropdown);
+    assert.strictEqual(d.trigger.tabIndex, 0);
+    assert.strictEqual(d.trigger.attributes.role, 'button');
+    assert.strictEqual(d.trigger.attributes['aria-haspopup'], 'true');
+});
+
+test('From the keyboard: Enter opens on the picked item, the arrows skip a disabled one, Enter picks (Issue #444)', () => {
+    const d = makeDropdown(['a', 'b', 'c', 'd']);
+    d.items[1].classList.add('selected');
+    d.items[2].classList.add('disabled');
+    const picked = [];
+    Dropdown.wire(d.dropdown, { label: d.label, markSelected: true, onSelect: item => picked.push(item.dataset.value) });
+    d.trigger.focus();
+    assert.ok(press('Enter').prevented);
+    assert.ok(isOpen(d));
+    assert.strictEqual(page.activeElement, d.items[1]);
+    assert.strictEqual(d.items[1].tabIndex, -1, 'made focusable');
+    press('ArrowDown');
+    assert.strictEqual(page.activeElement, d.items[3], 'the disabled item is skipped');
+    press('ArrowDown');
+    assert.strictEqual(page.activeElement, d.items[3], 'stays on the last');
+    press('Home');
+    assert.strictEqual(page.activeElement, d.items[0]);
+    press('ArrowUp');
+    assert.strictEqual(page.activeElement, d.items[0], 'stays on the first');
+    press('End');
+    press('ArrowUp');
+    assert.strictEqual(page.activeElement, d.items[1]);
+    assert.ok(press(' ').prevented, 'Space picks, and does not scroll');
+    assert.ok(!isOpen(d));
+    assert.strictEqual(d.label.textContent, 'Item b');
+    assert.deepStrictEqual(picked, ['b']);
+    assert.strictEqual(page.activeElement, d.trigger, 'the focus is back on the trigger, not a hidden item');
+    press('ArrowDown');
+    assert.strictEqual(page.activeElement, d.items[1], 'opens on the pick');
+    press('ArrowDown');
+    press('Enter');
+    assert.deepStrictEqual(selectedValues(d), ['d']);
+    assert.deepStrictEqual(picked, ['b', 'd']);
+    assert.strictEqual(page.activeElement, d.trigger);
+});
+
+test('Down opens on the first item when none is picked; Enter on the open trigger closes it (Issue #444)', () => {
+    const d = makeDropdown(['a', 'b']);
+    Dropdown.wire(d.dropdown);
+    d.trigger.focus();
+    press('ArrowDown');
+    assert.ok(isOpen(d));
+    assert.strictEqual(page.activeElement, d.items[0]);
+    d.trigger.focus();
+    press('Enter');
+    assert.ok(!isOpen(d));
+    assert.strictEqual(page.activeElement, d.trigger);
+    assert.ok(!press('a').prevented, 'other keys are left alone');
+});
+
+test('Escape closes the menu and gives the focus back to its trigger, and goes no further (Issue #444)', () => {
+    const d = makeDropdown(['a', 'b']);
+    Dropdown.wire(d.dropdown);
+    d.trigger.focus();
+    press('Enter');
+    press('ArrowDown');
+    assert.strictEqual(page.activeElement, d.items[1]);
+    assert.ok(press('Escape').stopped, 'a dialog the dropdown is in stays open');
+    assert.ok(!isOpen(d));
+    assert.strictEqual(page.activeElement, d.trigger);
+    assert.ok(!press('Escape').stopped, 'with no dropdown open, Escape goes on to the dialog');
+});
+
+test('A checkbox list moves between its checkboxes; Enter ticks, Space is the checkbox\'s own (Issue #444)', () => {
+    const d = makeDropdown(['a', 'b']);
+    const boxes = d.items.map(item => {
+        const box = new El('', item, 'input');
+        box.type = 'checkbox';
+        box.ticks = 0;
+        box.addEventListener('click', () => { box.ticks++; });
+        return box;
+    });
+    Dropdown.wireTrigger(d.dropdown);
+    d.menu.addEventListener('click', e => e.stopPropagation());
+    d.trigger.focus();
+    press('Enter');
+    assert.strictEqual(page.activeElement, boxes[0]);
+    press('ArrowDown');
+    assert.strictEqual(page.activeElement, boxes[1]);
+    press('Enter');
+    assert.strictEqual(boxes[1].ticks, 1);
+    assert.ok(isOpen(d), 'the list stays open');
+    assert.ok(!press(' ').prevented);
+    assert.strictEqual(boxes[1].ticks, 1, 'Space left to the browser, which ticks it once');
+    Dropdown.close(d.dropdown);
 });

@@ -36,6 +36,7 @@
 
     /* Focus Ring */
     --focus-ring: rgba(13, 110, 253, 0.25);
+    --focus-outline: var(--primary-color);  /* keyboard focus on views, dropdowns, menus (#444) */
 }
 
 body {

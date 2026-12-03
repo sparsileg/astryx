@@ -165,13 +165,16 @@
     opacity: 0;
     visibility: hidden;
     transform: translateY(-10px);
-    transition: all 0.2s ease;
+    /* Visible at once on opening, so the keyboard can focus its first item
+       (a transition starts hidden); hidden after the fade on closing (Issue #444) */
+    transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s 0.2s;
 }
 
 .system-menu.active {
     opacity: 1;
     visibility: visible;
     transform: translateY(0);
+    transition-delay: 0s;
 }
 
 

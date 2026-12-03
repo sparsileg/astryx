@@ -65,10 +65,38 @@
     outline-offset: 2px;
 }
 
+/* Calculate Best Months (Issue #444: was inline styles). The progress,
+   results and the Calculate/Cancel buttons are shown and hidden with
+   their hidden attribute */
+.best-months {
+    max-width: 550px;
+}
+
+.best-months-intro {
+    margin-bottom: 1rem;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+.best-months-location-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.best-months-location-row label {
+    white-space: nowrap;
+}
+
+.best-months-location-row .astryx-dropdown {
+    flex: 1;
+    max-width: 200px;
+}
+
 /* Calculate Best Months progress; its text is three lines, each shown only
    when set (Issue #318) */
 #best-months-progress {
-    display: none;
     margin-top: 1.5rem;
 }
 
@@ -110,7 +138,6 @@
 
 /* Best Months results (Issue #422) */
 #best-months-results {
-    display: none;
     margin-top: 1.5rem;
     padding: 1rem;
     background: var(--card-bg);

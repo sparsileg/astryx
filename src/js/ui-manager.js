@@ -5,6 +5,7 @@
 
 const UIManager = {
     currentModal: null,
+    _modalOpener: null,
 
     /**
      * Initialize UI components
@@ -150,6 +151,9 @@ const UIManager = {
                     this.closeSystemMenu();
                 } else {
                     this.openSystemMenu();
+                    // Issue #444: opened with Enter or Space (a click with no
+                    // mouse press), the focus goes to the first item
+                    if (e.detail === 0) Dropdown.focusItem(this.systemMenuItems()[0]);
                 }
             });
 
@@ -158,6 +162,23 @@ const UIManager = {
                 if (!systemMenu.contains(e.target) && !systemBtn.contains(e.target)) {
                     this.closeSystemMenu();
                 }
+            });
+
+            // Keyboard (Issue #444): Down on ≡ opens the menu too; the menu's
+            // keys are the dropdowns', and Escape closes it, back to ≡
+            systemBtn.addEventListener('keydown', (e) => {
+                if (e.key !== 'ArrowDown') return;
+                e.preventDefault();
+                if (!systemMenu.classList.contains('active')) this.openSystemMenu();
+                Dropdown.focusItem(this.systemMenuItems()[0]);
+            });
+            systemMenu.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    e.stopPropagation();
+                    this.closeSystemMenu();
+                    return;
+                }
+                Dropdown.menuKeydown(e, this.systemMenuItems());
             });
 
             // Populate tutorials submenu dynamically
@@ -270,13 +291,21 @@ const UIManager = {
         }
     },
 
+    /** The system menu's items on show: not hidden, and in an open submenu */
+    systemMenuItems() {
+        return [...document.querySelectorAll('#system-menu .menu-item')].filter(item => !item.hidden
+            && (!item.classList.contains('submenu-item') || item.parentElement.classList.contains('expanded')));
+    },
+
     /**
-     * Close system menu
+     * Close system menu. The focus, if it was in the menu, goes back to ≡
+     * (Issue #444)
      */
     closeSystemMenu() {
         const systemBtn = document.getElementById('system-menu-btn');
         const systemMenu = document.getElementById('system-menu');
         if (systemBtn && systemMenu) {
+            if (systemMenu.contains(document.activeElement)) systemBtn.focus();
             systemBtn.classList.remove('active');
             systemMenu.classList.remove('active');
             // Collapse all submenus
@@ -375,7 +404,10 @@ const UIManager = {
     /**
      * Open a modal with content from template. headerButton, when given, is
      * the caller's { label, action, disabled } button beside Close
-     * (#modal-save-btn), which calls onAction(action) (Issue #444)
+     * (#modal-save-btn), which calls onAction(action) (Issue #444).
+     * The dialog takes the focus; closeModal gives it back to what had it
+     * (for a system menu item, ≡), kept from the first of dialogs opened
+     * one over another (Issue #444)
      */
     openModal(templateId, title, onAction, headerButton) {
         const modal = document.getElementById('modal');
@@ -421,8 +453,13 @@ const UIManager = {
         }
 
         // Show modal
+        if (!this.currentModal) {
+            const opener = document.activeElement;
+            this._modalOpener = opener?.closest('#system-menu') ? document.getElementById('system-menu-btn') : opener;
+        }
         modal.classList.add('active');
         this.currentModal = templateId;
+        modal.querySelector('.modal-content').focus();
     },
 
     /**
@@ -444,6 +481,8 @@ const UIManager = {
         if (modal) {
             modal.classList.remove('active');
             this.currentModal = null;
+            this._modalOpener?.focus();
+            this._modalOpener = null;
         }
     },
 
@@ -863,17 +902,8 @@ const UIManager = {
         const minAltitude = SettingsManager.getGlobalMinAltitude();
         const minDarkHours = APP_CONFIG.MIN_CONTINUOUS_DARK_HOURS;
 
-        // Hide calculate button, show progress
-        const calculateBtn = modalBody.querySelector('[data-action="calculate"]');
-        const cancelBtn = modalBody.querySelector('[data-action="cancel-calc"]');
-        const progressDiv = modalBody.querySelector('#best-months-progress');
-        const resultsDiv = modalBody.querySelector('#best-months-results');
-
         this.showBestMonthsProgress(modalBody, 0, {});
-        if (calculateBtn) calculateBtn.style.display = 'none';
-        if (cancelBtn) cancelBtn.style.display = 'inline-block';
-        if (progressDiv) progressDiv.style.display = 'block';
-        if (resultsDiv) resultsDiv.style.display = 'none';
+        this.setBestMonthsRunning(modalBody, true);
 
         try {
             if (calculateAllLocations) {
@@ -886,10 +916,29 @@ const UIManager = {
         } catch (error) {
             console.error('Calculation error:', error);
             this.showToast('Calculation failed: ' + error.message, 'error');
-            if (calculateBtn) calculateBtn.style.display = 'inline-block';
-            if (cancelBtn) cancelBtn.style.display = 'none';
-            if (progressDiv) progressDiv.style.display = 'none';
+            this.setBestMonthsRunning(modalBody, false);
         }
+    },
+
+    /**
+     * Running: Cancel and the progress bar, the results hidden; else
+     * Calculate. A finished run shows its results with showBestMonthsResults.
+     * Both do nothing once the dialog has closed and another took its place.
+     */
+    setBestMonthsRunning(modalBody, running) {
+        if (!modalBody.querySelector('#best-months-results')) return;
+        modalBody.querySelector('[data-action="calculate"]').hidden = running;
+        modalBody.querySelector('[data-action="cancel-calc"]').hidden = !running;
+        modalBody.querySelector('#best-months-progress').hidden = !running;
+        if (running) modalBody.querySelector('#best-months-results').hidden = true;
+    },
+
+    /** Show a finished or cancelled run's summary */
+    showBestMonthsResults(modalBody, html) {
+        const resultsDiv = modalBody.querySelector('#best-months-results');
+        if (!resultsDiv) return;
+        resultsDiv.innerHTML = html;
+        resultsDiv.hidden = false;
     },
 
     /**
@@ -926,11 +975,6 @@ const UIManager = {
      * Calculate best months for single location
      */
     async calculateForSingleLocation(modalBody, locationName, minAltitude, minDarkHours) {
-        const calculateBtn = modalBody.querySelector('[data-action="calculate"]');
-        const cancelBtn = modalBody.querySelector('[data-action="cancel-calc"]');
-        const progressDiv = modalBody.querySelector('#best-months-progress');
-        const resultsDiv = modalBody.querySelector('#best-months-results');
-
         const startTime = Date.now();
         const progressCallback = (processed, total, targetName) => {
             const saving = processed === total;
@@ -949,22 +993,14 @@ const UIManager = {
             progressCallback
         );
 
-        // Hide progress, show results
-        if (progressDiv) progressDiv.style.display = 'none';
-        if (cancelBtn) cancelBtn.style.display = 'none';
-        if (calculateBtn) calculateBtn.style.display = 'inline-block';
+        this.setBestMonthsRunning(modalBody, false);
 
         if (result.cancelled) {
             this.showToast('Calculation cancelled', 'info');
-            if (resultsDiv) {
-                resultsDiv.style.display = 'block';
-                resultsDiv.innerHTML = '<p class="best-months-note">Calculation was cancelled.</p>';
-            }
+            this.showBestMonthsResults(modalBody, '<p class="best-months-note">Calculation was cancelled.</p>');
         } else {
             this.showToast('Calculation complete!', 'success');
-            if (resultsDiv) {
-                resultsDiv.style.display = 'block';
-                resultsDiv.innerHTML = `
+            this.showBestMonthsResults(modalBody, `
                     <h4>Calculation Summary</h4>
                     <p><strong>Total targets:</strong> ${result.totalTargets}</p>
                     <p><strong>Visible targets:</strong> ${result.visibleCount}</p>
@@ -973,8 +1009,7 @@ const UIManager = {
                         <strong>Best month:</strong> Calculated using type-specific altitude thresholds (30° or 40°) and weighted scoring.<br>
                         <strong>Visibility window:</strong> Uses system settings (Min Altitude: ${minAltitude}°, Continuous Dark Hours: ${minDarkHours}h).
                     </p>
-               `;
-            }
+               `);
         }
     },
 
@@ -982,11 +1017,6 @@ const UIManager = {
      * Calculate best months for all locations
      */
     async calculateForAllLocations(modalBody, minAltitude, minDarkHours) {
-        const calculateBtn = modalBody.querySelector('[data-action="calculate"]');
-        const cancelBtn = modalBody.querySelector('[data-action="cancel-calc"]');
-        const progressDiv = modalBody.querySelector('#best-months-progress');
-        const resultsDiv = modalBody.querySelector('#best-months-results');
-
         const startTime = Date.now();
         const progressCallback = (progress) => {
             const title = `Location ${progress.locationIndex} of ${progress.totalLocations}: ${progress.currentLocation}`;
@@ -1012,17 +1042,11 @@ const UIManager = {
             progressCallback
         );
 
-        // Hide progress, show results
-        if (progressDiv) progressDiv.style.display = 'none';
-        if (cancelBtn) cancelBtn.style.display = 'none';
-        if (calculateBtn) calculateBtn.style.display = 'inline-block';
+        this.setBestMonthsRunning(modalBody, false);
 
         if (result.cancelled) {
             this.showToast('Calculation cancelled', 'info');
-            if (resultsDiv) {
-                resultsDiv.style.display = 'block';
-                resultsDiv.innerHTML = `<p class="best-months-note">Calculation was cancelled after processing ${result.locationsProcessed} location(s).</p>`;
-            }
+            this.showBestMonthsResults(modalBody, `<p class="best-months-note">Calculation was cancelled after processing ${result.locationsProcessed} location(s).</p>`);
         } else {
             this.showToast('All locations calculated!', 'success');
 
@@ -1047,10 +1071,7 @@ const UIManager = {
                 </p>
             `;
 
-            if (resultsDiv) {
-                resultsDiv.style.display = 'block';
-                resultsDiv.innerHTML = summaryHTML;
-            }
+            this.showBestMonthsResults(modalBody, summaryHTML);
         }
     },
 

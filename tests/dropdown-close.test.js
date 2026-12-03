@@ -61,6 +61,6 @@ test('Escape closes the open dropdown; other keys don\'t', () => {
     clickTrigger(dateFormat);
     listeners.keydown({ key: 'Enter' });
     assert.deepStrictEqual(openNames(), ['date-format']);
-    listeners.keydown({ key: 'Escape' });
+    listeners.keydown({ key: 'Escape', stopPropagation() {} });
     assert.deepStrictEqual(openNames(), []);
 });

@@ -106,7 +106,7 @@ const stubDocument = () => {
     const element = () => ({
         textContent: '', innerHTML: '', value: '', checked: false, dataset: {}, style: {}, listeners: {},
         classList: { add() {}, remove() {}, toggle() {} },
-        appendChild() {}, querySelectorAll: () => [],
+        appendChild() {}, setAttribute() {}, querySelectorAll: () => [],
         // A dropdown's trigger and menu, for Dropdown.wire
         querySelector: () => element(),
         addEventListener(type, handler) { this.listeners[type] = handler; },
