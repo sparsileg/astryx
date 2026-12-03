@@ -270,6 +270,28 @@ test('Daily Visibility\'s separation is the closest approach over the target\'s 
     assert.deepStrictEqual(closerBetween, ['2026-02-23']);
 });
 
+test('Daily Visibility\'s separation matches the Imaging Log\'s for the same target and night (Issues #425, #426)', () => {
+    const DailyView = get(context, 'DailyVisibilityView');
+    const imagingLogSeparation = get(context, `(duskJD, dawnJD, target, site, minAlt) =>
+        getMinMoonSeparation(duskJD, dawnJD, target.ra, target.dec, site.latitude, site.longitude, minAlt) ??
+        getMinMoonSeparation(duskJD, dawnJD, target.ra, target.dec, site.latitude, site.longitude, -90)`);
+    context.document = { getElementById: () => ({}) };
+    // Targets up for the whole night give the same window to both views
+    const cases = [['home', 'M 31', 0.712, 41.27, '2026-11-15'], ['home', 'M 45', 3.79, 24.1, '2026-12-20'],
+        ['london', 'M 31', 0.712, 41.27, '2026-12-10'], ['london', 'M 45', 3.79, 24.1, '2026-02-23']];
+    for (const [site, object, ra, dec, dateStr] of cases) {
+        context.DataManager = { getLocation: () => location(SITES[site]) };
+        const target = { object, ra, dec };
+        const data = Daily.assembleSkyglowData(target, dateStr, site, 15, false);
+        assert.ok(data.riseJD === null || data.riseJD <= data.duskJD, `${site} ${object} ${dateStr} up from dusk`);
+        const seen = [];
+        context.DVMoonDial = { update: (element, night) => seen.push(night.separation), interferenceLevel: () => '' };
+        DailyView.populateSeparationDetails(data);
+        const log = imagingLogSeparation(data.duskJD, data.dawnJD, target, SITES[site], 15);
+        assert.ok(Math.abs(seen[0] - log) < 0.3, `${site} ${object} ${dateStr}: Daily Visibility ${seen[0]} vs Imaging Log ${log}`);
+    }
+});
+
 test('On a night without astronomical darkness every view takes the darkest window there is, and says which (Issues #376, #384, #426)', () => {
     const DARK_WINDOWS = get(context, 'DARK_WINDOWS');
     const m31 = { ra: 0.712, dec: 41.27 };
