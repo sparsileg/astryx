@@ -94,6 +94,31 @@ const APP_CONFIG = {
     // the object is: minor planets move night to night. Search and Object
     // Detail show them; Best Months and the planning views leave them out (Issue #374)
     NO_FIXED_POSITION_TYPES: ['MPLAN'],
+    // Sky quality model (astro-sun.js), a heuristic ranking aid, not
+    // photometry; magnitudes are mag/arcsec² (Issue #422)
+    SKY_QUALITY_MODEL: {
+        // solarBrightnessUltraSmooth: a tanh step from the dark sky to the
+        // daylit one, centred and as wide as below in sun altitude
+        SUN_DARK_SKY_MAG: 21.5,
+        SUN_BRIGHT_SKY_MAG: 11.5,
+        SUN_TRANSITION_WIDTH_DEG: 12.0,
+        SUN_TRANSITION_CENTER_DEG: -6.0,
+        // calculateSkyLight: the moon fades in from this far below the
+        // horizon to as far above, not at a hard 0°
+        MOON_FADE_DEG: 15,
+        MOON_PHASE_MAG: 4,       // a full moon brightens the sky this much
+        MOON_ALTITUDE_MAG: 2,    // and a moon at the zenith this much more
+        MOON_SEPARATION_MAG: 2,  // given back across 180° of separation
+        // Sky brightness to quality (0-1): from a rung's mag up to the next
+        // one, quality rises from base by rise; below the last, it falls to 0
+        QUALITY_RUNGS: [
+            { mag: 20.5, base: 1.0 },
+            { mag: 19.0, base: 0.7, rise: 0.3 },
+            { mag: 17.5, base: 0.4, rise: 0.3 },
+            { mag: 16.0, base: 0.15, rise: 0.25 },
+            { mag: 14.0, base: 0, rise: 0.15 }
+        ]
+    },
     YEARLY_FULL_MOON_ILLUMINATION: 0.90, // Yearly circles a night's Moon this lit (0-1) at its peak (#425)
     YEARLY_MOON_SEPARATION_SCALE_DEG: 30, // Yearly's moon factor: 1 - exp(-separation / this) (#425)
     YEARLY_SCORE_CONTRAST: 0.7,     // Yearly's night score is raised to this power, to spread the shading (#425)
@@ -282,9 +307,10 @@ const APP_CONFIG = {
     BACKUP_RESTORE_AGE_WARNING_DAYS: [30, 90, 180], // restore dialog: an older backup is marked age-30, age-90, age-180 (#338)
 
     // Settings left out when the restore dialog compares a backup with current
-    // data: bookkeeping and machine-specific values, not user data (issue #249)
+    // data: bookkeeping and machine-specific values, not user data (issue #249).
+    // lastBestMonthsCalculated is only in backups made before #422
     BACKUP_COMPARE_IGNORED_SETTINGS: [
-        'lastChangeTimestamp', 'lastBackupTimestamp', 'lastBestMonthsCalculated', 'backupFolder'
+        'lastChangeTimestamp', 'lastBackupTimestamp', 'bestMonthsCalculated', 'lastBestMonthsCalculated', 'backupFolder'
     ],
 
     // Settings that belong to this machine, kept when settings are restored

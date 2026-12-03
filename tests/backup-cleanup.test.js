@@ -98,6 +98,7 @@ test('A location a restore dropped loses its Best Months, in targets and setting
     ];
     SettingsManager.settings.bestMonthsAltitudes = { Home: 30, Gone: 30 };
     SettingsManager.settings.bestMonthsVersions = { Home: 2, Gone: 2 };
+    SettingsManager.settings.bestMonthsCalculated = { Home: '20261203-120000Z', Gone: '20261201-120000Z' };
 
     await DataManager.pruneDroppedLocations();
 
@@ -106,6 +107,7 @@ test('A location a restore dropped loses its Best Months, in targets and setting
     assert.deepStrictEqual(putBulk.map(t => t.object), ['M 31'], 'only the target that held it is written');
     assert.deepStrictEqual({ ...SettingsManager.settings.bestMonthsAltitudes }, { Home: 30 });
     assert.deepStrictEqual({ ...SettingsManager.settings.bestMonthsVersions }, { Home: 2 });
+    assert.deepStrictEqual({ ...SettingsManager.settings.bestMonthsCalculated }, { Home: '20261203-120000Z' });
 
     // Nothing to prune: nothing written
     settingsStore = {};
@@ -172,4 +174,23 @@ test('The backup reminder colors come from the theme, through classes (Issue #35
     } finally {
         delete context.document;
     }
+});
+
+test('Best Months "Calculated" is kept per location; the old app-wide date goes to the location it was for (Issue #422)', async () => {
+    reset();
+    settingsStore['app-settings'] = { id: 'app-settings', data: {
+        bestMonthsAltitudes: { Home: 30, Away: 30 },
+        bestMonthsCalculated: {},
+        lastBestMonthsLocation: 'Away',
+        lastBestMonthsCalculated: '20261101-203000Z',
+    } };
+    await SettingsManager.init();
+    assert.ok(!('lastBestMonthsCalculated' in SettingsManager.settings), 'app-wide date dropped');
+    assert.ok(!('lastBestMonthsCalculated' in settingsStore['app-settings'].data), 'and saved without it');
+    assert.strictEqual(SettingsManager.getBestMonthsCalculated('Away'), '20261101-203000Z');
+    assert.strictEqual(SettingsManager.getBestMonthsCalculated('Home'), null, 'not calculated since tracking began');
+
+    await SettingsManager.setBestMonthsAltitude('Home', 35, '20261203-140000Z');
+    assert.strictEqual(SettingsManager.getBestMonthsCalculated('Home'), '20261203-140000Z');
+    assert.strictEqual(SettingsManager.getBestMonthsCalculated('Away'), '20261101-203000Z', 'other location keeps its own');
 });

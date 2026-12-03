@@ -80,16 +80,12 @@ function combineMagnitudes(mag1, mag2) {
  */
 function solarBrightnessUltraSmooth(altitudeDeg) {
     const sunAlt = Math.max(-90, Math.min(90, altitudeDeg));
+    const model = APP_CONFIG.SKY_QUALITY_MODEL;
 
-    const darkSkyBrightness = 21.5;
-    const brightSkyBrightness = 11.5;
-    const transitionWidth = 12.0;
-    const transitionCenter = -6.0;
-
-    const normalizedInput = (sunAlt - transitionCenter) / transitionWidth;
+    const normalizedInput = (sunAlt - model.SUN_TRANSITION_CENTER_DEG) / model.SUN_TRANSITION_WIDTH_DEG;
     const tanhValue = Math.tanh(normalizedInput);
 
-    const brightness = darkSkyBrightness + (brightSkyBrightness - darkSkyBrightness) * (tanhValue + 1) / 2;
+    const brightness = model.SUN_DARK_SKY_MAG + (model.SUN_BRIGHT_SKY_MAG - model.SUN_DARK_SKY_MAG) * (tanhValue + 1) / 2;
 
     return brightness;
 }
@@ -105,40 +101,30 @@ function solarBrightnessUltraSmooth(altitudeDeg) {
  * @returns {number} Sky quality score (0-1, where 1 is best)
  */
 function calculateSkyLight(moonAltitude, targetAltitude, separation, moonIllumination, baseSkyBrightness, sunAltitude) {
+    const model = APP_CONFIG.SKY_QUALITY_MODEL;
     const moonPhase = moonIllumination / 100;
     let lunarBrightness = baseSkyBrightness;
 
-    // Smooth transition from -15° to +15° instead of hard cutoff at 0°
-    const moonFactor = Math.max(0, Math.min(1, (moonAltitude + 15) / 30));
+    // Smooth transition across the horizon instead of a hard cutoff at 0°
+    const moonFactor = Math.max(0, Math.min(1, (moonAltitude + model.MOON_FADE_DEG) / (2 * model.MOON_FADE_DEG)));
 
     if (moonFactor > 0) {
-        lunarBrightness = lunarBrightness - (moonPhase * 4 * moonFactor);
+        lunarBrightness = lunarBrightness - (moonPhase * model.MOON_PHASE_MAG * moonFactor);
         const altitudeRadians = moonAltitude * Math.PI / 180;
-        lunarBrightness = lunarBrightness - (Math.sin(altitudeRadians) * 2 * moonFactor);
-        lunarBrightness = lunarBrightness + (separation / 180) * 2 * moonFactor;
+        lunarBrightness = lunarBrightness - (Math.sin(altitudeRadians) * model.MOON_ALTITUDE_MAG * moonFactor);
+        lunarBrightness = lunarBrightness + (separation / 180) * model.MOON_SEPARATION_MAG * moonFactor;
     }
 
     const sunBrightness = solarBrightnessUltraSmooth(sunAltitude);
     const skyBrightness = combineMagnitudes(sunBrightness, lunarBrightness);
 
-    const excellentThreshold = 20.5;
-    const goodThreshold = 19.0;
-    const fairThreshold = 17.5;
-    const poorThreshold = 16.0;
-    const bottomRung = 14.0;
-
-    let quality;
-    if (skyBrightness >= excellentThreshold) {
-        quality = 1.0;
-    } else if (skyBrightness >= goodThreshold) {
-        quality = 0.7 + 0.3 * (skyBrightness - goodThreshold) / (excellentThreshold - goodThreshold);
-    } else if (skyBrightness >= fairThreshold) {
-        quality = 0.4 + 0.3 * (skyBrightness - fairThreshold) / (goodThreshold - fairThreshold);
-    } else if (skyBrightness >= poorThreshold) {
-        quality = 0.15 + 0.25 * (skyBrightness - poorThreshold) / (fairThreshold - poorThreshold);
-    } else {
-        quality = Math.max(0.0, 0.15 * (skyBrightness - bottomRung) / (poorThreshold - bottomRung));
-    }
+    // The first rung at or below the sky's brightness, or the last
+    const rungs = model.QUALITY_RUNGS;
+    let i = rungs.findIndex(rung => skyBrightness >= rung.mag);
+    if (i === -1) i = rungs.length - 1;
+    const quality = i === 0
+        ? rungs[0].base
+        : rungs[i].base + rungs[i].rise * (skyBrightness - rungs[i].mag) / (rungs[i - 1].mag - rungs[i].mag);
 
     return Math.max(0.00, Math.min(1.0, quality));
 }

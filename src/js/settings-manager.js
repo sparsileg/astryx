@@ -12,9 +12,9 @@ const SettingsManager = {
         globalMinAltitude: APP_CONFIG.DEFAULT_MIN_ALTITUDE_DEG, // Global default minimum altitude for all tools
         bestMonthsAltitudes: {},      // Min altitude each location's best months were calculated with
         bestMonthsVersions: {},       // APP_CONFIG.BEST_MONTHS_VERSION each location's best months were calculated with (issue #304)
+        bestMonthsCalculated: {},     // When each location's best months were calculated, YYYYMMDD-HHMMSSZ (issue #422)
         lastBestMonthsAltitude: null, // Altitude of every best months calc before per-location tracking
         lastBestMonthsDarkHours: null, // Last dark hours used for best months calc
-        lastBestMonthsCalculated: null, // Timestamp of last best months calc
         lastBestMonthsLocation: null,  // Location used for last best months calc
         autoBackupEnabled: true,       // Auto-backup on data change
         lastChangeTimestamp: null,     // epoch ms of last data change
@@ -53,6 +53,18 @@ const SettingsManager = {
             // DST Mode is gone: each location's DST follows its own zone (Issue #368)
             if ('dstConfig' in this.settings) {
                 delete this.settings.dstConfig;
+                await this.saveSettings();
+            }
+
+            // One app-wide "Calculated" date became one per location; the old
+            // one belongs to the location last calculated (Issue #422)
+            if ('lastBestMonthsCalculated' in this.settings) {
+                const location = this.settings.lastBestMonthsLocation;
+                const timestamp = this.settings.lastBestMonthsCalculated;
+                if (location && timestamp && !(location in this.settings.bestMonthsCalculated)) {
+                    this.settings.bestMonthsCalculated = { ...this.settings.bestMonthsCalculated, [location]: timestamp };
+                }
+                delete this.settings.lastBestMonthsCalculated;
                 await this.saveSettings();
             }
 
@@ -272,12 +284,13 @@ const SettingsManager = {
     },
 
     /**
-     * Record a location's finished Best Months: the min altitude, and the
-     * calculation's version
+     * Record a location's finished Best Months: the min altitude, the
+     * calculation's version, and when it finished (YYYYMMDD-HHMMSSZ)
      */
-    async setBestMonthsAltitude(locationName, altitude) {
+    async setBestMonthsAltitude(locationName, altitude, timestamp) {
         this.settings.bestMonthsAltitudes = { ...this.settings.bestMonthsAltitudes, [locationName]: altitude };
         this.settings.bestMonthsVersions = { ...this.settings.bestMonthsVersions, [locationName]: APP_CONFIG.BEST_MONTHS_VERSION };
+        this.settings.bestMonthsCalculated = { ...this.settings.bestMonthsCalculated, [locationName]: timestamp };
         await this.saveSettings();
     },
 
@@ -301,17 +314,14 @@ const SettingsManager = {
     },
 
     /**
-     * Forget the Best Months altitudes and versions recorded for locations
-     * not in names; saves only when there were any (Issue #354)
+     * Forget the Best Months altitudes, versions and dates recorded for
+     * locations not in names; saves only when there were any (Issues #354, #422)
      */
     async forgetBestMonthsExcept(names) {
-        const keep = entries => Object.fromEntries(Object.entries(entries).filter(([name]) => names.includes(name)));
-        const altitudes = keep(this.settings.bestMonthsAltitudes);
-        const versions = keep(this.settings.bestMonthsVersions);
-        if (Object.keys(altitudes).length === Object.keys(this.settings.bestMonthsAltitudes).length &&
-            Object.keys(versions).length === Object.keys(this.settings.bestMonthsVersions).length) return;
-        this.settings.bestMonthsAltitudes = altitudes;
-        this.settings.bestMonthsVersions = versions;
+        const keys = ['bestMonthsAltitudes', 'bestMonthsVersions', 'bestMonthsCalculated'];
+        const kept = keys.map(key => Object.fromEntries(Object.entries(this.settings[key]).filter(([name]) => names.includes(name))));
+        if (keys.every((key, i) => Object.keys(kept[i]).length === Object.keys(this.settings[key]).length)) return;
+        keys.forEach((key, i) => { this.settings[key] = kept[i]; });
         await this.saveSettings();
     },
 
@@ -331,18 +341,11 @@ const SettingsManager = {
     },
 
     /**
-     * Get last best months calculation timestamp
+     * When a location's Best Months were calculated (YYYYMMDD-HHMMSSZ), or
+     * null if never (Issue #422)
      */
-    getLastBestMonthsCalculated() {
-        return this.settings.lastBestMonthsCalculated;
-    },
-
-    /**
-     * Set last best months calculation timestamp
-     */
-    async setLastBestMonthsCalculated(timestamp) {
-        this.settings.lastBestMonthsCalculated = timestamp;
-        await this.saveSettings();
+    getBestMonthsCalculated(locationName) {
+        return this.settings.bestMonthsCalculated[locationName] ?? null;
     },
 
     /**

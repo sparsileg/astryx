@@ -118,9 +118,8 @@ const BestMonths = {
               now.getUTCMinutes().toString().padStart(2, '0') +
               now.getUTCSeconds().toString().padStart(2, '0') + 'Z';
 
-        await SettingsManager.setBestMonthsAltitude(locationName, minAltitude);
+        await SettingsManager.setBestMonthsAltitude(locationName, minAltitude, timestamp);
         await SettingsManager.setLastBestMonthsDarkHours(minDarkHours);
-        await SettingsManager.setLastBestMonthsCalculated(timestamp);
         await SettingsManager.setLastBestMonthsLocation(locationName);
 
         this.onLocationCalculated?.(locationName);

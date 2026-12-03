@@ -78,7 +78,7 @@ test('Best Months stores no results for a minor planet, replacing any from befor
     const ceres = { ...CERES, bestMonth: { Home: 10 }, peakAltitude: { Home: 51 }, visibilityStart: { Home: 8 }, visibilityEnd: { Home: 12 } };
     const savedDataManager = context.DataManager;
     // Stored settings are not under test
-    const SETTERS = ['setBestMonthsAltitude', 'setLastBestMonthsDarkHours', 'setLastBestMonthsCalculated', 'setLastBestMonthsLocation'];
+    const SETTERS = ['setBestMonthsAltitude', 'setLastBestMonthsDarkHours', 'setLastBestMonthsLocation'];
     const savedSetters = SETTERS.map(name => SettingsManager[name]);
     context.DataManager = {
         getLocation: () => SITES.home,

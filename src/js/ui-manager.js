@@ -1815,7 +1815,8 @@ const UIManager = {
         if (!observabilitySection) return;
 
         const lastDarkHours = SettingsManager.getLastBestMonthsDarkHours();
-        const lastCalculated = SettingsManager.getLastBestMonthsCalculated();
+        const obsLocation = SettingsManager.getSelectedLocation();
+        const lastCalculated = SettingsManager.getBestMonthsCalculated(obsLocation);
 
         // Format timestamp
         let calculatedDisplay = 'Never calculated';
@@ -1830,7 +1831,6 @@ const UIManager = {
 
         // build Observability title from location
         const obTitle = root.querySelector('#target-detail-ob-title');
-        const obsLocation = SettingsManager.getSelectedLocation();
         obTitle.innerHTML = `Observability from ${HtmlUtils.escapeHtml(obsLocation)}`;
 
         // No position, so nothing to work out (Issue #374)
