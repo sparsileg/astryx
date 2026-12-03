@@ -77,11 +77,27 @@ const DataManager = {
         // take this computer's zone when its standard offset matches theirs.
         // Others are left for the user to set; until then they get no DST.
         const computerZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        const computerOffset = TimeUtils.standardOffsetHours(computerZone, new Date().getFullYear());
+        const computerOffset = TimeUtils.standardOffsetHours(computerZone);
         for (const name of Object.keys(this.locations)) {
             const location = this.locations[name];
             if (location.timeZone === null && location.timezone === computerOffset) {
                 location.timeZone = computerZone;
+                await DBManager.put(APP_CONFIG.STORES.LOCATIONS, { name, ...location });
+            }
+        }
+
+        // The stored standard offset is a snapshot from the last save; a
+        // zone can change its own since (Asia/Almaty, +6 to +5 in 2024).
+        // Work it out again from the zone, and save it when it moved, so
+        // every time and the Manage Locations list use the current one
+        // (Issue #366)
+        for (const name of Object.keys(this.locations)) {
+            const location = this.locations[name];
+            if (!location.timeZone || !TimeUtils.isValidTimeZone(location.timeZone)) continue;
+            const timezone = TimeUtils.standardOffsetHours(location.timeZone);
+            if (timezone !== location.timezone) {
+                Log.debug(`Location "${name}": standard offset ${location.timezone} is now ${timezone} (Issue #366)`);
+                location.timezone = timezone;
                 await DBManager.put(APP_CONFIG.STORES.LOCATIONS, { name, ...location });
             }
         }
@@ -140,7 +156,7 @@ const DataManager = {
 
         // The standard offset follows from the time zone
         if (location.timeZone) {
-            location.timezone = TimeUtils.standardOffsetHours(location.timeZone, new Date().getFullYear());
+            location.timezone = TimeUtils.standardOffsetHours(location.timeZone);
         }
 
         // Memory changes only once the write has succeeded (Issue #349)

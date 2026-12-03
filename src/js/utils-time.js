@@ -28,17 +28,18 @@ const TimeUtils = {
     },
 
     /**
-     * Standard-time offset of an IANA time zone: the smaller of its January
-     * and July offsets, since daylight saving adds time in either hemisphere.
+     * Standard-time offset of an IANA time zone: the smaller of its offsets
+     * at an instant and half a year later, since daylight saving adds time
+     * in either hemisphere. Measured from the instant, not 1 January and
+     * 1 July, so a zone whose standard offset changed this year gives the
+     * new one (Issue #366).
      * @param {string} timeZone - IANA name
-     * @param {number} year
+     * @param {Date} [at] - defaults to now
      * @returns {number} Hours east of UTC
      */
-    standardOffsetHours(timeZone, year) {
-        return Math.min(
-            this.zoneOffsetHours(timeZone, new Date(Date.UTC(year, 0, 1))),
-            this.zoneOffsetHours(timeZone, new Date(Date.UTC(year, 6, 1)))
-        );
+    standardOffsetHours(timeZone, at = new Date()) {
+        const halfYearLater = new Date(at.getTime() + APP_CONFIG.HALF_YEAR_MS);
+        return Math.min(this.zoneOffsetHours(timeZone, at), this.zoneOffsetHours(timeZone, halfYearLater));
     },
 
     /**

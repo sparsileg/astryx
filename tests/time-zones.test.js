@@ -24,7 +24,7 @@ test('standard offsets come from the IANA zone, half-hour zones included', () =>
         'Pacific/Honolulu': -10, 'UTC': 0,
     };
     for (const [zone, offset] of Object.entries(cases)) {
-        assert.strictEqual(TimeUtils.standardOffsetHours(zone, 2026), offset, zone);
+        assert.strictEqual(TimeUtils.standardOffsetHours(zone, new Date(Date.UTC(2026, 0, 1))), offset, zone);
     }
 });
 
@@ -137,8 +137,8 @@ test('A log time on a clock-change night names an instant showing that time, eit
 });
 
 test('Standard offset and daylight saving at UTC+12 and +12:45, where noon is the previous UTC day (Issue #420)', () => {
-    assert.strictEqual(TimeUtils.standardOffsetHours(AUCKLAND.timeZone, 2026), 12);
-    assert.strictEqual(TimeUtils.standardOffsetHours(CHATHAM.timeZone, 2026), 12.75);
+    assert.strictEqual(TimeUtils.standardOffsetHours(AUCKLAND.timeZone, new Date(Date.UTC(2026, 0, 1))), 12);
+    assert.strictEqual(TimeUtils.standardOffsetHours(CHATHAM.timeZone, new Date(Date.UTC(2026, 0, 1))), 12.75);
     // New Zealand clocks go back on 2026-04-05 and forward on 2026-09-27, both at night's end:
     // each change night takes the evening's clock
     const cases = [['2026-01-15', true], ['2026-04-04', true], ['2026-04-05', false], ['2026-07-15', false],
@@ -153,4 +153,33 @@ test('Standard offset and daylight saving at UTC+12 and +12:45, where noon is th
     assert.strictEqual(TimeUtils.formatLocalTime(new Date(Date.UTC(2026, 6, 15, 3, 30)), AUCKLAND), '15:30');
     assert.strictEqual(TimeUtils.formatLocalTime(new Date(Date.UTC(2026, 6, 15, 3, 30)), CHATHAM), '16:15');
     assert.strictEqual(TimeUtils.formatLocalTime(new Date(Date.UTC(2026, 0, 15, 3, 30)), AUCKLAND), '16:30');
+});
+
+// ── A standard offset that changed after the location was saved (Issue #366) ──
+
+const loaded = loadApp(['js/config.js', 'js/settings-manager.js', 'js/utils-time.js', 'js/data-manager.js']);
+const writes = [];
+let stored = [];
+loaded.DBManager = { getAll: async () => stored, put: async (store, record) => { writes.push(record); } };
+const LoadedData = get(loaded, 'DataManager');
+const LoadedTime = get(loaded, 'TimeUtils');
+const ALMATY = { name: 'Almaty', latitude: 43.24, longitude: 76.95, elevation: 800, timezone: 6, timeZone: 'Asia/Almaty', bortle: 5, horizon: [] };
+
+test('Asia/Almaty went from +6 to +5 on 2024-03-01: a standard offset is measured from the instant asked about (Issue #366)', () => {
+    assert.strictEqual(TimeUtils.standardOffsetHours('Asia/Almaty', new Date(Date.UTC(2023, 6, 1))), 6);
+    // Measured from 1 January, the year of the change still gave +6
+    assert.strictEqual(TimeUtils.standardOffsetHours('Asia/Almaty', new Date(Date.UTC(2024, 2, 15))), 5);
+    assert.strictEqual(TimeUtils.standardOffsetHours('Asia/Almaty', new Date(Date.UTC(2026, 0, 15))), 5);
+});
+
+test('A location stored with its zone\'s old standard offset takes the current one when locations load, and is saved (Issue #366)', async () => {
+    stored = [{ ...ALMATY }, { ...SITES.home, name: 'Home', horizon: [] }];
+    writes.length = 0;
+    await LoadedData.loadLocations();
+    const almaty = LoadedData.getLocation('Almaty');
+    assert.strictEqual(almaty.timezone, 5);
+    assert.deepStrictEqual(writes.map(w => [w.name, w.timezone]), [['Almaty', 5]], 'only the changed location is saved');
+    // 2026-01-15 18:00 UTC is 23:00 in Almaty, not midnight
+    assert.strictEqual(LoadedTime.locationOffsetHours(new Date(Date.UTC(2026, 0, 15, 18)), almaty), 5);
+    assert.strictEqual(LoadedTime.locationOffsetHours(new Date(Date.UTC(2026, 6, 15, 18)), almaty), 5);
 });
