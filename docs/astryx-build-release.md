@@ -339,6 +339,28 @@ building every target in `tauri.conf.json`'s `bundle.targets`. rpm, AppImage, an
 for reference) can be added back to the matrix once the two enabled
 platforms are proven out over a few real releases.
 
+**Checks before building (#360).** A first job, `check`, runs on
+`ubuntu-22.04` and the build jobs `need` it, so a failure there means no
+release. It fails unless `Cargo.toml`'s version equals
+`APP_CONFIG.APP_VERSION` and, on a tag push, the tag is `v` plus that
+version (a manual run has a branch for its ref, so only the two files are
+compared). It then runs what `just check` runs, written out because `just`
+isn't on the runner: the Node tests in the four time zones, `cargo fmt
+--check`, clippy with `-D warnings`, and `cargo test --lib`.
+
+**Pinned actions.** `checkout`, `rust-toolchain`, `rust-cache` and
+`tauri-action` are referenced by commit SHA with the tag in a comment, not
+by a moving tag (`rust-toolchain` has no version tags, so its SHA is the
+`stable` branch's head when pinned). To update one: find the new tag's
+commit with `gh api repos/OWNER/REPO/tags`, change the SHA and the comment.
+
+**Fixed-name copies** upload to the release `tauri-action` made, by its
+`releaseId` output (the step looks up the tag name from it), so a manual
+run works as well as a tag push. Each step copies this version's exact file
+(`Astryx_<version>_amd64.deb`, `Astryx_<version>_x64-setup.exe`, version
+read from `Cargo.toml`), never the newest `find` match, and fails if it
+isn't there.
+
 ### Full workflow file (reference — not what's currently enabled)
 
 The block below is the complete 4-platform version this was derived
@@ -441,7 +463,8 @@ Notes specific to this workflow:
 - `github.ref_name` on a manual `workflow_dispatch` run falls back to
   the branch name, so the `prerelease` check silently never matches on
   manual runs — trigger real releases via tag push, and use
-  `workflow_dispatch` only for build-testing.
+  `workflow_dispatch` only for build-testing. (The fixed-name upload no
+  longer depends on the ref, #360.)
 
 ### Triggering it
 
@@ -615,8 +638,12 @@ bundlers bake the version into every artifact's filename, which changes
 every release. To get a genuinely fixed per-OS URL, publish a second
 copy of each artifact under a version-less filename.
 
+The live workflow's version of these steps (Linux `.deb` and Windows
+`.exe` only) copies this version's exact file name and uploads by
+`tauri-action`'s `releaseId` (§4); the `find` form below is the older
+reference, which can pick a stale file and uploads to `github.ref_name`.
 Add these as additional steps at the end of the `publish-tauri` job,
-after the `tauri-apps/tauri-action@v1` step:
+after the `tauri-apps/tauri-action` step:
 
 ```yaml
       - name: publish fixed-name "latest" asset (Linux)

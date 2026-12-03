@@ -11,8 +11,70 @@ on:
     tags:
       - 'v*'
 
+# Actions are pinned to commit SHAs (the tag is in the comment), so a moved
+# or compromised tag can't run with write access to releases (Issue #360).
+# To update one, look the new tag's commit up (`gh api repos/OWNER/REPO/tags`)
+# and change both the SHA and the comment.
+
 jobs:
+  # Nothing is built unless the versions agree and the checks pass. These are
+  # the steps of `just check`, written out because `just` isn't installed on
+  # the runner.
+  check:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: check the versions agree
+        run: |
+          cargo_version=$(sed -n 's/^version = "\(.*\)"$/\1/p' src-tauri/Cargo.toml | head -n 1)
+          js_version=$(sed -n "s/^ *APP_VERSION: '\(.*\)',$/\1/p" src/js/config.js | head -n 1)
+          echo "Cargo.toml: $cargo_version, config.js: $js_version, ref: $GITHUB_REF_TYPE $GITHUB_REF_NAME"
+          if [ -z "$cargo_version" ] || [ "$cargo_version" != "$js_version" ]; then
+            echo "::error::Cargo.toml ($cargo_version) and APP_CONFIG.APP_VERSION ($js_version) differ"
+            exit 1
+          fi
+          # A manual run's ref is a branch, so only the two files are compared.
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "v$cargo_version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match version $cargo_version"
+            exit 1
+          fi
+
+      - name: install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev \
+            patchelf xdg-utils
+
+      - name: install Rust stable
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: 'src-tauri -> target'
+
+      - name: Node tests, in the four time zones
+        run: |
+          for tz in America/New_York UTC Australia/Sydney Asia/Kolkata; do
+            echo "TZ=$tz"
+            TZ=$tz node --test --test-reporter=dot tests/*.test.js
+          done
+
+      - name: rustfmt
+        run: cd src-tauri && cargo fmt --check
+
+      - name: clippy
+        run: cd src-tauri && cargo clippy --all-targets -- -D warnings
+
+      - name: Rust tests
+        run: cd src-tauri && cargo test --lib
+
   publish-tauri:
+    needs: check
     permissions:
       contents: write
     strategy:
@@ -27,7 +89,7 @@ jobs:
     runs-on: ${{ matrix.platform }}
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: install Linux dependencies
         if: matrix.platform == 'ubuntu-22.04'
@@ -46,15 +108,16 @@ jobs:
       # package.json or frontend build step to run.
 
       - name: install Rust stable
-        uses: dtolnay/rust-toolchain@stable
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
 
       - name: Rust cache
-        uses: swatinem/rust-cache@v2
+        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           # Single crate at src-tauri/, not repo root.
           workspaces: 'src-tauri -> target'
 
-      - uses: tauri-apps/tauri-action@v1
+      - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
+        id: tauri
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
@@ -65,22 +128,29 @@ jobs:
           prerelease: ${{ contains(github.ref_name, '-beta') || contains(github.ref_name, '-rc') }}
           args: --bundles ${{ matrix.bundles }}
 
+      # The fixed-name copies go to the release tauri-action made (its
+      # releaseId output), whatever the ref: a tag push or a manual run. The
+      # file is this version's exact name, so an older .deb/.exe left in the
+      # cached target folder can't be picked; a missing file fails the step.
       - name: publish fixed-name "latest" asset (Linux)
         if: matrix.platform == 'ubuntu-22.04'
         run: |
-          find src-tauri/target -path "*bundle/deb/*.deb" -exec cp {} astryx-linux-x86_64.deb \;
-          gh release upload ${{ github.ref_name }} astryx-linux-x86_64.deb --clobber
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' src-tauri/Cargo.toml | head -n 1)
+          cp "src-tauri/target/release/bundle/deb/Astryx_${version}_amd64.deb" astryx-linux-x86_64.deb
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq .tag_name)
+          gh release upload "$tag" astryx-linux-x86_64.deb --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ steps.tauri.outputs.releaseId }}
 
       - name: publish fixed-name "latest" asset (Windows)
         if: matrix.platform == 'windows-latest'
         shell: pwsh
         run: |
-          $exe = Get-ChildItem -Path src-tauri\target -Recurse -Filter *.exe |
-            Where-Object { $_.FullName -like "*bundle*nsis*" } |
-            Select-Object -First 1
-          Copy-Item $exe.FullName astryx-windows-x86_64.exe
-          gh release upload ${{ github.ref_name }} astryx-windows-x86_64.exe --clobber
+          $version = (Select-String -Path src-tauri\Cargo.toml -Pattern '^version = "(.*)"$' | Select-Object -First 1).Matches[0].Groups[1].Value
+          Copy-Item "src-tauri\target\release\bundle\nsis\Astryx_${version}_x64-setup.exe" astryx-windows-x86_64.exe
+          $tag = gh api "repos/$env:GITHUB_REPOSITORY/releases/$env:RELEASE_ID" --jq .tag_name
+          gh release upload $tag astryx-windows-x86_64.exe --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_ID: ${{ steps.tauri.outputs.releaseId }}
