@@ -917,18 +917,21 @@ const ImagingLogView = {
                 document.getElementById('session-moon-set').value = TimeUtils.formatLocalTime(jdToDate(moonRiseSet.moonset), location);
             }
 
-            // A target with no fixed position has no angle to work out: the
-            // field stays as it is (Issue #374)
-            if (!hasFixedPosition(target)) {
-                UIManager.showToast('Moon data calculated, but no Angle from Moon: the target\'s position changes nightly', 'info');
+            // A planet or minor planet where it is at each time from the
+            // location; a minor planet with no orbit has no angle to work
+            // out, and the field stays as it is (Issue #462 step 2)
+            await MinorPlanetOrbits.refresh([target]);
+            const position = MinorPlanetOrbits.positionOf(target, location);
+            if (!position) {
+                UIManager.showToast(`Moon data calculated, but no Angle from Moon: ${MinorPlanetOrbits.noPositionText(target)}`, 'info');
                 return;
             }
 
             // Closest approach while the target is above the global minimum
             // altitude; if it never gets that high, closest approach all night.
             const separation =
-                getMinMoonSeparation(duskJD, dawnJD, target.ra, target.dec, location.latitude, location.longitude, SettingsManager.getGlobalMinAltitude()) ??
-                getMinMoonSeparation(duskJD, dawnJD, target.ra, target.dec, location.latitude, location.longitude, -90);
+                getMinMoonSeparation(duskJD, dawnJD, position.ra, position.dec, location.latitude, location.longitude, SettingsManager.getGlobalMinAltitude()) ??
+                getMinMoonSeparation(duskJD, dawnJD, position.ra, position.dec, location.latitude, location.longitude, -90);
             document.getElementById('session-angle-from-moon').value = Math.round(separation);
 
             UIManager.showToast('Moon data calculated', 'success');

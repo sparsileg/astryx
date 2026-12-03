@@ -1,9 +1,9 @@
 /**
  * minor-planets.test.js
  * The catalogue's minor planets have no fixed position: their RA 0h, Dec 0°
- * is a placeholder. Object Detail says so, and Best Months, the Optimizer,
- * the Sequence Planner, the To Do List's times and the Current Target leave
- * them out (Issue #374). Best Months' type table matches the catalogue's types.
+ * is a placeholder. Object Detail says so, and Best Months and the Optimizer
+ * leave them out (Issue #374); the other views place them from their orbits
+ * (Issue #462). Best Months' type table matches the catalogue's types.
  */
 
 const { test } = require('node:test');
@@ -112,21 +112,15 @@ test('The Optimizer leaves minor planets out of its candidates (Issue #374)', ()
     assert.deepStrictEqual([...OptimizerCalculations.assembleCandidatePool('filter').map(c => c.id)], ['M 31']);
 });
 
-test('The Sequence Planner leaves a pinned minor planet out, and says so (Issue #374)', async () => {
+test('The Sequence Planner keeps a pinned minor planet, to place for the plan\'s night (Issues #374, #462 step 2)', async () => {
     const pinned = [CERES, M31].map(t => ({ name: t.object, ra: t.ra, dec: t.dec, common: t.common }));
     context.DataManager.getPinnedTargets = () => pinned;
-    SeqPlanView.clearPlan = () => {};
     toasts.length = 0;
     await SeqPlanView.loadPinnedTargets();
-    assert.deepStrictEqual([...SeqPlanView.currentTargets.map(t => t.name)], ['M 31']);
-    assert.deepStrictEqual(toasts, [['Left out of the plan, position changes nightly: MP 1', 'info']]);
-
-    // Only the minor planet pinned: no plan, and no "pin targets first"
-    context.DataManager.getPinnedTargets = () => pinned.slice(0, 1);
-    toasts.length = 0;
-    await SeqPlanView.loadPinnedTargets();
-    assert.strictEqual(SeqPlanView.currentTargets.length, 0);
-    assert.deepStrictEqual(toasts.map(([message]) => message), ['Left out of the plan, position changes nightly: MP 1']);
+    assert.deepStrictEqual([...SeqPlanView.currentTargets.map(t => t.name)], ['MP 1', 'M 31']);
+    assert.strictEqual(SeqPlanView.currentTargets[0].body, CERES);
+    assert.strictEqual(SeqPlanView.currentTargets[1].body, null);
+    assert.deepStrictEqual(toasts, []);
 });
 
 test('A minor planet or planet becomes the Current Target like any other (Issue #462 step 2)', () => {
@@ -155,7 +149,7 @@ test('The To Do List times a planet, and lists a minor planet with no orbit as n
     assert.match(ToDoView.riseTimeData.notObservable[1].timesText, /^No orbit: .*the web app can't ask it for orbits yet/);
 });
 
-test('Object Detail shows no observability for a minor planet, nor a position without its orbit (Issues #374, #462)', async () => {
+test('Object Detail shows no Best Months for a minor planet, nor a position or tonight without its orbit (Issues #374, #462)', async () => {
     const elements = {};
     const root = { querySelector: selector => (elements[selector] ??= { textContent: '', innerHTML: '' }) };
     UIManager.populateObjectDetail(CERES, root);
@@ -165,6 +159,7 @@ test('Object Detail shows no observability for a minor planet, nor a position wi
     assert.strictEqual(elements['#detail-ra'].textContent, 'Changes nightly');
     assert.strictEqual(elements['#detail-dec'].textContent, 'Changes nightly');
     assert.match(elements['#target-detail-observability'].innerHTML, /position changes nightly/);
+    assert.match(elements['#target-detail-observability'].innerHTML, /No orbit: /);
     assert.doesNotMatch(elements['#target-detail-observability'].innerHTML, /Best Month:/);
 
     UIManager.populateObjectDetail(M31, root);

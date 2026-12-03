@@ -177,16 +177,18 @@ Right Ascension and Declination, its altitude and azimuth from your
 location, and how far to trust the position (about an arcminute; 3′ for
 Jupiter and 5′ for Saturn). A planet's Magnitude is at its brightest.
 
-For both, the Observability section says the position changes nightly in
-place of the Best Month. Selecting one makes it the Current Target, and
-Daily Visibility, Yearly Observability, the To Do List and the Viewfinder
-place it where it is at each time they work out, seen from your location.
+For both, the Observability section gives, in place of the Best Month,
+tonight's peak altitude and time and the longest stretch above your Min
+Altitude in darkness, worked out where it is through the night. Selecting
+one makes it the Current Target. Daily Visibility, Yearly Observability,
+the To Do List, the Viewfinder, the Sequence Planner and the Imaging Log's
+Angle from Moon place it where it is at each time they work out, seen from
+your location.
 A minor planet needs its orbit for that: in the desktop app it's fetched
 when a view needs it ("Fetching the orbit…" meanwhile); in the web app, and
 with no orbit, those views say so in place of its times. Close to the
 Earth a minor planet's position is approximate, and the views say so.
-Best Months, the Target Optimizer and the Sequence Planner still leave them
-out.
+Best Months and the Target Optimizer still leave them out.
 
 Close the window with **Close** or the Esc key. The results list is still
 underneath.

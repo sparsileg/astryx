@@ -1795,9 +1795,20 @@ const UIManager = {
         const obTitle = root.querySelector('#target-detail-ob-title');
         obTitle.innerHTML = `Observability from ${HtmlUtils.escapeHtml(obsLocation)}`;
 
-        // Worked out by the views that place it at each time (Issues #374, #462)
+        // Tonight, where it is at each time; Best Months leaves it out
+        // (Issues #374, #462 step 2)
         if (!hasFixedPosition(target)) {
-            observabilitySection.innerHTML = `<p class="detail-note">Its position changes nightly: Daily Visibility, Yearly Observability, the To Do List and the Viewfinder place it where it is at each time; Best Months, the Optimizer and the Sequence Planner leave it out.</p>`;
+            this._observabilityTarget = target;
+            MinorPlanetOrbits.refresh([target]).then(fetched => {
+                if (fetched && this._observabilityTarget === target && observabilitySection.isConnected) {
+                    this.populateObservabilitySection(target, root);
+                }
+            });
+            observabilitySection.innerHTML = `
+            <div class="detail-group">
+                ${this.tonightObservabilityHTML(target, DataManager.getLocation(obsLocation))}
+            </div>
+            <p class="detail-note">Its position changes nightly: every view but Best Months and the Optimizer places it where it is at each time.</p>`;
             return;
         }
 
@@ -1877,6 +1888,38 @@ const UIManager = {
             </div>
         </div>
     `;
+    },
+
+    /**
+     * Object Detail's tonight fields for a planet or minor planet: its peak
+     * in the darkest window and its longest stretch above the minimum
+     * altitude and horizon, sampled as the To Do List does (Issue #462 step 2)
+     */
+    tonightObservabilityHTML(target, location) {
+        const item = (label, value) => `
+                <div class="detail-item">
+                    <span class="detail-label">${label}</span>
+                    <span class="detail-value">${HtmlUtils.escapeHtml(value)}</span>
+                </div>`;
+        if (!location) return item('Tonight:', 'No location selected');
+        const position = MinorPlanetOrbits.positionOf(target, location);
+        if (!position) return item('Tonight:', MinorPlanetOrbits.noPositionText(target));
+
+        const [year, month, day] = TimeUtils.getTonightStringAt(location).split('-').map(Number);
+        const night = new Date(year, month - 1, day, 12, 0, 0);
+        const isDST = SettingsManager.isDSTOnDate(night, location);
+        const darkWindow = findDarkestWindow(night, location.latitude, location.longitude, location.timezone, isDST);
+        if (!darkWindow) return item('Tonight:', 'The sun doesn\'t set');
+        const { duskJD, dawnJD } = darkWindow;
+
+        const minAltitude = SettingsManager.getGlobalMinAltitude();
+        const peak = getPeakAltitude(duskJD, dawnJD, position.ra, position.dec, location.latitude, location.longitude);
+        const { longestHours } = getHoursAboveAltitude(getNightSamples(duskJD, dawnJD, location.longitude),
+            position.ra, position.dec, location.latitude, minAltitude, location.horizon);
+        const note = MinorPlanetOrbits.closeApproachNote(position.ra, peak.jd);
+        return item('Tonight\'s Peak:', `${Math.round(peak.altitude)}° at ${TimeUtils.formatLocalTime(jdToDate(peak.jd), location)}`)
+            + item(`Above ${minAltitude}°:`, `${longestHours.toFixed(1)}h in darkness`)
+            + (note ? item('Note:', note) : '');
     },
 
     /**

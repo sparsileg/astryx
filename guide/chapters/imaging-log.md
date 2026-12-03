@@ -151,7 +151,9 @@ project's first target, and fills in:
   it, so both are filled in,
 - **Illumination (%)**, the Moon's illuminated fraction over the night, and
 - **Angle from Moon (°)**, the closest the Moon comes to the target while
-  the target is above your Min Altitude.
+  the target is above your Min Altitude. A planet or a minor planet is
+  taken where it is at each time; a minor planet with no orbit (and in
+  the web app, for now) leaves the field as it is, saying why.
 
 ### Exposures and Integration
 

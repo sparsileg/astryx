@@ -2,7 +2,8 @@
  * moving-targets.test.js
  * Planets and minor planets in the views (Issue #462 step 2): the shared
  * position at a time (getTargetPosition), and Daily Visibility, Yearly
- * Observability and the Viewfinder placing Mars and Ceres where
+ * Observability, the Viewfinder, the Sequence Planner, Object Detail and
+ * the Imaging Log placing Mars and Ceres where
  * getPlanetPosition and getMinorPlanetPosition put them at the times each
  * samples. Fixed targets keep their results: the snapshot and consistency
  * tests hold those.
@@ -31,10 +32,18 @@ const context = loadApp([
     'js/fov-calculations.js',
     'js/fov-annotation.js',
     'js/fov-controller.js',
+    'js/seqplan-calculations.js',
+    'js/seqplan-optimizer.js',
+    'js/seqplan-view.js',
+    'js/utils-html.js',
+    'js/ui-manager.js',
+    'js/imaging-log-view.js',
 ], [], { now: NOW });
-const { MinorPlanetOrbits, Daily, Yearly, FOVView, A } = get(context, `({
+const { MinorPlanetOrbits, Daily, Yearly, FOVView, SeqPlan, SeqPlanView, UIManager, ImagingLogView, A } = get(context, `({
     MinorPlanetOrbits, Daily: DailyVisibilityCalculations, Yearly: YearlyObservabilityCalculations, FOVView,
-    A: { getTargetPosition, getPlanetPosition, getMinorPlanetPosition, getAltitude, getPeakAltitude, positionAt, dateToJD }
+    SeqPlan: SeqPlanCalculations, SeqPlanView, UIManager, ImagingLogView,
+    A: { getTargetPosition, getPlanetPosition, getMinorPlanetPosition, getAltitude, getPeakAltitude, positionAt, dateToJD,
+         findDarkestWindow, findTargetTransit, getMinMoonSeparation }
 })`);
 
 const HOME = { ...SITES.home, horizon: get(context, 'APP_CONFIG.NOTIONAL_HORIZON') };
@@ -53,6 +62,8 @@ Object.assign(context, {
     VisibilityTargets: { currentTarget: null },
     DataManager: { getLocation: () => HOME },
 });
+const toasts = [];
+UIManager.showToast = (message, type) => toasts.push([message, type]);
 get(context, 'SettingsManager').settings.selectedLocation = 'Home';
 
 /** Each target's position at a time, worked out in full */
@@ -144,4 +155,72 @@ test('The Viewfinder places a planet and a minor planet where they are now, with
     assert.strictEqual(FOVView.placeTarget(M42), M42);
     assert.deepStrictEqual([...FOVView.trackMarks], []);
     assert.strictEqual(FOVView.placeTarget({ ...CERES, object: 'MP 99' }), null);
+});
+
+test('The Sequence Planner plans a planet and a minor planet where they are at each time, and leaves out one with no orbit (Issue #462 step 2)', () => {
+    const session = {
+        date: '2026-12-02', location: HOME, minAltitude: 20, startTimeMode: 'dusk', customStartTime: '',
+        autofocusEnabled: false, autofocusInterval: 60, autofocusDuration: 2, calibrationDuration: 5,
+        meridianFlipPause: 4, meridianFlipDuration: 2, meridianFlipOffset: 0, interExposureTime: 2,
+    };
+    const planning = (target, body) => ({ targetId: target.object, name: target.object, ra: target.ra, dec: target.dec,
+        body, common: '', exposureTime: 300, allocatedPercent: 25 });
+    SeqPlanView.currentTargets = [planning(MARS, MARS), planning(CERES, CERES), planning(M42, null),
+        planning({ ...CERES, object: 'MP 99' }, { ...CERES, object: 'MP 99' })];
+    toasts.length = 0;
+    const placed = SeqPlanView._placeTargets(session);
+    assert.strictEqual(toasts.length, 1);
+    assert.match(toasts[0][0], /^Left out of the plan, no position: MP 99 \((Fetching the orbit…|No orbit: .+)\)$/);
+    assert.deepStrictEqual([...placed.map(t => typeof t.ra)], ['function', 'function', 'number']);
+    assert.deepStrictEqual({ ra: placed[2].ra, dec: placed[2].dec }, { ra: M42.ra, dec: M42.dec });
+
+    const plan = SeqPlan.buildPlan(placed, session);
+    for (const result of plan.results.filter(t => t.body)) {
+        const exact = exactly[result.name];
+        // Up for the whole of its turn, by the full position
+        for (let jd = result.imagingStartJD; jd <= result.imagingEndJD; jd += 5 / 1440) {
+            const { ra, dec } = exact(jd);
+            assert.ok(A.getAltitude(jd, ra, dec, HOME.latitude, HOME.longitude) > session.minAltitude - MINUTE_OF_ALTITUDE_DEG,
+                `${result.name} up at ${jd}`);
+        }
+        const transitJD = A.findTargetTransit(session.sessionStartJD, session.sessionEndJD, exact, HOME.longitude);
+        assert.ok(transitJD === null ? result.transitJD === null : Math.abs(result.transitJD - transitJD) < 1 / 1440,
+            `${result.name} transits when the full position does`);
+    }
+    assert.deepStrictEqual([...plan.results.map(t => t.name)].sort(), ['M 42', 'MP 1', 'Mars']);
+});
+
+test('Object Detail gives a planet\'s and a minor planet\'s peak tonight where they are; none without an orbit (Issue #462 step 2)', () => {
+    const night = new (get(context, 'Date'))(2026, 11, 2, 12, 0, 0);
+    const { duskJD, dawnJD } = A.findDarkestWindow(night, HOME.latitude, HOME.longitude, HOME.timezone, false);
+    for (const target of [MARS, CERES]) {
+        const html = UIManager.tonightObservabilityHTML(target, HOME);
+        const peak = A.getPeakAltitude(duskJD, dawnJD, exactly[target.object], null, HOME.latitude, HOME.longitude);
+        assert.match(html, new RegExp(`Tonight's Peak:[^]*${Math.round(peak.altitude)}° at \\d\\d:\\d\\d`), target.object);
+        assert.match(html, /Above \d+°:[^]*\d+\.\dh in darkness/);
+    }
+    assert.match(UIManager.tonightObservabilityHTML({ ...CERES, object: 'MP 99' }, HOME), /Fetching the orbit…|No orbit/);
+});
+
+test('The Imaging Log\'s Angle from Moon follows a planet and a minor planet; a fixed target\'s is as before (Issue #462 step 2)', async () => {
+    const fields = {};
+    context.document = { getElementById: id => (fields[id] ??= { value: '', textContent: '' }) };
+    context.DateInput = { value: () => '2026-12-02' };
+    ImagingLogView._getSessionDropdownValue = () => 'Home';
+    context.document.getElementById('session-project-id').value = '1';
+    // The session's night, as calculateMoonData takes it
+    const noon = new (get(context, 'Date'))(2026, 11, 2, 12, 0, 0);
+    const duskJD = get(context, 'findAstronomicalDusk')(noon, HOME.latitude, HOME.longitude, HOME.timezone, false);
+    const dawnJD = get(context, 'findNextAstronomicalDawn')(noon, HOME.latitude, HOME.longitude, HOME.timezone, false);
+    const minAltitude = get(context, 'SettingsManager').getGlobalMinAltitude();
+    const angle = (ra, dec) => Math.round(A.getMinMoonSeparation(duskJD, dawnJD, ra, dec, HOME.latitude, HOME.longitude, minAltitude)
+        ?? A.getMinMoonSeparation(duskJD, dawnJD, ra, dec, HOME.latitude, HOME.longitude, -90));
+    for (const [target, expected] of [[MARS, angle(exactly.Mars, null)], [CERES, angle(exactly['MP 1'], null)], [M42, angle(M42.ra, M42.dec)]]) {
+        context.ImagingLogManager = { getProject: async () => ({ targetDesignations: [target.object] }) };
+        context.DataManager.getTarget = () => target;
+        const field = context.document.getElementById('session-angle-from-moon');
+        field.value = '';
+        await ImagingLogView.calculateMoonData();
+        assert.strictEqual(field.value, expected, target.object);
+    }
 });

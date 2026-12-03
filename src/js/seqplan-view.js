@@ -70,17 +70,9 @@ const SeqPlanView = {
      * Load pinned targets from DataManager
      */
     async loadPinnedTargets() {
-        // A pinned target with no fixed position has none to plan: its
-        // catalogue record says so (Issue #374)
-        const allPinned = DataManager.getPinnedTargets();
-        const pinned = allPinned.filter(p => hasFixedPosition(DataManager.getTarget(p.name) ?? p));
-        const leftOut = allPinned.filter(p => !pinned.includes(p)).map(p => p.name);
-        if (leftOut.length > 0) {
-            UIManager.showToast(`Left out of the plan, position changes nightly: ${leftOut.join(', ')}`, 'info');
-        }
-
+        const pinned = DataManager.getPinnedTargets();
         if (pinned.length === 0) {
-            if (leftOut.length === 0) UIManager.showToast('No pinned targets. Please pin targets first.', 'warning');
+            UIManager.showToast('No pinned targets. Please pin targets first.', 'warning');
             // Nothing left to plan; the unpinned targets' plan goes too (Issue #330)
             this.currentTargets = [];
             this.clearPlan();
@@ -89,21 +81,52 @@ const SeqPlanView = {
 
         // Convert pinned targets to planning format; each starts with the
         // exposure last typed for it (issue #264)
-        this.currentTargets = pinned.map(target => ({
-            targetId: target.name,
-            name: target.name,
-            ra: target.ra,
-            dec: target.dec,
-            common: target.common ?? '',
-            exposureTime: SettingsManager.getSeqPlanExposure(target.name),
-            allocatedPercent: 0 // Will be set to equal division
-        }));
+        // A planet or minor planet keeps its catalogue record, to be placed
+        // for the plan's location and night (Issue #462 step 2)
+        this.currentTargets = pinned.map(target => {
+            const record = DataManager.getTarget(target.name) ?? target;
+            return {
+                targetId: target.name,
+                name: target.name,
+                ra: target.ra,
+                dec: target.dec,
+                body: hasFixedPosition(record) ? null : record,
+                common: target.common ?? '',
+                exposureTime: SettingsManager.getSeqPlanExposure(target.name),
+                allocatedPercent: 0 // Will be set to equal division
+            };
+        });
 
         // Set equal allocation
         const equalPercent = 100 / this.currentTargets.length;
         this.currentTargets.forEach(target => {
             target.allocatedPercent = equalPercent;
         });
+    },
+
+    /**
+     * The targets to plan, a planet or minor planet where it is at each time
+     * from the plan's location (getTargetPosition). A minor planet whose
+     * orbit isn't saved is left out, saying why, while it's fetched; the
+     * plan is made again when the fetch is done (Issue #462 step 2)
+     * @returns {Object[]} copies of currentTargets
+     */
+    _placeTargets(session) {
+        const bodies = this.currentTargets.filter(t => t.body).map(t => t.body);
+        MinorPlanetOrbits.refresh(bodies).then(fetched => {
+            if (fetched && App.currentView === this) this.debouncedGenerate();
+        });
+        const placed = [];
+        const leftOut = [];
+        for (const target of this.currentTargets) {
+            const position = target.body ? MinorPlanetOrbits.positionOf(target.body, session.location) : target;
+            if (position) placed.push({ ...target, ra: position.ra, dec: position.dec });
+            else leftOut.push(`${target.name} (${MinorPlanetOrbits.noPositionText(target.body)})`);
+        }
+        if (leftOut.length > 0) {
+            UIManager.showToast(`Left out of the plan, no position: ${leftOut.join(', ')}`, 'info');
+        }
+        return placed;
     },
 
     /**
@@ -391,7 +414,13 @@ const SeqPlanView = {
 
         // Build session configuration and plan the night
         this.currentSession = this.buildSessionConfig();
-        const plan = SeqPlanCalculations.buildPlan(this.currentTargets, this.currentSession);
+        const placed = this._placeTargets(this.currentSession);
+        if (placed.length === 0) {
+            this.isInitializing = false;
+            this.clearPlan();
+            return;
+        }
+        const plan = SeqPlanCalculations.buildPlan(placed, this.currentSession);
         if (!plan) {
             UIManager.showToast(this._noNightMessage(), 'error');
             this.isInitializing = false;
@@ -920,7 +949,9 @@ const SeqPlanView = {
         if (!this.currentSession || this.calculatedResults.length === 0) return;
 
         this.currentSession = this.buildSessionConfig();
-        const plan = SeqPlanCalculations.buildPlan(this.currentTargets, this.currentSession);
+        const placed = this._placeTargets(this.currentSession);
+        if (placed.length === 0) return;
+        const plan = SeqPlanCalculations.buildPlan(placed, this.currentSession);
         if (!plan) {
             UIManager.showToast(this._noNightMessage(), 'error');
             return;
