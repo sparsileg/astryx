@@ -123,6 +123,8 @@ const stubDocument = () => {
 test('a sky image still downloading from a previous visit never replaces the new one (Issue #391)', async () => {
     context.document = stubDocument();
     context.window = { addEventListener() {}, removeEventListener() {} };
+    // init() reads the remembered Annotate setting (Issue #465)
+    context.SettingsManager = { ...context.SettingsManager, getFovAnnotate: () => false };
     const builds = [];
     context.FOVHips = { buildImage: ({ raDeg }) => new Promise(resolve => builds.push(() => resolve(`sky-of-ra-${raDeg}`))) };
     context.Image = class { set src(url) { this.url = url; this.onload(); } };
@@ -507,9 +509,11 @@ test('Every overlay drawn over the sky takes its color and blend from the theme 
         '--fov-target-fill': 'rgba(204, 68, 68, 0.2)', '--fov-target-outline': 'rgba(221, 85, 85, 0.9)',
         '--fov-moon-fill': 'rgba(221, 102, 68, 0.2)', '--fov-moon-ring': '#771a1a',
         '--fov-moon-dash': 'rgba(221, 102, 68, 0.9)', '--fov-wider-shade': 'rgba(10, 0, 0, 0.6)',
+        '--fov-annotation': 'rgba(204, 68, 68, 0.9)', '--fov-annotation-current': '#e06050',
+        '--fov-annotation-halo': 'rgba(0, 0, 0, 0.85)',
     };
     const used = new Set();
-    const ctx = new Proxy({}, {
+    const ctx = new Proxy({ measureText: text => ({ width: text.length * 6 }) }, {
         get: (obj, key) => key in obj ? obj[key] : () => {},
         set: (obj, key, value) => {
             if (['fillStyle', 'strokeStyle', 'globalCompositeOperation'].includes(key)) used.add(value);
@@ -533,8 +537,10 @@ test('Every overlay drawn over the sky takes its color and blend from the theme 
         FOVCanvas.showMoon = true;
         FOVCanvas.showCrosshair = true;
 
-        // Actual, with the target and the Moon
-        FOVCanvas.render({ tanWidthArcmin: 60, tanHeightArcmin: 40 }, { size_max: 20, size_min: 10, skyX: 0, skyY: 0 });
+        // Actual, with the target, the Moon and Annotate's markers (Issue #465)
+        const annotated = (label, frameX, current) => ({ label, frameX, frameY: 0, sizeArcmin: 5, current, labeled: true });
+        FOVCanvas.render({ tanWidthArcmin: 60, tanHeightArcmin: 40 }, { size_max: 20, size_min: 10, skyX: 0, skyY: 0 },
+            [annotated('M 1', 0, true), annotated('M 2', 20, false)]);
         // Wider: its shade, frame and crosshair
         FOVCanvas.clear();
         FOVCanvas.initDragBox();

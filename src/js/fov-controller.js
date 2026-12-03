@@ -8,6 +8,7 @@ const FOVView = {
     currentTarget: null,
     showDSS: false,
     showTarget: true,
+    annotate: false,                // the Annotate checkbox, remembered (Issue #465)
     largerMode: false,
     actualModeState: null,
     lastToastKey: null,
@@ -138,6 +139,11 @@ const FOVView = {
             showCrosshairCheckbox.checked = false;
             FOVCanvas.showCrosshair = false;
         }
+
+        // Annotate is remembered between visits (Issue #465)
+        this.annotate = SettingsManager.getFovAnnotate();
+        const annotateCheckbox = document.getElementById('fov-annotate');
+        if (annotateCheckbox) annotateCheckbox.checked = this.annotate;
 
         // Restore larger mode toggle visual state
         const modeToggle = document.getElementById('fov-mode-toggle');
@@ -339,6 +345,17 @@ const FOVView = {
                 FOVCanvas.showCrosshair = e.target.checked;
                 if (this.largerMode) this.redrawLargeMode(this.largeFOVData);
                 else this.drawActual(this.lastFOVData);
+            });
+        }
+
+        // Annotate: the catalog objects in the view (Issue #465)
+        const annotateCheckbox = document.getElementById('fov-annotate');
+        if (annotateCheckbox) {
+            annotateCheckbox.addEventListener('change', async (e) => {
+                this.annotate = e.target.checked;
+                if (this.largerMode) this.redrawLargeMode(this.largeFOVData);
+                else this.drawActual(this.lastFOVData);
+                await SettingsManager.setFovAnnotate(this.annotate);
             });
         }
 
@@ -610,7 +627,13 @@ const FOVView = {
             skyX: offset.skyX,
             skyY: offset.skyY
         } : null;
-        FOVCanvas.render(fovData, targetForCanvas);
+        const annotations = this.currentTarget ? this.annotations({
+            ...this.frameCenter(),
+            tanWidthArcmin: fovData.tanWidthArcmin,
+            tanHeightArcmin: fovData.tanHeightArcmin,
+            angleDeg: FOVCanvas.dragBoxAngle
+        }) : [];
+        FOVCanvas.render(fovData, targetForCanvas, annotations);
 
         const moonNote = document.getElementById('fov-moon-note');
         if (moonNote) {
@@ -881,10 +904,30 @@ ${targetRows}
             FOVCanvas.renderBackground(FOVCanvas.largeImage);
         }
         FOVCanvas.drawDragBox();
+        // The whole Wider image is annotated, north up (Issue #465)
+        if (this._widerCenter) {
+            const annotations = this.annotations({
+                ...this._widerCenter,
+                tanWidthArcmin: fovData.tanWidthArcmin * 3,
+                tanHeightArcmin: fovData.tanHeightArcmin * 3,
+                angleDeg: 0
+            });
+            FOVCanvas.drawAnnotations(annotations, FOVCanvas.width / (fovData.tanWidthArcmin * 3));
+        }
         FOVCanvas.drawNorthMarker(0);
         if (FOVCanvas.dragBox && this._widerCenter) {
             this.showCenterCoords(this.dragBoxCenter(fovData));
         }
+    },
+
+    /**
+     * The objects to annotate in a frame ({raDeg, decDeg, tanWidthArcmin,
+     * tanHeightArcmin, angleDeg}), the current target marked; none with
+     * Annotate unticked (Issue #465)
+     */
+    annotations(frame) {
+        if (!this.annotate) return [];
+        return FOVAnnotation.annotate(frame, this.currentTarget?.object ?? null);
     },
 
     /**

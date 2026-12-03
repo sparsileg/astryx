@@ -19,8 +19,8 @@ At the top:
 - **Equipment**: the **Telescope:** and **Sensor:** lists.
 
 In the middle is the **Field of View** card. On its left are the
-**Actual** / **Wider** switch; four checkboxes: **DSS image**, **Target
-size**, **Full moon**, and **Crosshair**; the **Rotate camera to:**
+**Actual** / **Wider** switch; five checkboxes: **DSS image**, **Target
+size**, **Full moon**, **Crosshair**, and **Annotate**; the **Rotate camera to:**
 control; the coordinates of the frame's center; and the **Snapshot**
 button. The rest of the card is the image of the sky with your frame on
 it.
@@ -98,7 +98,7 @@ it says "the sky survey servers stopped answering in time. Your connection
 may be slow; try again, or on a faster connection."
 
 Without the image, the canvas is black and shows only the frame and the
-**Target size**, **Full moon**, and **Crosshair** overlays. **Wider** needs
+**Target size**, **Full moon**, **Crosshair**, and **Annotate** overlays. **Wider** needs
 the image: with **DSS image** unticked it can't be chosen, and unticking
 **DSS image** in Wider goes back to Actual.
 
@@ -109,8 +109,18 @@ the image: with **DSS image** unticked it can't be chosen, and unticking
 | Target size | A dashed ellipse the target's catalog size, yellow (red in the Night theme). It's always drawn tilted at 45°; only its size is meaningful, not its angle. |
 | Full moon | A circle the size of the full Moon (31′), for a sense of scale. The note "Full moon outlined" appears at the bottom of the image. |
 | Crosshair | A small cross at the center of the frame. |
+| Annotate | The objects from the target database in the view: a circle the size of each (a small one when its size isn't known) and its name. The current target is in a brighter color. An object listed in several catalogs is one circle, named with all its designations, e.g. "C 55 / NGC 7009". In Wider, the whole wider view is annotated. |
 
-The view starts with **DSS image** ticked and the other three unticked.
+The view starts with **DSS image** ticked and **Target size**, **Full moon**
+and **Crosshair** unticked. **Annotate** stays as you last left it.
+
+When **Annotate** finds many objects, only the larger or brighter ones are
+named and the rest get a circle alone. What counts as large or bright grows
+with the view: an object is named when it's at least 3% of the view's longer
+side, or brighter than magnitude 12 in a 1° view (11 in 2°, 10 in 4°, and so
+on). At most 25 are named, the largest first, and a name that would cover
+one already drawn is left out. The current target is always named. Minor
+planets aren't marked, since their position changes.
 
 The overlays, the frame and the N marker follow the theme: in Night they're
 all red, so nothing bright is drawn over the sky. The sky image itself keeps

@@ -215,6 +215,9 @@ tr:nth-child(even) {
     --fov-moon-ring: #3377ff;
     --fov-moon-dash: rgba(255, 255, 0, 0.9);
     --fov-wider-shade: rgba(0, 0, 0, 0.45);
+    --fov-annotation: rgba(120, 200, 255, 0.95); /* Annotate's markers and labels (Issue #465) */
+    --fov-annotation-current: #ffff00;      /* the current target's */
+    --fov-annotation-halo: rgba(0, 0, 0, 0.8); /* under them, to read over the sky */
     --optimizer-project-separator: var(--border-color);   /* Optimizer card | Existing Project (Issue #456) */
     --optimizer-project-link: var(--primary-color);
 }

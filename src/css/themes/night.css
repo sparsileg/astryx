@@ -142,6 +142,9 @@
     --fov-moon-ring: #771a1a;
     --fov-moon-dash: rgba(221, 102, 68, 0.9);
     --fov-wider-shade: rgba(10, 0, 0, 0.6);
+    --fov-annotation: rgba(204, 68, 68, 0.9); /* Annotate's markers and labels (Issue #465) */
+    --fov-annotation-current: #e06050;      /* the current target's */
+    --fov-annotation-halo: rgba(0, 0, 0, 0.85); /* under them, to read over the sky */
     --optimizer-project-separator: var(--border-color);   /* Optimizer card | Existing Project (Issue #456) */
     --optimizer-project-link: var(--primary-color);
 }

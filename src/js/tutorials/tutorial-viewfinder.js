@@ -3,7 +3,7 @@
  * Viewfinder tutorial definition.
  *
  * Covers: equipment selection, DSS sky survey image, overlays (target size,
- * full moon, crosshair), calculation results, camera rotation, Actual vs
+ * full moon, crosshair, annotate), calculation results, camera rotation, Actual vs
  * Wider modes, drag-to-reframe, coordinate display, snapshot, and
  * practical planning workflow.
  *
@@ -104,6 +104,16 @@ const TUTORIAL_VIEWFINDER = {
             title: 'Crosshair',
             body: 'When checked, draws a small crosshair at the center of the frame. In <strong>Actual</strong> mode it marks the center of your sensor. In <strong>Wider</strong> mode it marks the center of the draggable frame and rotates with it.<br><br>Useful for confirming that a specific star or the core of a galaxy will land precisely at the center of your sensor.',
             target: '#fov-show-crosshair',
+            position: 'right',
+            waitFor: 'next',
+            highlight: true
+        },
+        {
+            id: 'annotate',
+            type: 'callout',
+            title: 'Annotate',
+            body: 'When checked, circles the objects from the target database that are in the view, each the size of the object, and names the larger and brighter ones. Your current target is in a brighter color. In <strong>Wider</strong> mode the whole wider view is annotated.<br><br>Useful for spotting a neighbouring galaxy or nebula you could fit into the same frame. Astryx remembers this checkbox, and the annotations appear in a Snapshot.',
+            target: '#fov-annotate',
             position: 'right',
             waitFor: 'next',
             highlight: true

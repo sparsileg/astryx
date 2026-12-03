@@ -21,7 +21,8 @@ const SettingsManager = {
         learnedSubGapS: APP_CONFIG.DEFAULT_SUB_GAP_S,             // Learned camera download + overhead (issue #145)
         learnedDitherDurationS: APP_CONFIG.DEFAULT_DITHER_DURATION_S, // Learned dither + settle duration (issue #145)
         framesPerDither: APP_CONFIG.DEFAULT_FRAMES_PER_DITHER,    // User-settable frames between dithers (issue #145)
-        seqPlanExposures: {}           // Last exposure (s) typed for each target in Sequence Planner (issue #264)
+        seqPlanExposures: {},          // Last exposure (s) typed for each target in Sequence Planner (issue #264)
+        fovAnnotate: false             // Viewfinder's Annotate checkbox (issue #465)
     },
 
     /**
@@ -397,6 +398,16 @@ const SettingsManager = {
 
     getSelectedSensor() {
         return this.settings.selectedSensor;
+    },
+
+    // Viewfinder Annotate checkbox, remembered between visits (Issue #465)
+    getFovAnnotate() {
+        return this.settings.fovAnnotate;
+    },
+
+    async setFovAnnotate(enabled) {
+        this.settings.fovAnnotate = enabled;
+        await this.saveSettings();
     },
 
     /**
