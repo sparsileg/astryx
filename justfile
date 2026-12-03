@@ -51,7 +51,7 @@ clippy:
 
 # Serve the web build on port 1420 (also the Tauri devUrl)
 serve:
-    npx serve src --listen 1420
+    npx serve@14 src --listen 1420
 
 # Run the desktop app in dev mode (starts the web server itself)
 dev:
