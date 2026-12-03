@@ -192,9 +192,9 @@ Red lines under a target warn about time it can't be imaged:
 Each comes with its start and end times and its length. Move the handover
 with the sliders, or change the order, to shrink or remove them.
 
-With four or more targets, a target that can't get enough time is left out
-and listed at the bottom: "Not planned, not above the minimum altitude long
-enough tonight".
+A target that can't get enough time for an exposure is left out and listed
+at the bottom: "Not planned, not above the minimum altitude long enough
+tonight for a sub".
 
 ### Session Detail
 

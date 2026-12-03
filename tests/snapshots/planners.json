@@ -7,35 +7,35 @@
     "targets": [
       {
         "id": "M31",
-        "percent": 41,
-        "subs": 44,
+        "percent": 44,
+        "subs": 47,
         "overhead": 5,
         "start": 2461329.501302,
-        "end": 2461329.665302,
+        "end": 2461329.677302,
         "flip": null,
         "transit": 2461329.677621,
         "constraint": {
           "isValid": true,
           "validStartJD": 2461329.501302,
-          "validEndJD": 2461329.665302,
+          "validEndJD": 2461329.677302,
           "violationType": null
         },
         "horizonViolations": []
       },
       {
         "id": "M33",
-        "percent": 59,
-        "subs": 62,
-        "overhead": 16,
-        "start": 2461329.665302,
+        "percent": 56,
+        "subs": 59,
+        "overhead": 15.999999,
+        "start": 2461329.677302,
         "end": 2461329.901302,
         "flip": 2461329.713024,
         "transit": 2461329.713024,
         "constraint": {
-          "isValid": true,
-          "validStartJD": 2461329.665302,
-          "validEndJD": 2461329.901302,
-          "violationType": null
+          "isValid": false,
+          "validStartJD": 2461329.677302,
+          "validEndJD": 2461329.900913,
+          "violationType": "ends_late"
         },
         "horizonViolations": []
       }
@@ -51,18 +51,18 @@
         "imaging",
         "M31",
         2461329.504774,
-        2461329.665302
+        2461329.677302
       ],
       [
         "calibration",
         "M33",
-        2461329.665302,
-        2461329.668774
+        2461329.677302,
+        2461329.680774
       ],
       [
         "imaging",
         "M33",
-        2461329.668774,
+        2461329.680774,
         2461329.710247
       ],
       [
@@ -93,17 +93,17 @@
     "targets": [
       {
         "id": "M31",
-        "percent": 24,
-        "subs": 26,
+        "percent": 23,
+        "subs": 25,
         "overhead": 5,
         "start": 2461329.501302,
-        "end": 2461329.599948,
+        "end": 2461329.595838,
         "flip": null,
         "transit": 2461329.677621,
         "constraint": {
           "isValid": true,
           "validStartJD": 2461329.501302,
-          "validEndJD": 2461329.599948,
+          "validEndJD": 2461329.595838,
           "violationType": null
         },
         "horizonViolations": []
@@ -113,30 +113,30 @@
         "percent": 30,
         "subs": 33,
         "overhead": 5,
-        "start": 2461329.599948,
-        "end": 2461329.723255,
+        "start": 2461329.595838,
+        "end": 2461329.719145,
         "flip": null,
         "transit": 2461329.522546,
         "constraint": {
           "isValid": true,
-          "validStartJD": 2461329.599948,
-          "validEndJD": 2461329.723255,
+          "validStartJD": 2461329.595838,
+          "validEndJD": 2461329.719145,
           "violationType": null
         },
         "horizonViolations": []
       },
       {
         "id": "M45",
-        "percent": 46,
-        "subs": 49,
-        "overhead": 16,
-        "start": 2461329.723255,
+        "percent": 47,
+        "subs": 51,
+        "overhead": 15.999999,
+        "start": 2461329.719145,
         "end": 2461329.912326,
         "flip": 2461329.805521,
         "transit": 2461329.805521,
         "constraint": {
           "isValid": true,
-          "validStartJD": 2461329.723255,
+          "validStartJD": 2461329.719145,
           "validEndJD": 2461329.912326,
           "violationType": null
         },
@@ -154,30 +154,30 @@
         "imaging",
         "M31",
         2461329.504774,
-        2461329.599948
+        2461329.595838
       ],
       [
         "calibration",
         "NGC7000",
-        2461329.599948,
-        2461329.60342
+        2461329.595838,
+        2461329.59931
       ],
       [
         "imaging",
         "NGC7000",
-        2461329.60342,
-        2461329.723255
+        2461329.59931,
+        2461329.719145
       ],
       [
         "calibration",
         "M45",
-        2461329.723255,
-        2461329.726727
+        2461329.719145,
+        2461329.722617
       ],
       [
         "imaging",
         "M45",
-        2461329.726727,
+        2461329.722617,
         2461329.802743
       ],
       [
@@ -260,7 +260,7 @@
       {
         "id": "M42",
         "percent": 22.549015,
-        "subs": 25,
+        "subs": 26,
         "overhead": 5,
         "start": 2461355.810938,
         "end": 2461355.906771,
@@ -334,50 +334,50 @@
     "targets": [
       {
         "id": "M31",
-        "percent": 31,
-        "subs": 34,
+        "percent": 32,
+        "subs": 35,
         "overhead": 5,
         "start": 2461329.501302,
-        "end": 2461329.62872,
+        "end": 2461329.63283,
         "flip": null,
         "transit": 2461329.677621,
         "constraint": {
           "isValid": true,
           "validStartJD": 2461329.501302,
-          "validEndJD": 2461329.62872,
+          "validEndJD": 2461329.63283,
           "violationType": null
         },
         "horizonViolations": []
       },
       {
         "id": "IC1396",
-        "percent": 31,
-        "subs": 34,
+        "percent": 32,
+        "subs": 35,
         "overhead": 5,
-        "start": 2461329.62872,
-        "end": 2461329.756137,
+        "start": 2461329.63283,
+        "end": 2461329.764358,
         "flip": null,
         "transit": 2461329.550386,
         "constraint": {
           "isValid": true,
-          "validStartJD": 2461329.62872,
-          "validEndJD": 2461329.756137,
+          "validStartJD": 2461329.63283,
+          "validEndJD": 2461329.764358,
           "violationType": null
         },
         "horizonViolations": []
       },
       {
         "id": "M45",
-        "percent": 38,
-        "subs": 40,
-        "overhead": 16,
-        "start": 2461329.756137,
+        "percent": 36,
+        "subs": 38,
+        "overhead": 15.999999,
+        "start": 2461329.764358,
         "end": 2461329.912326,
         "flip": 2461329.805521,
         "transit": 2461329.805521,
         "constraint": {
           "isValid": true,
-          "validStartJD": 2461329.756137,
+          "validStartJD": 2461329.764358,
           "validEndJD": 2461329.912326,
           "violationType": null
         },
@@ -395,30 +395,30 @@
         "imaging",
         "M31",
         2461329.504774,
-        2461329.62872
+        2461329.63283
       ],
       [
         "calibration",
         "IC1396",
-        2461329.62872,
-        2461329.632192
+        2461329.63283,
+        2461329.636302
       ],
       [
         "imaging",
         "IC1396",
-        2461329.632192,
-        2461329.756137
+        2461329.636302,
+        2461329.764358
       ],
       [
         "calibration",
         "M45",
-        2461329.756137,
-        2461329.759609
+        2461329.764358,
+        2461329.76783
       ],
       [
         "imaging",
         "M45",
-        2461329.759609,
+        2461329.76783,
         2461329.802743
       ],
       [
@@ -467,7 +467,7 @@
       {
         "id": "M45",
         "percent": 50,
-        "subs": 10,
+        "subs": 11,
         "overhead": 5,
         "start": 2461376.812153,
         "end": 2461376.853472,
@@ -517,35 +517,35 @@
     "targets": [
       {
         "id": "NGC7000",
-        "percent": 51,
-        "subs": 48,
-        "overhead": 28,
+        "percent": 52,
+        "subs": 49,
+        "overhead": 25.999998,
         "start": 2461329.501302,
-        "end": 2461329.696448,
+        "end": 2461329.700274,
         "flip": 2461329.52949,
         "transit": 2461329.522546,
         "constraint": {
           "isValid": true,
           "validStartJD": 2461329.501302,
-          "validEndJD": 2461329.696448,
+          "validEndJD": 2461329.700274,
           "violationType": null
         },
         "horizonViolations": []
       },
       {
         "id": "M31",
-        "percent": 49,
-        "subs": 48,
-        "overhead": 15,
-        "start": 2461329.696448,
+        "percent": 48,
+        "subs": 49,
+        "overhead": 12.999999,
+        "start": 2461329.700274,
         "end": 2461329.883941,
         "flip": null,
         "transit": 2461329.677621,
         "constraint": {
-          "isValid": true,
-          "validStartJD": 2461329.696448,
-          "validEndJD": 2461329.883941,
-          "violationType": null
+          "isValid": false,
+          "validStartJD": 2461329.700274,
+          "validEndJD": 2461329.883608,
+          "violationType": "ends_late"
         },
         "horizonViolations": []
       }
@@ -627,73 +627,61 @@
         "imaging",
         "NGC7000",
         2461329.670463,
-        2461329.696448
+        2461329.700274
       ],
       [
         "calibration",
         "M31",
-        2461329.696448,
-        2461329.69992
+        2461329.700274,
+        2461329.703747
       ],
       [
         "autofocus",
         "M31",
-        2461329.69992,
-        2461329.701309
+        2461329.703747,
+        2461329.705135
       ],
       [
         "imaging",
         "M31",
-        2461329.701309,
-        2461329.744828
+        2461329.705135,
+        2461329.748654
       ],
       [
         "autofocus",
         "M31",
-        2461329.744828,
-        2461329.746216
+        2461329.748654,
+        2461329.750043
       ],
       [
         "imaging",
         "M31",
-        2461329.746216,
-        2461329.789735
+        2461329.750043,
+        2461329.793561
       ],
       [
         "autofocus",
         "M31",
-        2461329.789735,
-        2461329.791124
+        2461329.793561,
+        2461329.79495
       ],
       [
         "imaging",
         "M31",
-        2461329.791124,
-        2461329.834642
+        2461329.79495,
+        2461329.838469
       ],
       [
         "autofocus",
         "M31",
-        2461329.834642,
-        2461329.836031
+        2461329.838469,
+        2461329.839858
       ],
       [
         "imaging",
         "M31",
-        2461329.836031,
-        2461329.87955
-      ],
-      [
-        "autofocus",
-        "M31",
-        2461329.87955,
-        2461329.880939
-      ],
-      [
-        "imaging",
-        "M31",
-        2461329.880939,
-        2461329.884565
+        2461329.839858,
+        2461329.887003
       ]
     ]
   },
@@ -722,35 +710,18 @@
       },
       {
         "id": "NGC3372",
-        "percent": 56,
-        "subs": 52,
-        "overhead": 16,
+        "percent": 57,
+        "subs": 53,
+        "overhead": 15.999999,
         "start": 2461101.680508,
-        "end": 2461101.880543,
+        "end": 2461101.884115,
         "flip": 2461101.700175,
         "transit": 2461101.700175,
         "constraint": {
           "isValid": true,
           "validStartJD": 2461101.680508,
-          "validEndJD": 2461101.880543,
-          "violationType": null
-        },
-        "horizonViolations": []
-      },
-      {
-        "id": "NGC104",
-        "percent": 1,
-        "subs": 0,
-        "overhead": 5,
-        "start": 2461101.880543,
-        "end": 2461101.884115,
-        "flip": null,
-        "transit": null,
-        "constraint": {
-          "isValid": false,
-          "validStartJD": 2461101.884115,
           "validEndJD": 2461101.884115,
-          "violationType": "never_visible"
+          "violationType": null
         },
         "horizonViolations": []
       }
@@ -796,19 +767,7 @@
         "imaging",
         "NGC3372",
         2461101.705036,
-        2461101.880543
-      ],
-      [
-        "calibration",
-        "NGC104",
-        2461101.880543,
-        2461101.884015
-      ],
-      [
-        "imaging",
-        "NGC104",
-        2461101.884015,
-        2461101.887641
+        2461101.886363
       ]
     ]
   },
@@ -820,17 +779,17 @@
     "targets": [
       {
         "id": "M31",
-        "percent": 34.388651,
-        "subs": 50,
-        "overhead": 16,
+        "percent": 35,
+        "subs": 51,
+        "overhead": 15.999999,
         "start": 2461396.164063,
-        "end": 2461396.358245,
+        "end": 2461396.361697,
         "flip": 2461396.226178,
         "transit": 2461396.226178,
         "constraint": {
           "isValid": true,
           "validStartJD": 2461396.164063,
-          "validEndJD": 2461396.358245,
+          "validEndJD": 2461396.361697,
           "violationType": null
         },
         "horizonViolations": []
@@ -840,30 +799,30 @@
         "percent": 20,
         "subs": 30,
         "overhead": 5,
-        "start": 2461396.358245,
-        "end": 2461396.471179,
+        "start": 2461396.361697,
+        "end": 2461396.474631,
         "flip": null,
         "transit": 2461396.354078,
         "constraint": {
           "isValid": true,
-          "validStartJD": 2461396.358245,
-          "validEndJD": 2461396.471179,
+          "validStartJD": 2461396.361697,
+          "validEndJD": 2461396.474631,
           "violationType": null
         },
         "horizonViolations": []
       },
       {
         "id": "IC1396",
-        "percent": 45.611349,
+        "percent": 45,
         "subs": 70,
         "overhead": 5,
-        "start": 2461396.471179,
+        "start": 2461396.474631,
         "end": 2461396.728733,
         "flip": null,
         "transit": null,
         "constraint": {
           "isValid": true,
-          "validStartJD": 2461396.471179,
+          "validStartJD": 2461396.474631,
           "validEndJD": 2461396.728733,
           "violationType": null
         },
@@ -899,31 +858,31 @@
         "imaging",
         "M31",
         2461396.23104,
-        2461396.358245
+        2461396.361697
       ],
       [
         "calibration",
         "M45",
-        2461396.358245,
-        2461396.361717
+        2461396.361697,
+        2461396.365169
       ],
       [
         "imaging",
         "M45",
-        2461396.361717,
-        2461396.471179
+        2461396.365169,
+        2461396.474631
       ],
       [
         "calibration",
         "IC1396",
-        2461396.471179,
-        2461396.474651
+        2461396.474631,
+        2461396.478103
       ],
       [
         "imaging",
         "IC1396",
-        2461396.474651,
-        2461396.732136
+        2461396.478103,
+        2461396.731961
       ]
     ]
   },
@@ -953,7 +912,7 @@
       {
         "id": "IC1396",
         "percent": 50,
-        "subs": 9,
+        "subs": 10,
         "overhead": 5,
         "start": 2461213.841363,
         "end": 2461213.877604,
@@ -1327,7 +1286,7 @@
       {
         "id": "M52",
         "percent": 11.147232,
-        "subs": 44,
+        "subs": 45,
         "overhead": 5,
         "start": 2461120.86474,
         "end": 2461120.905816,

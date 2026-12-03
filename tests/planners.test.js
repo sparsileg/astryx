@@ -123,12 +123,7 @@ function checkPlanRules(name, targets, { session, ordered, results, skipped, eve
     }
     assert.ok(Math.abs(previousEnd - session.sessionEndJD) < 1e-9, `${name}: last target ends the session`);
 
-    for (let i = 0; i < events.length; i++) {
-        assert.ok(events[i].endJD >= events[i].startJD, `${name}: event ${i} ends before it starts`);
-        if (i > 0 && events[i].targetId === events[i - 1].targetId) {
-            assert.ok(events[i].startJD >= events[i - 1].startJD - 1e-9, `${name}: event ${i} out of order`);
-        }
-    }
+    checkTimeline(name, results, session, events);
     // The timeline's altitude curve draws from the plan's coordinates (Issue #430)
     for (const e of events.filter(e => e.type === 'imaging')) {
         const t = targets.find(t => t.targetId === e.targetId);
@@ -141,6 +136,34 @@ function checkPlanRules(name, targets, { session, ordered, results, skipped, eve
     const baseScore = SeqPlanOptimizer.scoreAllocations(ordered, ordered.map(t => t.allocatedPercent), baseSession, visibility);
     const planScore = SeqPlanOptimizer.scoreAllocations(results, results.map(t => t.allocatedPercent), session, visibility);
     assert.ok(SeqPlanOptimizer.comparePlans(planScore, baseScore) >= 0, `${name}: plan scores worse than an equal split`);
+}
+
+/**
+ * Every event inside its target's turn, the night's last sub excepted; no
+ * event backwards and none overlapping another; each target's sub count and
+ * imaging minutes those of its imaging blocks (Issues #386, #431)
+ */
+function checkTimeline(name, results, session, events) {
+    const slack = 1e-9;
+    for (let i = 0; i < events.length; i++) {
+        const e = events[i];
+        const label = `${name}: ${e.type} ${i} of ${e.targetId}`;
+        assert.ok(e.endJD > e.startJD, `${label} runs backwards or is empty`);
+        if (i > 0) assert.ok(e.startJD >= events[i - 1].endJD - slack, `${label} overlaps the one before`);
+        const turn = results.find(t => t.targetId === e.targetId);
+        const lastSub = i === events.length - 1 && turn === results[results.length - 1] && e.type === 'imaging';
+        assert.ok(e.startJD >= turn.imagingStartJD - slack && (lastSub || e.endJD <= turn.imagingEndJD + slack),
+            `${label} outside its turn by ${Math.max(turn.imagingStartJD - e.startJD, e.endJD - turn.imagingEndJD) * 1440} min`);
+    }
+    for (const t of results) {
+        const blocks = events.filter(e => e.targetId === t.targetId && e.type === 'imaging');
+        const subJD = (t.exposureTime + session.interExposureTime) / 86400;
+        const subs = blocks.reduce((sum, e) => sum + Math.floor((e.endJD - e.startJD) / subJD + 1e-6), 0);
+        const minutes = blocks.reduce((sum, e) => sum + (e.endJD - e.startJD) * 1440, 0);
+        assert.strictEqual(t.exposureCount, subs, `${name}: ${t.targetId} count against its blocks`);
+        assert.ok(Math.abs(t.imagingMinutes - minutes) < 1e-6, `${name}: ${t.targetId} imaging ${t.imagingMinutes} vs blocks ${minutes} min`);
+        if (t.exposureCount === 0) assert.strictEqual(blocks.length, 0, `${name}: ${t.targetId} holds nothing without a sub`);
+    }
 }
 
 /** The parts of a plan worth comparing: dates and target records trimmed away. */
@@ -508,7 +531,7 @@ test('Yearly Observability: altitude and scores through the year', () => {
     matchSnapshot('yearly', results);
 });
 
-test('Sequence Planner: a flip just after the window starts is planned, with its overhead (Issue #305)', () => {
+test('Sequence Planner: a flip just after the window starts is found; one inside the opening calibration isn\'t made (Issues #305, #386)', () => {
     const transitJD = 2461330.0;
     // Transit 2 min before the window, flip at +5 min: inside it
     assert.strictEqual(SeqPlan.checkMeridianFlip(transitJD, transitJD + 2 / 1440, transitJD + 0.1, 5), transitJD + 5 / 1440);
@@ -523,10 +546,85 @@ test('Sequence Planner: a flip just after the window starts is planned, with its
     };
     const target = { targetId: 1, allocatedPercent: 100, exposureTime: 60, transitJD: null, nearestTransitJD: transitJD };
     const [planned] = SeqPlan.calculateExposureCounts([target], session);
-    assert.strictEqual(planned.meridianFlipJD, transitJD + 5 / 1440);
-    // 120 min less the first calibration (2) and the flip's pause, flip and calibration (3 + 2 + 2)
-    assert.strictEqual(planned.targetOverhead, 9);
-    assert.ok(Math.abs(planned.imagingMinutes - 111) < 1e-6, `imaging ${planned.imagingMinutes} min`);
+    // The pause would start at the turn's start, inside the 2-min calibration:
+    // the mount starts on the post-flip side, and only the calibration is overhead
+    assert.strictEqual(planned.meridianFlipJD, null);
+    assert.ok(Math.abs(planned.targetOverhead - 2) < 1e-6, `overhead ${planned.targetOverhead} min`);
+    assert.ok(Math.abs(planned.imagingMinutes - 118) < 1e-6, `imaging ${planned.imagingMinutes} min`);
+    assert.strictEqual(planned.exposureCount, 118);
+
+    // 10 min later the calibration is over before the pause: the flip is made
+    const later = { ...session, sessionStartJD: transitJD - 8 / 1440, sessionEndJD: transitJD - 8 / 1440 + 2 / 24 };
+    const [flipped] = SeqPlan.calculateExposureCounts([target], later);
+    assert.strictEqual(flipped.meridianFlipJD, transitJD + 5 / 1440);
+    // The first calibration (2) and the flip's pause, flip and calibration (3 + 2 + 2)
+    assert.ok(Math.abs(flipped.targetOverhead - 9) < 1e-6, `overhead ${flipped.targetOverhead} min`);
+    assert.ok(Math.abs(flipped.imagingMinutes - 111) < 1e-6, `imaging ${flipped.imagingMinutes} min`);
+});
+
+/** The issue's settings: Min Alt 30°, autofocus every 60 min */
+const AF_SESSION = { minAltitude: 30, autofocusEnabled: true };
+
+test('Sequence Planner: a target whose turn can\'t hold its opening overhead and a sub isn\'t planned (Issue #386 example 1)', () => {
+    // 2 Mar 2026: a 26-min session with M 31 and M 33 both setting
+    const targets = planTargets(['M31', 'M33']);
+    const plan = generatePlan(targets, sessionConfig('2026-03-02', location('home'), AF_SESSION));
+    checkPlanRules('M 31 + M 33, 2 Mar', targets, plan);
+    assert.deepStrictEqual([...plan.skipped.map(t => t.targetId)], ['M31']);
+    assert.deepStrictEqual([...plan.results.map(t => t.targetId)], ['M33']);
+    assert.ok(plan.results[0].exposureCount > 0);
+});
+
+test('Sequence Planner: a target that starts on the meridian doesn\'t flip (Issue #386 example 2)', () => {
+    const targets = planTargets(['NGC7000', 'M81'], 300, { ...TARGETS, M81: { ra: 9.926, dec: 69.07 } });
+    const plan = generatePlan(targets, sessionConfig('2026-04-16', location('home'), AF_SESSION));
+    checkPlanRules('NGC 7000 + M 81, 16 Apr', targets, plan);
+    const m81 = plan.results.find(t => t.targetId === 'M81');
+    assert.ok(Math.abs(m81.imagingStartJD - m81.nearestTransitJD) < 2 / 1440, 'M 81 starts at its transit');
+    assert.strictEqual(m81.meridianFlipJD, null);
+    assert.ok(!plan.events.some(e => e.type === 'flip'), 'no flip drawn');
+});
+
+test('Sequence Planner: a flip in a turn\'s last minutes isn\'t made; imaging stops at the pause (Issue #386 example 3)', () => {
+    const startJD = 2461330.0;
+    const session = {
+        sessionStartJD: startJD, sessionEndJD: startJD + 1 / 24,
+        calibrationDuration: 5, autofocusEnabled: true, autofocusDuration: 2, autofocusInterval: 60,
+        meridianFlipOffset: 0, meridianFlipPause: 4, meridianFlipDuration: 2, interExposureTime: 0,
+    };
+    const target = { targetId: 'X', name: 'X', allocatedPercent: 100, exposureTime: 300, nearestTransitJD: startJD + 55 / 1440 };
+    const results = SeqPlan.calculateExposureCounts([target], session);
+    const events = SeqPlan.generateTimelineEvents(results, session);
+    assert.strictEqual(results[0].meridianFlipJD, null);
+    assert.strictEqual(results[0].stopsForFlip, true);
+    assert.deepStrictEqual([...events.map(e => e.type)], ['calibration', 'autofocus', 'imaging']);
+    assert.ok(Math.abs(events[2].endJD - (startJD + 51 / 1440)) < 1e-9, 'imaging ends at the pause');
+    // 7 min of opening overhead, 44 min of imaging: 8 subs, the rest idle
+    assert.strictEqual(results[0].exposureCount, 8);
+    checkTimeline('flip at 55 min', results, session, events);
+});
+
+test('Sequence Planner: a periodic autofocus is run only if it ends before the flip pause (Issue #386 example 4)', () => {
+    const targets = planTargets(['M33', 'M81'], 300, { ...TARGETS, M81: { ra: 9.926, dec: 69.07 } });
+    const plan = generatePlan(targets, sessionConfig('2026-01-01', location('home'), AF_SESSION));
+    checkPlanRules('M 33 + M 81, 1 Jan', targets, plan);
+    for (const flip of plan.events.filter(e => e.type === 'flip')) {
+        const before = plan.events.filter(e => e.targetId === flip.targetId && e.type === 'autofocus' && e.startJD < flip.startJD);
+        assert.ok(before.every(e => e.endJD <= flip.startJD + 1e-9), `${flip.targetId}: autofocus runs into the pause`);
+    }
+});
+
+test('Sequence Planner: every handover a slider can make keeps each event in its turn (Issues #386, #431)', () => {
+    const catalog = { ...TARGETS, M81: { ra: 9.926, dec: 69.07 } };
+    for (const [date, names] of [['2026-03-02', ['M31', 'M33']], ['2026-04-16', ['NGC7000', 'M81']], ['2026-01-01', ['M33', 'M81']], ['2026-10-15', ['NGC7000', 'M31']]]) {
+        const session = sessionConfig(date, location('home'), AF_SESSION);
+        const { results } = generatePlan(planTargets(names, 300, catalog), session);
+        const pair = results.length === 2 ? results : planTargets(names, 300, catalog);
+        for (let percent = 5; percent <= 95; percent += 5) {
+            const moved = SeqPlan.planResults(pair.map((t, i) => ({ ...t, allocatedPercent: i === 0 ? percent : 100 - percent })), session);
+            checkTimeline(`${names.join(' + ')} ${date} at ${percent}%`, moved, session, SeqPlan.generateTimelineEvents(moved, session));
+        }
+    }
 });
 
 test('Sequence Planner: shares adding up to more than 100% never plan past the session end (Issue #387)', () => {

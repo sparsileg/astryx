@@ -661,7 +661,12 @@ const SeqPlanView = {
         this.calculatedResults.forEach((target, index) => {
             const targetStartTime = target.imagingStartJD;
             const targetEndTime = target.imagingEndJD;
-            const flipWarning = target.meridianFlipJD ? ' • ⚠ Includes meridian flip' : '';
+            const flipWarning = target.meridianFlipJD ? ' • ⚠ Includes meridian flip'
+                : target.stopsForFlip ? ' • Stops at the meridian flip pause, no time for a sub after the flip' : '';
+            // A turn a slider made too short for a sub (Issue #386)
+            const subs = target.exposureCount > 0
+                ? `${target.exposureCount} × ${target.exposureTime}s${flipWarning}`
+                : 'Not planned: no time for a sub in this turn';
 
             // Main imaging entry (full window)
             html += `
@@ -669,7 +674,7 @@ const SeqPlanView = {
                 <strong>${index + 1}. <a href="#" class="block-link" data-action="show-target-detail" data-target-id="${HtmlUtils.escapeHtml(target.targetId)}">${HtmlUtils.escapeHtml(target.name)}</a></strong> •
                 Start: ${this._localTime(targetStartTime)} •
                 End: ${this._localTime(targetEndTime)} (${target.imagingMinutes.toFixed(0)}m) •
-                ${target.exposureCount} × ${target.exposureTime}s${flipWarning}
+                ${subs}
             </p>
             `;
 
@@ -743,7 +748,7 @@ const SeqPlanView = {
         if (this.skippedTargets.length > 0) {
             const names = this.skippedTargets.map(target => HtmlUtils.escapeHtml(target.name)).join(', ');
             html += `
-            <p class="seq-plan-skipped">Not planned, not above the minimum altitude long enough tonight: ${names}</p>
+            <p class="seq-plan-skipped">Not planned, not above the minimum altitude long enough tonight for a sub: ${names}</p>
             `;
         }
 

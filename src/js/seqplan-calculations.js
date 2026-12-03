@@ -3,6 +3,10 @@
  * Core planning algorithms for Sequence Planner
  */
 
+// A block within this fraction of a sub of holding one more holds it:
+// floating-point JD arithmetic must not lose a whole sub
+const SUB_FIT_TOLERANCE = 1e-6;
+
 const SeqPlanCalculations = {
 
     /**
@@ -54,8 +58,10 @@ const SeqPlanCalculations = {
     },
 
     /**
-     * Calculate exposure counts for each target based on allocation
-     * Sequence: calibration, autofocus, imaging, [periodic AF+imaging], [flip, calibration, autofocus, imaging...]
+     * Each target's turn, and what it holds: its imaging minutes, overhead
+     * and sub count are worked out from the turn's own events
+     * (layoutTurn), so the Imaging Plan, the sliders and the timeline
+     * always agree (Issue #386)
      *
      * @param {Array} targets - Ordered targets with percentages
      * @param {Object} session - Session configuration with overhead settings
@@ -65,63 +71,136 @@ const SeqPlanCalculations = {
         const totalMinutes = (session.sessionEndJD - session.sessionStartJD) * 24 * 60;
 
         let currentJD = session.sessionStartJD;
-
-        const results = [];
-
-        for (const target of targets) {
+        const turns = targets.map(target => {
             // Never past the session end, whatever the shares add up to (Issue #387)
             const allocatedMinutes = Math.min(totalMinutes * (target.allocatedPercent / 100),
                 Math.max(0, (session.sessionEndJD - currentJD) * 1440));
+            const turn = { ...target, allocatedMinutes, imagingStartJD: currentJD, imagingEndJD: currentJD + allocatedMinutes / 1440 };
+            currentJD = turn.imagingEndJD;
+            return turn;
+        });
 
-            let targetOverhead = session.calibrationDuration; // Initial calibration
+        const layouts = this.layoutNight(turns, session);
+        return turns.map((turn, i) => {
+            const { events, meridianFlipJD, stopsForFlip } = layouts[i];
+            const subJD = this.subDurationJD(turn, session);
+            const imaging = events.filter(e => e.type === 'imaging');
+            const minutes = list => list.reduce((sum, e) => sum + (e.endJD - e.startJD) * 1440, 0);
+            return {
+                ...turn,
+                targetOverhead: minutes(events.filter(e => e.type !== 'imaging')),
+                imagingMinutes: minutes(imaging),
+                exposureCount: imaging.reduce((sum, e) => sum + this.wholeSubs(e, subJD), 0),
+                meridianFlipJD,
+                stopsForFlip
+            };
+        });
+    },
 
-            if (session.autofocusEnabled && session.autofocusDuration > 0) {
-                targetOverhead += session.autofocusDuration; // Initial AF
+    /** One sub and the gap after it, in days */
+    subDurationJD(target, session) {
+        return (target.exposureTime + session.interExposureTime) / 86400;
+    },
 
-                if (session.autofocusInterval > 0) {
-                    const imagingAfterInitial = allocatedMinutes - targetOverhead;
-                    const periodicAfCount = Math.floor(imagingAfterInitial / session.autofocusInterval);
-                    targetOverhead += periodicAfCount * session.autofocusDuration;
+    /** The whole subs an imaging block holds */
+    wholeSubs(block, subJD) {
+        return Math.floor((block.endJD - block.startJD) / subJD + SUB_FIT_TOLERANCE);
+    },
+
+    /**
+     * Lay out every target's turn (layoutTurn), then let the night's last
+     * sub run to its end, past the session end if need be
+     * @param {Array} targets - Targets with imagingStartJD/imagingEndJD, in night order
+     * @param {Object} session - Session configuration
+     * @returns {Array} Per target, layoutTurn's result
+     */
+    layoutNight(targets, session) {
+        const layouts = targets.map(target => this.layoutTurn(target, target.imagingStartJD, target.imagingEndJD, session));
+        const last = targets.length - 1;
+        const lastImaging = last >= 0 ? layouts[last].events.filter(e => e.type === 'imaging').pop() : null;
+        // Not when imaging stopped at the flip pause: the mount can't go on
+        const subJD = last >= 0 ? this.subDurationJD(targets[last], session) : 0;
+        if (lastImaging && Math.abs(lastImaging.endJD - targets[last].imagingEndJD) < SUB_FIT_TOLERANCE * subJD) {
+            lastImaging.endJD = lastImaging.startJD + Math.ceil((lastImaging.endJD - lastImaging.startJD) / subJD - SUB_FIT_TOLERANCE) * subJD;
+        }
+        return layouts;
+    },
+
+    /**
+     * What a target does in its turn, every event inside it (Issue #386):
+     * calibration, autofocus if on, then imaging with periodic autofocus,
+     * and around a meridian flip the pause, the flip, autofocus and
+     * calibration again.
+     * - A flip whose pause would start before the opening calibration and
+     *   autofocus are done isn't made: the mount starts on the post-flip side.
+     * - A flip too late for a sub after it isn't made either: imaging stops
+     *   at the pause and the rest of the turn is idle (stopsForFlip).
+     * - A periodic autofocus is run only if a sub fits after it before the
+     *   flip pause or the turn's end; it waits for the sub in progress.
+     * - A turn without room for a single sub holds nothing.
+     * @param {Object} target - Target (exposureTime, nearestTransitJD)
+     * @param {number} startJD - Turn start
+     * @param {number} endJD - Turn end
+     * @param {Object} session - Session configuration
+     * @returns {Object} { events: [{ type, startJD, endJD }], meridianFlipJD, stopsForFlip }
+     */
+    layoutTurn(target, startJD, endJD, session) {
+        const subJD = this.subDurationJD(target, session);
+        const calibrationJD = session.calibrationDuration / 1440;
+        const autofocusJD = session.autofocusEnabled ? session.autofocusDuration / 1440 : 0;
+        const events = [];
+        const add = (type, from, to) => events.push({ type, startJD: from, endJD: to });
+
+        // Imaging from..to, with an autofocus every interval, each one after
+        // the sub in progress (whole subs before it) and with a sub after it
+        const image = (from, to) => {
+            let blockStart = from;
+            if (autofocusJD > 0 && session.autofocusInterval > 0) {
+                const intervalJD = session.autofocusInterval / 1440;
+                const nextAutofocus = () => blockStart + Math.ceil(intervalJD / subJD - SUB_FIT_TOLERANCE) * subJD;
+                for (let afStart = nextAutofocus(); afStart + autofocusJD + subJD <= to + SUB_FIT_TOLERANCE * subJD; afStart = nextAutofocus()) {
+                    add('imaging', blockStart, afStart);
+                    add('autofocus', afStart, afStart + autofocusJD);
+                    blockStart = afStart + autofocusJD;
                 }
             }
+            if (to > blockStart) add('imaging', blockStart, to);
+        };
 
-            const targetEndJD = currentJD + (allocatedMinutes / 1440);
-            // The transit nearest the session, even just outside it, as
-            // Marathon scheduling uses (Issue #305)
-            const flipJD = this.checkMeridianFlip(
-                target.nearestTransitJD, currentJD, targetEndJD,
-                session.meridianFlipOffset
-            );
+        const openEndJD = startJD + calibrationJD + autofocusJD;
+        add('calibration', startJD, startJD + calibrationJD);
+        if (session.autofocusEnabled) add('autofocus', startJD + calibrationJD, openEndJD);
 
-            if (flipJD) {
-                // Flip overhead: pause + flip duration + calibration + autofocus after flip
-                const flipOverhead = session.meridianFlipPause +
-                      session.meridianFlipDuration +
-                      session.calibrationDuration +
-                      (session.autofocusEnabled ? session.autofocusDuration : 0);
-                targetOverhead += flipOverhead;
+        // The transit nearest the session, even just outside it, as
+        // Marathon scheduling uses (Issue #305)
+        let meridianFlipJD = this.checkMeridianFlip(target.nearestTransitJD, startJD, endJD, session.meridianFlipOffset);
+        let stopsForFlip = false;
+        if (meridianFlipJD !== null) {
+            const pauseJD = meridianFlipJD - session.meridianFlipPause / 1440;
+            const flipEndJD = meridianFlipJD + session.meridianFlipDuration / 1440;
+            const resumeJD = flipEndJD + autofocusJD + calibrationJD;
+            if (pauseJD < openEndJD) {
+                meridianFlipJD = null;
+                image(openEndJD, endJD);
+            } else if (resumeJD + subJD > endJD + SUB_FIT_TOLERANCE * subJD) {
+                meridianFlipJD = null;
+                stopsForFlip = true;
+                image(openEndJD, pauseJD);
+            } else {
+                image(openEndJD, pauseJD);
+                add('flip', pauseJD, flipEndJD);
+                if (session.autofocusEnabled) add('autofocus', flipEndJD, flipEndJD + autofocusJD);
+                add('calibration', flipEndJD + autofocusJD, resumeJD);
+                image(resumeJD, endJD);
             }
-
-            const imagingMinutes = allocatedMinutes - targetOverhead;
-
-            const exposureSeconds = target.exposureTime + session.interExposureTime;
-            const exposureCount = Math.max(0, Math.floor((imagingMinutes * 60) / exposureSeconds));
-
-            results.push({
-                ...target,
-                allocatedMinutes: allocatedMinutes,
-                targetOverhead: targetOverhead,
-                imagingMinutes: imagingMinutes,
-                exposureCount: exposureCount,
-                imagingStartJD: currentJD,
-                imagingEndJD: targetEndJD,
-                meridianFlipJD: flipJD
-            });
-
-            currentJD = targetEndJD;
+        } else {
+            image(openEndJD, endJD);
         }
 
-        return results;
+        if (!events.some(e => e.type === 'imaging' && this.wholeSubs(e, subJD) > 0)) {
+            return { events: [], meridianFlipJD: null, stopsForFlip: false };
+        }
+        return { events, meridianFlipJD, stopsForFlip };
     },
 
     /**
@@ -138,253 +217,26 @@ const SeqPlanCalculations = {
     },
 
     /**
-     * Generate timeline events for visualization
+     * Generate timeline events for visualization (layoutNight)
      * @param {Array} targets - Calculated target plans
      * @param {Object} session - Session configuration
      * @returns {Array} Timeline events for rendering
      */
     generateTimelineEvents(targets, session) {
-        const events = [];
-
-        // Snap AF trigger time to next sub boundary to avoid cutting a sub short
-        const snapToSubBoundary = (triggerJD, segStartJD, subDurationJD) => {
-            if (subDurationJD <= 0) return triggerJD;
-            const subsElapsed = Math.ceil((triggerJD - segStartJD) / subDurationJD);
-            return segStartJD + subsElapsed * subDurationJD;
-        };
-
-        let lastTarget = null;
-
-        for (const target of targets) {
-            lastTarget = target;
-            let currentJD = target.imagingStartJD;
-
-            // Initial calibration
-            events.push({
-                type: 'calibration',
-                targetId: target.targetId,
-                startJD: currentJD,
-                endJD: currentJD + (session.calibrationDuration / 1440),
-                description: `Cal: ${target.name}`
-            });
-            currentJD += session.calibrationDuration / 1440;
-
-            // Initial autofocus
-            if (session.autofocusEnabled) {
-                events.push({
-                    type: 'autofocus',
-                    targetId: target.targetId,
-                    startJD: currentJD,
-                    endJD: currentJD + (session.autofocusDuration / 1440),
-                    description: 'AF'
-                });
-                currentJD += session.autofocusDuration / 1440;
-            }
-
-            if (target.meridianFlipJD) {
-                // === BEFORE FLIP ===
-                const pauseBeforeJD = target.meridianFlipJD - (session.meridianFlipPause / 1440);
-
-                let segmentStart = currentJD;
-                if (session.autofocusEnabled && session.autofocusInterval > 0) {
-                    const subDurationJD = (target.exposureTime + session.interExposureTime) / 86400;
-                    let afStart = snapToSubBoundary(currentJD + (session.autofocusInterval / 1440), currentJD, subDurationJD);
-
-                    while (afStart < pauseBeforeJD) {
-                        events.push({
-                            type: 'imaging',
-                            targetId: target.targetId,
-                            startJD: segmentStart,
-                            endJD: afStart,
-                            description: target.name,
-                            ra: target.ra,
-                            dec: target.dec,
-                            transitJD: target.transitJD,
-                            altitudeConstraint: target.altitudeConstraint,
-                            horizonViolations: target.horizonViolations ?? []
-                        });
-
-                        const afEnd = afStart + (session.autofocusDuration / 1440);
-                        events.push({
-                            type: 'autofocus',
-                            targetId: target.targetId,
-                            startJD: afStart,
-                            endJD: afEnd,
-                            description: 'AF'
-                        });
-
-                        segmentStart = afEnd;
-                        afStart = snapToSubBoundary(afEnd + (session.autofocusInterval / 1440), afEnd, subDurationJD);
-                    }
-                }
-
-                // Imaging segment up to flip pause (suppress if negative duration)
-                if (pauseBeforeJD > segmentStart) {
-                    events.push({
-                        type: 'imaging',
-                        targetId: target.targetId,
-                        startJD: segmentStart,
-                        endJD: pauseBeforeJD,
-                        description: target.name,
-                        ra: target.ra,
-                        dec: target.dec,
-                        transitJD: target.transitJD,
-                        altitudeConstraint: target.altitudeConstraint,
-                        horizonViolations: target.horizonViolations ?? []
-                    });
-                }
-
-                // Meridian flip event
-                const flipStart = pauseBeforeJD;
-                const flipEnd = target.meridianFlipJD + (session.meridianFlipDuration / 1440);
-
-                events.push({
-                    type: 'flip',
-                    targetId: target.targetId,
-                    startJD: flipStart,
-                    endJD: flipEnd,
-                    description: 'Flip'
-                });
-
-                currentJD = flipEnd;
-
-                // === AFTER FLIP ===
-
-                // Autofocus after flip
-                if (session.autofocusEnabled) {
-                    events.push({
-                        type: 'autofocus',
-                        targetId: target.targetId,
-                        startJD: currentJD,
-                        endJD: currentJD + (session.autofocusDuration / 1440),
-                        description: 'AF'
-                    });
-                    currentJD += session.autofocusDuration / 1440;
-                }
-
-                // Calibration after flip
-                events.push({
-                    type: 'calibration',
-                    targetId: target.targetId,
-                    startJD: currentJD,
-                    endJD: currentJD + (session.calibrationDuration / 1440),
-                    description: `Cal: ${target.name}`
-                });
-                currentJD += session.calibrationDuration / 1440;
-
-                // Imaging and periodic AF after flip
-                segmentStart = currentJD;
-                if (session.autofocusEnabled && session.autofocusInterval > 0) {
-                    const subDurationJD = (target.exposureTime + session.interExposureTime) / 86400;
-                    let afStart = snapToSubBoundary(currentJD + (session.autofocusInterval / 1440), currentJD, subDurationJD);
-
-                    while (afStart < target.imagingEndJD) {
-                        events.push({
-                            type: 'imaging',
-                            targetId: target.targetId,
-                            startJD: segmentStart,
-                            endJD: afStart,
-                            description: target.name,
-                            ra: target.ra,
-                            dec: target.dec,
-                            transitJD: target.transitJD,
-                            altitudeConstraint: target.altitudeConstraint,
-                            horizonViolations: target.horizonViolations ?? []
-                        });
-
-                        const afEnd = afStart + (session.autofocusDuration / 1440);
-                        events.push({
-                            type: 'autofocus',
-                            targetId: target.targetId,
-                            startJD: afStart,
-                            endJD: afEnd,
-                            description: 'AF'
-                        });
-
-                        segmentStart = afEnd;
-                        afStart = snapToSubBoundary(afEnd + (session.autofocusInterval / 1440), afEnd, subDurationJD);
-                    }
-                }
-
-                // Final imaging segment after flip
-                events.push({
-                    type: 'imaging',
-                    targetId: target.targetId,
-                    startJD: segmentStart,
-                    endJD: target.imagingEndJD,
-                    description: target.name,
-                    ra: target.ra,
-                    dec: target.dec,
-                    transitJD: target.transitJD,
+        return this.layoutNight(targets, session).flatMap(({ events }, i) => {
+            const target = targets[i];
+            return events.map(e => e.type === 'imaging'
+                ? {
+                    ...e, targetId: target.targetId, description: target.name,
+                    ra: target.ra, dec: target.dec, transitJD: target.transitJD,
                     altitudeConstraint: target.altitudeConstraint,
                     horizonViolations: target.horizonViolations ?? []
-                });
-
-            } else {
-                // === NO FLIP - CONTINUOUS IMAGING ===
-
-                let segmentStart = currentJD;
-                if (session.autofocusEnabled && session.autofocusInterval > 0) {
-                    const subDurationJD = (target.exposureTime + session.interExposureTime) / 86400;
-                    let afStart = snapToSubBoundary(currentJD + (session.autofocusInterval / 1440), currentJD, subDurationJD);
-
-                    while (afStart < target.imagingEndJD) {
-                        events.push({
-                            type: 'imaging',
-                            targetId: target.targetId,
-                            startJD: segmentStart,
-                            endJD: afStart,
-                            description: target.name,
-                            ra: target.ra,
-                            dec: target.dec,
-                            transitJD: target.transitJD,
-                            altitudeConstraint: target.altitudeConstraint,
-                            horizonViolations: target.horizonViolations ?? []
-                        });
-
-                        const afEnd = afStart + (session.autofocusDuration / 1440);
-                        events.push({
-                            type: 'autofocus',
-                            targetId: target.targetId,
-                            startJD: afStart,
-                            endJD: afEnd,
-                            description: 'AF'
-                        });
-
-                        segmentStart = afEnd;
-                        afStart = snapToSubBoundary(afEnd + (session.autofocusInterval / 1440), afEnd, subDurationJD);
-                    }
                 }
-
-                // Final imaging segment
-                events.push({
-                    type: 'imaging',
-                    targetId: target.targetId,
-                    startJD: segmentStart,
-                    endJD: target.imagingEndJD,
-                    description: target.name,
-                    ra: target.ra,
-                    dec: target.dec,
-                    transitJD: target.transitJD,
-                    altitudeConstraint: target.altitudeConstraint,
-                    horizonViolations: target.horizonViolations ?? []
+                : {
+                    ...e, targetId: target.targetId,
+                    description: { calibration: `Cal: ${target.name}`, autofocus: 'AF', flip: 'Flip' }[e.type]
                 });
-            }
-        }
-
-        // Extend final imaging segment to complete the last sub even if it overruns session end
-        if (lastTarget) {
-            const lastImaging = [...events].reverse().find(e => e.type === 'imaging');
-            if (lastImaging) {
-                const subDurationJD = (lastTarget.exposureTime + session.interExposureTime) / 86400;
-                if (subDurationJD > 0) {
-                    const subsCount = Math.ceil((lastImaging.endJD - lastImaging.startJD) / subDurationJD);
-                    lastImaging.endJD = lastImaging.startJD + subsCount * subDurationJD;
-                }
-            }
-        }
-
-        return events;
+        });
     },
 
     /**
@@ -686,8 +538,7 @@ const SeqPlanCalculations = {
      * @returns {Object|null} { ordered, results, skipped, events }, or null
      *     when the sun doesn't set. `ordered` is the order
      *     before allocations were optimized. `skipped` holds the targets not
-     *     visible long enough to plan; only plans of more than
-     *     SEQ_PLAN_MAX_REORDER_TARGETS targets skip any.
+     *     visible long enough to plan, or whose best turn holds no sub.
      */
     buildPlan(targets, session) {
         const timing = this.calculateSessionTiming(session.date, session.location);
@@ -713,8 +564,29 @@ const SeqPlanCalculations = {
         }
         // Optimizing can change the order, and so the window
         this.applySessionWindow(planned, session);
+        let results = this.planResults(planned, session);
 
-        const results = this.planResults(planned, session);
+        // A target whose best turn holds no sub isn't planned (Issue #386):
+        // the rest are planned again without it, or, over the reorder limit,
+        // the target before it (or after, for the first) takes its turn
+        for (let empty; results.length > 1 && (empty = results.find(t => t.exposureCount === 0));) {
+            skipped = [...skipped, targets.find(t => t.targetId === empty.targetId)];
+            const rest = ordered.filter(t => t.targetId !== empty.targetId)
+                .map(t => ({ ...t, allocatedPercent: 100 / (ordered.length - 1) }));
+            if (targets.length > APP_CONFIG.SEQ_PLAN_MAX_REORDER_TARGETS) {
+                const index = planned.findIndex(t => t.targetId === empty.targetId);
+                const heir = index > 0 ? index - 1 : 1;
+                planned = planned.map((t, i) => (i === heir ? { ...t, allocatedPercent: t.allocatedPercent + empty.allocatedPercent } : t))
+                    .filter((t, i) => i !== index);
+            } else {
+                this.applySessionWindow(rest, session);
+                planned = SeqPlanOptimizer.optimizePlan(rest, session);
+            }
+            ordered = rest;
+            this.applySessionWindow(planned, session);
+            results = this.planResults(planned, session);
+        }
+
         return { ordered, results, skipped, events: this.generateTimelineEvents(results, session) };
     },
 

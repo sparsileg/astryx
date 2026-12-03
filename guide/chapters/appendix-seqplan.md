@@ -24,7 +24,8 @@ the planner takes this into account when it chooses the order.
 
 **Periodic autofocus**: every **AF Interval** minutes after the last
 autofocus on the same target. The run waits for the exposure in progress to
-finish.
+finish. An autofocus that would leave no time for another exposure before
+the end of the turn, or before a flip's pause, is left out.
 
 **Meridian flip**: a target that crosses the meridian during its turn
 flips at the transit plus the **Flip Offset**:
@@ -34,16 +35,33 @@ flips at the transit plus the **Flip Offset**:
 3. An autofocus runs (with **Autofocus** ticked).
 4. A guide calibration runs.
 
+Every overhead stays inside the target's turn, and two cases have no flip:
+
+- **The pause would start before the opening calibration and autofocus are
+  done.** The mount starts the target on the far side of the meridian, so
+  there is nothing to flip.
+- **The flip and its autofocus and calibration would leave no time for an
+  exposure before the turn ends.** Imaging stops at the pause, and the rest
+  of the turn is left idle; the target's line says "Stops at the meridian
+  flip pause".
+
+A target whose turn can't hold its opening overheads and one exposure isn't
+planned: the others are planned again without it, and it's listed at the
+bottom with the targets not up long enough. With a slider you can still
+shorten a turn that far; its line then says "Not planned: no time for a sub
+in this turn".
+
 ## Counting Exposures
 
 A target's turn is its share of the session. Its imaging time is the turn
-minus all the overheads in it:
+minus all the overheads in it. Each stretch of imaging between two
+overheads is counted on its own:
 
 ```
 exposures = imaging seconds ÷ (exposure length + time between exposures)
 ```
 
-rounded down. The time between exposures is:
+rounded down, and the target's count is the sum of its stretches. The time between exposures is:
 
 ```
 time between exposures = sub gap + dither time ÷ Frames per Dither
