@@ -196,11 +196,12 @@ const APP_CONFIG = {
     // Holding ↺ or ↻ turns again after this delay, then at this interval (Issue #433)
     FOV_ROTATE_HOLD_DELAY_MS: 500,
     FOV_ROTATE_REPEAT_MS: 50,
-    // Viewfinder Annotate (Issue #465). An object is labeled when it is at
-    // least SIZE_FRACTION of the frame's long side across, or brighter than
-    // MAG_AT_1DEG less MAG_PER_DOUBLING for each doubling of the long side
-    // past 1°: both cut-offs grow with the frame. At most MAX_LABELS labels
-    // and MAX_MARKERS markers, the largest objects first. Catalogue entries
+    // Viewfinder Annotate (Issue #465). Every object in the view is circled.
+    // Names go first to those at least SIZE_FRACTION of the frame's long
+    // side across, or brighter than MAG_AT_1DEG less MAG_PER_DOUBLING for
+    // each doubling of the long side past 1° (both cut-offs grow with the
+    // frame), then to the rest, largest first; at most MAX_LABELS besides
+    // the current target's, each where it fits. Catalogue entries
     // naming each other as aliases within DUPLICATE_ARCMIN are one object.
     // Sizes in canvas pixels: the smallest marker's radius, the label's font
     // (before the font-size setting scales it) and its gap from the marker,
@@ -208,8 +209,7 @@ const APP_CONFIG = {
     FOV_ANNOTATION_LABEL_SIZE_FRACTION: 0.03,
     FOV_ANNOTATION_LABEL_MAG_AT_1DEG: 12,
     FOV_ANNOTATION_LABEL_MAG_PER_DOUBLING: 1,
-    FOV_ANNOTATION_MAX_LABELS: 25,
-    FOV_ANNOTATION_MAX_MARKERS: 300,
+    FOV_ANNOTATION_MAX_LABELS: 50,
     FOV_ANNOTATION_DUPLICATE_ARCMIN: 1,
     FOV_ANNOTATION_MIN_RADIUS_PX: 3,
     FOV_ANNOTATION_FONT_PX: 11,

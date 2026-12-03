@@ -121,7 +121,7 @@ of its longer side, or brighter than magnitude 12 in a 1° view, 11 in 2°,
 goes to the right of its circle, or to the left, above, below or at a
 corner, wherever it stays in the view and covers no other name or circle.
 A name with no such place is left out and its object gets a circle alone,
-as do all but the first 25 named. The current target is always named. Minor
+as do all but the first 50 named. The current target is always named. Minor
 planets and planets aren't marked, since their position changes.
 
 When the current target is a planet or a minor planet, the Viewfinder

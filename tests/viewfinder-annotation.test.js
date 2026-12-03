@@ -79,7 +79,7 @@ test('the current target comes first, then the objects above a cut-off that grow
     const frame = { raDeg: 150, decDeg: 20, tanWidthArcmin: 60, tanHeightArcmin: 40, angleDeg: 0 };
     const p = (e, n) => at(frame, e, n);
     const targets = [];
-    for (let i = 0; i < APP_CONFIG.FOV_ANNOTATION_MAX_MARKERS + 50; i++) {
+    for (let i = 0; i < APP_CONFIG.FOV_ANNOTATION_MAX_LABELS + 300; i++) {
         const { ra, dec } = p((i % 50) - 25, Math.floor(i / 50) - 5);
         targets.push(target(`Faint ${i}`, ra, dec, { mag: '16', size_max: '0.5' }));
     }
@@ -90,7 +90,8 @@ test('the current target comes first, then the objects above a cut-off that grow
     withTargets(targets);
 
     const objects = FOVAnnotation.annotate(frame, 'Current');
-    assert.strictEqual(objects.length, APP_CONFIG.FOV_ANNOTATION_MAX_MARKERS);
+    // Every object in the frame is circled, however many and however faint
+    assert.strictEqual(objects.length, targets.length);
     assert.deepStrictEqual(plain(objects.slice(0, 4).map(o => [o.label, o.current])),
         [['Current', true], ['Large', false], ['Bright', false], ['Faint 0', false]]);
     // The current target and the limit's worth after it are to be named
@@ -102,10 +103,11 @@ test('the current target comes first, then the objects above a cut-off that grow
     assert.ok(Math.abs(large.frameX + 5) < 1e-6 && Math.abs(large.frameY + 5) < 1e-6, `${large.frameX}, ${large.frameY}`);
 
     // Four times the frame: 3′ is under 3% of it, and mag 10.5 fainter than its cut-off of 10,
-    // so size alone orders them: Large is still first, Bright is after every faint one, past the limit
+    // so size alone orders them: Large is still first, Bright is after every faint one, past the names' limit
     const wide = FOVAnnotation.annotate({ ...frame, tanWidthArcmin: 240, tanHeightArcmin: 160 }, null);
     assert.strictEqual(wide[0].label, 'Large');
-    assert.ok(!wide.some(o => o.label === 'Bright'));
+    const bright = wide.findIndex(o => o.label === 'Bright');
+    assert.ok(bright > APP_CONFIG.FOV_ANNOTATION_MAX_LABELS && !wide[bright].labeled, `Bright is ${bright}th`);
 });
 
 // A context that records what is drawn
