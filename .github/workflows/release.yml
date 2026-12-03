@@ -35,7 +35,9 @@ jobs:
             exit 1
           fi
           # A manual run's ref is a branch, so only the two files are compared.
-          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "v$cargo_version" ]; then
+          # A -beta / -rc suffix is allowed: those tags make prereleases below.
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "v$cargo_version" ] \
+              && [ "${GITHUB_REF_NAME#v$cargo_version-}" = "$GITHUB_REF_NAME" ]; then
             echo "::error::tag $GITHUB_REF_NAME does not match version $cargo_version"
             exit 1
           fi
