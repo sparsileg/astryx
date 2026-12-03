@@ -107,8 +107,10 @@ const SessionInvariants = {
             for (const block of run.blocks) {
                 if (!block.startedAt || !block.endedAt || block.subs.length === 0) continue;
                 const actualS = (block.endedAt.getTime() - block.startedAt.getTime()) / 1000;
-                const expectedS = block.subs.reduce((s, sub) => s + (sub.exposureS || 0), 0);
-                const tolerance = block.subs.length * overheadBudget * 2;
+                // Subs left out for an unreadable time still took theirs (Issue #460)
+                const untimed = block.untimedInteriorSubs ?? [];
+                const expectedS = [...block.subs, ...untimed].reduce((s, sub) => s + (sub.exposureS || 0), 0);
+                const tolerance = (block.subs.length + untimed.length) * overheadBudget * 2;
                 const deltaS = actualS - expectedS;
                 if (Math.abs(deltaS) > tolerance && Math.abs(deltaS) > worstDeltaS) {
                     worstDeltaS = Math.abs(deltaS);
@@ -124,7 +126,7 @@ const SessionInvariants = {
             tolerance: worstBlock ? worstBlock.tolerance : null,
             passed: !worstBlock,
             severity: 'warning',
-            impact: 'Imaging block duration does not reconcile with its subs — a swallowed or fabricated gap (the original settle-scan bug class, #227).',
+            impact: 'Imaging block duration does not reconcile with its subs — time was lost or invented while reading the log.',
         });
     },
 
@@ -154,7 +156,7 @@ const SessionInvariants = {
             tolerance: toleranceFraction,
             passed: pct <= toleranceFraction,
             severity: 'critical',
-            impact: 'A gap in wall-clock reconciliation this large means something happened that no event category captured — the phantom-gap bug class (#227).',
+            impact: 'A gap in wall-clock reconciliation this large means something happened that no event category captured.',
         });
     },
 
@@ -177,7 +179,7 @@ const SessionInvariants = {
             tolerance: 0,
             passed: asiairCount === phd2Count,
             severity: 'warning',
-            impact: 'ASIAir and PHD2 disagree on how many dithers occurred — one side is swallowing or fabricating dither events (the 56-vs-60 bug class, #227).',
+            impact: 'ASIAir and PHD2 disagree on how many dithers occurred — dither events were missed or invented on one side.',
         });
     },
 
@@ -193,6 +195,12 @@ const SessionInvariants = {
         for (const run of asiairParsed.runs.filter(r => r.kind === 'light')) {
             const allSubs = run.blocks.flatMap(b => b.subs).sort((a, b) => a.sequenceNo - b.sequenceNo);
             const seenImageNos = new Map();
+            // A sub left out for an unreadable time is a recorded cause (Issue #460)
+            const untimedNos = new Set(run.blocks.flatMap(b => b.untimedSubs ?? []).map(u => u.imageNo));
+            const untimedFill = (from, to) => {
+                for (let n = from + 1; n < to; n++) if (!untimedNos.has(n)) return false;
+                return true;
+            };
 
             for (let i = 0; i < allSubs.length; i++) {
                 const sub = allSubs[i];
@@ -209,7 +217,7 @@ const SessionInvariants = {
                     // A gap of exactly 1 is normal sequential numbering; a
                     // gap of 0 is the same/duplicate image; anything else
                     // needs an explanation (an aborted sub on either side).
-                    if (numGap > 1 && !prev.aborted && !sub.aborted) {
+                    if (numGap > 1 && !prev.aborted && !sub.aborted && !untimedFill(prev.imageNo, sub.imageNo)) {
                         unexplainedGaps.push(`${prev.imageNo}->${sub.imageNo}`);
                     }
                 }
@@ -219,12 +227,12 @@ const SessionInvariants = {
         const passed = unexplainedGaps.length === 0 && unexplainedDuplicates.length === 0;
         return this._result({
             id: 'I4',
-            expected: 'contiguous numbering, or gaps/duplicates explained by aborted/duplicateOf',
+            expected: 'contiguous numbering, or gaps/duplicates explained by aborted/duplicateOf/untimed subs',
             actual: `${unexplainedGaps.length} unexplained gap(s): [${unexplainedGaps.join(', ')}]; ${unexplainedDuplicates.length} unexplained duplicate(s): [${unexplainedDuplicates.join(', ')}]`,
             tolerance: 0,
             passed,
             severity: 'critical',
-            impact: 'Subs vanished or were duplicated without a recorded cause — the images-41-42-vanish / image-43-duplicated bug class (#229/#230).',
+            impact: 'Subs vanished or were duplicated without a recorded cause.',
         });
     },
 
@@ -343,7 +351,7 @@ const SessionInvariants = {
             tolerance: 0,
             passed: incomplete.length === 0,
             severity: 'warning',
-            impact: 'A truncated AF block — the settle-scan bug class that #227 fixed.',
+            impact: 'An autofocus block was cut short while reading the log.',
         });
     },
 
@@ -366,7 +374,7 @@ const SessionInvariants = {
             tolerance: 0,
             passed: missing.length === 0,
             severity: 'critical',
-            impact: 'An unbounded dither scan swallowing exposures — the original settle-scan bug (#227).',
+            impact: 'A dither\'s settle scan ran on and swallowed exposures.',
         });
     },
 
@@ -394,7 +402,7 @@ const SessionInvariants = {
             tolerance: 0,
             passed: incomplete.length === 0,
             severity: 'critical',
-            impact: 'A session with frames but no resolved equipment means RMS for those frames used a fallback/wrong pixel scale — the mixed-binning bug class (#231).',
+            impact: 'A session with frames but no resolved equipment means RMS for those frames used a fallback or wrong pixel scale.',
         });
     },
 
@@ -417,7 +425,7 @@ const SessionInvariants = {
             tolerance: 0,
             passed: overages.length === 0,
             severity: 'warning',
-            impact: 'More frames captured than planned usually means two autoruns merged into one reported run — the multi-run merge bug class (#229).',
+            impact: 'More frames captured than planned usually means two autoruns were merged into one reported run.',
         });
     },
 
@@ -434,7 +442,7 @@ const SessionInvariants = {
             tolerance: 0,
             passed: missing.length === 0,
             severity: 'critical',
-            impact: 'A run with no recorded end means #229\'s segmentation itself failed — this should be structurally impossible given how _extractRunSegments always assigns truncated/finish/pause/manualStop.',
+            impact: 'A run with no recorded end means the log was split into runs incorrectly.',
         });
     },
 
@@ -505,7 +513,7 @@ const SessionInvariants = {
             tolerance: 0,
             passed: missing.length === 0,
             severity: 'critical',
-            impact: 'An unterminated settle window means #231\'s state machine itself failed to close it.',
+            impact: 'A guide settle window was never closed while reading the log.',
         });
     },
 

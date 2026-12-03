@@ -845,6 +845,7 @@ const AsiairLogParser = {
 
             if (line.match(/Exposure \d+\.?\d*m?s image \d+#/)) {
                 const subs = [];
+                const untimedSubs = [];
                 let j = i;
 
                 while (j < lines.length) {
@@ -865,6 +866,13 @@ const AsiairLogParser = {
                     // A sub with no readable time is left out, as the events
                     // pipeline counts it (Issue #408)
                     if (imgMatch && !this._parseTimestamp(nextLine)) {
+                        // Kept aside so the invariants know why it's missing,
+                        // and where it fell among the timed subs (Issue #460)
+                        untimedSubs.push({
+                            imageNo: parseInt(imgMatch[1]),
+                            exposureS: this._extractExposureFromLine(nextLine),
+                            timedBefore: subs.length,
+                        });
                         j++;
                         continue;
                     }
@@ -900,6 +908,9 @@ const AsiairLogParser = {
                         startedAt: subs[0].startedAt,
                         endedAt: new Date(lastSub.startedAt.getTime() + lastSub.exposureS * 1000),
                         subs,
+                        untimedSubs,
+                        // Between two timed subs, so inside startedAt..endedAt
+                        untimedInteriorSubs: untimedSubs.filter(u => u.timedBefore > 0 && u.timedBefore < subs.length),
                     });
                 }
 

@@ -683,3 +683,17 @@ test('an imaging block stopped mid-sub ends at the stop, and Tracked stays withi
     assert.match(SessionReportView._wallClockNote({ ...parsed.summary, overcountS: 258 }), /^4\.3m more than the wall clock/);
 });
 
+// Issue #460
+test('a sub left out for an unreadable time explains its number gap and its block time', () => {
+    const asiair = parse([
+        ...runStart('2026/09/15 21:30:00', 'Sh2-115'),
+        '2026/09/15 21:30:00 Exposure 300.0s image 4#',
+        'Exposure 300.0s image 5#',
+        '2026/09/15 21:40:02 Exposure 300.0s image 6#',
+        '2026/09/15 21:45:03 [Autorun|End] Finish Autorun',
+    ]);
+    const fused = SessionFusion.fuseNight(asiair, null);
+    const failed = SessionInvariants.checkAll(fused, asiair, null).invariants.filter(r => !r.passed).map(r => r.id);
+    assert.ok(!failed.includes('I1') && !failed.includes('I4'), `failed: ${failed.join(', ')}`);
+    assert.strictEqual(asiair.parseFailures.filter(f => f.type === 'untimed_sub').length, 1);
+});
