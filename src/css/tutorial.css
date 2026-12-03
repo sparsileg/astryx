@@ -96,6 +96,18 @@
     border-bottom: 1px solid var(--border-color);
     background: var(--tutorial-accent);
     border-radius: 7px 7px 0 0;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+/* "Step N of M", as in a modal's header (Issue #448) */
+.tutorial-callout-progress {
+    font-size: 0.7rem;
+    color: var(--tutorial-accent-text);
+    white-space: nowrap;
+    opacity: 0.8;
 }
 
 .tutorial-callout-title {

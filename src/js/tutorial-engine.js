@@ -279,6 +279,7 @@ const TutorialEngine = {
         panel.innerHTML = `
             <div class="tutorial-callout-header">
                 <span class="tutorial-callout-title">${step.title}</span>
+                <span class="tutorial-callout-progress">Step ${index + 1} of ${total}</span>
             </div>
             <div class="tutorial-callout-body">${step.body}</div>
             <div class="tutorial-callout-footer">
@@ -340,6 +341,18 @@ const TutorialEngine = {
                     document.addEventListener('click', handler, true);
                     this._removeWaitListener = () => document.removeEventListener('click', handler, true);
                 }
+                // The control can go another way, e.g. Esc or a click outside closes its dialog:
+                // the step then moves on instead of waiting for a click that can't come (Issue #448)
+                const removeClickListener = this._removeWaitListener;
+                const observer = new MutationObserver(() => {
+                    if (!this._findTarget(selector)) this.advance(true);
+                });
+                observer.observe(document.body, { childList: true, subtree: true, attributes: true,
+                    attributeFilter: ['class', 'style', 'hidden'] });
+                this._removeWaitListener = () => {
+                    removeClickListener();
+                    observer.disconnect();
+                };
             } else {
                 // Target not found or not shown — add Next button dynamically
                 const footer = panel.querySelector('.tutorial-callout-footer');

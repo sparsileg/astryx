@@ -13,20 +13,9 @@ async function chooseLocationAndTarget(page) {
     });
 }
 
-// Open System menu > Admin Tools > the given item, as the tutorials tell the user to.
-async function openAdminItem(page, action) {
-    if (!await page.locator('#admin-tools-submenu').isVisible()) {
-        if (!await page.locator('[data-action="admin-tools"]').isVisible()) await page.click('#system-menu-btn');
-        await page.click('[data-action="admin-tools"]');
-    }
-    if (action) await page.click(`[data-action="${action}"]`);
-}
-
 // Run before a step's target is checked, for steps whose text tells the user
 // to open something first.
-export const PREP = {
-    'admin-tools/admin-submenu': page => openAdminItem(page),
-};
+export const PREP = {};
 
 async function chooseLocationAndToDoTargets(page) {
     await chooseLocationAndTarget(page);
@@ -100,13 +89,10 @@ export const FILL = {
     },
     'sequence-planner/open-seqplan': chooseLocationAndPinnedTargets,
     'daily-visibility/open-daily-visibility': chooseLocationAndTarget,
-    'admin-tools/best-months-intro': page => openAdminItem(page, 'calculate-best-months'),
     'admin-tools/best-months-location': async page => {
         await page.click('#best-months-location-trigger');
         await page.click('#best-months-location-menu .astryx-dropdown-item:has-text("Test Site")');
     },
-    'admin-tools/manage-equipment-intro': page => openAdminItem(page, 'manage-equipment'),
-    'admin-tools/manage-locations-intro': page => openAdminItem(page, 'manage-locations'),
     'getting-started/add-location': async page => {
         await page.fill('#manage-location-name', 'Test Site');
         await page.fill('#manage-time-zone', 'America/New_York');

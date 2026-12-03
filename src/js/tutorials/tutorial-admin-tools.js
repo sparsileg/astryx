@@ -25,14 +25,26 @@ const TUTORIAL_ADMIN_TOOLS = {
             highlight: false
         },
         {
+            id: 'open-system-menu',
+            type: 'callout',
+            title: 'Open the System Menu',
+            body: 'Open the system menu (≡) in the top right.',
+            target: '#system-menu-btn',
+            position: 'left',
+            width: '175px',
+            waitFor: 'click',
+            highlight: true
+        },
+        {
             id: 'admin-submenu',
             type: 'callout',
             title: 'Admin Tools Menu',
-            body: 'Open the <strong>Admin Tools</strong> submenu from the system menu. The <strong>Admin Tools</strong> submenu contains several utilities for managing your data and equipment. We will walk through each one.',
-            target: '#admin-tools-submenu',
-            position: 'right',
-            waitFor: 'next',
-            highlight: false
+            body: 'Click <strong>Admin Tools</strong>. Its submenu contains several utilities for managing your data and equipment. We will walk through each one.',
+            target: '[data-action="admin-tools"]',
+            position: 'left',
+            width: '175px',
+            waitFor: 'click',
+            highlight: true
         },
 
         // --- Calculate Best Months ---
@@ -40,11 +52,12 @@ const TUTORIAL_ADMIN_TOOLS = {
             id: 'best-months-intro',
             type: 'callout',
             title: 'Calculate Best Months',
-            body: 'The <strong>Calculate Best Months</strong> operation is normally executed when you select a location for the first time. The option is kept in Admin Tools "just in case" or if you just want to calculate for all your current locations.<br><br>Open <strong>Admin Tools → Calculate Best Months</strong>.<br><br> Click Next when the dialog is open.',
-            target: null,
-            position: 'center',
-            waitFor: 'next',
-            highlight: false
+            body: 'The <strong>Calculate Best Months</strong> operation is normally executed when you select a location for the first time. The option is kept in Admin Tools "just in case" or if you just want to calculate for all your current locations.<br><br>Click <strong>Calculate Best Months</strong>.',
+            target: '[data-action="calculate-best-months"]',
+            position: 'left',
+            width: '250px',
+            waitFor: 'click',
+            highlight: true
         },
         {
             id: 'best-months-location',
@@ -90,14 +103,37 @@ const TUTORIAL_ADMIN_TOOLS = {
 
         // --- Manage Equipment ---
         {
+            id: 'manage-equipment-menu',
+            type: 'callout',
+            title: 'Open the System Menu',
+            body: 'Open the system menu (≡) in the top right.',
+            target: '#system-menu-btn',
+            position: 'left',
+            width: '175px',
+            waitFor: 'click',
+            highlight: true
+        },
+        {
+            id: 'manage-equipment-admin',
+            type: 'callout',
+            title: 'Open Admin Tools',
+            body: 'Click <strong>Admin Tools</strong>.',
+            target: '[data-action="admin-tools"]',
+            position: 'left',
+            width: '175px',
+            waitFor: 'click',
+            highlight: true
+        },
+        {
             id: 'manage-equipment-intro',
             type: 'callout',
             title: 'Manage Equipment',
-            body: 'Open <strong>Admin Tools → Manage Equipment</strong>. Click Next when the dialog is open.',
-            target: null,
-            position: 'center',
-            waitFor: 'next',
-            highlight: false
+            body: 'Click <strong>Manage Equipment</strong>.',
+            target: '[data-action="manage-equipment"]',
+            position: 'left',
+            width: '175px',
+            waitFor: 'click',
+            highlight: true
         },
         {
             id: 'manage-equipment-tabs',
@@ -192,14 +228,37 @@ const TUTORIAL_ADMIN_TOOLS = {
 
         // --- Manage Observer Locations ---
         {
+            id: 'manage-locations-menu',
+            type: 'callout',
+            title: 'Open the System Menu',
+            body: 'Open the system menu (≡) in the top right.',
+            target: '#system-menu-btn',
+            position: 'left',
+            width: '175px',
+            waitFor: 'click',
+            highlight: true
+        },
+        {
+            id: 'manage-locations-admin',
+            type: 'callout',
+            title: 'Open Admin Tools',
+            body: 'Click <strong>Admin Tools</strong>.',
+            target: '[data-action="admin-tools"]',
+            position: 'left',
+            width: '175px',
+            waitFor: 'click',
+            highlight: true
+        },
+        {
             id: 'manage-locations-intro',
-            type: 'modal',
+            type: 'callout',
             title: 'Manage Observer Locations',
-            body: 'Open <strong>Admin Tools → Manage Observer Locations</strong>. Click Next when the dialog is open.',
-            target: null,
-            position: 'center',
-            waitFor: 'next',
-            highlight: false
+            body: 'Click <strong>Manage Observer Locations</strong>.',
+            target: '[data-action="manage-locations"]',
+            position: 'left',
+            width: '175px',
+            waitFor: 'click',
+            highlight: true
         },
         {
             id: 'location-name',

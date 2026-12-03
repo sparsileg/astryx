@@ -62,12 +62,35 @@ test('Saved at the start or on a way-in step, the tutorial starts there', () => 
 });
 
 test('With no way-in step, a saved step whose control is missing restarts the tutorial', () => {
-    const steps = tutorial('admin-tools').steps;
-    const saved = steps.findIndex(s => s.target === '#best-months-calculate');
+    // Every real tutorial has a way-in click now (Issue #448), so a made-up one
+    const steps = [
+        { id: 'a', type: 'modal', waitFor: 'next', target: null },
+        { id: 'b', type: 'callout', waitFor: 'next', target: '#some-control' },
+        { id: 'c', type: 'callout', waitFor: 'next', target: '#other-control' },
+    ];
+    const made = { id: 'made-up', steps };
     showing = new Set();
-    assert.deepStrictEqual(plan('admin-tools', saved), { index: 0, resumeTo: null });
-    showing = new Set([steps[saved].target]);
-    assert.deepStrictEqual(plan('admin-tools', saved), { index: saved, resumeTo: null });
+    assert.deepStrictEqual({ ...TutorialEngine._resumePlan(made, 2) }, { index: 0, resumeTo: null });
+    showing = new Set(['#other-control']);
+    assert.deepStrictEqual({ ...TutorialEngine._resumePlan(made, 2) }, { index: 2, resumeTo: null });
+});
+
+test('Admin Tools: a step saved inside any of its dialogs resumes at the click on the system menu before it (Issue #448)', () => {
+    showing = new Set();
+    const steps = tutorial('admin-tools').steps;
+    const dialogSteps = ['best-months-execute', 'telescope-save', 'location-timezone'];
+    dialogSteps.forEach(id => {
+        const saved = stepIndex('admin-tools', id);
+        const menu = steps.slice(0, saved).findLastIndex(s => s.target === '#system-menu-btn');
+        assert.ok(menu > 0, `${id}: a click on the system menu comes before it`);
+        assert.deepStrictEqual(plan('admin-tools', saved), { index: menu, resumeTo: saved }, id);
+    });
+    // Each dialog is opened by clicks: menu, Admin Tools, the item
+    ['best-months-intro', 'manage-equipment-intro', 'manage-locations-intro'].forEach(id => {
+        const i = stepIndex('admin-tools', id);
+        assert.ok(steps.slice(i - 2, i + 1).every(s => s.waitFor === 'click'), id);
+        assert.strictEqual(steps[i - 1].target, '[data-action="admin-tools"]', id);
+    });
 });
 
 test('After the restore\'s reload, Backup & Restore carries on at Restore Complete, not at the menu (Issue #415)', async () => {
@@ -191,5 +214,50 @@ test('An old record with no step id keeps its index while it\'s in the tutorial;
         TutorialManager.loadProgress = saved.loadProgress;
         TutorialEngine._currentTutorial = null;
         TutorialEngine._resumeTo = null;
+    }
+});
+
+test('A callout shows its step number, and a click step moves on when its control disappears (Issue #448)', () => {
+    const stub = () => {
+        const el = { style: {}, innerHTML: '', offsetWidth: 100, offsetHeight: 50, listeners: [],
+            addEventListener() {}, remove() {}, appendChild() {}, querySelector: () => stub() };
+        return el;
+    };
+    const observers = [];
+    context.clearTimeout = () => {};
+    context.MutationObserver = class { constructor(fn) { this.fn = fn; this.disconnected = false; observers.push(this); }
+        observe() {} disconnect() { this.disconnected = true; } };
+    const body = stub();
+    Object.assign(context.document, { createElement: stub, body, addEventListener() {}, removeEventListener() {} });
+    context.window = { innerWidth: 1200, innerHeight: 800, addEventListener() {}, removeEventListener() {} };
+    const target = { tagName: 'BUTTON', getBoundingClientRect: () => ({ top: 10, left: 10, right: 50, bottom: 30, width: 40, height: 20 }) };
+    const saved = { advance: TutorialEngine.advance };
+    const advanced = [];
+    TutorialEngine.advance = delayed => { advanced.push(delayed); TutorialEngine._teardown(); };
+    try {
+        const step = { id: 's', type: 'callout', title: 'T', body: 'B', target: '#x', position: 'right', waitFor: 'click' };
+        showing = new Set(['#x']);
+        TutorialEngine._renderCallout(step, 2, 9, target);
+        assert.ok(TutorialEngine._panelEl.innerHTML.includes('Step 3 of 9'));
+        assert.strictEqual(observers.length, 1);
+
+        observers[0].fn();
+        assert.deepStrictEqual(advanced, [], 'the control is still there');
+        showing = new Set();
+        observers[0].fn();
+        assert.deepStrictEqual(advanced, [true], 'the control is gone');
+        assert.ok(observers[0].disconnected, 'teardown stops watching');
+
+        // A Next step has no control to lose
+        showing = new Set(['#x']);
+        TutorialEngine._renderCallout({ ...step, waitFor: 'next' }, 0, 9, target);
+        assert.strictEqual(observers.length, 1);
+    } finally {
+        TutorialEngine.advance = saved.advance;
+        TutorialEngine._teardown();
+        delete context.MutationObserver;
+        delete context.clearTimeout;
+        delete context.window;
+        showing = new Set();
     }
 });
