@@ -58,6 +58,9 @@ const APP_CONFIG = {
     // Closest moon approach: every this many search steps first, then every
     // step around the closest of those (#317)
     MOON_SEPARATION_COARSE_STEPS: 10,
+    // Visibility scan: every this many search steps first, then every step
+    // where the target could change between two of those (#405)
+    VISIBILITY_SCAN_COARSE_STEPS: 60,
     DARK_HOURS_STEP_MINUTES: 10,  // sampling step for hours-above-altitude in darkness
     // Raised when a change to the calculation makes stored Best Months out of
     // date; locations calculated with an earlier one are recalculated at
@@ -162,6 +165,8 @@ const APP_CONFIG = {
     MOON_HAZE_DIMMING_LIMIT_MAG: 6,     // magnitudes below full at which the haze vanishes (thin crescent)
     OPTIMIZER_MOON_STEP_MINUTES: 15,    // Moon score sample interval
     OPTIMIZER_COMBINATIONS_PER_SIZE: 5, // solo targets, pairs and triplets shown
+    // Targets scored between repaints, so a long list shows progress (Issue #405)
+    OPTIMIZER_SCORE_CHUNK_SIZE: 250,
     OPTIMIZER_COMBO_STEP_MINUTES: 5,    // altitude grid for giving a combination's members the night (Issue #383)
 
     // UI constants

@@ -88,6 +88,10 @@ function findTargetSet(startJD, endJD, raHours, decDeg, latitude, longitude, min
  * horizon profile), from one pass (Issue #315). A stretch under way at the
  * start begins there, one still under way at the end ends there; a target
  * that dips, or goes behind a horizon feature, has more than one (Issue #380).
+ * The stretches are those a check at every search step finds, but steps
+ * where the target is too far below the lowest point of the horizon (or
+ * above its highest) to have crossed it are skipped, which is most of
+ * them (Issue #405).
  * @param {number} startJD - Search window start (Julian Date)
  * @param {number} endJD - Search window end (Julian Date)
  * @param {number} raHours - Target right ascension (hours)
@@ -101,11 +105,27 @@ function findTargetSet(startJD, endJD, raHours, decDeg, latitude, longitude, min
  */
 function scanVisibility(startJD, endJD, raHours, decDeg, latitude, longitude, minAltitude, horizonArray = null) {
     const stepSize = APP_CONFIG.TARGET_SEARCH_STEP_SIZE;
+    const coarse = APP_CONFIG.VISIBILITY_SCAN_COARSE_STEPS;
     const isVisible = jd => isVisibleAt(jd, raHours, decDeg, latitude, longitude, minAltitude, horizonArray);
+
+    // The search steps, added up as the every-step scan made them
+    const steps = [];
+    for (let jd = startJD; jd <= endJD; jd += stepSize) steps.push(jd);
+    if (steps.length === 0) return [];
+
+    // Below `low` the target is hidden whatever its azimuth, at or above
+    // `high` it's visible (no profile is a flat horizon at 0°, as in isVisibleAt)
+    const elevations = horizonArray?.length > 0 ? horizonArray.map(p => p.elevation) : [0];
+    const low = Math.max(minAltitude, Math.min(...elevations));
+    const high = Math.max(minAltitude, Math.max(...elevations));
+    // The most altitude can change in a search step: the sky turns 360.99°
+    // a day, and altitude changes no faster than that (Issue #405)
+    const maxChangePerStep = 360 / SIDEREAL_DAY_RATIO * stepSize;
+    const altitudeAt = jd => getAltitude(jd, raHours, decDeg, latitude, longitude);
 
     const stretches = [];
     let stretchStartJD = null;
-    for (let jd = startJD; jd <= endJD; jd += stepSize) {
+    const visit = jd => {
         const visibleNow = isVisible(jd);
         if (visibleNow && stretchStartJD === null) {
             stretchStartJD = jd;
@@ -113,6 +133,31 @@ function scanVisibility(startJD, endJD, raHours, decDeg, latitude, longitude, mi
             stretches.push({ startJD: stretchStartJD, endJD: jd });
             stretchStartJD = null;
         }
+    };
+    // Visit the steps after `from` up to `to` in order, skipping a stretch
+    // where getting from either end to `low` or `high` and back takes more
+    // change than it allows (every step there is as the first), and halving
+    // one that might change
+    const visitBetween = (from, to, altitudeFrom, altitudeTo) => {
+        const maxChange = maxChangePerStep * (to - from) + 1e-9;
+        if (altitudeFrom < low && altitudeTo < low && (low - altitudeFrom) + (low - altitudeTo) > maxChange) return;
+        if (altitudeFrom >= high && altitudeTo >= high && (altitudeFrom - high) + (altitudeTo - high) > maxChange) return;
+        if (to - from === 1) {
+            visit(steps[to]);
+            return;
+        }
+        const mid = Math.floor((from + to) / 2);
+        const altitudeMid = altitudeAt(steps[mid]);
+        visitBetween(from, mid, altitudeFrom, altitudeMid);
+        visitBetween(mid, to, altitudeMid, altitudeTo);
+    };
+    visit(steps[0]);
+    let altitudeBefore = altitudeAt(steps[0]);
+    for (let from = 0; from < steps.length - 1; from += coarse) {
+        const to = Math.min(from + coarse, steps.length - 1);
+        const altitudeAfter = altitudeAt(steps[to]);
+        visitBetween(from, to, altitudeBefore, altitudeAfter);
+        altitudeBefore = altitudeAfter;
     }
     if (stretchStartJD !== null) stretches.push({ startJD: stretchStartJD, endJD });
     return stretches;

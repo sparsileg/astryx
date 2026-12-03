@@ -424,6 +424,25 @@ test('custom start time is the first time after dusk the local clock reads it', 
     }
 });
 
+
+test('Target Optimizer: scoring in chunks gives what scoring at once gives, reports progress, and stops when cancelled (Issue #405)', async () => {
+    const loc = location('home');
+    const date = '2026-10-15';
+    const timing = SeqPlan.calculateSessionTiming(date, loc);
+    const session = { date, location: loc, minAltitude: 35, duskJD: timing.duskJD, sessionStartJD: timing.duskJD, sessionEndJD: timing.dawnJD };
+    const chunk = get(context, 'APP_CONFIG.OPTIMIZER_SCORE_CHUNK_SIZE');
+    const many = Array.from({ length: Math.ceil(2.5 * chunk / candidates.length) }, (_, k) =>
+        candidates.map(c => ({ ...c, id: `${c.id}-${k}` }))).flat();
+    context.setTimeout = setTimeout;
+    const progress = [];
+    const chunked = await Optimizer.scoreCandidatesInChunks(many, session, (checked, total) => progress.push([checked, total]), () => false);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(chunked)), JSON.parse(JSON.stringify(Optimizer.scoreCandidates(many, session))));
+    assert.deepStrictEqual(progress, [[chunk, many.length], [2 * chunk, many.length]]);
+    let calls = 0;
+    const cancelled = await Optimizer.scoreCandidatesInChunks(many, session, () => calls++, () => true);
+    assert.strictEqual(cancelled, null);
+    assert.strictEqual(calls, 1);
+});
 // ── Best Months and Yearly Observability ──────────────────────────────────────
 
 test('Best Months are redone for an edit to latitude, longitude or time zone, not elevation, Bortle or horizon (Issue #372)', () => {

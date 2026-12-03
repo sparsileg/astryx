@@ -19,6 +19,8 @@ const OptimizerView = {
 
     // Stored results for persistence across navigation
     currentResults: null,
+    // Counts execute() runs; one in progress stops when it changes (Issue #405)
+    _runId: 0,
     // The last run's figures for the summary line, which outlast removing
     // cards and switching views (Issue #427)
     totalEvaluated: 0,
@@ -122,6 +124,7 @@ const OptimizerView = {
      * Cleanup when the view is left
      */
     destroy() {
+        this._runId++;
         if (!this._rerunHandler) return;
         for (const type of ['selected-location-changed', 'min-altitude-changed', 'locations-updated', 'targets-updated']) {
             document.removeEventListener(type, this._rerunHandler);
@@ -252,9 +255,12 @@ const OptimizerView = {
 
     /**
      * Score the source's targets for the night and show them, in the current
-     * display mode
+     * display mode. Scoring runs in chunks with a progress line; a newer
+     * run, or leaving the view, cancels one in progress, so holding the
+     * date arrow doesn't queue runs (Issue #405)
      */
-    execute() {
+    async execute() {
+        const runId = ++this._runId;
         const date = DateInput.value(document.getElementById('optimizer-date'));
         const sourceLabel = document.getElementById('optimizer-source-label')?.textContent;
         const source = this._source(sourceLabel);
@@ -339,7 +345,11 @@ const OptimizerView = {
         }
 
         // Score candidates
-        const { scored: results, eliminationCounts, totalEvaluated } = OptimizerCalculations.scoreCandidates(candidates, session);
+        const ranked = await OptimizerCalculations.scoreCandidatesInChunks(candidates, session,
+            (checked, total) => this.showMessage(`Ranking targets: ${checked.toLocaleString()} of ${total.toLocaleString()} checked`),
+            () => runId !== this._runId);
+        if (!ranked) return;
+        const { scored: results, eliminationCounts, totalEvaluated } = ranked;
         if (results.length === 0) {
             this.showMessage('No targets meet minimum visibility requirements on this night');
             return;

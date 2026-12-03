@@ -63,6 +63,10 @@ The list stays until you send another one or close Astryx.
 
 ## The Results
 
+A long list, such as a few thousand targets sent from a filter, takes a
+moment to rank; a line shows how many have been checked so far. Changing
+the date or a setting meanwhile starts again with the new one.
+
 The line at the top of the **Suggested Targets** card says how many targets
 are shown out of how many were checked, and why the rest were left out:
 

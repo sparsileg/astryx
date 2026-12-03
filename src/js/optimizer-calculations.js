@@ -47,6 +47,40 @@ const OptimizerCalculations = {
      *   reason; and how many were checked
      */
     scoreCandidates(candidates, session) {
+        const context = this._prepareScoring(session);
+        const scored = [];
+        const eliminated = [];
+        for (const candidate of candidates) this._scoreCandidate(candidate, context, scored, eliminated);
+        return this._rankScored(scored, eliminated, context, candidates.length);
+    },
+
+    /**
+     * scoreCandidates in chunks, yielding to the event loop between them so
+     * the page can repaint and a newer run can start (Issue #405)
+     * @param {Function} onProgress - called with (checked, total) before each yield
+     * @param {Function} isCancelled - true once a newer run has started
+     * @returns {Promise<Object|null>} as scoreCandidates, or null when cancelled
+     */
+    async scoreCandidatesInChunks(candidates, session, onProgress, isCancelled) {
+        const context = this._prepareScoring(session);
+        const scored = [];
+        const eliminated = [];
+        const chunkSize = APP_CONFIG.OPTIMIZER_SCORE_CHUNK_SIZE;
+        for (let i = 0; i < candidates.length; i++) {
+            if (i > 0 && i % chunkSize === 0) {
+                onProgress(i, candidates.length);
+                await new Promise(resolve => setTimeout(resolve, 0));
+                if (isCancelled()) return null;
+            }
+            this._scoreCandidate(candidates[i], context, scored, eliminated);
+        }
+        return this._rankScored(scored, eliminated, context, candidates.length);
+    },
+
+    /**
+     * The night's figures every candidate is scored against
+     */
+    _prepareScoring(session) {
         const { location, minAltitude, duskJD, sessionStartJD, sessionEndJD } = session;
         const sessionMidJD = (sessionStartJD + sessionEndJD) / 2;
         const sessionDurationJD = sessionEndJD - sessionStartJD;
@@ -60,124 +94,128 @@ const OptimizerCalculations = {
         const moonSamples = getMoonSamples(sessionStartJD, sessionEndJD, APP_CONFIG.OPTIMIZER_MOON_STEP_MINUTES / 1440,
             location.latitude, location.longitude, location.elevation);
 
-        const scored = [];
-        const eliminated = [];
+        return { location, minAltitude, sessionStartJD, sessionEndJD, sessionMidJD, sessionDurationJD, hazeReach, moonSamples };
+    },
 
-        for (const candidate of candidates) {
-            // Every stretch above minimum altitude and the horizon in the
-            // session, from one pass (Issue #315). The window is the longest;
-            // the others are only shown on the card, not scored (Issues #251, #380)
-            const stretches = scanVisibility(
-                sessionStartJD, sessionEndJD,
-                candidate.ra, candidate.dec,
-                location.latitude, location.longitude,
-                minAltitude, location.horizon
-            );
+    /**
+     * Score one candidate, adding it to scored or eliminated
+     */
+    _scoreCandidate(candidate, context, scored, eliminated) {
+        const { location, minAltitude, sessionStartJD, sessionEndJD, sessionMidJD, sessionDurationJD, hazeReach, moonSamples } = context;
+        // Every stretch above minimum altitude and the horizon in the
+        // session, from one pass (Issue #315). The window is the longest;
+        // the others are only shown on the card, not scored (Issues #251, #380)
+        const stretches = scanVisibility(
+            sessionStartJD, sessionEndJD,
+            candidate.ra, candidate.dec,
+            location.latitude, location.longitude,
+            minAltitude, location.horizon
+        );
 
-            // Hard elimination: check if target is visible at all during session
-            if (stretches.length === 0) {
-                eliminated.push({ ...candidate, eliminationReason: 'Never rises above minimum altitude and horizon' });
-                continue;
-            }
-
-            const longest = stretches.reduce((best, s) => (s.endJD - s.startJD > best.endJD - best.startJD ? s : best));
-            const otherStretches = stretches.filter(s => s !== longest);
-            const windowStartJD = longest.startJD;
-            const windowEndJD   = longest.endJD;
-            const windowHours   = (windowEndJD - windowStartJD) * 24;
-
-            // Hard elimination: too short a qualifying window
-            if (windowHours < APP_CONFIG.OPTIMIZER_MIN_WINDOW_HOURS) {
-                eliminated.push({ ...candidate, eliminationReason: 'Window too short' });
-                continue;
-            }
-
-            // Transit time (used for centering score only)
-            const transitJD = findTargetTransit(
-                sessionStartJD, sessionEndJD,
-                candidate.ra,
-                location.longitude
-            );
-
-            // The exact peak in the window (Issue #428)
-            const peak = getPeakAltitude(windowStartJD, windowEndJD, candidate.ra, candidate.dec,
-                location.latitude, location.longitude);
-            const peakAltitude = peak.altitude;
-            const peakJD = peak.jd;
-
-            // The card's Moon figure: the closest approach in the window, as
-            // the Imaging Log and Yearly find it (Issue #428)
-            const moonSeparation = getMinMoonSeparation(windowStartJD, windowEndJD, candidate.ra, candidate.dec,
-                location.latitude, location.longitude, -90);
-
-            // Time-weighted moon score across target's visible window: a
-            // Moon-down sample scores 1, a Moon-up one its separation as a
-            // share of the Moon's haze reach, the Daily Visibility dial's
-            // model, so a far target scores well under a full Moon and a
-            // thin crescent costs nothing (Issue #381)
-            let moonScoreSamples = 0;
-            let moonScoreSum = 0;
-            for (const m of moonSamples) {
-                if (m.jd < windowStartJD || m.jd > windowEndJD) continue;
-                if (m.up) {
-                    const sep = getAngularSeparation(candidate.ra, candidate.dec, m.ra, m.dec);
-                    moonScoreSum += hazeReach > 0 ? Math.min(1, sep / hazeReach) : 1;
-                } else {
-                    moonScoreSum += 1;
-                }
-                moonScoreSamples++;
-            }
-
-            const moonScore = (moonScoreSamples > 0 ? moonScoreSum / moonScoreSamples : 1.0) * 100;
-
-            // --- Score each component 0-100 ---
-
-            // Window duration: the minimum = 0, the full window or longer = 100
-            const minHours = APP_CONFIG.OPTIMIZER_MIN_WINDOW_HOURS;
-            const windowScore = Math.min(100, ((windowHours - minHours) / (APP_CONFIG.OPTIMIZER_FULL_WINDOW_HOURS - minHours)) * 100);
-
-            // Peak altitude: minAltitude = 0, the zenith = 100
-            const altitudeScore = Math.max(0, Math.min(100,
-                ((peakAltitude - minAltitude) / (90 - minAltitude)) * 100
-            ));
-
-            // Transit centering: transit at session midpoint = 100, at edge = 0
-            let centeringScore = 0;
-            if (transitJD) {
-                const distFromMid = Math.abs(transitJD - sessionMidJD);
-                const maxDist = sessionDurationJD / 2;
-                centeringScore = Math.max(0, (1 - distFromMid / maxDist) * 100);
-            }
-
-            // Composite weighted score
-            const weights = APP_CONFIG.OPTIMIZER_WEIGHTS;
-            const compositeScore = (
-                windowScore      * weights.windowDuration   +
-                    altitudeScore    * weights.peakAltitude      +
-                    centeringScore   * weights.transitCentering  +
-                    moonScore        * weights.moonSeparation
-            );
-
-            scored.push({
-                ...candidate,
-                windowStartJD,
-                windowEndJD,
-                windowHours,
-                peakAltitude,
-                peakJD,
-                transitJD,
-                otherStretches,
-                moonSeparation,
-                scores: {
-                    window:    Math.round(windowScore),
-                    altitude:  Math.round(altitudeScore),
-                    centering: Math.round(centeringScore),
-                    moon:      Math.round(moonScore),
-                    composite: Math.round(compositeScore)
-                }
-            });
+        // Hard elimination: check if target is visible at all during session
+        if (stretches.length === 0) {
+            eliminated.push({ ...candidate, eliminationReason: 'Never rises above minimum altitude and horizon' });
+            return;
         }
 
+        const longest = stretches.reduce((best, s) => (s.endJD - s.startJD > best.endJD - best.startJD ? s : best));
+        const otherStretches = stretches.filter(s => s !== longest);
+        const windowStartJD = longest.startJD;
+        const windowEndJD   = longest.endJD;
+        const windowHours   = (windowEndJD - windowStartJD) * 24;
+
+        // Hard elimination: too short a qualifying window
+        if (windowHours < APP_CONFIG.OPTIMIZER_MIN_WINDOW_HOURS) {
+            eliminated.push({ ...candidate, eliminationReason: 'Window too short' });
+            return;
+        }
+
+        // Transit time (used for centering score only)
+        const transitJD = findTargetTransit(
+            sessionStartJD, sessionEndJD,
+            candidate.ra,
+            location.longitude
+        );
+
+        // The exact peak in the window (Issue #428)
+        const peak = getPeakAltitude(windowStartJD, windowEndJD, candidate.ra, candidate.dec,
+            location.latitude, location.longitude);
+        const peakAltitude = peak.altitude;
+        const peakJD = peak.jd;
+
+        // Time-weighted moon score across target's visible window: a
+        // Moon-down sample scores 1, a Moon-up one its separation as a
+        // share of the Moon's haze reach, the Daily Visibility dial's
+        // model, so a far target scores well under a full Moon and a
+        // thin crescent costs nothing (Issue #381)
+        let moonScoreSamples = 0;
+        let moonScoreSum = 0;
+        for (const m of moonSamples) {
+            if (m.jd < windowStartJD || m.jd > windowEndJD) continue;
+            if (m.up) {
+                const sep = getAngularSeparation(candidate.ra, candidate.dec, m.ra, m.dec);
+                moonScoreSum += hazeReach > 0 ? Math.min(1, sep / hazeReach) : 1;
+            } else {
+                moonScoreSum += 1;
+            }
+            moonScoreSamples++;
+        }
+
+        const moonScore = (moonScoreSamples > 0 ? moonScoreSum / moonScoreSamples : 1.0) * 100;
+
+        // --- Score each component 0-100 ---
+
+        // Window duration: the minimum = 0, the full window or longer = 100
+        const minHours = APP_CONFIG.OPTIMIZER_MIN_WINDOW_HOURS;
+        const windowScore = Math.min(100, ((windowHours - minHours) / (APP_CONFIG.OPTIMIZER_FULL_WINDOW_HOURS - minHours)) * 100);
+
+        // Peak altitude: minAltitude = 0, the zenith = 100
+        const altitudeScore = Math.max(0, Math.min(100,
+            ((peakAltitude - minAltitude) / (90 - minAltitude)) * 100
+        ));
+
+        // Transit centering: transit at session midpoint = 100, at edge = 0
+        let centeringScore = 0;
+        if (transitJD) {
+            const distFromMid = Math.abs(transitJD - sessionMidJD);
+            const maxDist = sessionDurationJD / 2;
+            centeringScore = Math.max(0, (1 - distFromMid / maxDist) * 100);
+        }
+
+        // Composite weighted score
+        const weights = APP_CONFIG.OPTIMIZER_WEIGHTS;
+        const compositeScore = (
+            windowScore      * weights.windowDuration   +
+                altitudeScore    * weights.peakAltitude      +
+                centeringScore   * weights.transitCentering  +
+                moonScore        * weights.moonSeparation
+        );
+
+        scored.push({
+            ...candidate,
+            windowStartJD,
+            windowEndJD,
+            windowHours,
+            peakAltitude,
+            peakJD,
+            transitJD,
+            otherStretches,
+            scores: {
+                window:    Math.round(windowScore),
+                altitude:  Math.round(altitudeScore),
+                centering: Math.round(centeringScore),
+                moon:      Math.round(moonScore),
+                composite: Math.round(compositeScore)
+            }
+        });
+    },
+
+    /**
+     * The top N scored, best first, with the elimination tally and each
+     * kept card's Moon figure and altitude grid
+     */
+    _rankScored(scored, eliminated, context, totalEvaluated) {
+        const { location, sessionStartJD, sessionDurationJD } = context;
         // Sort by composite score descending
         scored.sort((a, b) => b.scores.composite - a.scores.composite);
 
@@ -191,10 +229,15 @@ const OptimizerCalculations = {
         const topN = APP_CONFIG.TOP_RANKED_TARGETS;
         const topScored = scored.slice(0, topN);
         // Each kept target's altitude through the session, for handing the
-        // night out among a combination's members (Issue #383)
+        // night out among a combination's members (Issue #383), and its Moon
         const stepJD = APP_CONFIG.OPTIMIZER_COMBO_STEP_MINUTES / 1440;
         const steps = Math.ceil(sessionDurationJD / stepJD);
         for (const c of topScored) {
+            // The card's Moon figure: the closest approach in the window, as
+            // the Imaging Log and Yearly find it (Issue #428); only for the
+            // cards shown, as it isn't scored (Issue #405)
+            c.moonSeparation = getMinMoonSeparation(c.windowStartJD, c.windowEndJD, c.ra, c.dec,
+                location.latitude, location.longitude, -90);
             const altitudes = new Array(steps);
             for (let k = 0; k < steps; k++) {
                 altitudes[k] = getAltitude(sessionStartJD + (k + 0.5) * stepJD, c.ra, c.dec, location.latitude, location.longitude);
@@ -206,7 +249,7 @@ const OptimizerCalculations = {
             eliminationCounts['below top ' + topN] = belowCutoff;
         }
         // Returned beside the array, since a copy of it would lose them (Issue #427)
-        return { scored: topScored, eliminationCounts, totalEvaluated: candidates.length };
+        return { scored: topScored, eliminationCounts, totalEvaluated };
     },
 
     /**

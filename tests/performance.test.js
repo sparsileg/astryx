@@ -398,51 +398,63 @@ test('One pass over a night gives every visible stretch, agreeing with the rise 
     assert.ok(dips > 0, 'no night had a dip');
 });
 
-// Every visible stretch, by checking each minute from dusk (what the
-// Optimizer did before scanVisibility's coarse pass, Issue #345 07d)
-function stretchesEveryMinute(dusk, dawn, ra, dec, latitude, longitude, minAltitude, horizon) {
+// scanVisibility before Issue #405: every search step from the start
+function scanVisibilityBefore(startJD, endJD, ra, dec, latitude, longitude, minAltitude, horizon) {
+    const stepSize = astro.APP_CONFIG.TARGET_SEARCH_STEP_SIZE;
     const stretches = [];
-    let open = null;
-    const steps = Math.ceil((dawn - dusk) * 1440);
-    for (let i = 0; i <= steps; i++) {
-        const jd = Math.min(dusk + i / 1440, dawn);
-        const up = astro.isVisibleAt(jd, ra, dec, latitude, longitude, minAltitude, horizon);
-        if (up && open === null) open = jd;
-        if (!up && open !== null) { stretches.push({ startJD: open, endJD: jd }); open = null; }
+    let stretchStartJD = null;
+    for (let jd = startJD; jd <= endJD; jd += stepSize) {
+        const visibleNow = astro.isVisibleAt(jd, ra, dec, latitude, longitude, minAltitude, horizon);
+        if (visibleNow && stretchStartJD === null) {
+            stretchStartJD = jd;
+        } else if (!visibleNow && stretchStartJD !== null) {
+            stretches.push({ startJD: stretchStartJD, endJD: jd });
+            stretchStartJD = null;
+        }
     }
-    if (open !== null) stretches.push({ startJD: open, endJD: dawn });
+    if (stretchStartJD !== null) stretches.push({ startJD: stretchStartJD, endJD });
     return stretches;
 }
 
-test('The visibility scan finds the stretches a check every minute finds, at every test site and behind a narrow notch (Issues #315, #429 item 8)', () => {
-    // A 45° wall with a 4°-wide gap due south, and the east hidden
-    const notch = [
-        { azimuth: 0, elevation: 45 }, { azimuth: 177.9, elevation: 45 }, { azimuth: 178, elevation: 0 },
-        { azimuth: 182, elevation: 0 }, { azimuth: 182.1, elevation: 45 },
-    ];
-    const minute = 1 / 1440;
+// A 45° wall with a 4°-wide gap due south, and the east hidden
+const NOTCH = [
+    { azimuth: 0, elevation: 45 }, { azimuth: 177.9, elevation: 45 }, { azimuth: 178, elevation: 0 },
+    { azimuth: 182, elevation: 0 }, { azimuth: 182.1, elevation: 45 },
+];
+
+test('The visibility scan gives exactly the stretches a check every minute gives, at every test site and behind a narrow notch (Issues #405, #429 item 8)', () => {
     let compared = 0;
     let throughNotch = 0;
     for (const { name, site, month, dusk, dawn, ra, dec } of nights()) {
         const { latitude, longitude } = site;
-        for (const horizon of [null, notch]) {
-            const where = `${name} month ${month + 1}, RA ${ra} Dec ${dec}, ${horizon ? 'notch' : 'no horizon'}`;
-            const actual = astro.scanVisibility(dusk, dawn, ra, dec, latitude, longitude, 0, horizon);
-            // Stretches of a minute or more; shorter ones fall between the minute checks
-            const expected = stretchesEveryMinute(dusk, dawn, ra, dec, latitude, longitude, 0, horizon)
-                .filter(s => s.endJD - s.startJD >= minute);
-            const long = actual.filter(s => s.endJD - s.startJD >= 2 * minute);
-            assert.ok(long.length <= expected.length && expected.length <= actual.length, `${where}: ${actual.length} stretches vs ${expected.length}`);
-            for (const s of long) {
-                const match = expected.find(e => Math.abs(e.startJD - s.startJD) <= minute && Math.abs(e.endJD - s.endJD) <= minute);
-                assert.ok(match, `${where}: stretch ${s.startJD}-${s.endJD} not found every minute`);
-            }
+        for (const [horizon, minAltitude] of [[null, 30], [NOTCH, 0], [NOTCH, 30]]) {
+            const where = `${name} month ${month + 1}, RA ${ra} Dec ${dec}, min ${minAltitude}°, ${horizon ? 'notch' : 'no horizon'}`;
+            const actual = astro.scanVisibility(dusk, dawn, ra, dec, latitude, longitude, minAltitude, horizon);
+            const expected = scanVisibilityBefore(dusk, dawn, ra, dec, latitude, longitude, minAltitude, horizon);
+            assert.deepStrictEqual([...actual].map(s => ({ ...s })), expected, where);
             compared++;
             if (horizon && actual.some(s => s.endJD - s.startJD < 1 / 24)) throughNotch++;
         }
     }
     assert.ok(compared > 100);
     assert.ok(throughNotch > 0, 'no target passed through the notch');
+});
+
+test('The visibility scan is several times faster than a check every minute (Issue #405)', () => {
+    const site = SITES.home;
+    const dusk = astro.findAstronomicalDusk(new Date(2026, 11, 20), site.latitude, site.longitude, site.timezone, false);
+    const dawn = astro.findNextAstronomicalDawn(new Date(2026, 11, 20), site.latitude, site.longitude, site.timezone, false);
+    const targets = [];
+    for (let ra = 0; ra < 24; ra += 1) for (let dec = -80; dec <= 85; dec += 15) targets.push([ra, dec]);
+    const time = scan => {
+        const t0 = performance.now();
+        for (const [ra, dec] of targets) scan(dusk, dawn, ra, dec, site.latitude, site.longitude, 30, null);
+        return performance.now() - t0;
+    };
+    time(astro.scanVisibility);
+    const before = time(scanVisibilityBefore);
+    const after = time(astro.scanVisibility);
+    assert.ok(after * 3 < before, `${after.toFixed(0)} ms vs ${before.toFixed(0)} ms every minute`);
 });
 
 // --- Sub gap (Issue #409) ---
