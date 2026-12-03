@@ -29,7 +29,7 @@ To Do:
 11. #393 #391 #392 #390 (Viewfinder)
 12. #382 #376 (Optimizer refresh, Daily Visibility light nights)
 13. #386 #387 (Sequence Planner drawing, sliders)
-14. #373 (desktop Clear All Targets)
+14. #373 (Clear All Targets → Reload Target Database)
 15. #374 (minor planets)
 16. #366 #368 (time zone offset, DST Mode)
 17. #381 #383 #384 (needs-decision)
@@ -257,10 +257,14 @@ Commit 86a5995.
 ### #373 (part) Desktop target version "null" — (see git log)
 - Only the "either way" item: `_settingsHandler.put` stores `String(value ?? '')`; get already treats '' as none.
   Test in stored-data.test.js (fails on old code).
-- **Not done — your decision:** Option A (rename to Reload Target Database, reload bundled, keep + recalc Best Months)
-  vs Option B (desktop leaves the table empty after a clear). Also "recalculate Best Months for every location" waits
-  on that choice. Issue stays open.
-- **Test:** desktop: Clear All Targets, restart → Check for Target Updates offers the download (version reads as none).
+- **Option A chosen (2026-12-02):** Clear All Targets is now Admin Tools → Reload Target Database, both platforms.
+  `reloadTargetDatabase()` confirms, then reuses `installTargetUpdate` with the newest source (bundled, or
+  astryx.tools if newer): replaceTargets, restart. Best Months settings are kept, so the startup
+  `calculateMissingBestMonths` recalculates every location calculated before. Removed the clear-only helpers
+  (clearBestMonthsAltitudes, clearAvailableOptions, VisibilityTargets.clearFields). Admin Tools tutorial step and
+  Guide section rewritten; Backup & Restore tutorial drops its clear step and restores over the current targets.
+- **Test:** desktop and web: Admin Tools → Reload Target Database → confirm; app restarts, Best Months recalculate
+  for each location that had them, Target Search works throughout. The "null" fix is covered by the unit test only.
 
 ### #414 build-release doc — 42881e2
 - Identity table (tools.astryx.astryx, permanent), version in Cargo.toml + config.js (all bump steps edit both),
@@ -779,7 +783,7 @@ Commit 86a5995.
 - Final commits this stretch: #404 Daily (7aa8aaf), #447, #421, #410 item 1, #412 items 1+3, #451 step 1. All pass just test-js and just check. Nothing is pushed.
 
 ## Tested by Stan (2026-11-27)
-- Pass: #407, #433 (items 1-3, 6-10), #390, #391, #392, #393, #371, #372 (latitude field won't take a colon, so the error path can't be reached by typing), #378, #379, #375, #377, #380, #382, #427, #369 (via console; the menu item is disabled since #75), #388, #430, #387, #389 (last target's final sub may run past End, as designed), #385, #367 (all six views, plus the Optimizer date follow-up 3cab5e2), #412 items 1+3, #404, #406, #418, #411, #447, #421, #410 item 1 (wording; "(Issue #410)" since removed from Stated Limits), #451 voice approved.
+- Pass: #407, #433 (items 1-3, 6-10), #390, #391, #392, #393, #371, #372 (latitude field won't take a colon, so the error path can't be reached by typing), #378, #379, #375, #377, #380, #382, #427, #369 (via console; the menu item is disabled since #75), #388, #430, #387, #389 (last target's final sub may run past End, as designed), #385, #367 (all six views, plus the Optimizer date follow-up 3cab5e2), #412 items 1+3, #404, #406, #418, #411, #447, #421, #410 item 1 (wording; "(Issue #410)" since removed from Stated Limits), #451 voice approved, #400, #396 (date only; no matching session), #398 (13 Oct night), #399 (15 Sep night), #408 (untimed sub 5; I4/I1 side effect, see #460), #413, #395, #394, #401 items 1–5 (2026-12-02).
 - Not yet tested: everything else in this file's done list.
 - Where we stopped (2026-11-28): Sequence Planner, Optimizer, Daily Visibility, To Do, Yearly, Best Months,
   Viewfinder and Admin import are done. Next was Log Analysis: #400 (Per-Sub CSV, web + desktop), #396 (Autorun

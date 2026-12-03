@@ -2,7 +2,7 @@
  * tutorial-admin-tools.js
  * "Admin Tools" tutorial definition.
  * Covers: Calculate Best Months, Manage Equipment (telescopes as example),
- * Manage Observer Locations, Clear All Targets, Check for Target Updates,
+ * Manage Observer Locations, Reload Target Database, Check for Target Updates,
  * Merge New Targets.
  *
  * Modal — use when there's no specific element to point at (introductions,
@@ -298,7 +298,7 @@ const TUTORIAL_ADMIN_TOOLS = {
             id: 'admin-submenu-2',
             type: 'callout',
             title: 'Database Operations',
-            body: 'Open the system menu (≡) and expand <strong>Admin Tools</strong> again. The bottom three items — <strong>Clear All Targets</strong>, <strong>Check for Target Updates</strong>, and <strong>Merge New Targets</strong> — manage the target database.',
+            body: 'Open the system menu (≡) and expand <strong>Admin Tools</strong> again. The bottom three items — <strong>Reload Target Database</strong>, <strong>Check for Target Updates</strong>, and <strong>Merge New Targets</strong> — manage the target database.',
             target: null,
             position: 'center',
             width: '450px',
@@ -306,10 +306,10 @@ const TUTORIAL_ADMIN_TOOLS = {
             highlight: false
         },
         {
-            id: 'clear-all-targets',
+            id: 'reload-target-database',
             type: 'modal',
-            title: 'Clear All Targets',
-            body: '<strong>Clear All Targets</strong> permanently removes every target from the database. Use this only when performing a full database replacement. You will be prompted to confirm before any data is deleted.<br><br>Before using this operation, we strongly recommend that you do a target database backup using the <strong>Backup</strong> command located in the system menu.',
+            title: 'Reload Target Database',
+            body: '<strong>Reload Target Database</strong> replaces every target with a fresh copy of the newest target database, then restarts Astryx and recalculates Best Months for your locations. Use it if the targets ever look wrong. Your locations, equipment, Pinned Targets, To Do List and Imaging Log are kept. You will be asked to confirm first.',
             target: null,
             position: 'center',
             waitFor: 'next',

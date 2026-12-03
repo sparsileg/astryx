@@ -623,15 +623,6 @@ const TargetFilter = {
     },
 
     /**
-     * Clear available options (when database is cleared)
-     */
-    clearAvailableOptions() {
-        this.filters.catalog.available = [];
-        this.filters.type.available = [];
-        this.resetFilters();
-    },
-
-    /**
      * Update dropdown label to show selection count
      */
     updateDropdownLabel(filterName) {

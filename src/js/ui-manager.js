@@ -360,8 +360,8 @@ const UIManager = {
         case 'check-target-updates':
             this.checkForTargetUpdates();
             break;
-        case 'clear-all-targets':
-            this.clearAllTargets();
+        case 'reload-target-database':
+            this.reloadTargetDatabase();
             break;
         case 'tutorials':
             // Submenu is populated dynamically — no action needed here
@@ -1485,52 +1485,26 @@ const UIManager = {
     },
 
     /**
-     * Clear all targets from database
+     * Admin Tools → Reload Target Database: every target replaced with a
+     * fresh copy of the newest target database, the way an update does it,
+     * then a restart, which recalculates Best Months for every location
+     * that had them (Issue #373)
      */
-    async clearAllTargets() {
-        // Show confirmation dialog
+    async reloadTargetDatabase() {
         const confirmed = await this.confirm(
-            'Are you sure you want to clear all targets?\n\n' +
-                'This will delete all targets from the database.\n' +
-                'Locations and pinned targets will be preserved.\n\n' +
-                'This action cannot be undone.'
+            'Reload the target database?\n\n' +
+                'Every target is replaced with a fresh copy of the newest target database, ' +
+                'then Astryx restarts and recalculates Best Months for your locations.\n\n' +
+                'Locations, equipment, Pinned Targets, the To Do List and the Imaging Log are kept.'
         );
-
-        if (!confirmed) {
+        if (!confirmed) return;
+        const source = await DataManager.fetchNewestTargetMeta(DataManager.targetSources());
+        if (!source) {
+            this.showToast('Target database not available', 'warning');
             return;
         }
-
-        try {
-            await DBManager.clear(APP_CONFIG.STORES.TARGETS);
-            await DataManager.setTargetVersion(null);
-            await SettingsManager.setLastBestMonthsCalculated(null);
-            await SettingsManager.clearBestMonthsAltitudes();
-            await SettingsManager.setLastBestMonthsDarkHours(null);
-            await SettingsManager.setLastBestMonthsLocation(null);
-            this.markDataChanged();
-
-            // clear filter options so they can be reloaded fresh upon new target import
-            TargetFilter.clearAvailableOptions();
-
-            // Reset filter UI (clear dropdown labels and results)
-            TargetFilter.resetFiltersUI();
-
-            // Clear the current target
-            VisibilityTargets.clearFields();
-
-            // Reload DataManager to clear the in-memory cache
-            await DataManager.init();
-
-            this.showToast('All targets cleared successfully', 'success');
-            await App.updateVersionDisplay();
-
-            document.dispatchEvent(new CustomEvent('targets-updated'));
-        } catch (error) {
-            console.error('Error clearing targets:', error);
-            this.showToast('Error clearing targets: ' + error.message, 'error');
-        }
+        await this.installTargetUpdate(source);
     },
-
 
     /**
      * True when every target holds Best Months for the location. A run sets

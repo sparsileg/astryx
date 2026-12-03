@@ -335,13 +335,6 @@ const SettingsManager = {
         await this.saveSettings();
     },
 
-    async clearBestMonthsAltitudes() {
-        this.settings.bestMonthsAltitudes = {};
-        this.settings.bestMonthsVersions = {};
-        this.settings.lastBestMonthsAltitude = null;
-        await this.saveSettings();
-    },
-
     /**
      * Get last best months dark hours parameter
      */

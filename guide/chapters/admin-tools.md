@@ -16,7 +16,7 @@ Open the system menu (≡) and point to **Admin Tools**. It has six items:
 | Calculate Best Months | Works out each target's Best Month and Observable months for a location. |
 | Manage Equipment | Adds, changes, and removes telescopes, sensors, and filters. |
 | Manage Observer Locations | Adds, changes, and removes your locations and their horizon profiles. |
-| Clear All Targets | Deletes the target database. |
+| Reload Target Database | Replaces the targets with a fresh copy of the target database. |
 | Check for Target Updates | Downloads a newer target database, if there is one. |
 | Import Target Database | Not available at present; it's grayed out. |
 
@@ -67,14 +67,15 @@ year. Working them out once and storing them is what lets the Visibility
 filter search all of the over 14,000 targets instantly.
 :::
 
-## Clear All Targets
+## Reload Target Database
 
-Deletes every target from the database, along with the Best Months. Your
-locations, equipment, Pinned Targets, To Do List, and Imaging Log are kept.
-Astryx asks first.
+Replaces every target with a fresh copy of the newest target database, the
+same one **Check for Target Updates** would install. Astryx asks first, then
+restarts and recalculates Best Months for every location that had them.
+Your locations, equipment, Pinned Targets, To Do List, and Imaging Log are
+kept.
 
-You'd only do this to start the target database afresh. Use **Check for
-Target Updates** afterwards to download it again.
+Use it if the targets ever look wrong, for example after an import.
 
 ## Check for Target Updates
 

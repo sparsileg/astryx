@@ -156,44 +156,13 @@ const TUTORIAL_BACKUP_RESTORE = {
             id: 'targets-backup-complete',
             type: 'callout',
             title: 'Target Database Backup Complete',
-            body: 'Both backups are now saved (the desktop app saves to the Backup Folder from Settings, or wherever you choose if none is set; the web app saves only to your Downloads folder). You have a user data backup for regular recovery and a target database backup for full reinstallation. Move your backup files to cloud storage or a separate device — a backup that only exists on the same machine as the original is not a real backup.<br><br>Now we will practice restoring the target database — first clearing it, then restoring from the backup file you just created.<br><br>Close the success dialog.',
+            body: 'Both backups are now saved (the desktop app saves to the Backup Folder from Settings, or wherever you choose if none is set; the web app saves only to your Downloads folder). You have a user data backup for regular recovery and a target database backup for full reinstallation. Move your backup files to cloud storage or a separate device — a backup that only exists on the same machine as the original is not a real backup.<br><br>Now we will practice restoring the target database from the backup file you just created. It replaces the targets Astryx holds now with the ones in the backup, just as it would on a new device or after browser data was wiped.<br><br>Close the success dialog.',
             target: '#modal-close',
             position: 'left',
             width: '450px',
             waitFor: 'click',
             highlight: true
         },
-        {
-            id: 'open-system-menu-3',
-            type: 'callout',
-            title: 'Open System Menu',
-            body: 'Click the <strong>≡</strong> system menu button.',
-            target: '#system-menu-btn',
-            position: 'right',
-            waitFor: 'click',
-            highlight: true
-        },
-        {
-            id: 'open-admin-tools-2',
-            type: 'callout',
-            title: 'Open Admin Tools',
-            body: 'Click <strong>Admin Tools</strong>.',
-            target: '[data-action="admin-tools"]',
-            position: 'right',
-            waitFor: 'click',
-            highlight: true
-        },
-        {
-            id: 'clear-all-targets',
-            type: 'callout',
-            title: 'Clear All Targets',
-            body: 'Click <strong>Clear All Targets</strong>. This permanently removes the entire target database from Astryx\'s storage — exactly the situation you would face if browser data was wiped or you moved to a new device.<br><br>A confirmation will be required. After clearing, Target Search will show no results until the database is restored.',
-            target: '[data-action="clear-all-targets"]',
-            position: 'right',
-            waitFor: 'click',
-            highlight: true
-        },
-
         // --- Restore ---
         {
             id: 'open-restore',

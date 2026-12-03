@@ -237,10 +237,6 @@ const VisibilityTargets = {
         }
     },
 
-    clearFields() {
-        this.currentTarget = null;
-    },
-
     /**
      * Unpin a target
      */
