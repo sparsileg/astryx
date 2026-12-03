@@ -793,3 +793,39 @@ Commit 86a5995.
 - Commits since testing began: 4b52854 (Reset & Optimize inline style → seq-plan.css), not yet in the list above.
 - Test locations `Test 388` / `Test 371` and ~/Downloads/astryx-issues/test-369.csv can be deleted.
 - Close on GitHub only after autorun is merged to main. #410 and #412 stay open for their remaining items.
+
+## Run 2 (decisions 2026-12-03)
+
+Every open decision was taken on 2026-12-03 and is recorded as a comment on its issue; read the
+issue's last comments before starting it.
+
+Rules (changed from run 1):
+- Commit **and push to `autorun`** after each issue (never main). No version bumps, no issues closed,
+  board untouched: each issue stays in To Do until Stan passes it in the app.
+- Snapshots that move from a decided change: re-record, review the diff, and list what moved and why
+  here. Never to make an unexplained failure go away.
+- Playwright is installed (`~/.local/share/astryx-playwright`, headless Chromium). Run `just ui-checks`
+  and `just ui-tutorials` after UI or tutorial changes. Baseline 2026-12-03 (2cf2b69): ui-checks 37
+  passed, 4 failed (#329's three Settings checks look for `#filter-min-size` in the old one-page
+  Settings; #343 expects rotation 0-359, which #433 changed to (-180, 180]); ui-tutorials stops with a
+  TimeoutError in getting-started after step 22. Fix those checks first.
+- Regression corpus: `regression-tests/.venv` + `~/Active/Releases/logs` (scratch dump script compares
+  finding text). Run it before and after any session-analysis change (#397, #410, #438, #439, #441 item 5,
+  #459, #460, #461) and log the differences.
+- Never: touch main, delete outside the repo/scratchpad, change Cloudflare or GitHub settings,
+  force/rewrite git ops. If an issue needs one, skip it and log why.
+
+In scope (To Do + Holding): #366 #368 #370 #374 #376 #380 #381 #383 #384 #386 #397 #405 #410 #422
+#426 #429 #431 #433 #437 #438 #439 #440 #441 (items 5, 9) #445 #448 (items 2, 5, 8) #449 #450 #451
+(draft the tutorials' welcome steps for Stan's review) #454 #456 #458 #459 #460 #461, and #360's
+workflow part (the Cloudflare build command stays with Stan: write it up here).
+- #432 and #458 can't be reproduced here: fix from the code and say what Stan should check.
+- #434's slow-tiles test lands with #432.
+
+Out of scope: #411 item 1, #412 item 2, #453 item 1, #444 item 8 (kept for a session with Stan);
+#462 and #455 (design first); #415 #416 (Stan's tutorial tests); #447 (In Progress).
+
+Suggested order: small bugs (#459 #461 #460 #458), then #368 #366, #449, the browser-check fixes, #397
+(+ #437 item 3, #440 item 1), #438 (+ #440 item 4), #439, #410, #441, #370, #376/#384 (+ #426 item 2),
+#386 (+ #431), #381, #383 (+ #429), #380, #405, #374, #422, #433, #432 (+ #434), #448 (+ #450), #454,
+#445, #456, #360, #451 last.
