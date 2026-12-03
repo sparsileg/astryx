@@ -1200,6 +1200,285 @@ const CHECKS = [
             assert.strictEqual(await focused(), 'system-menu-btn', 'the focus is back on ≡');
         },
     },
+    {
+        issue: 445, name: 'Routing: a stray % after ?, an unknown view, and an error in a view leave the app running',
+        run: async page => {
+            const view = () => page.evaluate(() => ({ hash: location.hash, todo: App.currentView === ToDoView, app: document.getElementById('app').children.length }));
+            await page.evaluate(() => { location.hash = '#todo?q=50%'; });
+            await page.waitForTimeout(SETTLE_MS);
+            const stray = await view();
+            assert.ok(stray.todo && stray.app > 0, 'To Do opens');
+            await page.evaluate(() => { location.hash = '#no-such-view'; });
+            await page.waitForTimeout(SETTLE_MS);
+            assert.strictEqual((await view()).hash, '#target-select', 'an unknown view goes to Target Selection');
+            // A view that throws while drawing: the sidebar, the menu and the other views go on working
+            await page.evaluate(() => {
+                window.realToDoRender = ToDoView.render;
+                ToDoView.render = () => { throw new Error('canary render failure'); };
+                try { App.loadView('todo'); } catch { /* the router lets it through */ }
+            });
+            assert.strictEqual(await page.locator('.init-error-title').count(), 0, 'no Initialization Error page');
+            await page.click('#system-menu-btn');
+            assert.ok(await page.locator('#system-menu.active').count(), 'the system menu opens');
+            await page.click('#system-menu-btn');
+            await page.evaluate(() => { ToDoView.render = window.realToDoRender; });
+            await openView(page, 'todo');
+            assert.ok((await view()).todo, 'the view that failed opens once fixed');
+            await openView(page, 'fov');
+            assert.ok(await page.evaluate(() => App.currentView === FOVView), 'another view opens');
+        },
+    },
+    {
+        issue: 445, name: 'Dropdowns: opening one closes the others, and Escape closes it without closing the dialog it is in',
+        run: async page => {
+            const open = () => page.evaluate(() => [...document.querySelectorAll('.astryx-dropdown.open')].map(d => d.id));
+            await page.click('#theme-dropdown-trigger');
+            assert.deepStrictEqual(await open(), ['theme-dropdown']);
+            await page.click('#font-size-dropdown-trigger');
+            assert.deepStrictEqual(await open(), ['font-size-dropdown'], 'the theme dropdown closed');
+            await page.keyboard.press('Escape');
+            assert.deepStrictEqual(await open(), [], 'Escape closed it');
+            // In a dialog, the first Escape closes the dropdown only
+            await openSettings(page);
+            await page.click('#date-format-dropdown .astryx-dropdown-trigger');
+            assert.deepStrictEqual(await open(), ['date-format-dropdown']);
+            await showSettingsGroup(page, 'targets');
+            await page.click('#global-min-altitude-dropdown .astryx-dropdown-trigger');
+            assert.deepStrictEqual(await open(), ['global-min-altitude-dropdown']);
+            await page.keyboard.press('Escape');
+            assert.deepStrictEqual(await open(), []);
+            assert.ok(await modalOpen(page), 'the dialog stays open');
+            await page.keyboard.press('Escape');
+            await modalClosed(page);
+        },
+    },
+    {
+        issue: 445, name: 'Toasts: two shown at once are both visible and do not overlap',
+        run: async page => {
+            await page.evaluate(() => {
+                UIManager.showToast('first canary toast', 'success', 5000);
+                UIManager.showToast('second canary toast', 'error', 5000);
+            });
+            await page.waitForTimeout(SETTLE_MS);
+            const boxes = await page.evaluate(() => [...document.querySelectorAll('.toast')].filter(t => t.textContent.includes('canary')).map(t => {
+                const r = t.getBoundingClientRect();
+                return { text: t.textContent, opacity: getComputedStyle(t).opacity, top: r.top, bottom: r.bottom, width: r.width };
+            }));
+            assert.strictEqual(boxes.length, 2, 'both in the page');
+            assert.ok(boxes.every(b => b.opacity === '1' && b.width > 0), 'both visible');
+            const [upper, lower] = boxes.sort((a, b) => a.top - b.top);
+            assert.ok(upper.bottom <= lower.top, 'one does not cover the other');
+        },
+    },
+    {
+        issue: 445, name: 'Theme: with Night saved, the first paint is Night, not Dark',
+        run: async page => {
+            await pickDropdown(page, 'theme-dropdown', 'Night');
+            await page.waitForTimeout(SETTLE_MS);
+            // Taken as the page starts: the theme link when the document is parsed and at the first frame
+            await page.addInitScript(() => {
+                window.firstPaint = [];
+                const note = () => window.firstPaint.push(document.getElementById('theme-css')?.getAttribute('href'));
+                document.addEventListener('DOMContentLoaded', note);
+                requestAnimationFrame(note);
+            });
+            await reload(page);
+            const seen = await page.evaluate(() => window.firstPaint);
+            assert.ok(seen.length >= 2, 'both moments were seen');
+            assert.ok(seen.every(href => href === 'css/themes/night.css'), `theme link at first paint: ${seen}`);
+        },
+    },
+    {
+        issue: 445, name: 'Theme: switching theme on Yearly Observability redraws the graph in the new colours',
+        run: async page => {
+            await addLocations(page, 'Test Site');
+            await selectLocation(page, 'Test Site');
+            await page.evaluate(() => VisibilityTargets.setCurrentTarget(DataManager.getTarget('M 31')));
+            await openView(page, 'yearly-observability');
+            const graph = () => page.evaluate(() => document.getElementById('yearly-observability-graph').innerHTML);
+            await page.waitForFunction(() => document.querySelector('#yearly-observability-graph svg'));
+            const dark = await graph();
+            const darkBg = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg-color').trim());
+            await pickDropdown(page, 'theme-dropdown', 'Light');
+            await page.waitForFunction(before => document.getElementById('yearly-observability-graph').innerHTML !== before, dark);
+            const lightBg = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bg-color').trim());
+            assert.notStrictEqual(lightBg, darkBg, 'the theme changed');
+            assert.ok((await graph()).includes(lightBg), `the graph holds the new background ${lightBg}`);
+            assert.ok(!(await graph()).includes(darkBg), `the graph holds none of the old background ${darkBg}`);
+        },
+    },
+    {
+        issue: 445, name: 'Theme: in Night no toast or tooltip text is white',
+        run: async page => {
+            await pickDropdown(page, 'theme-dropdown', 'Night');
+            await page.waitForTimeout(SETTLE_MS);
+            await page.evaluate(() => ['info', 'success', 'warning', 'error'].forEach(type => UIManager.showToast(`${type} toast`, type, 8000)));
+            await page.hover('#sidebar-to-do-list');
+            await page.locator('#global-tooltip:not([hidden])').waitFor();
+            const colours = await page.evaluate(() => [...[...document.querySelectorAll('.toast')].filter(t => t.textContent.endsWith(' toast')), document.getElementById('global-tooltip')]
+                .map(el => ({ what: el.id || el.className, colour: getComputedStyle(el).color })));
+            assert.strictEqual(colours.length, 5);
+            for (const { what, colour } of colours) {
+                assert.ok(colour !== 'rgb(255, 255, 255)', `${what} text is ${colour}`);
+            }
+        },
+    },
+    {
+        issue: 445, name: 'Views and dialogs: no duplicate IDs, console errors or leaked document listeners',
+        run: async page => {
+            await addLocations(page, 'Test Site');
+            await selectLocation(page, 'Test Site');
+            await page.evaluate(() => VisibilityTargets.setCurrentTarget(DataManager.getTarget('M 31')));
+            const consoleErrors = [];
+            page.on('console', m => { if (m.type() === 'error') consoleErrors.push(m.text()); });
+            // Count the listeners the app adds to and removes from document from here on
+            await page.evaluate(() => {
+                const live = new Map();
+                const key = (type, fn, options) => `${type}|${typeof options === 'object' ? !!options?.capture : !!options}`;
+                const add = document.addEventListener.bind(document);
+                const remove = document.removeEventListener.bind(document);
+                document.addEventListener = (type, fn, options) => {
+                    if (!(typeof options === 'object' && options?.once)) {
+                        const set = live.get(key(type, fn, options)) ?? new Set();
+                        set.add(fn);
+                        live.set(key(type, fn, options), set);
+                    }
+                    return add(type, fn, options);
+                };
+                document.removeEventListener = (type, fn, options) => {
+                    live.get(key(type, fn, options))?.delete(fn);
+                    return remove(type, fn, options);
+                };
+                window.documentListeners = () => [...live.values()].reduce((n, set) => n + set.size, 0);
+            });
+            const listeners = () => page.evaluate(() => window.documentListeners());
+            const duplicateIds = () => page.evaluate(() => {
+                const seen = new Set();
+                return [...document.querySelectorAll('[id]')].map(el => el.id).filter(id => seen.has(id) || !seen.add(id));
+            });
+            const views = await page.$$eval('.nav-item[data-view]', items => items.map(i => i.dataset.view));
+            const dialogs = ['settings', 'manage-locations', 'manage-equipment', 'new-backup', 'new-restore', 'about'];
+            const problems = [];
+            let where = 'start';
+            page.on('pageerror', e => problems.push(`page error during ${where}: ${e.message}`));
+            const openDialog = async dialog => {
+                if (['manage-locations', 'manage-equipment'].includes(dialog)) await openAdminItem(page, dialog);
+                else {
+                    await page.click('#system-menu-btn');
+                    await page.click(`#system-menu [data-action="${dialog}"]`);
+                }
+                await page.waitForTimeout(SETTLE_MS);
+            };
+            const check = (where) => duplicateIds().then(ids => { if (ids.length) problems.push(`${where}: duplicate IDs ${ids}`); });
+            for (const view of views) {
+                // Twice: handlers a view installs once on its first visit are not leaks
+                where = view;
+                await openView(page, view);
+                await check(view);
+                await openView(page, 'target-select');
+                const before = await listeners();
+                await openView(page, view);
+                await openView(page, 'target-select');
+                const after = await listeners();
+                if (after !== before) problems.push(`${view}: document listeners ${before} -> ${after} over a visit`);
+                await openView(page, view);
+                for (const dialog of dialogs) {
+                    where = `${dialog} over ${view}`;
+                    await openDialog(dialog);
+                    await check(where);
+                    await page.keyboard.press('Escape');
+                    await modalClosed(page);
+                }
+            }
+            // A dialog opened and closed twice leaves no listener behind
+            for (const dialog of dialogs) {
+                const cycle = async () => {
+                    await openDialog(dialog);
+                    await page.keyboard.press('Escape');
+                    await modalClosed(page);
+                };
+                await cycle();
+                const before = await listeners();
+                await cycle();
+                const after = await listeners();
+                if (after !== before) problems.push(`${dialog}: document listeners ${before} -> ${after} over an open and close`);
+            }
+            assert.deepStrictEqual(problems, []);
+            assert.deepStrictEqual(consoleErrors, [], 'console errors');
+        },
+    },
+    {
+        issue: 454, name: 'A restored backup with markup in every text field puts none of it in any view, dialog or Imaging Log tab',
+        run: async page => {
+            const canary = '<b class="canary">"\'&';
+            // Fields the app reads as dates, times, versions or zones, not text to show
+            const kept = new Set(['version', 'platform', 'exportDate', 'targetVersion', 'created', 'modified', 'date', 'addedDate',
+                'timeZone', 'moonSet', 'moonRise', 'mag', 'subr', 'size_max', 'size_min', 'bin', 'ra', 'dec']);
+            const hostile = (value, key) => Array.isArray(value) ? value.map(v => hostile(v, key))
+                : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, hostile(v, k)]))
+                    : typeof value === 'string' && value !== '' && !kept.has(key) ? canary : value;
+            const fixture = JSON.parse(fs.readFileSync('tests/fixtures/backup/web-userdata.json', 'utf8'));
+            const data = hostile(fixture, '');
+            // Ids and names the stores key on must stay distinct per record
+            for (const store of ['locations', 'telescopes', 'sensors', 'filters', 'pinnedTargets']) {
+                data[store].forEach((record, i) => { record.name = `${canary} ${i}`; });
+            }
+            data.toDoTargets.forEach((record, i) => { record.targetId = `${canary} ${i}`; });
+            data.targetDatabase.forEach((record, i) => { record.object = `${canary} ${i}`; });
+            data.imagingPrograms.forEach((record, i) => { record.name = `${canary} ${i}`; });
+            data.settings = fixture.settings;
+            await page.evaluate(async backup => {
+                const keys = BackupManager.RESTORE_STORES.map(s => s.key).filter(k => k !== 'settings');
+                await BackupManager.restoreStores(keys, backup);
+            }, data);
+            await reload(page);
+            const found = [];
+            let shownAsText = 0;
+            const look = async where => {
+                const n = await page.locator('.canary').count();
+                if (n) found.push(`${where}: ${n}`);
+                if (await page.evaluate(c => document.body.innerText.includes(c), canary)) shownAsText++;
+            };
+            await look('start');
+            const views = await page.$$eval('.nav-item[data-view]', items => items.map(i => i.dataset.view));
+            for (const view of views) {
+                await openView(page, view);
+                await look(view);
+                if (view === 'imaging-log') {
+                    for (const tab of ['projects', 'programs', 'reports', 'activity']) {
+                        await page.click(`.imaging-log-tab-btn[data-tab="${tab}"]`);
+                        await page.waitForTimeout(SETTLE_MS);
+                        await look(`imaging log ${tab}`);
+                    }
+                    // A project's own page and the session dialog
+                    await page.click('.imaging-log-tab-btn[data-tab="projects"]');
+                    const card = page.locator('#imaging-log-projects-tab .project-card, #imaging-log-projects-tab [data-project-id]').first();
+                    if (await card.count()) {
+                        await card.click();
+                        await page.waitForTimeout(SETTLE_MS);
+                        await look('a project');
+                    }
+                }
+            }
+            for (const dialog of ['settings', 'manage-locations', 'manage-equipment', 'new-backup', 'new-restore']) {
+                const tabs = dialog === 'manage-equipment' ? ['telescopes', 'sensors', 'filters'] : [null];
+                for (const tab of tabs) {
+                    if (dialog === 'manage-equipment') await openEquipmentTab(page, tab);
+                    else if (dialog === 'manage-locations') await openAdminItem(page, dialog);
+                    else {
+                        await page.click('#system-menu-btn');
+                        await page.click(`#system-menu [data-action="${dialog}"]`);
+                    }
+                    await page.waitForTimeout(SETTLE_MS);
+                    await look(`${dialog} ${tab ?? ''}`);
+                    await page.keyboard.press('Escape');
+                    await modalClosed(page);
+                }
+            }
+            assert.deepStrictEqual(found, [], 'canary markup became elements');
+            assert.ok(shownAsText >= 4, `the canary text showed in only ${shownAsText} places, so the check may not be reaching the stored strings`);
+        },
+    },
 ];
 
 // ---------------------------------------------------------------------------

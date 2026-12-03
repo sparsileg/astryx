@@ -2387,6 +2387,9 @@ const UIManager = {
             // Update size estimates initially
             await BackupManager.updateBackupSizeEstimates();
 
+            // Closed, or another dialog opened, while the counts were read (Issue #445)
+            if (!document.getElementById(targetId)) return;
+
             // Set initial filename
             updateFilename();
 

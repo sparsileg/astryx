@@ -63,6 +63,8 @@ const BackupManagerWeb = {
      * Update backup modal with actual counts
      */
     updateBackupCounts(counts) {
+        // The dialog may have been closed while the counts were read (Issue #445)
+        if (!document.getElementById('backup-count-settings')) return;
         document.getElementById('backup-count-settings').textContent = `(${counts.settings})`;
         document.getElementById('backup-count-locations').textContent = `(${counts.locations})`;
         document.getElementById('backup-count-telescopes').textContent = `(${counts.telescopes})`;
@@ -107,6 +109,8 @@ const BackupManagerWeb = {
         const ratio = APP_CONFIG.BACKUP_COMPRESSION_RATIO[selectedStores.includes('targets') ? 'targets' : 'userData'];
         const compressedSize = Math.floor(uncompressedSize * ratio);
 
+        // The dialog may have been closed while the size was worked out (Issue #445)
+        if (!document.getElementById('backup-size-uncompressed')) return;
         document.getElementById('backup-size-uncompressed').textContent = this.formatBytes(uncompressedSize);
         document.getElementById('backup-size-compressed').textContent = '~' + this.formatBytes(compressedSize);
     },

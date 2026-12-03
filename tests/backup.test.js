@@ -182,3 +182,14 @@ test('A failed web restore says nothing changed, restarts the auto-backup and do
         context.DBManager.writeStores = async writes => { written = writes; };
     }
 });
+
+test('The backup dialog\'s counts and size estimates do nothing once the dialog is gone (Issue #445)', async () => {
+    loadFixture();
+    context.document = { getElementById: () => null };
+    try {
+        BackupManagerWeb.updateBackupCounts({});
+        await BackupManagerWeb.updateBackupSizeEstimates();
+    } finally {
+        delete context.document;
+    }
+});
