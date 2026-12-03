@@ -29,7 +29,7 @@
 
 const TOOLTIPS = {
 
-    fov_annotate:   'Name the catalog objects in\nthe view: a circle their size,\nand a label for the larger or\nbrighter ones. The current\ntarget is highlighted',
+    fov_annotate:   'Name the catalog objects in\nthe view: a circle their size,\nand a name where it fits,\nthe larger and brighter\nones first. The current\ntarget is highlighted',
     fov_coverage:   'How much of the field\'s\narea the target fills',
     fov_dawes:      'The finest detail the aperture\ncan separate: 116 ÷ aperture\nin mm',
     fov_efl:        'Focal length times the reducer\nor Barlow factor',

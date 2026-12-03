@@ -195,14 +195,16 @@ const FOVCanvas = {
     },
 
     /**
-     * Draw the Annotate markers and labels (Issue #465), upright whatever the
-     * camera angle: a circle the object's size (never smaller than
-     * FOV_ANNOTATION_MIN_RADIUS_PX) and, for those marked labeled, its name
-     * beside it, on the right or on the left where the right runs off the
-     * view. A label that would cover one placed before it is left out, so
-     * the most important come first. Each line and label has a halo under it.
-     * @param {Object[]} [annotations] - from FOVAnnotation.annotate, frameX
-     *     and frameY in arcminutes from the view's center
+     * Annotate's circles and names (Issue #465). Circles are drawn least
+     * important first, so the most important are on top. Names go in
+     * priority order, each at the first of eight places around its circle
+     * (right, left, above, below, then the corners) that stays in the
+     * view and covers no name already drawn and no other circle's
+     * outline; a name with no such place is left out, except the current
+     * target's, which takes the first place in the view, or beside its
+     * center. Upright whatever the camera angle, each line and name on a
+     * halo
+     * @param {Object[]} annotations - from FOVAnnotation.annotate
      * @param {number} scale - pixels per arcminute
      */
     drawAnnotations(annotations, scale) {
@@ -212,20 +214,32 @@ const FOVCanvas = {
         const gap = APP_CONFIG.FOV_ANNOTATION_LABEL_GAP_PX;
         const line = APP_CONFIG.FOV_ANNOTATION_LINE_PX;
         const halo = line + APP_CONFIG.FOV_ANNOTATION_HALO_PX;
+        const circles = annotations.map(obj => ({
+            obj,
+            cx: this.width / 2 + obj.frameX * scale,
+            cy: this.height / 2 + obj.frameY * scale,
+            r: Math.max((obj.sizeArcmin ?? 0) * scale / 2, APP_CONFIG.FOV_ANNOTATION_MIN_RADIUS_PX)
+        }));
         const placed = [];
-        const overlaps = box => placed.some(other => box.x < other.x + other.w && other.x < box.x + box.w
+        const overlapsName = box => placed.some(other => box.x < other.x + other.w && other.x < box.x + box.w
             && box.y < other.y + other.h && other.y < box.y + box.h);
+        // Whether the box covers part of a circle's outline: its nearest
+        // point inside the ring's outer edge and its farthest outside the inner
+        const crossesOutline = (box, c) => {
+            const nearX = Math.min(Math.max(c.cx, box.x), box.x + box.w) - c.cx;
+            const nearY = Math.min(Math.max(c.cy, box.y), box.y + box.h) - c.cy;
+            const farX = Math.max(Math.abs(box.x - c.cx), Math.abs(box.x + box.w - c.cx));
+            const farY = Math.max(Math.abs(box.y - c.cy), Math.abs(box.y + box.h - c.cy));
+            return Math.hypot(nearX, nearY) <= c.r + halo / 2 && Math.hypot(farX, farY) >= c.r - halo / 2;
+        };
+        const inView = box => box.x >= 0 && box.y >= 0 && box.x + box.w <= this.width && box.y + box.h <= this.height;
         ctx.save();
         ctx.font = `${fontPx}px sans-serif`;
         ctx.textBaseline = 'middle';
         ctx.textAlign = 'left';
         ctx.lineJoin = 'round';
         ctx.setLineDash([]);
-        // The least important first, so the most important are drawn on top
-        for (const obj of [...annotations].reverse()) {
-            const cx = this.width / 2 + obj.frameX * scale;
-            const cy = this.height / 2 + obj.frameY * scale;
-            const r = Math.max((obj.sizeArcmin ?? 0) * scale / 2, APP_CONFIG.FOV_ANNOTATION_MIN_RADIUS_PX);
+        for (const { obj, cx, cy, r } of [...circles].reverse()) {
             ctx.beginPath();
             ctx.arc(cx, cy, r, 0, 2 * Math.PI);
             ctx.strokeStyle = this.colors.annotationHalo;
@@ -235,26 +249,39 @@ const FOVCanvas = {
             ctx.lineWidth = line;
             ctx.stroke();
         }
-        for (const obj of annotations) {
+        for (const circle of circles) {
+            const { obj, cx, cy, r } = circle;
             if (!obj.labeled) continue;
-            const cx = this.width / 2 + obj.frameX * scale;
-            const cy = this.height / 2 + obj.frameY * scale;
-            const r = Math.max((obj.sizeArcmin ?? 0) * scale / 2, APP_CONFIG.FOV_ANNOTATION_MIN_RADIUS_PX);
             const w = ctx.measureText(obj.label).width;
-            // Right of the circle, else left of it; a circle reaching past
-            // both sides of the view has it beside its center
-            const right = cx + r + gap;
-            const left = cx - r - gap - w;
-            const x = right + w <= this.width ? right : left >= 0 ? left : cx + gap;
-            const y = Math.min(Math.max(cy, fontPx / 2), this.height - fontPx / 2);
-            const box = { x, y: y - fontPx / 2, w, h: fontPx };
-            if (!obj.current && overlaps(box)) continue;
+            const h = fontPx;
+            const reach = r + gap;
+            const corner = reach * Math.SQRT1_2;
+            const boxes = [
+                { x: cx + reach, y: cy - h / 2 },
+                { x: cx - reach - w, y: cy - h / 2 },
+                { x: cx - w / 2, y: cy - reach - h },
+                { x: cx - w / 2, y: cy + reach },
+                { x: cx + corner, y: cy - corner - h },
+                { x: cx + corner, y: cy + corner },
+                { x: cx - corner - w, y: cy - corner - h },
+                { x: cx - corner - w, y: cy + corner },
+            ].map(box => ({ ...box, w, h })).filter(inView);
+            // A current target too large for any place around it has its
+            // name beside its center, kept in the view
+            const beside = {
+                x: Math.min(Math.max(cx + gap, 0), this.width - w),
+                y: Math.min(Math.max(cy - h / 2, 0), this.height - h), w, h
+            };
+            const box = boxes.find(b => !overlapsName(b) && !circles.some(c => c !== circle && crossesOutline(b, c)))
+                ?? (obj.current ? boxes[0] ?? beside : undefined);
+            if (!box) continue;
             placed.push(box);
+            const y = box.y + h / 2;
             ctx.strokeStyle = this.colors.annotationHalo;
             ctx.lineWidth = halo;
-            ctx.strokeText(obj.label, x, y);
+            ctx.strokeText(obj.label, box.x, y);
             ctx.fillStyle = obj.current ? this.colors.annotationCurrent : this.colors.annotation;
-            ctx.fillText(obj.label, x, y);
+            ctx.fillText(obj.label, box.x, y);
         }
         ctx.restore();
     },

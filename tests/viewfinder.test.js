@@ -621,3 +621,25 @@ test('The view draws in CSS pixels on a canvas of devicePixelRatio times as many
         context.window = saved.window;
     }
 });
+
+test('the snapshot caption is drawn in the snapshot\'s own pixels, inside it, after the view redrawn at its scale (Issue #433)', () => {
+    let transform = [2, 0, 0, 2, 0, 0];           // as the view's redraw leaves it
+    const boxes = [];
+    const ctx = {
+        setTransform(...m) { transform = m; },
+        measureText: text => ({ width: text.length * 10 }),
+        fillRect(x, y, w, h) { boxes.push([x, y, w, h].map((v, i) => v * transform[i % 2 === 0 ? 0 : 3])); },
+        fillText() {},
+    };
+    const canvas = { width: 1200, height: 800, getContext: () => ctx };
+    const saved = { document: context.document, getComputedStyle: context.getComputedStyle };
+    try {
+        context.document = { body: {} };
+        context.getComputedStyle = () => ({ fontFamily: 'sans-serif' });
+        FOVView.drawSnapshotCaption(canvas, ['M 31 · Andromeda Galaxy', 'Rotation 0°']);
+    } finally {
+        Object.assign(context, saved);
+    }
+    const [[x, y, w, h]] = boxes;
+    assert.ok(x >= 0 && y >= 0 && x + w <= canvas.width && y + h <= canvas.height, `caption box ${[x, y, w, h]} inside 1200 × 800`);
+});

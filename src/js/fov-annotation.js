@@ -98,8 +98,8 @@ const FOVAnnotation = {
      * important first: the current target, then those above the frame's
      * size or brightness cut-off, each group by size (largest first), then
      * by brightness. At most FOV_ANNOTATION_MAX_MARKERS; `labeled` on the
-     * current target and the first FOV_ANNOTATION_MAX_LABELS above the
-     * cut-off
+     * current target and the next FOV_ANNOTATION_MAX_LABELS, which the
+     * canvas names where a name fits
      * @param {Object} frame
      * @param {string|null} currentName - the current target's designation
      * @returns {Object[]} each layer object with frameX, frameY, current
@@ -126,7 +126,7 @@ const FOVAnnotation = {
             || a.label.localeCompare(b.label));
         let labels = 0;
         return objects.slice(0, APP_CONFIG.FOV_ANNOTATION_MAX_MARKERS).map(({ aboveCutOff, ...obj }) => {
-            const labeled = obj.current || (aboveCutOff && labels < APP_CONFIG.FOV_ANNOTATION_MAX_LABELS);
+            const labeled = obj.current || labels < APP_CONFIG.FOV_ANNOTATION_MAX_LABELS;
             if (labeled && !obj.current) labels++;
             return { ...obj, labeled };
         });

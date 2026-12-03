@@ -114,12 +114,14 @@ the image: with **DSS image** unticked it can't be chosen, and unticking
 The view starts with **DSS image** ticked and **Target size**, **Full moon**
 and **Crosshair** unticked. **Annotate** stays as you last left it.
 
-When **Annotate** finds many objects, only the larger or brighter ones are
-named and the rest get a circle alone. What counts as large or bright grows
-with the view: an object is named when it's at least 3% of the view's longer
-side, or brighter than magnitude 12 in a 1° view (11 in 2°, 10 in 4°, and so
-on). At most 25 are named, the largest first, and a name that would cover
-one already drawn is left out. The current target is always named. Minor
+Names are given in order of importance: the current target first, then
+the objects that are large or bright for the size of the view (at least 3%
+of its longer side, or brighter than magnitude 12 in a 1° view, 11 in 2°,
+10 in 4°, and so on), then the rest, each group largest first. Each name
+goes to the right of its circle, or to the left, above, below or at a
+corner, wherever it stays in the view and covers no other name or circle.
+A name with no such place is left out and its object gets a circle alone,
+as do all but the first 25 named. The current target is always named. Minor
 planets and planets aren't marked, since their position changes.
 
 When the current target is a planet or a minor planet, the Viewfinder

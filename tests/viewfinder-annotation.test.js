@@ -75,7 +75,7 @@ test('an object in several catalogues is one marker, labeled with its designatio
     assert.strictEqual(bare.mag, null);
 });
 
-test('labels go to the current target and the objects above a cut-off that grows with the frame, up to the limit', () => {
+test('the current target comes first, then the objects above a cut-off that grows with the frame; names go to the first ones, up to the limit', () => {
     const frame = { raDeg: 150, decDeg: 20, tanWidthArcmin: 60, tanHeightArcmin: 40, angleDeg: 0 };
     const p = (e, n) => at(frame, e, n);
     const targets = [];
@@ -91,19 +91,21 @@ test('labels go to the current target and the objects above a cut-off that grows
 
     const objects = FOVAnnotation.annotate(frame, 'Current');
     assert.strictEqual(objects.length, APP_CONFIG.FOV_ANNOTATION_MAX_MARKERS);
-    assert.deepStrictEqual(plain(objects.slice(0, 2).map(o => [o.label, o.current, o.labeled])), [['Current', true, true], ['Large', false, true]]);
-    assert.deepStrictEqual(plain(objects.filter(o => o.labeled).map(o => o.label)), ['Current', 'Large', 'Bright']);
+    assert.deepStrictEqual(plain(objects.slice(0, 4).map(o => [o.label, o.current])),
+        [['Current', true], ['Large', false], ['Bright', false], ['Faint 0', false]]);
+    // The current target and the limit's worth after it are to be named
+    const labeled = objects.filter(o => o.labeled);
+    assert.strictEqual(labeled.length, 1 + APP_CONFIG.FOV_ANNOTATION_MAX_LABELS);
+    assert.deepStrictEqual(plain(labeled.map(o => o.label)), plain(objects.slice(0, labeled.length).map(o => o.label)));
     // Placed in the frame in arcminutes, x right (west) and y down (south)
     const large = objects[1];
     assert.ok(Math.abs(large.frameX + 5) < 1e-6 && Math.abs(large.frameY + 5) < 1e-6, `${large.frameX}, ${large.frameY}`);
 
-    // Four times the frame: 3′ is under 3% of it, and mag 10.5 fainter than its cut-off of 10
-    const wide = { ...frame, tanWidthArcmin: 240, tanHeightArcmin: 160 };
-    assert.deepStrictEqual(plain(FOVAnnotation.annotate(wide, null).filter(o => o.labeled).map(o => o.label)), []);
-
-    // Never more labels than the limit
-    withTargets(targets.map(t => ({ ...t, size_max: '10' })));
-    assert.strictEqual(FOVAnnotation.annotate(frame, null).filter(o => o.labeled).length, APP_CONFIG.FOV_ANNOTATION_MAX_LABELS);
+    // Four times the frame: 3′ is under 3% of it, and mag 10.5 fainter than its cut-off of 10,
+    // so size alone orders them: Large is still first, Bright is after every faint one, past the limit
+    const wide = FOVAnnotation.annotate({ ...frame, tanWidthArcmin: 240, tanHeightArcmin: 160 }, null);
+    assert.strictEqual(wide[0].label, 'Large');
+    assert.ok(!wide.some(o => o.label === 'Bright'));
 });
 
 // A context that records what is drawn
@@ -111,7 +113,7 @@ const recordingCtx = () => {
     const drawn = { arcs: 0, labels: [], colors: new Set() };
     const ctx = new Proxy({
         arc() { drawn.arcs++; },
-        fillText(text) { drawn.labels.push(text); },
+        fillText(text, x, y) { drawn.labels.push({ text, x, y }); },
         measureText: text => ({ width: text.length * 6 }),
     }, {
         get: (obj, key) => key in obj ? obj[key] : () => {},
@@ -124,7 +126,7 @@ const recordingCtx = () => {
     return { ctx, drawn };
 };
 
-test('Annotate draws in the theme\'s colors, and leaves out a label that would cover one before it', () => {
+test('Annotate draws in the theme\'s colors, and puts each name where it covers no other name or circle, or leaves it out', () => {
     const { ctx, drawn } = recordingCtx();
     const saved = { ctx: FOVCanvas.ctx, colors: FOVCanvas.colors, width: FOVCanvas.width, height: FOVCanvas.height };
     try {
@@ -133,13 +135,28 @@ test('Annotate draws in the theme\'s colors, and leaves out a label that would c
         const obj = (label, frameX, frameY, extra) => ({ label, frameX, frameY, sizeArcmin: 1, current: false, labeled: true, ...extra });
         FOVCanvas.drawAnnotations([
             obj('Current', 0, 0, { current: true }),
-            obj('Neighbour', 0, 0.2),            // over Current's label
-            obj('Apart', -60, 40),
+            obj('Neighbour', 0, 0.2),            // its right is Current's name: it goes elsewhere
+            obj('Crowded', 0, 0.4),              // and this one somewhere else again
+            obj('A designation far too long to fit the view anywhere at all', 40, 20),
             obj('Small', 30, -30, { labeled: false }),
         ], 2);
-        assert.strictEqual(drawn.arcs, 4);
-        assert.deepStrictEqual(drawn.labels, ['Current', 'Apart']);
+        assert.strictEqual(drawn.arcs, 5);
+        assert.deepStrictEqual(drawn.labels.map(l => l.text), ['Current', 'Neighbour', 'Crowded']);
+        // Each name's box (6 px a letter, 11 px high, centered on y) is in the view and covers no other
+        const boxes = drawn.labels.map(({ text, x, y }) => ({ x, y: y - 5.5, w: text.length * 6, h: 11 }));
+        for (const [i, box] of boxes.entries()) {
+            assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.w <= 300 && box.y + box.h <= 200, `name ${i} in the view`);
+            for (const other of boxes.slice(i + 1)) {
+                assert.ok(!(box.x < other.x + other.w && other.x < box.x + box.w && box.y < other.y + other.h && other.y < box.y + box.h),
+                    `names ${JSON.stringify(box)} and ${JSON.stringify(other)} overlap`);
+            }
+        }
         assert.deepStrictEqual([...drawn.colors].sort(), ['theme-annotation', 'theme-current', 'theme-halo']);
+
+        // The current target's name is drawn even with no room for it, beside its circle's center
+        drawn.labels.length = 0;
+        FOVCanvas.drawAnnotations([obj('A designation far too long to fit the view anywhere at all', 0, 0, { current: true, sizeArcmin: 300 })], 2);
+        assert.strictEqual(drawn.labels.length, 1);
     } finally {
         Object.assign(FOVCanvas, saved);
     }

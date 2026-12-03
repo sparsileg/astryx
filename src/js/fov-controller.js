@@ -1176,6 +1176,9 @@ ${targetRows}
     drawSnapshotCaption(canvas, lines) {
         if (lines.length === 0) return;
         const ctx = canvas.getContext('2d');
+        // In the snapshot's own pixels: the view's redraw leaves its scale
+        // to the snapshot's size on the context (Issue #433)
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
         const fontPx = Math.max(APP_CONFIG.FOV_SNAPSHOT_CAPTION_MIN_FONT_PX,
             Math.round(canvas.width * APP_CONFIG.FOV_SNAPSHOT_CAPTION_FONT_FRACTION));
         const lineHeight = fontPx * APP_CONFIG.FOV_SNAPSHOT_CAPTION_LINE_HEIGHT;
