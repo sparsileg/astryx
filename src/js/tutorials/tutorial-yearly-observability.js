@@ -23,7 +23,7 @@ const TUTORIAL_YEARLY_OBSERVABILITY = {
             id: 'welcome',
             type: 'modal',
             title: 'Yearly Observability',
-            body: 'This tutorial walks you through the Yearly Observability view — the tool that shows you how well a target can be imaged across an entire year from your location.<br><br>Use it for long-range planning to identify your best imaging windows, understand why a target disappears at certain times of year, and avoid scheduling sessions in poor conditions. It takes about 8 minutes.',
+            body: 'You have fallen for a target that needs twenty hours. This tutorial walks you through the Yearly Observability view — the tool that shows you how well a target can be imaged across an entire year from your location.<br><br>Use it for long-range planning to identify your best imaging windows, understand why a target disappears at certain times of year, and avoid scheduling sessions in poor conditions. It takes about 8 minutes.',
             target: null,
             position: 'center',
             waitFor: 'next',

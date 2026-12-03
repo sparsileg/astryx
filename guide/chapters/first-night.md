@@ -68,7 +68,7 @@ Target Optimizer results, showing the top three cards with their scores.
 :::
 
 ::: tip
-Use **Add to To Do List** in a target's details whenever you come across
+You scroll past a galaxy you'd love to image, but not tonight. Use **Add to To Do List** in a target's details whenever you come across
 something you'd like to image someday. Once your To Do List has a few dozen
 targets, choose **To Do List** as the Target Optimizer's source
 instead of filtering each time.

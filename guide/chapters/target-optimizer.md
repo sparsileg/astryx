@@ -178,7 +178,7 @@ Coverage, Combo score, and Replace Pinned Targets on each card.
 :::
 
 ::: why
-The best single target isn't always part of the best night. A target that
+You have one night and several favorite targets. The best single target isn't always part of the best night. A target that
 is up from dusk to dawn uses the whole night by itself, while two targets
 that rise and set at different times can each get a good run at their best.
 Best Combinations looks at the night as a whole.
@@ -208,7 +208,7 @@ target clears your Min Altitude that night, the results area says why.
 ## Tips
 
 ::: tip
-Run the Optimizer on your To Do List for the next few nights in turn. A
+Your best target tonight may rank low because of the Moon. Run the Optimizer on your To Do List for the next few nights in turn. A
 target that ranks low tonight because of the Moon may top the list next
 week.
 :::

@@ -18,7 +18,7 @@ const TUTORIAL_TARGET_FILTERING = {
             id: 'welcome',
             type: 'modal',
             title: 'Filtering Search Results',
-            body: '<strong>Filter Targets</strong> lets you narrow the target list by catalog, object type, visibility, size, and magnitude. This tutorial shows you how to build a focused target list using filters. It takes about 5 minutes.',
+            body: 'With every type ticked, the target list never seems to end. <strong>Filter Targets</strong> lets you narrow the target list by catalog, object type, visibility, size, and magnitude. This tutorial shows you how to build a focused target list using filters. It takes about 5 minutes.',
             target: null,
             position: 'center',
             waitFor: 'next',

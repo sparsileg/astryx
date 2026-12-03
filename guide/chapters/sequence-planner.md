@@ -83,7 +83,7 @@ describes your rig. Astryx remembers these settings, so you set them once.
 | Frames per Dither | How many exposures between dithers. Choose 0 if you don't dither; the label then reads "no dither". |
 
 ::: why
-Overheads add up. With a calibration and an autofocus at the start of each
+The plan looks full on screen, but the night spends time on more than exposures. Overheads add up. With a calibration and an autofocus at the start of each
 target, an autofocus every 30 minutes, and a meridian flip, a three-target
 night can lose most of an hour. A plan that ignores them promises
 exposures you won't get.

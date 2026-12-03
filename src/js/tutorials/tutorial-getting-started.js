@@ -12,7 +12,7 @@ const TUTORIAL_GETTING_STARTED = {
             id: 'welcome',
             type: 'modal',
             title: 'Welcome to Astryx',
-            body: 'This tutorial will walk you through setting up Astryx for the first time with a location from which you\'ll observe, a telescope, and a sensor. It takes about 10 minutes.',
+            body: 'You don\'t need to know your coordinates by heart. This tutorial will walk you through setting up Astryx for the first time with a location from which you\'ll observe, a telescope, and a sensor. It takes about 10 minutes.',
             target: null,
             position: 'center',
             waitFor: 'next',

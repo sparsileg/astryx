@@ -92,7 +92,7 @@ How long the flat stretch lasts depends on how long your nights are: long
 winter nights catch more of each target's arc than short summer ones.
 
 ::: why
-The line shows how high a target *can* get, not how long it stays there.
+The chart shows a target climbing high, and you start to plan a night around it. The line shows how high a target *can* get, not how long it stays there.
 Early and late in the season, a target may reach a good altitude for only an
 hour at the start or end of the night. Check those nights in Daily
 Visibility before you plan around them.
@@ -115,7 +115,7 @@ Visibility before you plan around them.
 ## Tips
 
 ::: tip
-Check Yearly Observability before starting a long project. A target that
+You have fallen for a target that needs twenty hours. Check Yearly Observability before starting a long project. A target that
 needs twenty hours of integration needs a season with enough dark,
 moon-free nights to collect them. If the season is nearly over, start
 something else and come back next year.

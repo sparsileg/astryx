@@ -42,15 +42,16 @@ Locations list below.
 | Horizon Profile | Optional. The height of the trees, buildings, and hills around you. See below. |
 
 ::: why
-Astryx uses the time zone's own daylight saving rules, not your computer's.
+Your laptop travels; your observing spot doesn't. Astryx therefore uses the
+time zone's own daylight saving rules, not your computer's.
 A location in Arizona never shifts its clocks, even if your laptop is set to
 Denver time, and a location in Europe changes its clocks on the European
 dates. Pick the zone by name and daylight saving takes care of itself.
 :::
 
 ::: tip
-To find your latitude and longitude, right-click your observing spot in
-Google Maps: the first item in the menu is the coordinates, in decimal
+You don't need to know your coordinates by heart, and you don't need to be
+at the site. Right-click your observing spot in Google Maps: the first item in the menu is the coordinates, in decimal
 degrees, ready to copy. If you're not sure of your Bortle class, the
 **Light Pollution** link in [Utilities](utilities.md) → **Sky Conditions**
 shows it.
@@ -94,10 +95,9 @@ You don't need special equipment to measure a horizon. On an Android
 phone, the AngleCam app works well: stand where your telescope sits, point
 the camera along the skyline, and it shows the compass direction and height
 of whatever is in the crosshairs. Note the height of the skyline whenever the
-elevation begins to change. A compass app and an inclinometer app do the same job on any
-phone. Ten minutes
-of work gives you a profile good enough to stop Astryx from scheduling a
-target that's behind your neighbor's oak tree.
+elevation begins to change. A compass app and an inclinometer app do the same
+job on any phone. Ten minutes of work gives you a profile good enough to stop
+Astryx from scheduling a target that's behind your neighbor's oak tree.
 :::
 
 ### Changing or removing a location
@@ -135,7 +135,8 @@ The Manage Equipment dialog, Telescopes tab, with one saved telescope.
 Click **Save Telescope**.
 
 ::: tip
-If you use the same telescope with and without a reducer, save it twice,
+Some nights the reducer goes on, some nights it stays in the box. If you
+use the same telescope with and without a reducer, save it twice,
 once for each setup: for example, naming it "Esprit 100" at 1.0 and "Esprit 100 + 0.79×"
 at 0.79. Then you can pick the configuration you'll actually use.
 :::
@@ -212,9 +213,9 @@ Below them, a note shows when your last backup was made. See
 
 ::: why
 The minimum altitude is the single setting that most affects what Astryx
-tells you. Near the horizon you're looking through much more air, so stars
-are dimmer, blurrier, and more washed out by light pollution. A target that's
-technically up at 15° is rarely worth imaging.
+tells you. A target that has just cleared the horizon is up, but you are
+looking at it through much more air, so stars are dimmer, blurrier, and more
+washed out by light pollution. A target that's technically up at 15° is rarely worth imaging.
 :::
 
 ::: tip

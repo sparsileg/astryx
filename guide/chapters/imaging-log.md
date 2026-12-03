@@ -165,7 +165,7 @@ and the integration by filter all show 0 for a session until you fill in
 Used.
 
 ::: why
-Integration time, the total exposure you stack, is what decides how deep
+You have spent a few nights on a target and wonder whether that is enough. Integration time, the total exposure you stack, is what decides how deep
 and smooth an image gets. Doubling it improves the signal-to-noise ratio by
 about 40%. The log adds it up for each filter, so you can see which filter
 needs another night.

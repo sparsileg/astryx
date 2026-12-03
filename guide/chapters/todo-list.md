@@ -180,7 +180,7 @@ are galaxies over 10′.
 :::
 
 ::: why
-The To Do List is for someday; Pinned Targets are for tonight. Keep the To
+Your To Do List keeps growing. The To Do List is for someday; Pinned Targets are for tonight. Keep the To
 Do List long and the pinned list short. The Sequence Planner builds its plan
 from your pinned targets only.
 :::

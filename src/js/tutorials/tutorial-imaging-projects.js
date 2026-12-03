@@ -22,7 +22,7 @@ const TUTORIAL_IMAGING_PROJECTS = {
             id: 'welcome',
             type: 'modal',
             title: 'Imaging Projects',
-            body: 'This tutorial walks you through the Projects section of the Imaging Log — the tool that records what you have imaged, when you imaged it, and how much data you have collected for each target.<br><br>A <strong>Project</strong> is a long-running effort to image one or more related targets. Within each project you record individual <strong>Imaging Sessions</strong> — each representing one night at the telescope. It takes about 10 minutes.',
+            body: 'You have spent a few nights on a target and wonder whether that is enough. This tutorial walks you through the Projects section of the Imaging Log — the tool that records what you have imaged, when you imaged it, and how much data you have collected for each target.<br><br>A <strong>Project</strong> is a long-running effort to image one or more related targets. Within each project you record individual <strong>Imaging Sessions</strong> — each representing one night at the telescope. It takes about 10 minutes.',
             target: null,
             position: 'center',
             waitFor: 'next',

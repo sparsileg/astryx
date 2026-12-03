@@ -22,7 +22,7 @@ const TUTORIAL_SEQUENCE_PLANNER = {
             id: 'welcome',
             type: 'modal',
             title: 'Sequence Planner',
-            body: 'This tutorial walks you through the Sequence Planner — the tool that turns your list of pinned targets into a concrete imaging schedule for a specific night.<br><br>It calculates when each target is visible, divides the available imaging time among them, accounts for autofocus runs and meridian flips, and produces a timeline and written plan you can take to the telescope. It takes about 10 minutes.<br><br>To more fully understand the benefits of Sequence Planner, we encourage you to Pin two or three targets that are visible at the same time before you start the tutorial.',
+            body: 'The plan looks full on screen, but the night spends time on more than exposures. This tutorial walks you through the Sequence Planner — the tool that turns your list of pinned targets into a concrete imaging schedule for a specific night.<br><br>It calculates when each target is visible, divides the available imaging time among them, accounts for autofocus runs and meridian flips, and produces a timeline and written plan you can take to the telescope. It takes about 10 minutes.<br><br>To more fully understand the benefits of Sequence Planner, we encourage you to Pin two or three targets that are visible at the same time before you start the tutorial.',
             target: null,
             position: 'center',
             waitFor: 'next',

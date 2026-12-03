@@ -18,7 +18,7 @@ const TUTORIAL_TODO = {
             id: 'welcome',
             type: 'modal',
             title: 'The To Do List',
-            body: 'The To Do List is your personal queue of targets you intend to image. This tutorial walks you through adding targets, the three sort views, and how each one can help you plan your imaging sessions. It takes about 4 minutes.',
+            body: 'Your To Do List keeps growing. The To Do List is your personal queue of targets you intend to image. This tutorial walks you through adding targets, the three sort views, and how each one can help you plan your imaging sessions. It takes about 4 minutes.',
             target: null,
             position: 'center',
             waitFor: 'next',

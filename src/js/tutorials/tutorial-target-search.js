@@ -19,7 +19,7 @@ const TUTORIAL_TARGET_SEARCH = {
             id: 'welcome',
             type: 'modal',
             title: 'Searching for Targets',
-            body: 'This tutorial walks you through finding deep-sky objects, reading the results, viewing target details, adding targets to your To Do list, and pinning favorites. It takes about 5 minutes.',
+            body: 'You scroll past a galaxy you\'d love to image, but not tonight. This tutorial walks you through finding deep-sky objects, reading the results, viewing target details, adding targets to your To Do list, and pinning favorites. It takes about 5 minutes.',
             target: null,
             position: 'center',
             waitFor: 'next',

@@ -23,7 +23,7 @@ const TUTORIAL_TARGET_OPTIMIZER = {
             id: 'welcome',
             type: 'modal',
             title: 'Target Optimizer',
-            body: 'This tutorial walks you through the Target Optimizer — the tool that evaluates a pool of candidate targets for a specific night and ranks them by how well they suit your session.<br><br>Instead of manually checking every target against moon conditions, altitude, and available imaging time, the Optimizer scores them all at once and surfaces the best options. It takes about 8 minutes.',
+            body: 'You have one night and several favorite targets. This tutorial walks you through the Target Optimizer — the tool that evaluates a pool of candidate targets for a specific night and ranks them by how well they suit your session.<br><br>Instead of manually checking every target against moon conditions, altitude, and available imaging time, the Optimizer scores them all at once and surfaces the best options. It takes about 8 minutes.',
             target: null,
             position: 'center',
             waitFor: 'next',

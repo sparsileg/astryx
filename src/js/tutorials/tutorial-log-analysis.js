@@ -20,7 +20,7 @@ const TUTORIAL_LOG_ANALYSIS = {
             id: 'welcome',
             type: 'modal',
             title: 'Log Analysis',
-            body: 'This tutorial walks you through the Log Analysis view, which reviews your imaging and guiding sessions from their log files. Have an ASIAir Autorun log and a PHD2 guide log from the same night handy. It takes about 6 minutes.',
+            body: 'After a night where everything worked, it feels like there is nothing to look at. This tutorial walks you through the Log Analysis view, which reviews your imaging and guiding sessions from their log files. Have an ASIAir Autorun log and a PHD2 guide log from the same night handy. It takes about 6 minutes.',
             target: null,
             position: 'center',
             waitFor: 'next',

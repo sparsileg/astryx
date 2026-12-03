@@ -21,7 +21,7 @@ const TUTORIAL_DAILY_VISIBILITY = {
             id: 'welcome',
             type: 'modal',
             title: 'Daily Visibility',
-            body: 'This tutorial walks you through the Daily Visibility view — the tool that shows you exactly how a target, the moon, and sky darkness interact across a single night.<br><br>This capability of Astryx is helpful to identify nights and times when the target is positioned well in dark skies. It takes about 8 minutes.',
+            body: 'The Moon is nearly full, and you are about to give up on the night. This tutorial walks you through the Daily Visibility view — the tool that shows you exactly how a target, the moon, and sky darkness interact across a single night.<br><br>This capability of Astryx is helpful to identify nights and times when the target is positioned well in dark skies. It takes about 8 minutes.',
             target: null,
             position: 'center',
             waitFor: 'next',

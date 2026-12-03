@@ -330,7 +330,7 @@ meridian flip settings.
 :::
 
 ::: tip
-Analyze your logs regularly, not just after bad nights. Clean nights are
+After a night where everything worked, it feels like there is nothing to look at. Analyze your logs regularly, not just after bad nights. Clean nights are
 what tune the Sequence Planner's exposure counts.
 :::
 

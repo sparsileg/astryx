@@ -190,7 +190,7 @@ would at about 50°: **Some**, not **Significant**. Interference is
 stays below the horizon all night.
 
 ::: why
-The Moon's phase alone doesn't tell you whether a night is usable. A bright
+The Moon is nearly full, and you are about to give up on the night. The Moon's phase alone doesn't tell you whether a night is usable. A bright
 Moon on the far side of the sky, or one that sets early, can still leave
 hours of good imaging. Read the separation together with the timeline: if
 the background is dark while the white line is up, the Moon isn't a
@@ -230,7 +230,7 @@ days.
 :::
 
 ::: tip
-If **Blocked** shows a lot of minutes, untick **Horizon** to compare. If the
+Your target is up, but the horizon you drew takes a big part of its night. If **Blocked** shows a lot of minutes, untick **Horizon** to compare. If the
 target would be well placed on a flat horizon, it may be worth imaging from
 a different spot, or a different location.
 :::

@@ -87,7 +87,7 @@ A few things about the filters aren't obvious:
   nebulae, so a strict magnitude limit doesn't hide them.
 
 ::: why
-The database is mostly small galaxies: about 11,400 of its over 14,000 targets
+You open the list and it never seems to end. The database is mostly small galaxies: about 11,400 of its over 14,000 targets
 are galaxies, and most of those are under 3′ across. With every type ticked
 and no size limit, the list is a wall of faint smudges. Ticking only the
 types you image and setting a minimum size that suits your field of view
@@ -209,7 +209,7 @@ Target Optimizer a ready-made list to choose from.
 :::
 
 ::: tip
-To see what's in season, set **Visibility** to the current month, tick the
+You want to know what is in season right now. To see what's in season, set **Visibility** to the current month, tick the
 types you image, and click a few results. The Peak Altitude and Best Month
 in each target's details tell you whether this month is the start, the middle,
 or the end of the target's season.

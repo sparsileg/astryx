@@ -65,7 +65,7 @@ room around it. The message appears once for each combination of target,
 telescope, and sensor.
 
 ::: why
-Resolution compares your camera with the sky's steadiness. On a typical
+You are choosing a camera and wonder whether more pixels will give sharper stars. Resolution compares your camera with the sky's steadiness. On a typical
 night, the stars are blurred to 2 to 4 arcseconds, so 1 to 2 arcseconds per
 pixel records all the detail the sky allows. Much finer than that, and you
 gain nothing but larger files and fainter pixels. Much coarser, and the
