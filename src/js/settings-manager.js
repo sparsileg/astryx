@@ -532,6 +532,18 @@ const SettingsManager = {
         delete this.settings.learnedDitherDurationDate;
     },
 
+    // Each learned night's settled guide RMS in imaging pixels, { start,
+    // rmsPx }, by the Session Log's start; the guiding bands follow their
+    // median (Issue #410). A night learned again replaces its figure
+    getLearnedGuideRms() {
+        return this.settings.learnedGuideRms ?? [];
+    },
+
+    async addLearnedGuideRms(night) {
+        this.settings.learnedGuideRms = [...this.getLearnedGuideRms().filter(n => n.start !== night.start), night];
+        await this.saveSettings();
+    },
+
     getLearnedDitherDurationS() {
         return this.settings.learnedDitherDurationS ?? APP_CONFIG.DEFAULT_DITHER_DURATION_S;
     },
@@ -542,6 +554,7 @@ const SettingsManager = {
         this.settings.learnedSubGapS = APP_CONFIG.DEFAULT_SUB_GAP_S;
         this.settings.learnedDitherDurationS = APP_CONFIG.DEFAULT_DITHER_DURATION_S;
         delete this.settings.learnedNights;
+        delete this.settings.learnedGuideRms;
         this._deleteLearnedBefore295();
         await this.saveSettings();
     },

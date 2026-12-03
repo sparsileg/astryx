@@ -206,7 +206,7 @@ const SessionDetectors = {
                     severity: 'warning',
                     confidence: 'measured',
                     title: `Guide session ${session.num}: ${irregularCount} irregular frame intervals`,
-                    detail: `Intervals over ${factor}× the session's median frame interval (reference: 0-6 on clean sessions, 33-59 on known-bad ones). Anomalous threshold: ${anomalousCount}.`,
+                    detail: `Intervals over ${factor}× the session's median frame interval (reference: 0-6 on clean sessions, 33 and 59 on the two known-bad ones). Anomalous threshold: ${anomalousCount}.`,
                     evidence: [{ source: 'phd2', value: irregularCount }],
                     timeRange: { from: session.startTime, to: session.endTime },
                 }));
@@ -223,8 +223,10 @@ const SessionDetectors = {
         const rms = fusedSession.metrics && fusedSession.metrics.guideRmsSettled;
         if (rms === null || rms === undefined) return [];
 
-        // One set of RMS bands for the guide log and the night (Issue #439)
-        const { RMS_ELEVATED: elevated, RMS_HIGH: high, RMS_CRITICAL: critical } = APP_CONFIG.PHD2_GUIDE_THRESHOLDS;
+        // One set of RMS bands for the guide log and the night (Issue #439),
+        // scaled to the night's rig (Issue #410)
+        const bands = fusedSession.rmsBands;
+        const { elevated, high, critical } = bands;
 
         if (rms <= elevated) return [];
 
@@ -238,9 +240,23 @@ const SessionDetectors = {
             severity,
             confidence: 'measured',
             title: `Settled guide RMS ${rms.toFixed(2)}" (${band})`,
-            detail: `Reference: median 1.12", range 0.89-1.39". Bands: elevated >= ${elevated}", high >= ${high}", critical >= ${critical}".`,
+            detail: `${this._rmsBandsBasis(bands)} Bands: elevated >= ${elevated.toFixed(2)}", high >= ${high.toFixed(2)}", critical >= ${critical.toFixed(2)}".`,
             evidence: [{ source: 'computed', value: rms }],
         })];
+    },
+
+    // What the RMS bands were measured against (Issue #410)
+    _rmsBandsBasis(bands) {
+        const ref = APP_CONFIG.GUIDE_RMS_REFERENCE_MEDIAN;
+        const refScale = APP_CONFIG.GUIDE_RMS_REFERENCE_PIXEL_SCALE;
+        if (bands.basis === 'learned') {
+            const medianArcsec = ref * bands.elevated / APP_CONFIG.PHD2_GUIDE_THRESHOLDS.RMS_ELEVATED;
+            return `Your median settled RMS over ${bands.nights} earlier nights is ${(medianArcsec / bands.imagingScale).toFixed(2)} imaging px, ${medianArcsec.toFixed(2)}" at this rig's ${bands.imagingScale.toFixed(2)}"/px; the bands are scaled from it.`;
+        }
+        if (bands.basis === 'rig') {
+            return `The reference rig's median of ${ref}" at ${refScale}"/px, scaled to this rig's ${bands.imagingScale.toFixed(2)}"/px.`;
+        }
+        return `Reference: median ${ref}", range 0.89-1.39", at ${refScale}"/px; this night's rig isn't known, so the bands aren't scaled to it.`;
     },
 
     // -------------------------------------------------------------------------
@@ -254,7 +270,7 @@ const SessionDetectors = {
     // with harmonic-drive periodic error) — a Dec-worse-than-RA night
     // (ratio < 1.0) is itself the anomaly this detector exists to catch.
     D9_axisRatioInversion(fusedSession) {
-        const critical = APP_CONFIG.PHD2_GUIDE_THRESHOLDS.RMS_CRITICAL;
+        const critical = fusedSession.rmsBands.critical;
         const guided = fusedSession.subs.filter(sub =>
             sub.guide && sub.guide.rmsTotal !== null && sub.guide.rmsTotal <= critical);
         // Pooled over frames, not averaged over subs (Issue #323)

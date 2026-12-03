@@ -91,14 +91,8 @@ const LogAnalysisManager = {
      * consumers treat that as "unavailable," not an error.
      */
     async analyze(asiairParsed, phd2Parsed, learned) {
-        // Re-detect the guide anomalies against this night's subs, so each
-        // one names the subs it affects
-        const phd2 = phd2Parsed
-            ? { ...phd2Parsed, anomalies: Phd2LogParser._detectAnomalies(phd2Parsed.sessions, asiairParsed) }
-            : null;
         const context = {
             asiairParsed,
-            phd2Parsed: phd2,
             learned,
             guideStabilityArcsec: SettingsManager.getGuideStabilityArcsec(),
             guideSettleTimeS: SettingsManager.getGuideSettleTimeS(),
@@ -115,8 +109,59 @@ const LogAnalysisManager = {
             context.location = matched.location ? DataManager.getLocation(matched.location) : null;
         }
 
-        const fused = SessionFusion.fuseNight(asiairParsed, phd2);
+        // The guiding bands for this night's rig (Issue #410)
+        const imagingScale = FOVCalculations.plateScale(context.telescope, context.sensor);
+        const { medianPx, nights } = this._learnedGuideRms(this._nightStart(asiairParsed));
+        const rmsBands = Phd2LogParser.rmsBands(imagingScale, medianPx, nights);
+
+        // Re-detect the guide anomalies against this night's subs, so each
+        // one names the subs it affects, and both they and the headline
+        // RMS against the rig's bands
+        context.phd2Parsed = phd2Parsed
+            ? {
+                ...phd2Parsed,
+                overall: Phd2LogParser._computeOverall(phd2Parsed.sessions, phd2Parsed.equipment, rmsBands),
+                anomalies: Phd2LogParser._detectAnomalies(phd2Parsed.sessions, asiairParsed, rmsBands),
+            }
+            : null;
+
+        const fused = SessionFusion.fuseNight(asiairParsed, context.phd2Parsed, rmsBands);
         SessionDetectors.runAll(fused, context);
         return { fused, context };
+    },
+
+    // The Session Log's start as the log writes it, its key among learned
+    // nights (Issue #303)
+    _nightStart(asiairParsed) {
+        const start = asiairParsed.wallClock && asiairParsed.wallClock.start;
+        return start ? TimeUtils.formatWallClock(start) : null;
+    },
+
+    // The median settled RMS in imaging pixels of the most recent learned
+    // nights other than this one, once there are enough (Issue #410)
+    _learnedGuideRms(start) {
+        const nights = SettingsManager.getLearnedGuideRms()
+            .filter(n => n.start !== start)
+            .sort((a, b) => TimeUtils.parseWallClock(b.start) - TimeUtils.parseWallClock(a.start))
+            .slice(0, APP_CONFIG.ASIAIR_LEARNED_WINDOW_NIGHTS);
+        if (nights.length < APP_CONFIG.GUIDE_RMS_LEARNED_MIN_NIGHTS) return { medianPx: null, nights: 0 };
+        const values = nights.map(n => n.rmsPx).sort((a, b) => a - b);
+        const mid = Math.floor(values.length / 2);
+        const medianPx = values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2;
+        return { medianPx, nights: nights.length };
+    },
+
+    /**
+     * Learns the night's settled guide RMS in imaging pixels, for later
+     * nights' bands (Issue #410). Like updateLearnedValues, a deliberate
+     * write by the caller: analyze() performs none. Only a night on a
+     * known rig with a settled RMS is learned; loading it again replaces it.
+     */
+    async learnGuideRms(fused, context) {
+        const rms = fused.metrics && fused.metrics.guideRmsSettled;
+        const scale = fused.rmsBands && fused.rmsBands.imagingScale;
+        const start = this._nightStart(context.asiairParsed);
+        if (rms == null || !scale || !start) return;
+        await SettingsManager.addLearnedGuideRms({ start, rmsPx: rms / scale });
     },
 };

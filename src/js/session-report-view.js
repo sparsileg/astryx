@@ -199,7 +199,7 @@ const SessionReportView = {
     // the PDF (Issue #441)
     _imagingEquipment(context) {
         const rig = (telescope, sensor, tel, sen, source) => {
-            const pixelScale = this._plateScale(tel, sen);
+            const pixelScale = FOVCalculations.plateScale(tel, sen);
             return { telescope, sensor, scaleText: pixelScale != null ? ` (${pixelScale.toFixed(2)}"/px)` : '', source };
         };
         if (context && context.telescopeName && context.sensorName) {
@@ -936,7 +936,7 @@ const SessionReportView = {
             const end = Phd2LogParser._parsePhd2Time(s.endTime);
             const imaging = fs.subs.some(sub => sub.startedAt && start && sub.startedAt >= start && (!end || sub.startedAt < end));
             if (!imaging) continue;
-            if (s.stats.totRms >= Phd2LogParser.THRESHOLDS.RMS_CRITICAL) {
+            if (s.stats.totRms >= fs.rmsBands.critical) {
                 excluded++;
             } else {
                 byPier[side].push(s.stats.totRms);
@@ -953,16 +953,7 @@ const SessionReportView = {
     // context.sensor, set in LogAnalysisManager.analyze) —
     // null on unmatched nights rather than guessing equipment.
     _imagingPixelScale(context) {
-        return context ? this._plateScale(context.telescope, context.sensor) : null;
-    },
-
-    // Plate scale ("/px) through the telescope's reducer or Barlow, as the
-    // Viewfinder works it out; null without the figures. The equipment
-    // line and the dither conversion both use it (Issue #336)
-    _plateScale(tel, sen) {
-        if (!tel || !sen || !tel.focalLength || sen.pixelSizeX == null || sen.pixelSizeY == null) return null;
-        const effectiveFocalLength = FOVCalculations.getEffectiveFocalLength(tel.focalLength, tel.multiplier ?? 1);
-        return FOVCalculations.getResolution((sen.pixelSizeX + sen.pixelSizeY) / 2, effectiveFocalLength);
+        return context ? FOVCalculations.plateScale(context.telescope, context.sensor) : null;
     },
 
     // The count of log lines no parser rule matched, and up to

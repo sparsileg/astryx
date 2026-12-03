@@ -56,6 +56,7 @@ const CliTasks = {
             }
 
             const { fused, context } = await LogAnalysisManager.analyze(session.parsed, guide.parsed, learned);
+            await LogAnalysisManager.learnGuideRms(fused, context);
             const pdf = await SessionReportPdf.bytes(fused, context);
             if (!pdf) throw new Error(`${session.path} has no light subs, so there's no report`);
             await CliTasks.stdout(pdf);

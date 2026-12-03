@@ -30,8 +30,8 @@ const context = loadApp([
 ]);
 // No rigs registered: the reports' equipment line falls back to its note
 context.DataManager = { getTelescopes: () => ({}), getSensors: () => ({}) };
-const { APP_CONFIG, SessionReportView, SessionReportPdf, AsiairLogParser, SettingsManager, TimeUtils, SessionFusion, SessionDetectors, SessionInvariants, SessionRecommendations, dateToJD, jdToDate, findTargetTransit } =
-    get(context, '({ APP_CONFIG, SessionReportView, SessionReportPdf, AsiairLogParser, SettingsManager, TimeUtils, SessionFusion, SessionDetectors, SessionInvariants, SessionRecommendations, dateToJD, jdToDate, findTargetTransit })');
+const { APP_CONFIG, SessionReportView, SessionReportPdf, AsiairLogParser, Phd2LogParser, SettingsManager, TimeUtils, SessionFusion, SessionDetectors, SessionInvariants, SessionRecommendations, dateToJD, jdToDate, findTargetTransit } =
+    get(context, '({ APP_CONFIG, SessionReportView, SessionReportPdf, AsiairLogParser, Phd2LogParser, SettingsManager, TimeUtils, SessionFusion, SessionDetectors, SessionInvariants, SessionRecommendations, dateToJD, jdToDate, findTargetTransit })');
 
 // Arrays made in the app's context are spread into this one before deepStrictEqual
 const parse = lines => AsiairLogParser.parse(lines.join('\n'));
@@ -659,8 +659,9 @@ test('a night\'s runs are numbered from 1 in findings', () => {
 
 test('Dec over RA is not reported when the two read the same at 2 decimals', () => {
     const subs = (ra, dec) => [{ guide: { rmsTotal: 0.9, rmsRa: ra, rmsDec: dec, frameCount: 10 } }];
-    assert.strictEqual(SessionDetectors.D9_axisRatioInversion({ subs: subs(0.631, 0.634) }).length, 0);
-    assert.strictEqual(SessionDetectors.D9_axisRatioInversion({ subs: subs(0.50, 0.63) }).length, 1);
+    const rmsBands = Phd2LogParser.rmsBands();
+    assert.strictEqual(SessionDetectors.D9_axisRatioInversion({ subs: subs(0.631, 0.634), rmsBands }).length, 0);
+    assert.strictEqual(SessionDetectors.D9_axisRatioInversion({ subs: subs(0.50, 0.63), rmsBands }).length, 1);
 });
 
 // Issue #461: from 2026-09-15, stopped 25 s into image 21
@@ -703,7 +704,6 @@ test('a sub left out for an unreadable time explains its number gap and its bloc
 // in the corpus 79 Bin2 sessions lock no further out than 591, 426), so a
 // Bin2 lock near the right or bottom edge is measured against 640 x 480
 test('D15 flags a Bin2 lock near the right or bottom edge, measured against the binned frame', () => {
-    const Phd2LogParser = get(context, 'Phd2LogParser');
     const session = (start, binning, w, h, x, y) => [
         `Guiding Begins at 2026-07-23 ${start}:00`,
         `Pixel scale = ${(6.29 * binning).toFixed(2)} arc-sec/px, Binning = ${binning}, Focal length = 123 mm`,

@@ -279,3 +279,80 @@ test('The screen and the PDF give the same finding counts and Data Quality, and 
     assert.ok(!html.replace(/<[^>]*>/g, '').includes('§'), 'screen');
     assert.ok(!pdf.includes('§'), 'PDF');
 });
+
+// --- Guiding bands scaled to the rig (Issue #410) ---
+
+const Phd2LogParser = get(context, 'Phd2LogParser');
+const SessionDetectors = get(context, 'SessionDetectors');
+const d8Band = (rms, bands) => SessionDetectors.D8_elevatedGuiding({ metrics: { guideRmsSettled: rms }, rmsBands: bands })
+    .map(f => f.title.match(/\((\w+)\)/)[1])[0] ?? 'normal';
+
+test('The RMS bands are the reference rig\'s without a pixel scale, and scale with it', () => {
+    const fixed = Phd2LogParser.rmsBands();
+    assert.deepStrictEqual([fixed.elevated, fixed.high, fixed.critical, fixed.basis], [1.3, 2.0, 4.0, 'fixed']);
+    const reference = Phd2LogParser.rmsBands(0.96);
+    assert.deepStrictEqual([reference.elevated, reference.high, reference.critical, reference.basis], [1.3, 2.0, 4.0, 'rig']);
+    const coarse = Phd2LogParser.rmsBands(1.92);
+    assert.deepStrictEqual([coarse.elevated, coarse.high, coarse.critical].map(v => +v.toFixed(6)), [2.6, 4.0, 8.0]);
+});
+
+test('The same guiding in imaging pixels gets the same band on a widefield and a long-focal-length rig', () => {
+    const cases = [[1.0, 'normal'], [1.5, 'elevated'], [2.5, 'high'], [5.0, 'critical']];
+    for (const scale of [3.84, 0.96, 0.48]) {
+        const bands = Phd2LogParser.rmsBands(scale);
+        for (const [px, band] of cases) {
+            // px reference pixels of error, at this rig's scale
+            assert.strictEqual(d8Band(px * scale, bands), band, `${scale}"/px, ${px} px`);
+        }
+    }
+    // Unscaled, the widefield rig's ordinary night read as high and the long one's bad night as normal
+    assert.strictEqual(d8Band(1.0 * 3.84, Phd2LogParser.rmsBands()), 'high');
+    assert.strictEqual(d8Band(1.5 * 0.48, Phd2LogParser.rmsBands()), 'normal');
+    assert.ok(SessionDetectors.D8_elevatedGuiding({ metrics: { guideRmsSettled: 6 }, rmsBands: Phd2LogParser.rmsBands(3.84) })[0]
+        .detail.includes('scaled to this rig\'s 3.84"/px'));
+});
+
+test('analyze scales the bands to the night\'s rig, and after five learned nights to the user\'s own median', async () => {
+    imagingLogSession('2025-10-23');
+    Object.assign(EQUIPMENT.telescope, { focalLength: 500 });
+    Object.assign(EQUIPMENT.sensor, { pixelSizeX: 3.76, pixelSizeY: 3.76 });
+    try {
+        const scale = 206265 * 3.76 / 1000 / 500;
+        let { fused, context: ctx } = await LogAnalysisManager.analyze(parsed(SESSION_LOG), parsed(GUIDE_LOG), null);
+        assert.strictEqual(fused.rmsBands.basis, 'rig');
+        assert.ok(Math.abs(fused.rmsBands.elevated - 1.3 * scale / 0.96) < 1e-9);
+        assert.strictEqual(ctx.phd2Parsed.overall.excludedCriticalSessionCount, 0);
+
+        // Analysing learns nothing; learnGuideRms does, in imaging pixels
+        assert.strictEqual(SettingsManager.getLearnedGuideRms().length, 0);
+        await LogAnalysisManager.learnGuideRms(fused, ctx);
+        await LogAnalysisManager.learnGuideRms(fused, ctx);
+        const learned = SettingsManager.getLearnedGuideRms();
+        assert.deepStrictEqual([...learned.map(n => n.start)], ['2025/10/23 20:04:00']);
+        assert.ok(Math.abs(learned[0].rmsPx - fused.metrics.guideRmsSettled / scale) < 1e-9);
+
+        // Four earlier nights at 2 px: with this night's own figure left out, still too few
+        for (const day of [10, 11, 12, 13]) await SettingsManager.addLearnedGuideRms({ start: `2025/10/${day} 20:00:00`, rmsPx: 2 });
+        ({ fused } = await LogAnalysisManager.analyze(parsed(SESSION_LOG), parsed(GUIDE_LOG), null));
+        assert.strictEqual(fused.rmsBands.basis, 'rig');
+
+        // A fifth: the median is 2 px, so elevated is 1.30 / 1.12 of 2 px at this scale
+        await SettingsManager.addLearnedGuideRms({ start: '2025/10/14 20:00:00', rmsPx: 2 });
+        ({ fused } = await LogAnalysisManager.analyze(parsed(SESSION_LOG), parsed(GUIDE_LOG), null));
+        assert.deepStrictEqual([fused.rmsBands.basis, fused.rmsBands.nights], ['learned', 5]);
+        assert.ok(Math.abs(fused.rmsBands.elevated - 1.3 / 1.12 * 2 * scale) < 1e-9);
+        assert.ok(SessionDetectors._rmsBandsBasis(fused.rmsBands).startsWith('Your median settled RMS over 5 earlier nights is 2.00 imaging px'));
+
+        // Without the rig, the fixed bands, whatever was learned
+        imagingLogSession('2025-10-22');
+        ({ fused } = await LogAnalysisManager.analyze(parsed(SESSION_LOG), parsed(GUIDE_LOG), null));
+        assert.strictEqual(fused.rmsBands.basis, 'fixed');
+
+        await SettingsManager.resetLearnedValues();
+        assert.strictEqual(SettingsManager.getLearnedGuideRms().length, 0);
+    } finally {
+        delete EQUIPMENT.telescope.focalLength;
+        delete EQUIPMENT.sensor.pixelSizeX;
+        delete EQUIPMENT.sensor.pixelSizeY;
+    }
+});

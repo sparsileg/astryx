@@ -400,6 +400,15 @@ const APP_CONFIG = {
         SHORT_SESSION:    100,   // frames — likely an autofocus interruption
     },
 
+    // The RMS bands above are the reference rig's, imaging at 0.96"/px with
+    // a median settled RMS of 1.12". On another rig they scale with its
+    // imaging pixel scale, and once GUIDE_RMS_LEARNED_MIN_NIGHTS nights on
+    // known rigs are learned, with the user's own median in imaging pixels
+    // (Issue #410, threshold-calibration.md §1)
+    GUIDE_RMS_REFERENCE_PIXEL_SCALE: 0.96,  // arcsec/px
+    GUIDE_RMS_REFERENCE_MEDIAN:      1.12,  // arcsec
+    GUIDE_RMS_LEARNED_MIN_NIGHTS:    5,
+
     // ASIAir Autorun log analysis (ELR.p1-3). Safety-net bound for the
     // bounded settle-terminator scan (dither/AF/calibration) — real
     // terminators land within ~60-90s in the corpus; this is a ceiling

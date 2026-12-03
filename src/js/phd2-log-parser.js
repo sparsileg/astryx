@@ -846,7 +846,32 @@ const Phd2LogParser = {
         }));
     },
 
-      _computeOverall(sessions, equipment) {
+    /**
+     * The settled-RMS bands for a night (Issue #410): the reference rig's
+     * fixed ones scaled to the imaging pixel scale ("/px), or to the
+     * user's median settled RMS in imaging pixels once enough nights are
+     * learned. Without the scale they're the fixed ones.
+     * @returns {{elevated, high, critical, basis: 'fixed'|'rig'|'learned', imagingScale, nights}}
+     */
+    rmsBands(imagingScale = null, learnedMedianPx = null, nights = 0) {
+        const T = this.THRESHOLDS;
+        let factor = 1, basis = 'fixed';
+        if (imagingScale) {
+            if (learnedMedianPx) {
+                factor = learnedMedianPx * imagingScale / APP_CONFIG.GUIDE_RMS_REFERENCE_MEDIAN;
+                basis = 'learned';
+            } else {
+                factor = imagingScale / APP_CONFIG.GUIDE_RMS_REFERENCE_PIXEL_SCALE;
+                basis = 'rig';
+            }
+        }
+        return {
+            elevated: T.RMS_ELEVATED * factor, high: T.RMS_HIGH * factor, critical: T.RMS_CRITICAL * factor,
+            basis, imagingScale: imagingScale ?? null, nights: basis === 'learned' ? nights : 0,
+        };
+    },
+
+    _computeOverall(sessions, equipment, bands = this.rmsBands()) {
         const fullSessions = sessions.filter(s => s.stats &&
             (!s.incomplete || s.incompleteReason === 'eof') &&
             s.frames.length >= this.THRESHOLDS.SHORT_SESSION);
@@ -865,7 +890,7 @@ const Phd2LogParser = {
         // be judged critical or not, so it's included by default rather
         // than silently dropped.
         const pooledSessions = fullSessions.filter(s =>
-            s.stats.totRms === null || s.stats.totRms < T.RMS_CRITICAL
+            s.stats.totRms === null || s.stats.totRms < bands.critical
         );
         const excludedCount = fullSessions.length - pooledSessions.length;
 
@@ -906,7 +931,7 @@ const Phd2LogParser = {
     // Anomaly detection
     // -------------------------------------------------------------------------
 
-    _detectAnomalies(sessions, asiairParsed) {
+    _detectAnomalies(sessions, asiairParsed, bands = this.rmsBands()) {
         const anomalies = [];
         const T = this.THRESHOLDS;
 
@@ -944,7 +969,7 @@ const Phd2LogParser = {
             // inside a dither-settle window; skip RMS-based checks rather than
             // guess at a number that doesn't exist.
             if (totRms !== null) {
-                if (totRms >= T.RMS_CRITICAL) {
+                if (totRms >= bands.critical) {
                     anomalies.push({
                         session: s.num,
                         severity: 'critical',
@@ -953,7 +978,7 @@ const Phd2LogParser = {
                         startLine: s.startLine,
                         message: `Critical RMS: ${totRms.toFixed(2)}" total (RA ${raRms.toFixed(2)}", Dec ${decRms.toFixed(2)}")${subNote} — inspect carefully`,
                     });
-                } else if (totRms >= T.RMS_HIGH) {
+                } else if (totRms >= bands.high) {
                     anomalies.push({
                         session: s.num,
                         severity: 'warning',
@@ -962,7 +987,7 @@ const Phd2LogParser = {
                         startLine: s.startLine,
                         message: `High RMS: ${totRms.toFixed(2)}" total (RA ${raRms.toFixed(2)}", Dec ${decRms.toFixed(2)}")${subNote}`,
                     });
-                } else if (totRms >= T.RMS_ELEVATED && s.frames.length >= T.SHORT_SESSION) {
+                } else if (totRms >= bands.elevated && s.frames.length >= T.SHORT_SESSION) {
                     anomalies.push({
                         session: s.num,
                         severity: 'warning',
@@ -980,7 +1005,7 @@ const Phd2LogParser = {
                     if (decPeak >= T.PEAK_SPIKE) axes.push(`Dec ${decPeak.toFixed(1)}"`);
                     anomalies.push({
                         session: s.num,
-                        severity: totRms >= T.RMS_CRITICAL ? 'critical' : 'warning',
+                        severity: totRms >= bands.critical ? 'critical' : 'warning',
                         type: 'peak_spike',
                         timeRange,
                         startLine: s.startLine,

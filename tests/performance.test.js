@@ -515,7 +515,7 @@ test('Sub gap of 6,000 two-second subs takes a fraction of a second (Issue #409)
 });
 
 // --- A whole large log (Issue #437) ---
-const fusionContext = loadApp(['js/asiair-log-parser.js', 'js/config.js', 'js/settings-manager.js', 'js/utils-time.js',
+const fusionContext = loadApp(['js/asiair-log-parser.js', 'js/phd2-log-parser.js', 'js/config.js', 'js/settings-manager.js', 'js/utils-time.js',
     'js/astro-core.js', 'js/astro-target.js', 'js/session-invariants.js', 'js/session-fusion.js',
     'js/session-detectors.js', 'js/session-recommendations.js']);
 

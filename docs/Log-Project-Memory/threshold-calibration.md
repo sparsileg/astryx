@@ -57,6 +57,8 @@ Current code uses `rmsElevated: 2.0` and `rmsHigh: 4.0` against **all-frames** R
 
 **Preferred long-term form:** compare against the user's own trailing median rather than a constant. "1.45" — 30% above your 90-day median of 1.12"" is more useful than any fixed band, and it self-calibrates as the rig improves.
 
+**Scaled to the rig (Issue #410).** The bands above are this reference rig's, imaging at 0.96"/px. Guiding error matters relative to the imaging pixel, so on another rig the elevated, high and critical bands are multiplied by its imaging pixel scale over 0.96 (`Phd2LogParser.rmsBands`). Once five nights on known rigs are learned (`GUIDE_RMS_LEARNED_MIN_NIGHTS`), the bands follow the user's own median settled RMS in imaging pixels instead, over the newest 20 nights, keeping the reference ratios to the 1.12" median (1.30 / 1.12 for elevated, and so on). A night whose rig isn't known from the imaging log keeps the fixed bands.
+
 ---
 
 ## 2. Dither settle duration
@@ -127,8 +129,10 @@ Adding guide re-select and settle (as the ASIAir report does) brings the effecti
 | Purpose | Value |
 |---|---|
 | Sequence-plan AF duration | 2.0 min (includes settle) |
-| "Slow AF" flag | > 150s |
+| "Slow AF" flag | > 1.5 × the 109 s median (163 s) |
 | AF failure rate flag | > 10% in one session |
+
+The slow-AF flag is 1.5 × the corpus median rather than the fixed 150 s first written here (Issue #410): 163 s lies above the reference rig's p90 (113 s) and below its maximum (225 s), so it catches the outliers the 150 s figure was meant for, and it is stated as a multiple so it follows the median if that is re-measured (`LOG_ANALYSIS.AF_DURATION_TYPICAL_S` × `AF_DURATION_OUTLIER_FACTOR`). It is the reference rig's median, not each rig's: a rig whose AF routine is simply longer still sees every AF flagged.
 
 **Focuser temperature coefficient** (2026-07-23, 11 AF events): −20.2 steps/°C, r² = 0.975, max residual ±6.4 steps. Only one night has been regressed so far; this should be recomputed per night and trended, since a change in the coefficient indicates a mechanical change in the focuser or train.
 

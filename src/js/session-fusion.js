@@ -16,10 +16,11 @@ const SessionFusion = {
     /**
      * @param {object} asiairParsed - AsiairLogParser.parse() output. Required.
      * @param {object|null} phd2Parsed - Phd2LogParser.parse() output, or null
+     * @param {object} [rmsBands] - Phd2LogParser.rmsBands() for the night's rig (Issue #410)
      *   when no guide log is available for this night.
      * @returns {object} FusedSession
      */
-    fuseNight(asiairParsed, phd2Parsed = null) {
+    fuseNight(asiairParsed, phd2Parsed = null, rmsBands = Phd2LogParser.rmsBands()) {
         // The night's clock change, for its times and report (Issue #397)
         AsiairLogParser.clockChange = asiairParsed.clockChange ?? null;
         const lightRuns = (asiairParsed.runs || []).filter(r => r.kind === 'light');
@@ -52,7 +53,7 @@ const SessionFusion = {
 
         const span = this._computeSpan(subs);
         const coverage = this._computeCoverage(asiairParsed, phd2Parsed, subs);
-        const metrics = this._computeMetrics(subs, phd2Parsed);
+        const metrics = this._computeMetrics(subs, phd2Parsed, rmsBands);
         // The light runs' dithers, and those that timed out or failed: D3's
         // rate is per dither, as its calibration is (Issue #398)
         const dithers = lightRuns.flatMap(r => r.events).filter(e => e.type === 'dither');
@@ -67,6 +68,7 @@ const SessionFusion = {
             subs,
             timeline: this._buildTimeline(lightRuns, asiairParsed.gaps || []),
             metrics,
+            rmsBands,
             invariants: [],
             findings: [],
             coverage,
@@ -403,7 +405,7 @@ const SessionFusion = {
         };
     },
 
-    _computeMetrics(subs, phd2Parsed) {
+    _computeMetrics(subs, phd2Parsed, rmsBands) {
         // Tiering needs the full sub set (for the night-median calc) before
         // it can run — done here, once, rather than per-sub during the join.
         this._applyTiering(subs);
@@ -420,7 +422,7 @@ const SessionFusion = {
         // guide-star-swap sub dominates the pooled figure. Caught during
         // validation: an earlier version without this exclusion produced
         // 2.80" for 2026-07-23 against the already-validated 0.97" figure.
-        const criticalRms = APP_CONFIG.PHD2_GUIDE_THRESHOLDS.RMS_CRITICAL;
+        const criticalRms = rmsBands.critical;
 
         for (const sub of subs) {
             byTier[sub.tier] = (byTier[sub.tier] || 0) + 1;

@@ -54,6 +54,16 @@ const FOVCalculations = {
         return (pixelSize / 1000 / effectiveFocalLength) * 206265;
     },
 
+    // Plate scale ("/px) of a telescope and sensor from the equipment
+    // lists, through the reducer or Barlow; null without the figures
+    // (Issue #336). Log Analysis' equipment line, dither conversion and
+    // guiding bands use it (Issue #410)
+    plateScale(tel, sen) {
+        if (!tel || !sen || !tel.focalLength || sen.pixelSizeX == null || sen.pixelSizeY == null) return null;
+        const effectiveFocalLength = this.getEffectiveFocalLength(tel.focalLength, tel.multiplier ?? 1);
+        return this.getResolution((sen.pixelSizeX + sen.pixelSizeY) / 2, effectiveFocalLength);
+    },
+
     /**
      * Calculate Dawes limit in arcseconds
      * @param {number} aperture - Telescope aperture in mm
