@@ -482,16 +482,28 @@ const SessionReportView = {
         html += `</tbody></table>`;
 
         if (summary.wallClockS != null) {
-            const unaccountedNote = summary.unaccountedS > 0
-                  ? `${AsiairLogParser.fmtMinutes(summary.unaccountedS)} unaccounted (${AsiairLogParser.fmtPct(summary.unaccountedS / summary.wallClockS * 100)} of wall clock)`
-                  : 'fully accounted for';
-            html += `<p class="session-report-note-small">Wall clock: ${AsiairLogParser.fmtMinutes(summary.wallClockS)} &nbsp;•&nbsp; Tracked: ${AsiairLogParser.fmtMinutes(summary.totalTrackedS)} &nbsp;•&nbsp; ${unaccountedNote}</p>`;
+            html += `<p class="session-report-note-small">Wall clock: ${AsiairLogParser.fmtMinutes(summary.wallClockS)} &nbsp;•&nbsp; Tracked: ${AsiairLogParser.fmtMinutes(summary.totalTrackedS)} &nbsp;•&nbsp; ${this._wallClockNote(summary)}</p>`;
         }
         for (const note of this._ditherSummaryNotes(context)) {
             html += `<p class="session-report-note-small">${HtmlUtils.escapeHtml(note)}</p>`;
         }
 
         return html;
+    },
+
+    // How Tracked compares with the wall clock. Fully accounted for only
+    // within the tolerance either way; over it is time counted twice
+    // (Issue #461). Shared with the PDF.
+    _wallClockNote(summary) {
+        const { fmtMinutes, fmtPct } = AsiairLogParser;
+        const toleranceS = APP_CONFIG.LOG_ANALYSIS.TRACKED_WALL_CLOCK_TOLERANCE_S;
+        if (summary.overcountS > toleranceS) {
+            return `${fmtMinutes(summary.overcountS)} more than the wall clock (counted twice)`;
+        }
+        if (summary.unaccountedS > toleranceS) {
+            return `${fmtMinutes(summary.unaccountedS)} unaccounted (${fmtPct(summary.unaccountedS / summary.wallClockS * 100)} of wall clock)`;
+        }
+        return 'fully accounted for';
     },
 
     // The Summary table's rows above Total tracked, as text: label, an

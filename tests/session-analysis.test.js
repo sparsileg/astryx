@@ -662,3 +662,24 @@ test('Dec over RA is not reported when the two read the same at 2 decimals', () 
     assert.strictEqual(SessionDetectors.D9_axisRatioInversion({ subs: subs(0.631, 0.634) }).length, 0);
     assert.strictEqual(SessionDetectors.D9_axisRatioInversion({ subs: subs(0.50, 0.63) }).length, 1);
 });
+
+// Issue #461: from 2026-09-15, stopped 25 s into image 21
+test('an imaging block stopped mid-sub ends at the stop, and Tracked stays within the wall clock', () => {
+    const parsed = parse([
+        ...runStart('2026/09/15 22:55:18', 'Sh2-115'),
+        '2026/09/15 22:55:18 Exposure 300.0s image 20#',
+        '2026/09/15 23:00:20 [Guide] Dither',
+        '2026/09/15 23:00:20 [Guide] Dither Settle',
+        '2026/09/15 23:00:35 [Guide] Settle Done',
+        '2026/09/15 23:00:35 Exposure 300.0s image 21#',
+        '2026/09/15 23:01:00 Stop Autorun Manually',
+        '2026/09/15 23:01:00 [Autorun|End] Pause Autorun',
+        'Log disabled at 2026/09/15 23:01:00',
+    ]);
+    const imaging = parsed.events.filter(e => e.type === 'imaging');
+    assert.strictEqual(AsiairLogParser.fmtTime(imaging[imaging.length - 1].end), '23:01');
+    assert.ok(parsed.summary.totalTrackedS <= parsed.summary.wallClockS);
+    assert.strictEqual(SessionReportView._wallClockNote(parsed.summary), 'fully accounted for');
+    assert.match(SessionReportView._wallClockNote({ ...parsed.summary, overcountS: 258 }), /^4\.3m more than the wall clock/);
+});
+

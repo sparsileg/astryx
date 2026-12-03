@@ -547,6 +547,8 @@ const APP_CONFIG = {
 
         // Log parsers (Issue #338)
         PHD2_ERROR_CODE_WARNING_COUNT: 5,     // a PHD2 error code seen more often than this in a session is a warning, not info
+        // Tracked within this of the wall clock reads "fully accounted for" (Issue #461)
+        TRACKED_WALL_CLOCK_TOLERANCE_S: 30,
         ASIAIR_ABORTED_SUB_FRACTION: 0.9,     // a sub followed by the next start before this fraction of its exposure was cut short
         ASIAIR_DEFAULT_EXPOSURE_S: 300,       // exposure assumed for a line that doesn't state one
     },

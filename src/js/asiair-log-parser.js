@@ -599,7 +599,12 @@ const AsiairLogParser = {
                     j++;
                 }
 
-                const trueBlockEnd = new Date((blockEnd ?? blockStart).getTime() + lastExposure * 1000);
+                // The last sub runs its full exposure unless the block was
+                // cut first: it ends no later than the line that closed it,
+                // or the log's last time (Issue #461)
+                const exposureEnd = new Date((blockEnd ?? blockStart).getTime() + lastExposure * 1000);
+                const cutAt = this._lastTimeAtOrBefore(lines, Math.min(j, lines.length - 1), i);
+                const trueBlockEnd = cutAt && cutAt < exposureEnd && cutAt >= (blockEnd ?? blockStart) ? cutAt : exposureEnd;
 
                 events.push({
                     type: 'imaging',
@@ -619,6 +624,16 @@ const AsiairLogParser = {
         }
 
         return { events, parseFailures };
+    },
+
+    // The time of the last line at or before index that has one, looking no
+    // further back than floor; null when none does
+    _lastTimeAtOrBefore(lines, index, floor) {
+        for (let k = index; k >= floor; k--) {
+            const t = this._parseTimestamp(lines[k]);
+            if (t) return t;
+        }
+        return null;
     },
 
     // A sub's exposure in seconds, from "Exposure 300.0s" or, since
@@ -1638,6 +1653,8 @@ const AsiairLogParser = {
         const ditherAmortizedS = totalSubs > 0 ? ditherTotalS / totalSubs : 0;
 
         const unaccountedS = wallClockS != null ? Math.max(0, wallClockS - totalTrackedS) : null;
+        // Tracked over the wall clock is time counted twice (Issue #461)
+        const overcountS = wallClockS != null ? Math.max(0, totalTrackedS - wallClockS) : null;
 
         return {
             imagingTotalS,
@@ -1664,6 +1681,7 @@ const AsiairLogParser = {
             totalSubs,
             wallClockS,
             unaccountedS,
+            overcountS,
             imagingPct: totalTrackedS > 0 ? (imagingTotalS / totalTrackedS) * 100 : 0,
             afPct: totalTrackedS > 0 ? (afTotalS / totalTrackedS) * 100 : 0,
             calPct: totalTrackedS > 0 ? (calTotalS / totalTrackedS) * 100 : 0,

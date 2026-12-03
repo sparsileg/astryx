@@ -307,10 +307,7 @@ const SessionReportPdf = {
             block.push({ table: { headerRows: 1, widths: [220, 90, 90], body }, layout: tableLayout, margin: [0, 0, 0, 4] });
 
             if (summary.wallClockS != null) {
-                const unaccountedNote = summary.unaccountedS > 0
-                    ? `${AsiairLogParser.fmtMinutes(summary.unaccountedS)} unaccounted (${AsiairLogParser.fmtPct(summary.unaccountedS / summary.wallClockS * 100)} of wall clock)`
-                    : 'fully accounted for';
-                block.push({ text: `Wall clock: ${AsiairLogParser.fmtMinutes(summary.wallClockS)}   •   Tracked: ${AsiairLogParser.fmtMinutes(summary.totalTrackedS)}   •   ${unaccountedNote}`, style: 'sectionNote' });
+                block.push({ text: `Wall clock: ${AsiairLogParser.fmtMinutes(summary.wallClockS)}   •   Tracked: ${AsiairLogParser.fmtMinutes(summary.totalTrackedS)}   •   ${SessionReportView._wallClockNote(summary)}`, style: 'sectionNote' });
             }
             for (const note of SessionReportView._ditherSummaryNotes(context)) {
                 block.push({ text: note, style: 'sectionNote' });
