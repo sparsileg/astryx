@@ -42,7 +42,7 @@ const Phd2LogParser = {
         const lines = text.split('\n');
 
         const equipment = this._extractEquipment(lines);
-        const sessions = this._extractSessions(lines, equipment.pixelScale);
+        const sessions = this._extractSessions(lines, equipment);
         const calibrations = this._extractCalibrations(lines); // #232
 
         // Flag when sessions don't share one pixel scale (e.g. a night that
@@ -77,6 +77,9 @@ const Phd2LogParser = {
     _extractEquipment(lines) {
         const eq = {
             pixelScale: null,
+            pixelScaleSource: null,
+            pixelSizeUm: null,
+            binning: null,
             focalLength: null,
             camera: null,
             exposureMs: null,
@@ -92,14 +95,10 @@ const Phd2LogParser = {
         };
 
         for (const line of lines) {
-            if (eq.pixelScale === null) {
-                const m = line.match(/Pixel scale = ([\d.]+)/);
-                if (m) eq.pixelScale = parseFloat(m[1]);
-            }
-            if (eq.focalLength === null) {
-                const m = line.match(/Focal length = (\d+)/);
-                if (m) eq.focalLength = parseInt(m[1]);
-            }
+            if (eq.pixelScale === null) eq.pixelScale = this._positiveNumber(line, /Pixel scale = ([\d.]+)/);
+            if (eq.pixelSizeUm === null) eq.pixelSizeUm = this._positiveNumber(line, /pixel size = ([\d.]+) um/);
+            if (eq.binning === null) eq.binning = this._positiveNumber(line, /Binning = (\d+)/);
+            if (eq.focalLength === null) eq.focalLength = this._positiveNumber(line, /Focal length = (\d+)/);
             if (eq.camera === null) {
                 const m = line.match(/Camera = ([^,]+)/);
                 if (m) eq.camera = m[1].trim();
@@ -155,7 +154,63 @@ const Phd2LogParser = {
             if (line.startsWith('Guiding Begins') && eq.pixelScale !== null) break;
         }
 
+        // The log's own pixel scale, else worked out from the camera's pixel
+        // size, binning and focal length; null with neither (Issue #441)
+        if (eq.pixelScale !== null) {
+            eq.pixelScaleSource = 'log';
+        } else {
+            eq.pixelScale = this.computedPixelScale(eq.pixelSizeUm, eq.binning, eq.focalLength);
+            if (eq.pixelScale !== null) eq.pixelScaleSource = 'computed';
+        }
         return eq;
+    },
+
+    // The first capture of regex in line as a number, or null when it
+    // isn't there or isn't above 0: a 0 pixel scale, pixel size, binning or
+    // focal length is missing, not a value (Issue #441)
+    _positiveNumber(line, regex) {
+        const m = line.match(regex);
+        const value = m ? parseFloat(m[1]) : null;
+        return value > 0 ? value : null;
+    },
+
+    /**
+     * A guide camera's pixel scale ("/px) from its pixel size (µm), binning
+     * and focal length (mm), as PHD2 works it out; null without all three
+     * (Issue #441).
+     */
+    computedPixelScale(pixelSizeUm, binning, focalLengthMm) {
+        if (pixelSizeUm === null || binning === null || focalLengthMm === null) return null;
+        return APP_CONFIG.ARCSEC_PER_RADIAN_UM_PER_MM * pixelSizeUm * binning / focalLengthMm;
+    },
+
+    // A session's pixel scale (Issue #441): its header's own, else worked
+    // out from its header's pixel size, binning and focal length, else the
+    // previous session's, else the log's (another header's, e.g. the
+    // calibration's). Null with none of those: the log has no scale at all,
+    // and its RMS stays in guide pixels. Sets pixelScaleArcsec and
+    // pixelScaleSource ('log', 'computed', 'previousSession').
+    _resolveSessionScale(eq, previousScale, logEquipment) {
+        if (eq.pixelScaleArcsec !== null) {
+            eq.pixelScaleSource = 'log';
+            return;
+        }
+        const computed = this.computedPixelScale(eq.pixelSizeUm, eq.binning, eq.focalLengthMm);
+        if (computed !== null) {
+            eq.pixelScaleArcsec = computed;
+            eq.pixelScaleSource = 'computed';
+        } else if (previousScale !== null) {
+            eq.pixelScaleArcsec = previousScale;
+            eq.pixelScaleSource = 'previousSession';
+        } else {
+            eq.pixelScaleArcsec = logEquipment.pixelScale;
+            eq.pixelScaleSource = logEquipment.pixelScaleSource;
+        }
+    },
+
+    /** True when a parsed guide log has no pixel scale, so its RMS is in guide pixels (Issue #441) */
+    rmsInPixels(phd2Parsed) {
+        return phd2Parsed.equipment.pixelScale === null;
     },
 
 
@@ -184,6 +239,8 @@ const Phd2LogParser = {
     _extractSessionHeader(lines, startIdx) {
         const eq = {
             pixelScaleArcsec: null,
+            pixelScaleSource: null,
+            pixelSizeUm: null,
             binning: null,
             focalLengthMm: null,
             cameraModel: null,
@@ -232,18 +289,10 @@ const Phd2LogParser = {
                 break;
             }
 
-            if (eq.pixelScaleArcsec === null) {
-                const m = line.match(/Pixel scale = ([\d.]+)/);
-                if (m) eq.pixelScaleArcsec = parseFloat(m[1]);
-            }
-            if (eq.binning === null) {
-                const m = line.match(/Binning = (\d+)/);
-                if (m) eq.binning = parseInt(m[1]);
-            }
-            if (eq.focalLengthMm === null) {
-                const m = line.match(/Focal length = (\d+)/);
-                if (m) eq.focalLengthMm = parseInt(m[1]);
-            }
+            if (eq.pixelScaleArcsec === null) eq.pixelScaleArcsec = this._positiveNumber(line, /Pixel scale = ([\d.]+)/);
+            if (eq.pixelSizeUm === null) eq.pixelSizeUm = this._positiveNumber(line, /pixel size = ([\d.]+) um/);
+            if (eq.binning === null) eq.binning = this._positiveNumber(line, /Binning = (\d+)/);
+            if (eq.focalLengthMm === null) eq.focalLengthMm = this._positiveNumber(line, /Focal length = (\d+)/);
             if (eq.searchRegionPx === null) {
                 const m = line.match(/Search region = (\d+)/);
                 if (m) eq.searchRegionPx = parseInt(m[1]);
@@ -374,10 +423,11 @@ const Phd2LogParser = {
         return { equipment: eq, geometry, rates };
     },
 
-    _extractSessions(lines, fallbackPixelScale) {
+    _extractSessions(lines, logEquipment) {
         const sessions = [];
         let current = null;
         let sessionNum = 0;
+        let previousScale = null;
         // Tracks the currently-open settle window, if any. Only a 'started'
         // marker opens one; the first terminator (complete or failed) closes
         // it. Repeated terminators, or a terminator with nothing open, are
@@ -394,10 +444,12 @@ const Phd2LogParser = {
                         current.endLine = i + 1;
                         current.incomplete = true;
                         current.incompleteReason = 'supersededByNextSession';
-                        sessions.push(this._finalizeSession(current, fallbackPixelScale));
+                        sessions.push(this._finalizeSession(current));
                     }
                     sessionNum++;
                     const header = this._extractSessionHeader(lines, i + 1);
+                    this._resolveSessionScale(header.equipment, previousScale, logEquipment);
+                    previousScale = header.equipment.pixelScaleArcsec;
                     current = {
                         num: sessionNum,
                         startTime: m[1].trim(),
@@ -432,7 +484,7 @@ const Phd2LogParser = {
                     current.settleWindows.push(openSettleWindow);
                     openSettleWindow = null;
                 }
-                sessions.push(this._finalizeSession(current, fallbackPixelScale));
+                sessions.push(this._finalizeSession(current));
                 current = null;
             }
 
@@ -546,7 +598,7 @@ const Phd2LogParser = {
             current.endLine = lines.length;
             current.incomplete = true;
             current.incompleteReason = 'eof';
-            sessions.push(this._finalizeSession(current, fallbackPixelScale));
+            sessions.push(this._finalizeSession(current));
         }
 
         return sessions;
@@ -785,7 +837,7 @@ const Phd2LogParser = {
         return { raRms, decRms, totRms, raPeak, decPeak };
     },
 
-    _finalizeSession(s, fallbackPixelScale) {
+    _finalizeSession(s) {
         const allFinite = this._finiteFrames(s.frames);
         const dropCount = s.drops.length;
 
@@ -793,7 +845,8 @@ const Phd2LogParser = {
             return { ...s, stats: null, dropCount };
         }
 
-        const ps = (s.equipment && s.equipment.pixelScaleArcsec) || fallbackPixelScale || 1; // conventions: allow (a 0 scale is missing)
+        // A log with no pixel scale keeps its RMS in guide pixels (Issue #441)
+        const ps = s.equipment.pixelScaleArcsec ?? 1;
         const settledFinite = allFinite.filter(f => f.settled);
 
         const settled = this._rmsStats(settledFinite, ps);
@@ -878,8 +931,9 @@ const Phd2LogParser = {
 
         if (fullSessions.length === 0) return null;
 
-        const fallbackPs = equipment.pixelScale || 1; // conventions: allow (a 0 scale is missing)
-        const T = this.THRESHOLDS;
+        // Without a pixel scale the RMS is in guide pixels, and the
+        // arcsecond critical band can't judge it (Issue #441)
+        const inPixels = equipment.pixelScale === null;
 
         // Sessions whose own settled RMS already clears the critical
         // threshold (e.g. a guide-star swap) are excluded from the pooled
@@ -890,14 +944,14 @@ const Phd2LogParser = {
         // be judged critical or not, so it's included by default rather
         // than silently dropped.
         const pooledSessions = fullSessions.filter(s =>
-            s.stats.totRms === null || s.stats.totRms < bands.critical
+            inPixels || s.stats.totRms === null || s.stats.totRms < bands.critical
         );
         const excludedCount = fullSessions.length - pooledSessions.length;
 
         const allArc = [];
         const settledArc = [];
         for (const s of pooledSessions) {
-            const ps = (s.equipment && s.equipment.pixelScaleArcsec) || fallbackPs;
+            const ps = s.equipment.pixelScaleArcsec ?? 1;
             const finite = this._finiteFrames(s.frames);
             const arc = this._toArcsecFrames(finite, ps);
             allArc.push(...arc);
@@ -967,8 +1021,20 @@ const Phd2LogParser = {
             // RMS tiers — evaluated against settled RMS (the headline metric).
             // totRms is null only when every finite frame in the session fell
             // inside a dither-settle window; skip RMS-based checks rather than
-            // guess at a number that doesn't exist.
-            if (totRms !== null) {
+            // guess at a number that doesn't exist. A session with no pixel
+            // scale has its RMS in guide pixels, which the arcsecond bands
+            // and peak limit can't judge (Issue #441).
+            const inPixels = s.equipment.pixelScaleArcsec === null;
+            if (totRms === null) {
+                anomalies.push({
+                    session: s.num,
+                    severity: 'info',
+                    type: 'no_settled_data',
+                    timeRange,
+                    startLine: s.startLine,
+                    message: `No settled frames — every frame in this session fell inside a dither-settle window (all-frames RMS ${this.fmtRms(s.stats.totRmsAll, inPixels)} shown for reference only)`,
+                });
+            } else if (!inPixels) {
                 if (totRms >= bands.critical) {
                     anomalies.push({
                         session: s.num,
@@ -1012,15 +1078,6 @@ const Phd2LogParser = {
                         message: `Peak error spike: ${axes.join(', ')}${subNote}`,
                     });
                 }
-            } else {
-                anomalies.push({
-                    session: s.num,
-                    severity: 'info',
-                    type: 'no_settled_data',
-                    timeRange,
-                    startLine: s.startLine,
-                    message: `No settled frames — every frame in this session fell inside a dither-settle window (all-frames RMS ${s.stats.totRmsAll.toFixed(2)}" shown for reference only)`,
-                });
             }
 
             // Error codes — grouped from DROP-row reason strings (authoritative,
@@ -1181,6 +1238,12 @@ const Phd2LogParser = {
 
     fmtArcsec(val) {
         return val.toFixed(2) + '"';
+    },
+
+    // Guiding RMS in arcseconds, or in guide pixels for a log with no
+    // pixel scale (Issue #441)
+    fmtRms(val, inPixels) {
+        return inPixels ? val.toFixed(2) + ' px' : this.fmtArcsec(val);
     },
 
     fmtSnr(val) {

@@ -8,6 +8,8 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
 const { loadApp, get } = require('./lib/app-context');
 const { SITES } = require('./lib/sites');
 
@@ -773,4 +775,46 @@ test('Log gaps, the calibration spread and too few AF runs go to Data Quality, n
         '4 guide calibrations, rate 0.700-0.800 px/sec (10% largest spread from the median). Calibrations at different declinations usually differ by the mount\'s real rate there; a wide spread on the same target is worth checking (cable snag, clutch slip, balance).',
         '0 successful autofocus run(s) with a temperature reading: too few for a focus/temperature coefficient, which needs 5.',
     ]);
+});
+
+// Issue #441: a guide log with no pixel scale, nor anything to work it out
+// from, keeps guiding RMS in guide pixels and judges none of it in arcseconds
+const GUIDE_LOG = readFileSync(join(__dirname, 'fixtures', 'phd2', 'guide-log.txt'), 'utf8');
+
+test('a guide log with no pixel scale reports RMS in px, says so in Data Quality, and skips the arcsecond limits (Issue #441)', () => {
+    const unscaled = GUIDE_LOG.replace(/Pixel scale = [\d.]+ arc-sec\/px, /g, '').replace(/, Focal length = 123 mm/g, '')
+        .replace(/, pixel size = 3\.8 um/g, '');
+    const phd2Parsed = Phd2LogParser.parse(unscaled);
+    assert.strictEqual(phd2Parsed.equipment.pixelScale, null);
+    const asiairParsed = parse(flipNight(true));
+    // Bands so tight that any RMS in arcseconds would be critical
+    const tight = { elevated: 0.01, high: 0.015, critical: 0.02, imagingScale: null, learnedNights: 0 };
+    const fused = SessionFusion.fuseNight(asiairParsed, phd2Parsed, tight);
+    assert.strictEqual(fused.metrics.guideRmsInPixels, true);
+    fused.metrics.guideRmsSettled = 0.2;
+    const reportContext = { asiairParsed, phd2Parsed };
+    const codes = SessionDetectors.runAll(fused, reportContext).map(f => f.code);
+    assert.ok(!codes.includes('D8_ELEVATED_GUIDING') && !codes.includes('D9_AXIS_RATIO_INVERSION'), codes.join(', '));
+
+    const note = SessionReportView._dataQualityNotes(reportContext).find(n => n.includes('no pixel scale'));
+    assert.ok(note && note.includes('guide-camera pixels'), note);
+    const html = SessionReportView._buildReportHtml(fused, reportContext);
+    assert.ok(html.includes('0.20 px'), 'screen: px RMS');
+    assert.ok(html.includes(get(context, 'HtmlUtils').escapeHtml(note)), 'screen: the note');
+    assert.ok(html.includes('not in the log; RMS in guide pixels'), 'screen: Pixel Scale row');
+    const pdf = JSON.stringify(SessionReportPdf._docDefinition(fused, reportContext).content);
+    assert.ok(pdf.includes('0.20 px') && pdf.includes('not in the log; RMS in guide pixels'), 'PDF: px RMS and Pixel Scale row');
+    assert.ok(pdf.includes('guide-camera pixels'), 'PDF: the note');
+    assert.ok(!/0\.20"/.test(html) && !/0\.20\\"/.test(pdf), 'no px figure written in arcseconds');
+});
+
+test('Data Quality says when the guide pixel scale was worked out or taken from the session before (Issue #441)', () => {
+    const computed = Phd2LogParser.parse(GUIDE_LOG.replace(/Pixel scale = [\d.]+ arc-sec\/px, /g, ''));
+    assert.deepStrictEqual([...SessionDetectors.dataQualityNotes({ phd2Parsed: computed })],
+        ['The guide log states no pixel scale; 6.37"/px is worked out from the guide camera\'s pixel size × binning ÷ focal length.']);
+    assert.ok(SessionReportView._guidePixelScaleText(computed.equipment) === '6.37"/px (worked out)');
+    const borrowed = Phd2LogParser.parse(GUIDE_LOG.replace('Pixel scale = 12.58 arc-sec/px, Binning = 2, Focal length = 123 mm', 'Binning = 2'));
+    assert.deepStrictEqual([...SessionDetectors.dataQualityNotes({ phd2Parsed: borrowed })],
+        ['Guide session 2 states no pixel scale and gives nothing to work it out from; the session before\'s is used.']);
+    assert.deepStrictEqual([...SessionDetectors.dataQualityNotes({ phd2Parsed: Phd2LogParser.parse(GUIDE_LOG) })], []);
 });

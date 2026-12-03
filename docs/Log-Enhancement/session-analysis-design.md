@@ -194,7 +194,7 @@ unmatchedLines } sessions: GuideSession[] calibrations: Calibration[]
 
 GuideSession {
   index, startedAt, endedAt, terminated,
-  equipment: { pixelScaleArcsec, binning, focalLengthMm, cameraModel,
+  equipment: { pixelScaleArcsec, pixelScaleSource, binning, focalLengthMm, cameraModel,
                guideExposureMs, mount, searchRegionPx, starMassTolerancePct,
                ditherScale, ditherAxes, serverEnabled,
                raAlgorithm, raAggression, raHysteresis, raMinMove,
@@ -404,6 +404,18 @@ trailing median where history exists.  **Corpus:** median 1.12", range
 0.89–1.39". Current code compares a 2.0" threshold against
 *all-frames* RMS, so the elevated band never fires on real degradation
 — metric and threshold were mismatched.
+
+**Pixel scale (Issue #441).** Each guide session's scale is the one
+its header states; else 206.265 × pixel size (µm) × binning ÷ focal
+length (mm) from its header (`APP_CONFIG.ARCSEC_PER_RADIAN_UM_PER_MM`);
+else the session before's; else the log's (stated in any header, else
+worked out). A stated or parsed 0 counts as missing. A log with none
+keeps RMS in guide pixels (`metrics.guideRmsInPixels`): D8, D9, the
+RMS bands, the parser's RMS anomalies and sub RMS tiers are skipped
+rather than judged against a guessed 1″/px, the report shows "px", the
+night isn't learned for the bands, and Data Quality says so. Data
+Quality also notes a worked-out scale and sessions that borrowed the
+session before's.
 
 ### D9 — Axis-ratio inversion
 Dec RMS exceeding RA RMS. Median ratio across the corpus is RA/Dec =

@@ -209,6 +209,18 @@ and the **Calibrations** table (each PHD2 calibration: **West Rate**,
 **North Rate**, **Orthogonality**, and **Star Lost**, the times the guide
 star was lost during it).
 
+#### Guide pixel scale
+
+Guiding RMS is in arcseconds, using the pixel scale the PHD2 Guide Log
+states for each guide session. When a session doesn't state it, Astryx
+works it out from the guide camera's pixel size, binning, and focal length
+in the log (206.265 × pixel size in µm × binning ÷ focal length in mm),
+and failing that uses the session before's. The Pixel Scale row says
+"(worked out)" when it was. A log with none of these gives guiding RMS in
+guide-camera pixels (px) instead, and Astryx doesn't judge it against the
+arcsecond limits: no Elevated Guiding or Dec/RA ratio finding, and no RMS
+tiers for the guide sessions or subs. Data Quality says so.
+
 Notes under the tables give the dither amplitude, in guide-camera pixels,
 and in arcseconds and imaging-sensor pixels when the PHD2 Guide Log gives
 its pixel scale. A note also flags a change of 15% or more in a
@@ -246,6 +258,8 @@ How far to trust everything above:
 - any meridian flip with no end line, for example when Autorun was
   stopped during the flip (the subs after it and the rest of the log
   are still read),
+- where the guide pixel scale came from when the PHD2 Guide Log doesn't
+  state it (see Guide pixel scale below),
 - **Meridian Flip Verification**, and
 - **Stated Limits**: what log analysis can never see.
 

@@ -465,9 +465,11 @@ const SessionRecommendations = {
             rows.push(this._aggressionRow('RA Aggression', eq.raAggression, stats.persistRa, C));
             rows.push(this._aggressionRow('Dec Aggression', eq.decAggression, stats.persistDec, C));
         }
-        const balance = this._balanceRow(phd2.overall, C);
+        // A log with no pixel scale has its RMS in guide pixels (Issue #441)
+        const inPixels = eq.pixelScale === null;
+        const balance = this._balanceRow(phd2.overall, inPixels, C);
         if (balance) rows.push(balance.row);
-        const stabilityRow = this._guideStabilityRow(context, phd2.overall, C);
+        const stabilityRow = this._guideStabilityRow(context, inPixels ? null : phd2.overall, C);
         if (stabilityRow) rows.push(stabilityRow);
         if (eq.exposureMs != null) {
             rows.push({ setting: 'Guide Exposure', yours: `${(eq.exposureMs / 1000).toFixed(1)} s`,
@@ -670,10 +672,10 @@ const SessionRecommendations = {
 
     // Settled RA vs Dec RMS for the night. Returns the row plus the summary
     // sentence, so the two can't disagree.
-    _balanceRow(overall, C) {
+    _balanceRow(overall, inPixels, C) {
         if (!overall || overall.raRms == null || !overall.decRms) return null;
         const ratio = overall.raRms / overall.decRms;
-        const tonight = `RA ${overall.raRms.toFixed(2)}", Dec ${overall.decRms.toFixed(2)}"`;
+        const tonight = `RA ${Phd2LogParser.fmtRms(overall.raRms, inPixels)}, Dec ${Phd2LogParser.fmtRms(overall.decRms, inPixels)}`;
         const row = { setting: 'RA / Dec Balance', yours: '—', tonight, changeNeeded: false, confidence: 'measured' };
         let sentence;
         if (ratio > C.RA_DEC_BIAS_RATIO) {

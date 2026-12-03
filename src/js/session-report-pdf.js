@@ -149,7 +149,7 @@ const SessionReportPdf = {
         const content = [];
         const m = fs.metrics;
         const bySeverity = SessionReportView._findingCounts(fs, context);
-        const rms = m.guideRmsSettled != null ? Phd2LogParser.fmtArcsec(m.guideRmsSettled) : '—';
+        const rms = m.guideRmsSettled != null ? Phd2LogParser.fmtRms(m.guideRmsSettled, m.guideRmsInPixels) : '—';
         const mismatchNote = m.ditherCountMismatch ? ' (dither count mismatch — see Data Quality)' : '';
         const rmsUnreliableNote = m.guideRmsUnreliable ? ' (frame/duration mismatch — see Data Quality)' : '';
 
@@ -359,13 +359,14 @@ const SessionReportPdf = {
             const phd2 = context.phd2Parsed;
             const overall = phd2.overall;
             const eq = phd2.equipment || {};
+            const fmt = SessionReportView._guideRmsFormatter(phd2);
 
             content.push({
                 table: {
                     widths: [150, '*'],
                     body: [
                         ['Guide Camera', eq.camera ?? '—'],
-                        ['Pixel Scale', eq.pixelScale != null ? eq.pixelScale + '"/px' : '—'],
+                        ['Pixel Scale', SessionReportView._guidePixelScaleText(eq)],
                         ['Focal Length', eq.focalLength != null ? eq.focalLength + ' mm' : '—'],
                         ['Guide Exposure', eq.exposureMs != null ? (eq.exposureMs / 1000).toFixed(1) + 's' : '—'],
                         ['Mount', eq.mount ?? '—'],
@@ -386,9 +387,9 @@ const SessionReportPdf = {
                         body: [
                             ['Guide Sessions', `${overall.sessionCount} total, ${overall.fullSessionCount} full`],
                             ['Total Guide Frames', overall.totalFrames.toLocaleString()],
-                            ['RMS RA', `${overall.raRms != null ? Phd2LogParser.fmtArcsec(overall.raRms) : '—'} (all: ${Phd2LogParser.fmtArcsec(overall.raRmsAll)})`],
-                            ['RMS Dec', `${overall.decRms != null ? Phd2LogParser.fmtArcsec(overall.decRms) : '—'} (all: ${Phd2LogParser.fmtArcsec(overall.decRmsAll)})`],
-                            ['RMS Total', `${overall.totRms != null ? Phd2LogParser.fmtArcsec(overall.totRms) : '—'} (all: ${Phd2LogParser.fmtArcsec(overall.totRmsAll)})`],
+                            ['RMS RA', `${overall.raRms != null ? fmt(overall.raRms) : '—'} (all: ${fmt(overall.raRmsAll)})`],
+                            ['RMS Dec', `${overall.decRms != null ? fmt(overall.decRms) : '—'} (all: ${fmt(overall.decRmsAll)})`],
+                            ['RMS Total', `${overall.totRms != null ? fmt(overall.totRms) : '—'} (all: ${fmt(overall.totRmsAll)})`],
                             ['Avg Guide Star SNR', Phd2LogParser.fmtSnr(overall.avgSnr)],
                             ['Total Dither Events', String(overall.totalDithers)],
                         ],
@@ -427,18 +428,18 @@ const SessionReportPdf = {
                     }
                     const { raRms, decRms, totRms, totRmsAll, raPeak, decPeak, avgSnr } = s.stats;
                     const totalCell = totRms != null
-                        ? `${Phd2LogParser.fmtArcsec(totRms)} (all: ${Phd2LogParser.fmtArcsec(totRmsAll)})`
-                        : `— (all: ${Phd2LogParser.fmtArcsec(totRmsAll)})`;
+                        ? `${fmt(totRms)} (all: ${fmt(totRmsAll)})`
+                        : `— (all: ${fmt(totRmsAll)})`;
                     const timeRange = Phd2LogParser._sessionTimeRange(s);
                     body.push([
                         `${s.num}${s.incomplete ? ' ⚠' : ''}`,
                         timeRange,
                         String(s.frames.length),
-                        raRms != null ? Phd2LogParser.fmtArcsec(raRms) : '—',
-                        decRms != null ? Phd2LogParser.fmtArcsec(decRms) : '—',
+                        raRms != null ? fmt(raRms) : '—',
+                        decRms != null ? fmt(decRms) : '—',
                         totalCell,
-                        raPeak != null ? Phd2LogParser.fmtArcsec(raPeak) : '—',
-                        decPeak != null ? Phd2LogParser.fmtArcsec(decPeak) : '—',
+                        raPeak != null ? fmt(raPeak) : '—',
+                        decPeak != null ? fmt(decPeak) : '—',
                         Phd2LogParser.fmtSnr(avgSnr),
                     ]);
                     // Same inline annotation as the screen (Issue #255)

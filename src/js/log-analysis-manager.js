@@ -172,13 +172,15 @@ const LogAnalysisManager = {
      * Learns the night's settled guide RMS in imaging pixels, for later
      * nights' bands (Issue #410). Like updateLearnedValues, a deliberate
      * write by the caller: analyze() performs none. Only a night on a
-     * known rig with a settled RMS is learned; loading it again replaces it.
+     * known rig with a settled RMS in arcseconds is learned; loading it
+     * again replaces it.
      */
     async learnGuideRms(fused, context) {
         const rms = fused.metrics && fused.metrics.guideRmsSettled;
         const scale = fused.rmsBands && fused.rmsBands.imagingScale;
         const start = this._nightStart(context.asiairParsed);
-        if (rms == null || !scale || !start) return;
+        // Guide pixels from a log with no pixel scale don't convert (Issue #441)
+        if (rms == null || fused.metrics.guideRmsInPixels || !scale || !start) return;
         await SettingsManager.addLearnedGuideRms({ start, rmsPx: rms / scale });
     },
 

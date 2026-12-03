@@ -148,9 +148,9 @@ const SessionFusion = {
     // ("Guiding Begins at ..."). Both parsers read their timestamp strings
     // with TimeUtils.parseWallClock (ASIAir's "YYYY/MM/DD HH:MM:SS" and
     // PHD2's "YYYY-MM-DD HH:MM:SS"), so times compare across the two logs.
-    // A session without its own pixel scale uses the log's, as the parser
-    // does; a frame with neither is left out rather than read as 1″/px
-    // (Issue #323).
+    // Each frame at its session's pixel scale, as the parser resolved it
+    // (Issue #441); a frame from a log with no scale at all is left out
+    // rather than read as 1″/px (Issue #323).
     _buildGuideIndex(phd2Parsed) {
         const frames = [];
         const drops = [];
@@ -162,7 +162,7 @@ const SessionFusion = {
             const sessionStartMs = start?.getTime() ?? NaN;
             if (Number.isNaN(sessionStartMs)) continue;
             previousStart = start;
-            const pixelScale = session.equipment?.pixelScaleArcsec ?? phd2Parsed.equipment?.pixelScale ?? null;
+            const pixelScale = session.equipment.pixelScaleArcsec;
 
             for (const frame of session.frames) {
                 frames.push({
@@ -444,6 +444,9 @@ const SessionFusion = {
             // calibration.md, prior issue deliveries) rather than
             // introducing a second, subtly different "night RMS".
             guideRmsSettled: (phd2Parsed && phd2Parsed.overall) ? phd2Parsed.overall.totRms : null,
+            // ...in guide pixels for a log with no pixel scale, when no
+            // arcsecond band can judge it (Issue #441)
+            guideRmsInPixels: phd2Parsed ? Phd2LogParser.rmsInPixels(phd2Parsed) : false,
             guideRmsDuringExposures: this.pooledGuideRms(guidedSubs, 'rmsTotal'),
         };
     },

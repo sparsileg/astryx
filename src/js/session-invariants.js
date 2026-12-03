@@ -386,9 +386,10 @@ const SessionInvariants = {
     // frame-to-frame directly — it checks that every session with frames
     // resolved a complete, non-null equipment reading (the structural
     // guarantee #231's per-session bounded header scan is supposed to
-    // provide). A session with frames but no resolved scale/binning means
-    // the header scan failed to find one, which is the failure mode this
-    // invariant exists to catch.
+    // provide). The scale is resolved from the header, the session before
+    // or the log (Issue #441), so a session with frames but no resolved
+    // scale/binning means the log has neither, which is the failure mode
+    // this invariant exists to catch.
     _checkI9(fusedSession, phd2Parsed) {
         if (!phd2Parsed) return null;
         const incomplete = phd2Parsed.sessions
@@ -402,7 +403,7 @@ const SessionInvariants = {
             tolerance: 0,
             passed: incomplete.length === 0,
             severity: 'critical',
-            impact: 'A session with frames but no resolved equipment means RMS for those frames used a fallback or wrong pixel scale.',
+            impact: 'A session with frames but no resolved equipment has its RMS in guide pixels (no pixel scale) or an unknown binning.',
         });
     },
 

@@ -73,6 +73,9 @@ const SessionDetectors = {
                 + '(cable snag, clutch slip, balance).');
         }
 
+        // The guide pixel scale, when the log doesn't state it (Issue #441)
+        if (phd2Parsed && phd2Parsed.equipment) notes.push(...this._pixelScaleNotes(phd2Parsed));
+
         if (asiairParsed) {
             const points = this._focusDriftPoints(asiairParsed).length;
             const minPoints = APP_CONFIG.LOG_ANALYSIS.FOCUS_DRIFT_MIN_POINTS;
@@ -80,6 +83,35 @@ const SessionDetectors = {
                 notes.push(`${points} successful autofocus run(s) with a temperature reading: too few for a focus/temperature `
                     + `coefficient, which needs ${minPoints}.`);
             }
+        }
+        return notes;
+    },
+
+    // Where the guide pixel scale came from when the log doesn't state it
+    // (Issue #441): worked out from the guide camera, taken from the
+    // session before, or not known at all, when the RMS is in guide pixels
+    _pixelScaleNotes(phd2Parsed) {
+        const eq = phd2Parsed.equipment;
+        if (eq.pixelScale === null) {
+            return ['The guide log states no pixel scale, nor the guide camera\'s pixel size, binning and focal length to work it out, '
+                + 'so guiding RMS is in guide-camera pixels and isn\'t judged against the arcsecond limits (RMS bands, peak spikes, Dec/RA ratio).'];
+        }
+        const notes = [];
+        if (eq.pixelScaleSource === 'computed') {
+            notes.push(`The guide log states no pixel scale; ${eq.pixelScale.toFixed(2)}"/px is worked out from the guide camera's `
+                + 'pixel size × binning ÷ focal length.');
+        }
+        const sessionsBySource = source => phd2Parsed.sessions.filter(s => s.equipment.pixelScaleSource === source).map(s => s.num);
+        const computed = sessionsBySource('computed');
+        if (computed.length > 0 && eq.pixelScaleSource !== 'computed') {
+            notes.push(`Guide session${computed.length > 1 ? 's' : ''} ${computed.join(', ')} state${computed.length > 1 ? '' : 's'} no pixel scale; `
+                + 'it is worked out from the guide camera\'s pixel size × binning ÷ focal length.');
+        }
+        const previous = sessionsBySource('previousSession');
+        if (previous.length > 0) {
+            const many = previous.length > 1;
+            notes.push(`Guide session${many ? 's' : ''} ${previous.join(', ')} state${many ? '' : 's'} no pixel scale `
+                + `and give${many ? '' : 's'} nothing to work it out from; the session before's is used.`);
         }
         return notes;
     },
@@ -223,6 +255,8 @@ const SessionDetectors = {
     D8_elevatedGuiding(fusedSession) {
         const rms = fusedSession.metrics && fusedSession.metrics.guideRmsSettled;
         if (rms === null || rms === undefined) return [];
+        // Guide pixels, from a log with no pixel scale: no band to judge them by (Issue #441)
+        if (fusedSession.metrics.guideRmsInPixels) return [];
 
         // One set of RMS bands for the guide log and the night (Issue #439),
         // scaled to the night's rig (Issue #410)

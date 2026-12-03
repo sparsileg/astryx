@@ -456,6 +456,11 @@ const APP_CONFIG = {
     GUIDE_RMS_REFERENCE_MEDIAN:      1.12,  // arcsec
     GUIDE_RMS_LEARNED_MIN_NIGHTS:    5,
 
+    // A pixel scale in "/px is this × pixel size (µm) × binning ÷ focal
+    // length (mm): arcseconds per radian over 1000, µm to mm. Works out a
+    // guide log's scale when PHD2 doesn't state it (Issue #441)
+    ARCSEC_PER_RADIAN_UM_PER_MM: 206.265,
+
     // D11's slow-AF flag is LOG_ANALYSIS.AF_DURATION_OUTLIER_FACTOR × the
     // reference median AF_DURATION_TYPICAL_S until this many nights on the
     // same telescope and sensor are learned, then × that rig's own median

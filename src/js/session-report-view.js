@@ -164,7 +164,7 @@ const SessionReportView = {
     _buildVerdictHtml(fs, context) {
         const m = fs.metrics;
         const bySeverity = this._findingCounts(fs, context);
-        const rms = m.guideRmsSettled != null ? Phd2LogParser.fmtArcsec(m.guideRmsSettled) : '—';
+        const rms = m.guideRmsSettled != null ? Phd2LogParser.fmtRms(m.guideRmsSettled, m.guideRmsInPixels) : '—';
         const mismatchNote = m.ditherCountMismatch ? ' <span class="session-report-muted">(dither count mismatch — see Data Quality)</span>' : '';
         const rmsUnreliableNote = m.guideRmsUnreliable ? ' <span class="session-report-muted">(frame/duration mismatch — see Data Quality)</span>' : '';
 
@@ -787,6 +787,8 @@ const SessionReportView = {
         }
         const phd2 = context.phd2Parsed;
         const overall = phd2.overall;
+        // In guide pixels for a log with no pixel scale (Issue #441)
+        const fmt = this._guideRmsFormatter(phd2);
 
         let html = `<h4 class="session-report-section">Guiding Analysis</h4>`;
 
@@ -796,7 +798,7 @@ const SessionReportView = {
         <table class="session-table">
             <tbody>
                 <tr><td>Guide Camera</td><td>${HtmlUtils.escapeHtml(eq.camera ?? '—')}</td></tr>
-                <tr><td>Pixel Scale</td><td>${eq.pixelScale != null ? eq.pixelScale + '"/px' : '—'}</td></tr>
+                <tr><td>Pixel Scale</td><td>${this._guidePixelScaleText(eq)}</td></tr>
                 <tr><td>Focal Length</td><td>${eq.focalLength != null ? eq.focalLength + ' mm' : '—'}</td></tr>
                 <tr><td>Guide Exposure</td><td>${eq.exposureMs != null ? (eq.exposureMs / 1000).toFixed(1) + 's' : '—'}</td></tr>
                 <tr><td>Mount</td><td>${HtmlUtils.escapeHtml(eq.mount ?? '—')}</td></tr>
@@ -815,9 +817,9 @@ const SessionReportView = {
                 <tbody>
                     <tr><td>Guide Sessions</td><td>${overall.sessionCount} total, ${overall.fullSessionCount} full</td></tr>
                     <tr><td>Total Guide Frames</td><td>${overall.totalFrames.toLocaleString()}</td></tr>
-                    <tr><td>RMS RA</td><td>${overall.raRms != null ? Phd2LogParser.fmtArcsec(overall.raRms) : '—'} <span class="session-report-muted">(all: ${Phd2LogParser.fmtArcsec(overall.raRmsAll)})</span></td></tr>
-                    <tr><td>RMS Dec</td><td>${overall.decRms != null ? Phd2LogParser.fmtArcsec(overall.decRms) : '—'} <span class="session-report-muted">(all: ${Phd2LogParser.fmtArcsec(overall.decRmsAll)})</span></td></tr>
-                    <tr><td>RMS Total</td><td>${overall.totRms != null ? Phd2LogParser.fmtArcsec(overall.totRms) : '—'} <span class="session-report-muted">(all: ${Phd2LogParser.fmtArcsec(overall.totRmsAll)})</span></td></tr>
+                    <tr><td>RMS RA</td><td>${overall.raRms != null ? fmt(overall.raRms) : '—'} <span class="session-report-muted">(all: ${fmt(overall.raRmsAll)})</span></td></tr>
+                    <tr><td>RMS Dec</td><td>${overall.decRms != null ? fmt(overall.decRms) : '—'} <span class="session-report-muted">(all: ${fmt(overall.decRmsAll)})</span></td></tr>
+                    <tr><td>RMS Total</td><td>${overall.totRms != null ? fmt(overall.totRms) : '—'} <span class="session-report-muted">(all: ${fmt(overall.totRmsAll)})</span></td></tr>
                     <tr><td>Avg Guide Star SNR</td><td>${Phd2LogParser.fmtSnr(overall.avgSnr)}</td></tr>
                     <tr><td>Total Dither Events</td><td>${overall.totalDithers}</td></tr>
                 </tbody>
@@ -862,18 +864,18 @@ const SessionReportView = {
                 }
                 const { raRms, decRms, totRms, totRmsAll, raPeak, decPeak, avgSnr } = s.stats;
                 const totalCell = totRms != null
-                      ? `${Phd2LogParser.fmtArcsec(totRms)} <span class="session-report-muted">(all: ${Phd2LogParser.fmtArcsec(totRmsAll)})</span>`
-                      : `— <span class="session-report-muted">(all: ${Phd2LogParser.fmtArcsec(totRmsAll)})</span>`;
+                      ? `${fmt(totRms)} <span class="session-report-muted">(all: ${fmt(totRmsAll)})</span>`
+                      : `— <span class="session-report-muted">(all: ${fmt(totRmsAll)})</span>`;
                 const timeRange = Phd2LogParser._sessionTimeRange(s);
                 html += `<tr>
                 <td>${s.num}${s.incomplete ? ' ⚠' : ''}</td>
                 <td>${HtmlUtils.escapeHtml(timeRange)}</td>
                 <td>${s.frames.length}</td>
-                <td>${raRms != null ? Phd2LogParser.fmtArcsec(raRms) : '—'}</td>
-                <td>${decRms != null ? Phd2LogParser.fmtArcsec(decRms) : '—'}</td>
+                <td>${raRms != null ? fmt(raRms) : '—'}</td>
+                <td>${decRms != null ? fmt(decRms) : '—'}</td>
                 <td>${totalCell}</td>
-                <td>${raPeak != null ? Phd2LogParser.fmtArcsec(raPeak) : '—'}</td>
-                <td>${decPeak != null ? Phd2LogParser.fmtArcsec(decPeak) : '—'}</td>
+                <td>${raPeak != null ? fmt(raPeak) : '—'}</td>
+                <td>${decPeak != null ? fmt(decPeak) : '—'}</td>
                 <td>${Phd2LogParser.fmtSnr(avgSnr)}</td>
             </tr>`;
                 // Short session (likely pre-imaging acquisition/calibration)
@@ -915,6 +917,7 @@ const SessionReportView = {
     _pierSideText(fs, phd2) {
         const byPier = { East: [], West: [] };
         let excluded = 0;
+        const inPixels = Phd2LogParser.rmsInPixels(phd2);
         for (const s of phd2.sessions) {
             const side = s.geometry && s.geometry.pierSide;
             if (!side || !byPier[side] || !s.stats || s.stats.totRms == null) continue;
@@ -922,16 +925,30 @@ const SessionReportView = {
             const end = Phd2LogParser._parsePhd2Time(s.endTime);
             const imaging = fs.subs.some(sub => sub.startedAt && start && sub.startedAt >= start && (!end || sub.startedAt < end));
             if (!imaging) continue;
-            if (s.stats.totRms >= fs.rmsBands.critical) {
+            if (!inPixels && s.stats.totRms >= fs.rmsBands.critical) {
                 excluded++;
             } else {
                 byPier[side].push(s.stats.totRms);
             }
         }
         if (byPier.East.length === 0 && byPier.West.length === 0) return '';
-        const avg = (arr) => arr.length ? Phd2LogParser.fmtArcsec(arr.reduce((a, b) => a + b, 0) / arr.length) : '—';
+        const avg = (arr) => arr.length ? Phd2LogParser.fmtRms(arr.reduce((a, b) => a + b, 0) / arr.length, inPixels) : '—';
         const excludedNote = excluded > 0 ? ` (${excluded} session${excluded > 1 ? 's' : ''} with critical RMS excluded)` : '';
         return `Pier side (guide sessions while imaging): East ${avg(byPier.East)} (n=${byPier.East.length}) • West ${avg(byPier.West)} (n=${byPier.West.length})${excludedNote}`;
+    },
+
+    // Formats a guide log's RMS: in arcseconds, or in guide pixels for a
+    // log with no pixel scale (Issue #441). Shared with the PDF
+    _guideRmsFormatter(phd2) {
+        const inPixels = Phd2LogParser.rmsInPixels(phd2);
+        return val => Phd2LogParser.fmtRms(val, inPixels);
+    },
+
+    // The guide pixel scale, saying when it was worked out rather than
+    // stated in the log (Issue #441). Shared with the PDF
+    _guidePixelScaleText(eq) {
+        if (eq.pixelScale == null) return '— (not in the log; RMS in guide pixels)';
+        return eq.pixelScaleSource === 'computed' ? `${eq.pixelScale.toFixed(2)}"/px (worked out)` : `${eq.pixelScale}"/px`;
     },
 
     // Imaging-sensor plate scale ("/px) on the night, from the matched

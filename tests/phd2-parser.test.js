@@ -145,3 +145,70 @@ test('A damaged guide log never throws: empty, cut at any line or mid-line, a li
         }
     }
 });
+
+// Issue #441: a guide pixel scale is never guessed. It is the one the
+// session states, else worked out from the camera's pixel size, binning and
+// focal length, else the session before's; with none, RMS is in guide pixels
+const SCALE_1 = 'Pixel scale = 6.29 arc-sec/px, Binning = 1, Focal length = 123 mm';
+const SCALE_2 = 'Pixel scale = 12.58 arc-sec/px, Binning = 2, Focal length = 123 mm';
+const worked = (umBinMm) => 206.265 * umBinMm[0] * umBinMm[1] / umBinMm[2];
+
+test('A pixel scale the session states is used as stated (Issue #441)', () => {
+    const { sessions, equipment } = Phd2LogParser.parse(LOG);
+    assert.deepStrictEqual(plain(sessions.map(s => [s.equipment.pixelScaleArcsec, s.equipment.pixelScaleSource])),
+        [[6.29, 'log'], [12.58, 'log']]);
+    assert.deepStrictEqual(plain([equipment.pixelScale, equipment.pixelScaleSource]), [6.29, 'log']);
+    assert.strictEqual(Phd2LogParser.rmsInPixels({ equipment }), false);
+});
+
+test('A missing pixel scale is worked out from pixel size, binning and focal length (Issue #441)', () => {
+    const log = LOG.replace(SCALE_1, 'Binning = 1, Focal length = 123 mm').replace(SCALE_2, 'Binning = 2, Focal length = 123 mm');
+    const { sessions, equipment } = Phd2LogParser.parse(log);
+    close(sessions[0].equipment.pixelScaleArcsec, worked([3.8, 1, 123]), 'session 1');
+    close(sessions[1].equipment.pixelScaleArcsec, worked([3.8, 2, 123]), 'session 2');
+    assert.strictEqual(sessions[0].equipment.pixelScaleArcsec.toFixed(2), '6.37');
+    assert.deepStrictEqual(plain(sessions.map(s => s.equipment.pixelScaleSource)), ['computed', 'computed']);
+    close(equipment.pixelScale, worked([3.8, 1, 123]), 'log');
+    assert.strictEqual(equipment.pixelScaleSource, 'computed');
+    close(sessions[0].stats.raRms, 0.2 * worked([3.8, 1, 123]), 'session 1 RA');
+});
+
+test('A session with nothing to work its scale out from takes the session before\'s (Issue #441)', () => {
+    const log = LOG.replace(SCALE_2, 'Binning = 2')
+        .split('\n').map((line, i) => i === 177 ? line.replace(', pixel size = 3.8 um', '') : line).join('\n');
+    const { sessions } = Phd2LogParser.parse(log);
+    assert.deepStrictEqual(plain(sessions.map(s => [s.equipment.pixelScaleArcsec, s.equipment.pixelScaleSource])),
+        [[6.29, 'log'], [6.29, 'previousSession']]);
+    close(sessions[1].stats.raRms, 0.2 * 6.29, 'session 2 RA');
+});
+
+// No pixel scale, pixel size or focal length anywhere in the log
+const UNSCALED = LOG.replace(SCALE_1, 'Binning = 1').replace(SCALE_2, 'Binning = 2').replace(/, pixel size = 3\.8 um/g, '');
+
+test('A log with no pixel scale at all keeps its RMS in guide pixels and judges none of it (Issue #441)', () => {
+    const { sessions, equipment, overall, anomalies } = Phd2LogParser.parse(UNSCALED);
+    assert.strictEqual(equipment.pixelScale, null);
+    assert.strictEqual(equipment.pixelScaleSource, null);
+    assert.deepStrictEqual(plain(sessions.map(s => s.equipment.pixelScaleArcsec)), [null, null]);
+    assert.strictEqual(Phd2LogParser.rmsInPixels({ equipment }), true);
+    close(sessions[0].stats.raRms, 0.2, 'session 1 RA, px');
+    close(sessions[1].stats.raRms, 0.2, 'session 2 RA, px');
+    close(overall.raRms, 0.2, 'night RA, px');
+    // A band of 1 px would be judged elevated in arcseconds; in pixels it isn't judged
+    const tight = { elevated: 0.01, high: 0.015, critical: 0.02, imagingScale: null, learnedNights: 0 };
+    const judged = Phd2LogParser._detectAnomalies(sessions, null, tight);
+    assert.deepStrictEqual(plain(judged.filter(a => /rms|peak/i.test(a.type))), []);
+    assert.deepStrictEqual(plain(anomalies.filter(a => /rms|peak/i.test(a.type))), []);
+    close(Phd2LogParser._computeOverall(sessions, equipment, tight).raRms, 0.2, 'night RA kept in px');
+    assert.strictEqual(Phd2LogParser.fmtRms(0.2, true), '0.20 px');
+});
+
+test('A pixel scale, pixel size, binning or focal length of 0 counts as missing (Issue #441)', () => {
+    const zeroScale = Phd2LogParser.parse(LOG.replace(SCALE_1, 'Pixel scale = 0.00 arc-sec/px, Binning = 1, Focal length = 123 mm'));
+    assert.strictEqual(zeroScale.sessions[0].equipment.pixelScaleSource, 'computed');
+    close(zeroScale.sessions[0].equipment.pixelScaleArcsec, worked([3.8, 1, 123]), 'zero scale');
+    const allZero = Phd2LogParser.parse(UNSCALED.replace('Binning = 1', 'Pixel scale = 0 arc-sec/px, Binning = 0, Focal length = 0 mm'));
+    assert.strictEqual(allZero.equipment.pixelScale, null);
+    assert.strictEqual(allZero.sessions[0].equipment.binning, null);
+    assert.strictEqual(Phd2LogParser.computedPixelScale(3.8, 1, null), null);
+});
