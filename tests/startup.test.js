@@ -16,6 +16,7 @@ const document = { readyState: 'loading', addEventListener: () => {} };
 const window = { location: { hash: '' } };
 const context = loadApp(['js/config.js', 'js/app.js'], [], { globals: { document, window } });
 const App = get(context, 'App');
+const realLoadView = App.loadView;
 
 const toasts = [];
 context.UIManager = { showToast: (message, type) => toasts.push({ message, type }) };
@@ -28,6 +29,15 @@ test('A stray % after the view name opens the view instead of stopping start-up 
         App.route();
     }
     assert.deepStrictEqual(loaded, ['todo', 'todo', 'todo']);
+});
+
+test('An unknown view name sends the app to Target Selection (Issue #445)', () => {
+    context.Log = { debug: () => {} };
+    document.getElementById = () => ({});
+    window.location.hash = '#no-such-view';
+    App.currentView = null;
+    realLoadView.call(App, 'no-such-view');
+    assert.strictEqual(window.location.hash, '#target-select');
 });
 
 test('A failed start-up step shows a toast and the next step still runs (Issue #356)', async () => {
