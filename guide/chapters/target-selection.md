@@ -162,10 +162,13 @@ the Visibility filter uses. If a target never gets high enough, the section
 says "Not observable with current criteria".
 
 **Minor planets** (Ceres, Vesta, Apophis and the other 10 in the Minor
-Planet catalog) move against the stars from night to night, and Astryx
-doesn't work out their positions yet. Their Right Ascension and Declination
-read "Changes nightly", and the Observability section says so in place of
-the Best Month. You can still pin them, put them on your To Do List, and add
+Planet catalog) move against the stars from night to night. In the desktop
+app, Target Details works out where one is now, from its orbit at the Minor
+Planet Center (fetched again once a day; offline, the saved one is used):
+its Right Ascension and Declination, its altitude and azimuth from your
+location, the orbit's epoch, and how far to trust the position. Without an
+orbit, and in the web app for now, they read "Changes nightly". The
+Observability section says so in place of the Best Month. You can still pin them, put them on your To Do List, and add
 them to an Imaging Program, but Best Months, the Target Optimizer, the
 Sequence Planner, Daily Visibility, Yearly Observability and the Viewfinder
 leave them out: selecting one doesn't make it the Current Target.

@@ -738,6 +738,10 @@ input[type="number"] {
   word-break: break-word;
 }
 
+.detail-item[hidden] {
+  display: none;
+}
+
 /* A note in place of values that can't be worked out (Issue #374) */
 .detail-note {
   margin: 0;

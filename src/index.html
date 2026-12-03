@@ -900,7 +900,21 @@
                 <span class="detail-label">Declination:</span>
                 <span class="detail-value" id="detail-dec"></span>
               </div>
+              <!-- A minor planet's computed position (Issue #462) -->
+              <div class="detail-item" id="detail-position-time-row" hidden>
+                <span class="detail-label">Position At:</span>
+                <span class="detail-value" id="detail-position-time"></span>
+              </div>
+              <div class="detail-item" id="detail-altaz-row" hidden>
+                <span class="detail-label">Altitude / Azimuth:</span>
+                <span class="detail-value" id="detail-altaz"></span>
+              </div>
+              <div class="detail-item" id="detail-orbit-row" hidden>
+                <span class="detail-label">Orbit:</span>
+                <span class="detail-value" id="detail-orbit"></span>
+              </div>
             </div>
+            <p class="detail-note" id="detail-position-note" hidden></p>
           </div>
 
           <!-- Observability Section -->
@@ -2605,6 +2619,8 @@
       <script src="js/astro-moon.js"></script>
       <script src="js/astro-sun.js"></script>
       <script src="js/astro-target.js"></script>
+      <script src="js/astro-minor-planet.js"></script>
+      <script src="js/minor-planet-orbits.js"></script>
       <script src="js/target-filter.js"></script>
       <script src="js/target-search.js"></script>
       <script src="js/yearly-observability-view.js"></script>

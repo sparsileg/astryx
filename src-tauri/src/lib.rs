@@ -201,6 +201,8 @@ pub fn run() {
             commands::backup::write_backup_file,
             commands::backup::prune_backups,
             commands::backup::restore_stores,
+            // Minor planet orbits (Issue #462)
+            commands::minor_planets::fetch_mpc_orbit,
             // Tutorial Progress
             commands::tutorial_progress::get_tutorial_progress,
             commands::tutorial_progress::save_tutorial_progress,

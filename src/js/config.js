@@ -97,6 +97,12 @@ const APP_CONFIG = {
     // the object is: minor planets move night to night. Search and Object
     // Detail show them; Best Months and the planning views leave them out (Issue #374)
     NO_FIXED_POSITION_TYPES: ['MPLAN'],
+    // Minor planet orbits from the Minor Planet Center (Issue #462): a saved
+    // orbit is fetched again once it's this old; offline, it's used as it is
+    MINOR_PLANET_ORBIT_CACHE_MS: 24 * 60 * 60 * 1000,
+    MINOR_PLANET_ORBIT_KEY_PREFIX: 'mpcOrbit:',    // localStorage key, before the designation
+    // Closer than this, a two-body position is flagged approximate (Issue #462)
+    MINOR_PLANET_CLOSE_APPROACH_AU: 0.05,
     // Sky quality model (astro-sun.js), a heuristic ranking aid, not
     // photometry; magnitudes are mag/arcsec² (Issue #422)
     SKY_QUALITY_MODEL: {

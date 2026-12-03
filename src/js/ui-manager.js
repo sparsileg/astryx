@@ -1682,10 +1682,14 @@ const UIManager = {
 
         $('detail-other').textContent = target.other || '—';
         $('detail-catalogue').textContent = target.catalogue || '—';
+        // A position still to come from an earlier object is not this one's
+        const positionRequest = this._minorPlanetPositionRequest = {};
         if (!hasFixedPosition(target)) {
-            // The catalogue's RA/Dec is a placeholder (Issue #374)
-            $('detail-ra').textContent = 'Changes nightly';
-            $('detail-dec').textContent = 'Changes nightly';
+            // The catalogue's RA/Dec is a placeholder (Issue #374); the
+            // position is worked out from the orbit (Issue #462)
+            $('detail-ra').textContent = 'Fetching the orbit…';
+            $('detail-dec').textContent = 'Fetching the orbit…';
+            this.showMinorPlanetPosition(target, root, positionRequest);
         } else {
             $('detail-ra').textContent = (target.ra != null && target.dec != null) ? UIManager.formatRA(target.ra, target.dec) : '—';
             $('detail-dec').textContent = (target.ra != null && target.dec != null) ? UIManager.formatDec(target.ra, target.dec) : '—';
@@ -1696,6 +1700,46 @@ const UIManager = {
         $('detail-mag').textContent = target.mag || '—';
         $('detail-subr').textContent = target.subr || '—';
         this.populateObservabilitySection(target, root);
+    },
+
+    /**
+     * A minor planet's RA/Dec and altitude/azimuth now, from its orbit, with
+     * the orbit's epoch and how far to trust the position (Issue #462)
+     */
+    async showMinorPlanetPosition(target, root, positionRequest) {
+        const $ = (id) => root.querySelector('#' + id);
+        const { orbit, fetchedAt, note } = await MinorPlanetOrbits.get(target);
+        if (this._minorPlanetPositionRequest !== positionRequest) return;
+
+        const notes = note ? [note] : [];
+        if (!orbit) {
+            $('detail-ra').textContent = 'Changes nightly';
+            $('detail-dec').textContent = 'Changes nightly';
+        } else {
+            const now = new Date();
+            const jd = dateToJD(now);
+            const location = DataManager.getLocation(SettingsManager.getSelectedLocation());
+            const position = getMinorPlanetPosition(orbit, jd, location);  // geocentric without a location
+            $('detail-ra').textContent = UIManager.formatRA(position.ra, position.dec);
+            $('detail-dec').textContent = UIManager.formatDec(position.ra, position.dec);
+            $('detail-position-time').textContent = location
+                ? `${TimeUtils.formatLocalTimeWithDate(now, location)}, from ${SettingsManager.getSelectedLocation()}`
+                : `${MinorPlanetOrbits.formatUTC(now.getTime())}, from the Earth's centre`;
+            $('detail-position-time-row').hidden = false;
+            if (location) {
+                const { altitude, azimuth } = getAltAz(jd, position.ra, position.dec, location.latitude, location.longitude);
+                $('detail-altaz').textContent = `${altitude.toFixed(1)}° / ${azimuth.toFixed(1)}°`;
+                $('detail-altaz-row').hidden = false;
+            }
+            $('detail-orbit').textContent = `Minor Planet Center, epoch ${jdToDate(orbit.epochJD).toISOString().slice(0, 10)}, fetched ${MinorPlanetOrbits.formatUTC(fetchedAt)}`;
+            $('detail-orbit-row').hidden = false;
+            notes.push(position.approximate
+                ? `${position.distance.toFixed(3)} AU from the Earth: this two-body position is approximate this close; check it against JPL Horizons.`
+                : 'A two-body position from the orbit, good to about an arcminute for months around its epoch.');
+        }
+        const noteElement = $('detail-position-note');
+        noteElement.textContent = notes.join(' ');
+        noteElement.hidden = false;
     },
 
     /**
@@ -1726,7 +1770,7 @@ const UIManager = {
 
         // No position, so nothing to work out (Issue #374)
         if (!hasFixedPosition(target)) {
-            observabilitySection.innerHTML = `<p class="detail-note">Its position changes nightly and isn't computed yet, so Best Months, the Optimizer, the Sequence Planner, Daily Visibility, Yearly Observability and the Viewfinder leave it out.</p>`;
+            observabilitySection.innerHTML = `<p class="detail-note">Its position changes nightly and is worked out only here so far, so Best Months, the Optimizer, the Sequence Planner, Daily Visibility, Yearly Observability and the Viewfinder leave it out.</p>`;
             return;
         }
 

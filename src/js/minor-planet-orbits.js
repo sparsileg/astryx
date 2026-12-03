@@ -1,0 +1,104 @@
+/**
+ * minor-planet-orbits.js
+ * Minor planet orbits from the Minor Planet Center, fetched when a minor
+ * planet is looked at and saved for a day (Issue #462). An orbit that can't
+ * be refreshed is used as saved, with a note; with none saved, there's no
+ * position. Saved in localStorage, which both the web app and the desktop
+ * app's webview keep.
+ *
+ * The MPC's get-orb API takes a GET with a JSON body, which a webview's
+ * fetch can't send, so the desktop app asks through its fetch_mpc_orbit
+ * command and the web app can't ask at all yet.
+ */
+
+const MinorPlanetOrbits = {
+
+    /** The MPC designation for a catalogue minor planet: "MP 4" is 4 */
+    designation(target) {
+        return target.object.match(/\d+$/)?.[0] ?? target.common;
+    },
+
+    /**
+     * The orbit for a target, fresh or saved.
+     * @returns {Promise<Object>} { orbit, fetchedAt (ms), note }: orbit is
+     *   null when there's none; note says why, or that a saved one is used
+     */
+    async get(target) {
+        const designation = this.designation(target);
+        const saved = this._load(designation);
+        if (saved && Date.now() - saved.fetchedAt < APP_CONFIG.MINOR_PLANET_ORBIT_CACHE_MS) {
+            return { ...saved, note: null };
+        }
+        let problem;
+        try {
+            const orbit = this.parse(await this._request(designation));
+            if (orbit) {
+                const fresh = { orbit, fetchedAt: Date.now() };
+                this._save(designation, fresh);
+                return { ...fresh, note: null };
+            }
+            problem = `The Minor Planet Center has no orbit for ${designation}`;
+        } catch (e) {
+            console.warn(`MinorPlanetOrbits: fetching ${designation} failed:`, e);
+            problem = `The Minor Planet Center couldn't be reached (${e.message ?? e})`;
+        }
+        if (saved) {
+            return { ...saved, note: `${problem}: using the orbit saved ${this.formatUTC(saved.fetchedAt)}` };
+        }
+        return { orbit: null, fetchedAt: null, note: `${problem}, and none is saved` };
+    },
+
+    /**
+     * The elements in a get-orb response (an array whose first item holds
+     * mpc_orb), or null when it has none Astryx can use
+     * @returns {Object|null} { name, orbitType, a, e, i, node, argperi,
+     *   meanAnomaly (AU, degrees), epochJD (TT) }
+     */
+    parse(response) {
+        const orb = response?.[0]?.mpc_orb?.[0];
+        const kep = orb?.KEP;
+        if (!kep || orb.epoch_data?.timeform !== 'MJD' || orb.epoch_data.timesystem !== 'TDT'
+            || orb.system_data?.refsys !== 'Ecliptic') return null;
+        const value = name => kep.coefficient_values[kep.coefficient_names.indexOf(name)];
+        const elements = {
+            a: value('a'), e: value('e'), i: value('i'), node: value('node'),
+            argperi: value('argperi'), meanAnomaly: value('mean_anomaly'),
+            epochJD: orb.epoch_data.epoch + MJD_OFFSET,
+        };
+        if (!Object.values(elements).every(Number.isFinite) || elements.a <= 0
+            || elements.e < 0 || elements.e >= 1) return null;
+        return {
+            name: orb.designation_data?.name ?? '',
+            orbitType: orb.categorization?.orbit_type_str ?? '',
+            ...elements,
+        };
+    },
+
+    /** "2026-12-03 17:12 UTC" */
+    formatUTC(ms) {
+        return new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+    },
+
+    async _request(designation) {
+        if (!window.__TAURI__) {
+            throw new Error('the web app can\'t ask it for orbits yet; the desktop app can');
+        }
+        return JSON.parse(await window.__TAURI__.core.invoke('fetch_mpc_orbit', { designation }));
+    },
+
+    _load(designation) {
+        try {
+            return JSON.parse(localStorage.getItem(APP_CONFIG.MINOR_PLANET_ORBIT_KEY_PREFIX + designation));
+        } catch (e) {
+            return null;
+        }
+    },
+
+    _save(designation, record) {
+        try {
+            localStorage.setItem(APP_CONFIG.MINOR_PLANET_ORBIT_KEY_PREFIX + designation, JSON.stringify(record));
+        } catch (e) {
+            console.warn('MinorPlanetOrbits: failed to save an orbit:', e);
+        }
+    },
+};

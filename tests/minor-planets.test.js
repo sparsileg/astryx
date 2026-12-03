@@ -25,6 +25,8 @@ const context = loadApp([
     'js/astro-moon.js',
     'js/astro-sun.js',
     'js/astro-target.js',
+    'js/astro-minor-planet.js',
+    'js/minor-planet-orbits.js',
     'js/target-search.js',
     'js/todo-view.js',
     'js/seqplan-view.js',
@@ -51,6 +53,7 @@ Object.assign(context, {
     },
     setTimeout,
     localStorage: { setItem: () => {}, getItem: () => null, removeItem: () => {} },
+    window: {},
 });
 Object.assign(UIManager, {
     showToast: (message, type) => toasts.push([message, type]),
@@ -141,10 +144,13 @@ test('The To Do List gives a minor planet no times and lists it as not observabl
     assert.match(observable[0].timesText, /^Rise: .+, Set: .+$/);
 });
 
-test('Object Detail shows no position or observability for a minor planet (Issue #374)', () => {
+test('Object Detail shows no observability for a minor planet, nor a position without its orbit (Issues #374, #462)', async () => {
     const elements = {};
     const root = { querySelector: selector => (elements[selector] ??= { textContent: '', innerHTML: '' }) };
     UIManager.populateObjectDetail(CERES, root);
+    // The web app can't fetch an orbit (Issue #462)
+    await UIManager.showMinorPlanetPosition(CERES, root, UIManager._minorPlanetPositionRequest);
+    assert.match(elements['#detail-position-note'].textContent, /the web app can't ask it for orbits yet/);
     assert.strictEqual(elements['#detail-ra'].textContent, 'Changes nightly');
     assert.strictEqual(elements['#detail-dec'].textContent, 'Changes nightly');
     assert.match(elements['#target-detail-observability'].innerHTML, /position changes nightly/);
