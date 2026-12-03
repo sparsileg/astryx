@@ -12,6 +12,7 @@ const UIManager = {
     init() {
         this.setupThemeSelector();
         this.setupFontSizeSelector();
+        this.setupWindowSizeSelector();
         this.setupSystemMenu();
         this.setupModalCloseHandlers();
         this.initializeSidebarLocationDropdown();
@@ -78,6 +79,89 @@ const UIManager = {
             dropdown.classList.remove('open');
             await SettingsManager.updateFontSize(Number(item.dataset.value));
         });
+    },
+
+    /**
+     * Setup the Window Size dropdown: desktop only, since a web page can't
+     * resize its own browser window (Issue #357)
+     */
+    setupWindowSizeSelector() {
+        const row = document.getElementById('window-size-row');
+        const trigger = document.getElementById('window-size-dropdown-trigger');
+        const dropdown = document.getElementById('window-size-dropdown');
+        const menu = document.getElementById('window-size-dropdown-menu');
+        const label = document.getElementById('window-size-dropdown-label');
+        if (!window.__TAURI__ || !row || !trigger || !dropdown || !menu || !label) return;
+
+        row.hidden = false;
+
+        // The label reads "Window size" at start-up, then shows the window's
+        // size from the first resize (a preset or a drag) or after a delay,
+        // whichever comes first
+        const showSize = () => {
+            clearTimeout(labelTimer);
+            label.textContent = `${window.innerWidth}×${window.innerHeight}`;
+        };
+        const labelTimer = setTimeout(showSize, APP_CONFIG.WINDOW_SIZE_LABEL_DELAY_MS);
+        window.addEventListener('resize', showSize);
+
+        APP_CONFIG.WINDOW_SIZE_PRESETS.forEach((preset, index) => {
+            const item = document.createElement('div');
+            item.className = 'astryx-dropdown-item';
+            item.dataset.value = index;
+            item.textContent = `${preset.label} (${preset.width}×${preset.height})`;
+            menu.appendChild(item);
+        });
+
+        trigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            dropdown.classList.toggle('open');
+        });
+        menu.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const item = e.target.closest('.astryx-dropdown-item');
+            if (!item) return;
+            dropdown.classList.remove('open');
+            this.applyWindowSize(APP_CONFIG.WINDOW_SIZE_PRESETS[Number(item.dataset.value)]);
+        });
+    },
+
+    /**
+     * Resize the desktop window to a preset and centre it. The preset is
+     * capped to the monitor's usable area (less taskbar/panels and the
+     * window's own title bar and borders); only the height is cut when the
+     * screen is short, so the width stays at the preset (Issue #357).
+     * Then sets the preset's font size, saved like a choice from the Font
+     * Size dropdown.
+     * @param {{label: string, width: number, height: number, fontSizePx: number}} preset - sizes in logical px
+     */
+    async applyWindowSize(preset) {
+        const { getCurrentWindow, currentMonitor } = window.__TAURI__.window;
+        const { LogicalSize } = window.__TAURI__.dpi;
+        try {
+            const appWindow = getCurrentWindow();
+            // setSize has no effect on a maximized window
+            if (await appWindow.isMaximized()) await appWindow.unmaximize();
+
+            let width = preset.width;
+            let height = preset.height;
+            const monitor = await currentMonitor();
+            if (monitor) {
+                const scale = monitor.scaleFactor;
+                const inner = await appWindow.innerSize();
+                const outer = await appWindow.outerSize();
+                const usableWidth = (monitor.workArea.size.width - (outer.width - inner.width)) / scale;
+                const usableHeight = (monitor.workArea.size.height - (outer.height - inner.height)) / scale;
+                width = Math.floor(Math.min(width, usableWidth));
+                height = Math.floor(Math.min(height, usableHeight));
+            }
+
+            await appWindow.setSize(new LogicalSize(width, height));
+            await appWindow.center();
+            await SettingsManager.updateFontSize(preset.fontSizePx);
+        } catch (error) {
+            this.showToast(`Could not resize the window: ${error.message ?? error}`, 'error');
+        }
     },
 
     /**

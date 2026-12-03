@@ -195,6 +195,11 @@
     white-space: nowrap;
 }
 
+/* Sidebar rows below the first (window size, location) */
+.sidebar-row-spaced {
+    margin-top: 0.5rem;
+}
+
 .theme-selector select {
     width: 100%;
     padding: 0.5rem;

@@ -58,7 +58,7 @@ const TUTORIAL_SIDEBAR = {
             id: 'theme',
             type: 'callout',
             title: 'Theme',
-            body: `Select the style and color theme of the interface. Astryx includes Dark, Light, Matrix, Flat, and Night themes. The Night theme is designed to preserve your dark adaptation at the telescope. Try different options and select your favorite. It can be changed at any time.<br><br>The list beside it sets the text size for the whole app, from ${APP_CONFIG.FONT_SIZE_MIN_PX} to ${APP_CONFIG.FONT_SIZE_MAX_PX} pixels; ${APP_CONFIG.FONT_SIZE_DEFAULT_PX} is the default.`,
+            body: `Select the style and color theme of the interface. Astryx includes Dark, Light, Matrix, Flat, and Night themes. The Night theme is designed to preserve your dark adaptation at the telescope. Try different options and select your favorite. It can be changed at any time.<br><br>The list beside it sets the text size for the whole app, from ${APP_CONFIG.FONT_SIZE_MIN_PX} to ${APP_CONFIG.FONT_SIZE_MAX_PX} pixels; ${APP_CONFIG.FONT_SIZE_DEFAULT_PX} is the default.${globalThis.__TAURI__ ? '<br><br>The Window Size list below them sets the window to a preset size, from Small for a laptop to Largest for a 4K screen, with a text size to suit it. Once the window has been resized, or after a couple of minutes, it shows the window\'s current width and height.' : ''}`,
             target: '#theme-dropdown',
             position: 'right',
             waitFor: 'next',

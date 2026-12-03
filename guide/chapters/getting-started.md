@@ -212,6 +212,13 @@ at the telescope. **Light** is easier to read indoors, and **Matrix** and
 The list beside it sets the text size, from 8 to 26 pixels. 16 is the
 default; pick a larger size if the text is hard to read on your screen.
 
+In the desktop app, the **Window Size** list below them sets the window to
+a preset size, from **Small** for a laptop to **Largest** for a 4K screen,
+and the text size to one that suits it; you can change the text size
+afterwards. A preset never makes the window bigger than your screen. Once
+you've resized the window, or after a couple of minutes, the list shows the
+window's current width and height.
+
 ## Related
 
 - [Introduction](introduction.md): what each view is for.

@@ -35,6 +35,16 @@ const APP_CONFIG = {
     FONT_SIZE_DEFAULT_PX: 16,
     FONT_SIZE_MIN_PX: 8,
     FONT_SIZE_MAX_PX: 26,
+    // Window Size presets, desktop only (Issue #357): page area in logical px,
+    // and the font size that suits it, applied with it
+    WINDOW_SIZE_PRESETS: [
+        { label: 'Small',   width: 960,  height: 768,  fontSizePx: 9 },
+        { label: 'Medium',  width: 1150, height: 920,  fontSizePx: 12 },
+        { label: 'Large',   width: 1580, height: 1580, fontSizePx: 18 },
+        { label: 'Largest', width: 1820, height: 1820, fontSizePx: 20 },
+    ],
+    // How long the Window Size label reads "Window size" before showing the size
+    WINDOW_SIZE_LABEL_DELAY_MS: 2 * 60 * 1000,
     // Sidebar width range for dragging its edge, in rem so it follows the font size (Issue #285)
     SIDEBAR_MIN_WIDTH_REM: 17.5,
     SIDEBAR_MAX_WIDTH_REM: 30,

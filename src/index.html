@@ -75,7 +75,16 @@
               <div class="astryx-dropdown-menu" id="font-size-dropdown-menu"></div>
             </div>
           </div>
-          <div class="theme-selector" style="margin-top: 0.5rem;">
+          <div class="theme-selector sidebar-row-spaced" id="window-size-row" hidden>
+            <div class="astryx-dropdown" id="window-size-dropdown">
+              <div class="astryx-dropdown-trigger tooltip-host" id="window-size-dropdown-trigger" data-tooltip-key="sb_windowSize">
+                <span id="window-size-dropdown-label">Window size</span>
+                <span class="astryx-dropdown-arrow"> </span>
+              </div>
+              <div class="astryx-dropdown-menu" id="window-size-dropdown-menu"></div>
+            </div>
+          </div>
+          <div class="theme-selector sidebar-row-spaced">
             <div class="astryx-dropdown" id="location-dropdown">
               <div class="astryx-dropdown-trigger tooltip-host" id="location-dropdown-trigger" data-tooltip-key="sb_location">
                 <span id="location-dropdown-label">Select a
@@ -287,7 +296,7 @@
                       <span id="target-filter-catalog-label">No selection</span>
                       <span class="astryx-dropdown-arrow">▼</span>
                     </div>
-                    <div class="astryx-dropdown-menu" id="target-filter-catalog-menu">
+                    <div class="astryx-dropdown-menu astryx-dropdown-menu--fit-content" id="target-filter-catalog-menu">
                       <div style="display: flex; gap: 0.5rem; padding: 0.5rem; border-bottom: 1px solid var(--border-color);">
                         <button type="button" class="btn-secondary btn-sm" id="catalog-select-all">Select All</button>
                         <button type="button" class="btn-secondary btn-sm" id="catalog-select-none">Select None</button>
@@ -306,7 +315,7 @@
                       <span id="target-filter-type-label">No selection</span>
                       <span class="astryx-dropdown-arrow">▼</span>
                     </div>
-                    <div class="astryx-dropdown-menu" id="target-filter-type-menu">
+                    <div class="astryx-dropdown-menu astryx-dropdown-menu--fit-content" id="target-filter-type-menu">
                       <div style="display: flex; gap: 0.5rem; padding: 0.5rem; border-bottom: 1px solid var(--border-color);">
                         <button type="button" class="btn-secondary btn-sm" id="type-select-all">Select All</button>
                         <button type="button" class="btn-secondary btn-sm" id="type-select-none">Select None</button>

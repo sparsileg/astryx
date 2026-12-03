@@ -55,6 +55,15 @@
     z-index: 1000;
 }
 
+/* A menu whose options are longer than its trigger is wide: grows to the
+   longest option instead of cutting it off, never past the window (Issue #357) */
+.astryx-dropdown-menu--fit-content {
+    right: auto;
+    min-width: 100%;
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+}
+
 .astryx-dropdown.open .astryx-dropdown-menu {
     display: block;
 }
