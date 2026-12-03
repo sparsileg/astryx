@@ -394,6 +394,15 @@ const ToDoView = {
 
         // Calculate rise/set times for each target
         toDoTargets.forEach(target => {
+            // No position, so no rise or set: listed as not observable (Issue #374)
+            if (!hasFixedPosition(target)) {
+                notObservable.push({
+                    target: target, riseJD: dawnJD, setJD: dawnJD, riseTime: 'N/A', setTime: 'N/A',
+                    timesText: 'position changes nightly, not computed', darkHours: 0, isCircumpolar: false
+                });
+                return;
+            }
+
             // Clearing the horizon profile too, as Daily Visibility does with Horizon ticked (Issue #375)
             // The longest stretch in the night, as the Optimizer and Daily Visibility take it (Issue #380)
             const { riseJD, setJD } = findLongestNightVisibility(duskJD, dawnJD, target.ra, target.dec,
@@ -428,6 +437,7 @@ const ToDoView = {
                 setJD: setJD || dawnJD,
                 riseTime: riseTimeStr,
                 setTime: setTimeStr,
+                timesText: `Rise: ${riseTimeStr}, Set: ${setTimeStr}`,
                 darkHours: darkHours,
                 isCircumpolar: isCircumpolar
             };
@@ -515,7 +525,7 @@ const ToDoView = {
                 return `
         <span class="todo-target-item">
             <a href="#" class="todo-target-link${pinnedClass}" data-target-id="${HtmlUtils.escapeHtml(info.target.object)}">
-                ${icon}${pinIcon}${HtmlUtils.escapeHtml(displayName)} - Rise: ${info.riseTime}, Set: ${info.setTime}
+                ${icon}${pinIcon}${HtmlUtils.escapeHtml(displayName)} - ${info.timesText}
             </a>
             <button class="btn-remove-todo" data-target-id="${HtmlUtils.escapeHtml(info.target.object)}">
                 Remove
@@ -544,7 +554,7 @@ const ToDoView = {
                 return `
         <span class="todo-target-item">
             <a href="#" class="todo-target-link${pinnedClass}" data-target-id="${HtmlUtils.escapeHtml(info.target.object)}">
-                ${icon}${pinIcon}${HtmlUtils.escapeHtml(displayName)} - Rise: ${info.riseTime}, Set: ${info.setTime}
+                ${icon}${pinIcon}${HtmlUtils.escapeHtml(displayName)} - ${info.timesText}
             </a>
             <button class="btn-remove-todo" data-target-id="${HtmlUtils.escapeHtml(info.target.object)}">
                 Remove

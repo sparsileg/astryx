@@ -161,6 +161,15 @@ location: high in the sky around midnight, with plenty of dark hours.
 the Visibility filter uses. If a target never gets high enough, the section
 says "Not observable with current criteria".
 
+**Minor planets** (Ceres, Vesta, Apophis and the other 10 in the Minor
+Planet catalog) move against the stars from night to night, and Astryx
+doesn't work out their positions yet. Their Right Ascension and Declination
+read "Changes nightly", and the Observability section says so in place of
+the Best Month. You can still pin them, put them on your To Do List, and add
+them to an Imaging Program, but Best Months, the Target Optimizer, the
+Sequence Planner, Daily Visibility, Yearly Observability and the Viewfinder
+leave them out: selecting one doesn't make it the Current Target.
+
 Close the window with **Close** or the Esc key. The results list is still
 underneath.
 

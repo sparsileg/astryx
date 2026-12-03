@@ -1791,8 +1791,14 @@ const UIManager = {
 
         $('detail-other').textContent = target.other || '—';
         $('detail-catalogue').textContent = target.catalogue || '—';
-        $('detail-ra').textContent = (target.ra != null && target.dec != null) ? UIManager.formatRA(target.ra, target.dec) : '—';
-        $('detail-dec').textContent = (target.ra != null && target.dec != null) ? UIManager.formatDec(target.ra, target.dec) : '—';
+        if (!hasFixedPosition(target)) {
+            // The catalogue's RA/Dec is a placeholder (Issue #374)
+            $('detail-ra').textContent = 'Changes nightly';
+            $('detail-dec').textContent = 'Changes nightly';
+        } else {
+            $('detail-ra').textContent = (target.ra != null && target.dec != null) ? UIManager.formatRA(target.ra, target.dec) : '—';
+            $('detail-dec').textContent = (target.ra != null && target.dec != null) ? UIManager.formatDec(target.ra, target.dec) : '—';
+        }
         $('detail-const').textContent = target.constellation ? (CONSTELLATIONS[target.constellation] || target.constellation) : '—';
         $('detail-size-max').textContent = target.size_max ? `${target.size_max}′` : '—';
         $('detail-size-min').textContent = target.size_min ? `${target.size_min}′` : '—';
@@ -1826,6 +1832,12 @@ const UIManager = {
         const obTitle = root.querySelector('#target-detail-ob-title');
         const obsLocation = SettingsManager.getSelectedLocation();
         obTitle.innerHTML = `Observability from ${HtmlUtils.escapeHtml(obsLocation)}`;
+
+        // No position, so nothing to work out (Issue #374)
+        if (!hasFixedPosition(target)) {
+            observabilitySection.innerHTML = `<p class="detail-note">Its position changes nightly and isn't computed yet, so Best Months, the Optimizer, the Sequence Planner, Daily Visibility, Yearly Observability and the Viewfinder leave it out.</p>`;
+            return;
+        }
 
         // Get current location
         const selectedLocation = SettingsManager.getSelectedLocation();

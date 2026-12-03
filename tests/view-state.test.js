@@ -19,6 +19,7 @@ const context = loadApp([
     'js/utils-time.js',
     'js/astro-core.js',
     'js/astro-sun.js',
+    'js/astro-target.js',
     'js/target-search.js',
     'js/daily-visibility-view.js',
     'js/seqplan-view.js',

@@ -33,7 +33,7 @@ weights:
 
 | Types | Altitude | Transit weight | Dark-hours weight |
 |:--------------------------------|------:|------:|------:|
-| Single and double stars, asterisms | 40° | 0.75 | 0.25 |
+| Stars | 40° | 0.75 | 0.25 |
 | Galaxies, dark and reflection nebulae | 40° | 0.70 | 0.30 |
 | Galaxy clusters, globular and open clusters | 40° | 0.65 | 0.35 |
 | Cluster with nebulosity, planetary nebulae | 30° | 0.60 | 0.40 |
@@ -120,6 +120,11 @@ A target has no Best Month from a location when:
 
 The calculation's results count these as **Not meeting criteria**. They
 still appear in Target Selection, but never pass the Visibility filter.
+
+The 13 minor planets have no Best Month either. They move from night to
+night, and Astryx doesn't work out where they are yet, so Best Months
+leaves them out: they count as neither visible nor not meeting criteria,
+and they never pass the Visibility filter.
 
 ## Using the Best Month
 

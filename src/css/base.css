@@ -719,6 +719,14 @@ input[type="number"] {
   word-break: break-word;
 }
 
+/* A note in place of values that can't be worked out (Issue #374) */
+.detail-note {
+  margin: 0;
+  font-size: 0.9rem;
+  font-style: italic;
+  color: var(--text-secondary);
+}
+
 /* Cascading System Menu Styles - ADD TO base.css */
 
 /* Menu parent with arrow */

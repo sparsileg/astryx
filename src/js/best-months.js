@@ -16,6 +16,12 @@ const BestMonths = {
     _lastRunId: 0,
     _cancelledThrough: 0,
 
+    // A target with no fixed position's results (Issue #374)
+    NO_POSITION_RESULT: {
+        transitResult: { bestMonth: null, peakAltitude: null },
+        visibilityResult: { visibilityStart: null, visibilityEnd: null }
+    },
+
     /** True while a run is in progress or waiting for one */
     get isCalculating() {
         return this._runsPending > 0;
@@ -64,17 +70,23 @@ const BestMonths = {
                 return { cancelled: true };
             }
 
-            // Calculate best month using type-specific altitude thresholds and weighted scoring
-            const transitResult = this.calculateBestMonth(target, location, twilightCache);
-
-            // Calculate visibility window based on dark hours
-            const visibilityResult = this.calculateVisibilityWindow(target, location, minAltitude, minDarkHours, twilightCache);
-            results.push({ transitResult, visibilityResult });
-
-            if (transitResult.bestMonth !== null && visibilityResult.visibilityStart !== null) {
-                visibleCount++;
+            if (!hasFixedPosition(target)) {
+                // No position to score: no results, in either count, and any
+                // an earlier run stored for its placeholder go (Issue #374)
+                results.push(this.NO_POSITION_RESULT);
             } else {
-                notVisibleCount++;
+                // Calculate best month using type-specific altitude thresholds and weighted scoring
+                const transitResult = this.calculateBestMonth(target, location, twilightCache);
+
+                // Calculate visibility window based on dark hours
+                const visibilityResult = this.calculateVisibilityWindow(target, location, minAltitude, minDarkHours, twilightCache);
+                results.push({ transitResult, visibilityResult });
+
+                if (transitResult.bestMonth !== null && visibilityResult.visibilityStart !== null) {
+                    visibleCount++;
+                } else {
+                    notVisibleCount++;
+                }
             }
 
             // Report progress and yield to the event loop periodically so

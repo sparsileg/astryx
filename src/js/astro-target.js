@@ -12,6 +12,19 @@
  */
 
 /**
+ * Whether a target's RA/Dec is where it is. A type in
+ * APP_CONFIG.NO_FIXED_POSITION_TYPES (minor planets) moves night to night,
+ * and the catalogue holds a placeholder for it, so nothing here may be
+ * worked out for it (Issue #374). A record without a type (a saved
+ * reference) keeps its position.
+ * @param {Object} target - a catalogue record, with its type
+ * @returns {boolean}
+ */
+function hasFixedPosition(target) {
+    return !APP_CONFIG.NO_FIXED_POSITION_TYPES.includes((target.type ?? '').toUpperCase());
+}
+
+/**
  * Find when target rises above minimum altitude (and horizon if provided) within search window
  * General-purpose version with explicit start/end times
  * @param {number} startJD - Search window start (Julian Date)

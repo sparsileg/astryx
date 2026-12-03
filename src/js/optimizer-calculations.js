@@ -368,8 +368,9 @@ const OptimizerCalculations = {
             rawTargets = OptimizerView.filterTargetsPool ?? [];
         }
 
-        // Normalize to consistent candidate format
-        return rawTargets.map(target => ({
+        // Normalize to consistent candidate format, leaving out targets with
+        // no fixed position to score (Issue #374)
+        return rawTargets.filter(hasFixedPosition).map(target => ({
             id:         target.object,
             name:       target.object,
             common:     target.common ?? '',

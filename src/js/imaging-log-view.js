@@ -941,6 +941,13 @@ const ImagingLogView = {
                 document.getElementById('session-moon-set').value = TimeUtils.formatLocalTime(jdToDate(moonRiseSet.moonset), location);
             }
 
+            // A target with no fixed position has no angle to work out: the
+            // field stays as it is (Issue #374)
+            if (!hasFixedPosition(target)) {
+                UIManager.showToast('Moon data calculated, but no Angle from Moon: the target\'s position changes nightly', 'info');
+                return;
+            }
+
             // Closest approach while the target is above the global minimum
             // altitude; if it never gets that high, closest approach all night.
             const separation =

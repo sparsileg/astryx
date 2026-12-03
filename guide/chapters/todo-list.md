@@ -58,7 +58,9 @@ in two:
   That applies to targets that never drop below your minimum altitude
   (circumpolar targets) too: on a night with under two hours of
   darkness, nothing is Observable.
-- **Not Observable** holds the rest.
+- **Not Observable** holds the rest. A minor planet is listed there with
+  "position changes nightly, not computed" in place of its times: Astryx
+  doesn't work out where it is yet.
 
 The minimum altitude here is the **Min Altitude** in Settings.
 

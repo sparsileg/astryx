@@ -84,7 +84,7 @@ test('Sessions grouped once give each project its own sessions and integration (
 
 // Best Months over a small catalogue, every calculation stubbed: only the
 // progress it reports is under test
-const bestMonthsContext = loadApp(['js/config.js', 'js/best-months.js']);
+const bestMonthsContext = loadApp(['js/config.js', 'js/best-months.js', 'js/astro-target.js']);
 const { BestMonths } = get(bestMonthsContext, '({ BestMonths })');
 const BEST_MONTHS_TARGETS = 250;
 Object.assign(bestMonthsContext, {
@@ -131,7 +131,7 @@ test('All Locations\' time remaining falls steadily to zero (Issue #318)', async
 
 // Best Months over a stored catalogue that each run reads and writes back
 function bestMonthsStore() {
-    const context = loadApp(['js/config.js', 'js/best-months.js']);
+    const context = loadApp(['js/config.js', 'js/best-months.js', 'js/astro-target.js']);
     const { BestMonths: runs } = get(context, '({ BestMonths })');
     const store = { targets: Array.from({ length: 300 }, (_, i) => ({ object: `T ${i + 1}` })) };
     Object.assign(context, {

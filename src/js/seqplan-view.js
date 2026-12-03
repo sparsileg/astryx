@@ -70,10 +70,17 @@ const SeqPlanView = {
      * Load pinned targets from DataManager
      */
     async loadPinnedTargets() {
-        const pinned = DataManager.getPinnedTargets();
+        // A pinned target with no fixed position has none to plan: its
+        // catalogue record says so (Issue #374)
+        const allPinned = DataManager.getPinnedTargets();
+        const pinned = allPinned.filter(p => hasFixedPosition(DataManager.getTarget(p.name) ?? p));
+        const leftOut = allPinned.filter(p => !pinned.includes(p)).map(p => p.name);
+        if (leftOut.length > 0) {
+            UIManager.showToast(`Left out of the plan, position changes nightly: ${leftOut.join(', ')}`, 'info');
+        }
 
         if (pinned.length === 0) {
-            UIManager.showToast('No pinned targets. Please pin targets first.', 'warning');
+            if (leftOut.length === 0) UIManager.showToast('No pinned targets. Please pin targets first.', 'warning');
             // Nothing left to plan; the unpinned targets' plan goes too (Issue #330)
             this.currentTargets = [];
             this.clearPlan();

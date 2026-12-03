@@ -12,7 +12,9 @@ the best plan it can as soon as it opens; you can then adjust it.
 
 Open **Sequence Planner** in the sidebar. It plans the targets under
 **Pinned Targets** (see [Introduction](introduction.md)); with none pinned,
-Astryx says "No pinned targets. Please pin targets first." When no plan can
+Astryx says "No pinned targets. Please pin targets first." A pinned minor
+planet is left out, with a message naming it: its position changes nightly
+and Astryx doesn't work it out yet. When no plan can
 be made, because nothing is pinned, the Sun doesn't set that night,
 or no pinned target is high enough for long enough, the planner clears the
 old plan and Target Allocation reads "No plan".

@@ -65,18 +65,18 @@ const APP_CONFIG = {
     // Raised when a change to the calculation makes stored Best Months out of
     // date; locations calculated with an earlier one are recalculated at
     // startup (Issue #304: dark hours counted one sample too many; 3, Issue
-    // #370: transit scored against solar midnight, not 00:00 on the clock)
-    BEST_MONTHS_VERSION: 3,
+    // #370: transit scored against solar midnight, not 00:00 on the clock;
+    // 4, Issue #374: minor planets get none, Stars score as single stars)
+    BEST_MONTHS_VERSION: 4,
     // Best Months reports progress and lets the page repaint after this many targets (#318)
     BEST_MONTHS_PROGRESS_EVERY: 100,
     BEST_MONTHS_DAY_SAMPLING_STEP: 3,   // the best month is scored on every third night (#422)
     // Best Months and Yearly Observability score a night by object type: the
     // altitude it counts above, and how transit near midnight weighs against
-    // dark hours. A type not listed takes BEST_MONTHS_DEFAULT_SCORING (#422)
+    // dark hours. A type not listed takes BEST_MONTHS_DEFAULT_SCORING (#422).
+    // Keys are upper case, as getTypeConfiguration looks them up; one row per
+    // type the target database holds (Issue #374)
     BEST_MONTHS_TYPE_SCORING: {
-        '1STAR': { altitude: 40, transitWeight: 0.75, darkHoursWeight: 0.25 },
-        '2STAR': { altitude: 40, transitWeight: 0.75, darkHoursWeight: 0.25 },
-        'ASTER': { altitude: 40, transitWeight: 0.75, darkHoursWeight: 0.25 },
         'BRTNB': { altitude: 30, transitWeight: 0.55, darkHoursWeight: 0.45 },
         'CL+NB': { altitude: 30, transitWeight: 0.60, darkHoursWeight: 0.40 },
         'DRKNB': { altitude: 40, transitWeight: 0.70, darkHoursWeight: 0.30 },
@@ -86,9 +86,14 @@ const APP_CONFIG = {
         'OPNCL': { altitude: 40, transitWeight: 0.65, darkHoursWeight: 0.35 },
         'PLNNB': { altitude: 30, transitWeight: 0.60, darkHoursWeight: 0.40 },
         'REFNB': { altitude: 40, transitWeight: 0.70, darkHoursWeight: 0.30 },
-        'SNREM': { altitude: 30, transitWeight: 0.55, darkHoursWeight: 0.45 }
+        'SNREM': { altitude: 30, transitWeight: 0.55, darkHoursWeight: 0.45 },
+        'STARS': { altitude: 40, transitWeight: 0.75, darkHoursWeight: 0.25 }   // the Exotic catalogue's Stars (Issue #374)
     },
     BEST_MONTHS_DEFAULT_SCORING: { altitude: 30, transitWeight: 0.60, darkHoursWeight: 0.40 },
+    // Types whose catalogue RA/Dec is a placeholder (RA 0h, Dec 0°), not where
+    // the object is: minor planets move night to night. Search and Object
+    // Detail show them; Best Months and the planning views leave them out (Issue #374)
+    NO_FIXED_POSITION_TYPES: ['MPLAN'],
     YEARLY_FULL_MOON_ILLUMINATION: 0.90, // Yearly circles a night's Moon this lit (0-1) at its peak (#425)
     YEARLY_MOON_SEPARATION_SCALE_DEG: 30, // Yearly's moon factor: 1 - exp(-separation / this) (#425)
     YEARLY_SCORE_CONTRAST: 0.7,     // Yearly's night score is raised to this power, to spread the shading (#425)
