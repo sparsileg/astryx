@@ -961,12 +961,14 @@ const CHECKS = [
                 await page.click('#fov-snapshot-btn');
                 const src = await page.locator('.fov-snapshot-overlay img').getAttribute('src');
                 assert.ok(src.startsWith('data:image/jpeg') && src.length > 1000, 'snapshot image shown');
-                // The whole canvas as shown, in Wider too (not cropped to the frame)
+                // The whole view, in Wider too (not cropped to the frame), drawn at
+                // the sky image's size: its longer side is FOV_DSS_FRAME_PIXELS (Issue #433)
                 const size = await page.evaluate(() => {
                     const img = document.querySelector('.fov-snapshot-overlay img');
-                    return [img.naturalWidth, img.naturalHeight, FOVCanvas.canvas.width, FOVCanvas.canvas.height];
+                    const k = APP_CONFIG.FOV_DSS_FRAME_PIXELS / Math.max(FOVCanvas.width, FOVCanvas.height);
+                    return [img.naturalWidth, img.naturalHeight, Math.round(FOVCanvas.width * k), Math.round(FOVCanvas.height * k)];
                 });
-                assert.deepStrictEqual(size.slice(0, 2), size.slice(2), 'snapshot is the whole canvas');
+                assert.deepStrictEqual(size.slice(0, 2), size.slice(2), 'snapshot is the whole view at the sky image size');
                 await page.click('#fov-snapshot-close');
                 return page.evaluate(() => FOVView.snapshotCaptionLines());
             };

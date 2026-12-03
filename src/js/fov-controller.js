@@ -675,14 +675,14 @@ ${targetRows}
      * Get cache key for DSS image
      */
     getDSSCacheKey(ra, dec, fovDeg, widthPx, heightPx) {
-        return `dss_${ra.toFixed(4)}_${dec.toFixed(4)}_${fovDeg.toFixed(4)}_${widthPx}x${heightPx}`;
+        return `${APP_CONFIG.DSS_KEY_PREFIX}${ra.toFixed(4)}_${dec.toFixed(4)}_${fovDeg.toFixed(4)}_${widthPx}x${heightPx}`;
     },
 
     /**
      * Get cache key for larger DSS image (3x FOV)
      */
     getDSSLargeCacheKey(ra, dec, fovDeg, widthPx, heightPx) {
-        return `dss_${ra.toFixed(4)}_${dec.toFixed(4)}_${fovDeg.toFixed(4)}_${widthPx}x${heightPx}${APP_CONFIG.DSS_LARGE_KEY_SUFFIX}`;
+        return `${APP_CONFIG.DSS_KEY_PREFIX}${ra.toFixed(4)}_${dec.toFixed(4)}_${fovDeg.toFixed(4)}_${widthPx}x${heightPx}${APP_CONFIG.DSS_LARGE_KEY_SUFFIX}`;
     },
 
     /**
@@ -757,8 +757,11 @@ ${targetRows}
         const { raDeg, decDeg } = this.frameCenter();
         // A square covering the frame's diagonal, so the sky can turn inside
         // the frame without bare corners
-        const fovDeg = Math.hypot(fovData.fovWidth, fovData.fovHeight);
-        const sizePx = Math.round(APP_CONFIG.FOV_DSS_FRAME_PIXELS * fovDeg / Math.max(fovData.fovWidth, fovData.fovHeight));
+        // (on the tangent plane the image is projected to, Issue #433; the
+        // span in the degrees buildPixels takes, plane units read as radians)
+        const diagonalArcmin = Math.hypot(fovData.tanWidthArcmin, fovData.tanHeightArcmin);
+        const fovDeg = diagonalArcmin / 60;
+        const sizePx = Math.round(APP_CONFIG.FOV_DSS_FRAME_PIXELS * diagonalArcmin / Math.max(fovData.tanWidthArcmin, fovData.tanHeightArcmin));
         const cacheKey = this.getDSSCacheKey(raDeg, decDeg, fovDeg, sizePx, sizePx);
 
         // Check cache first
@@ -810,12 +813,12 @@ ${targetRows}
         // drag → Actual moves one step across the sky
         const { raDeg, decDeg } = this.frameCenter();
 
-        // The sensor's shape, 3x the FOV each way; the service applies the
-        // fov to the longer side
-        const longSide = Math.max(fovData.fovWidth, fovData.fovHeight);
-        const fovDeg = longSide * 3;
-        const widthPx = Math.round(APP_CONFIG.FOV_DSS_FRAME_PIXELS * fovData.fovWidth / longSide);
-        const heightPx = Math.round(APP_CONFIG.FOV_DSS_FRAME_PIXELS * fovData.fovHeight / longSide);
+        // The sensor's shape, 3x the frame each way on the tangent plane
+        // (Issue #433); the span applies to the longer side
+        const longSide = Math.max(fovData.tanWidthArcmin, fovData.tanHeightArcmin);
+        const fovDeg = longSide * 3 / 60;
+        const widthPx = Math.round(APP_CONFIG.FOV_DSS_FRAME_PIXELS * fovData.tanWidthArcmin / longSide);
+        const heightPx = Math.round(APP_CONFIG.FOV_DSS_FRAME_PIXELS * fovData.tanHeightArcmin / longSide);
 
         const cacheKey = this.getDSSLargeCacheKey(raDeg, decDeg, fovDeg, widthPx, heightPx);
 
@@ -894,14 +897,13 @@ ${targetRows}
      * @returns {{raDeg: number, decDeg: number}}
      */
     dragBoxCenter(fovData) {
-        const canvas = FOVCanvas.canvas;
         const box = FOVCanvas.dragBox;
-        const arcSecPerPixelX = (fovData.fovWidthArcmin * 60 * 3) / canvas.width;
-        const arcSecPerPixelY = (fovData.fovHeightArcmin * 60 * 3) / canvas.height;
+        const arcSecPerPixelX = (fovData.tanWidthArcmin * 60 * 3) / FOVCanvas.width;
+        const arcSecPerPixelY = (fovData.tanHeightArcmin * 60 * 3) / FOVCanvas.height;
 
-        // Offset in arcseconds (positive X = east = increasing RA, positive Y = north = increasing Dec)
-        const offsetX = (canvas.width / 2 - (box.x + box.width / 2)) * arcSecPerPixelX;
-        const offsetY = (canvas.height / 2 - (box.y + box.height / 2)) * arcSecPerPixelY;
+        // Offset in plane arcseconds (positive X = east = increasing RA, positive Y = north = increasing Dec)
+        const offsetX = (FOVCanvas.width / 2 - (box.x + box.width / 2)) * arcSecPerPixelX;
+        const offsetY = (FOVCanvas.height / 2 - (box.y + box.height / 2)) * arcSecPerPixelY;
 
         // The offsets are tangent-plane coordinates of the Wider image, which
         // was projected about its center, so the inverse projection is exact
@@ -1069,18 +1071,23 @@ ${targetRows}
     },
 
     /**
-     * Take a snapshot of the canvas as shown, captioned, and display it in
-     * a modal. In Wider that's the whole wider view with the dashed frame,
-     * at the same size as an Actual snapshot rather than cropped to the
-     * frame's few screen pixels.
+     * Take a snapshot of the view, captioned, and display it in a modal.
+     * It's drawn again at the sky image's own size (its longer side is
+     * FOV_DSS_FRAME_PIXELS), not copied from the screen-sized canvas
+     * (Issue #433). In Wider that's the whole wider view with the dashed
+     * frame, at the same size as an Actual snapshot rather than cropped to
+     * the frame's few screen pixels.
      */
     takeSnapshot() {
         this._closeSnapshot?.();
-        const srcCanvas = FOVCanvas.canvas;
+        const k = APP_CONFIG.FOV_DSS_FRAME_PIXELS / Math.max(FOVCanvas.width, FOVCanvas.height);
         const snapCanvas = document.createElement('canvas');
-        snapCanvas.width = srcCanvas.width;
-        snapCanvas.height = srcCanvas.height;
-        snapCanvas.getContext('2d').drawImage(srcCanvas, 0, 0);
+        snapCanvas.width = Math.round(FOVCanvas.width * k);
+        snapCanvas.height = Math.round(FOVCanvas.height * k);
+        FOVCanvas.drawOn(snapCanvas, () => {
+            if (this.largerMode) this.redrawLargeMode(this.lastFOVData);
+            else this.drawActual(this.lastFOVData);
+        });
 
         this.drawSnapshotCaption(snapCanvas, this.snapshotCaptionLines());
 

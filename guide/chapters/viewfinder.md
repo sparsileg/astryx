@@ -169,6 +169,13 @@ over from it; leaving the Viewfinder starts over too.
 comes back when you return to Actual, and so does **Target size** if the
 target's center is still in the frame.
 
+Wider is limited for very wide lenses. The sky image is drawn as a flat
+map of a patch of sky (a gnomonic projection, as a lens without distortion
+sees it), true to scale at the frame's size. Three times that patch is a
+large area for a lens as wide as 14 mm: the sky near the edges of Wider is
+stretched, and the frame you drag there only approximates what Actual then
+shows. For lenses of 50 mm and longer the difference is too small to see.
+
 ::: {.shot id="viewfinder-wider"}
 The Viewfinder in Wider mode: the larger sky image, the dashed frame moved
 off-center and rotated, and the Center coordinates beside it.
@@ -184,8 +191,9 @@ and plate solving centers the mount on it.
 
 ## Snapshot
 
-**Snapshot** shows the view as it is on screen. In Actual, that's the
-framing as the camera would record it. In Wider, it's the whole wider view
+**Snapshot** shows the view as it is on screen, drawn again at the sky
+image's full size (1,200 pixels along its longer side), so it's sharper than
+the screen view. In Actual, that's the framing as the camera would record it. In Wider, it's the whole wider view
 with the dashed frame on it, so you can see the framing in its
 surroundings. **Snapshot** can't be clicked until a telescope and a camera
 are chosen, since until then there's no frame to show.

@@ -131,6 +131,8 @@ const APP_CONFIG = {
     DSS_LARGE_CACHE_DURATION: 7 * 24 * 60 * 60 * 1000,
     // Ends the cache key of a Wider (3x) image, which expires on the shorter duration
     DSS_LARGE_KEY_SUFFIX: '_3x',
+    // Images cached before the tangent-plane scale (Issue #433) have another geometry
+    DSS_KEY_PREFIX: 'dsstan_',
     // Expired DSS images are purged once per app start, this long after
     // startup so the scan doesn't slow it
     DSS_PURGE_DELAY_MS: 5000,

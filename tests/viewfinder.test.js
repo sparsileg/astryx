@@ -8,7 +8,7 @@ const assert = require('node:assert');
 const { loadApp, get } = require('./lib/app-context');
 
 const context = loadApp(['js/config.js', 'js/utils-time.js', 'js/fov-calculations.js', 'js/fov-canvas.js', 'js/fov-controller.js']);
-const { FOVCanvas, FOVView } = get(context, '({ FOVCanvas, FOVView })');
+const { FOVCalculations, FOVCanvas, FOVView } = get(context, '({ FOVCalculations, FOVCanvas, FOVView })');
 // The real sky projection, for the tests that don't stub FOVHips
 const FOVHipsReal = get(loadApp(['js/config.js', 'js/fov-hips.js']), 'FOVHips');
 
@@ -340,24 +340,26 @@ test('A frame placed in Wider opens in Actual where it was placed, at any declin
     context.FOVHips = FOVHipsReal;
     const r = Math.PI / 180;
     // 400 mm on APS-C, the Wider image 3x the field each way
-    const fovData = { fovWidthArcmin: 3.36 * 60, fovHeightArcmin: 2.25 * 60 };
+    const fovData = { tanWidthArcmin: 3.36 * 60, tanHeightArcmin: 2.25 * 60 };
     const canvas = { width: 900, height: 603 };
     const box = { width: 300, height: 201 };
-    const saved = { canvas: FOVCanvas.canvas, dragBox: FOVCanvas.dragBox, widerCenter: FOVView._widerCenter };
+    const saved = { canvas: FOVCanvas.canvas, width: FOVCanvas.width, height: FOVCanvas.height, dragBox: FOVCanvas.dragBox, widerCenter: FOVView._widerCenter };
     // Put the frame's center on a sky position, through the image's projection
     const placeOn = (center, spot) => {
         const plane = FOVHips.skyToTan(center.raDeg * r, center.decDeg * r, spot.raDeg * r, spot.decDeg * r);
         const xArcsec = plane.xi / r * 3600, yArcsec = plane.eta / r * 3600;
         FOVCanvas.dragBox = {
             ...box,
-            x: canvas.width / 2 - xArcsec / (fovData.fovWidthArcmin * 60 * 3 / canvas.width) - box.width / 2,
-            y: canvas.height / 2 - yArcsec / (fovData.fovHeightArcmin * 60 * 3 / canvas.height) - box.height / 2
+            x: canvas.width / 2 - xArcsec / (fovData.tanWidthArcmin * 60 * 3 / canvas.width) - box.width / 2,
+            y: canvas.height / 2 - yArcsec / (fovData.tanHeightArcmin * 60 * 3 / canvas.height) - box.height / 2
         };
         FOVView._widerCenter = center;
         return FOVView.dragBoxCenter(fovData);
     };
     try {
         FOVCanvas.canvas = canvas;
+        FOVCanvas.width = canvas.width;
+        FOVCanvas.height = canvas.height;
         // Heart to Soul, the issue's two-panel mosaic (catalog positions)
         const heart = { raDeg: 2.545 * 15, decDeg: 61.457 };
         const soul = { raDeg: 2.853 * 15, decDeg: 60.402 };
@@ -375,6 +377,8 @@ test('A frame placed in Wider opens in Actual where it was placed, at any declin
         }
     } finally {
         FOVCanvas.canvas = saved.canvas;
+        FOVCanvas.width = saved.width;
+        FOVCanvas.height = saved.height;
         FOVCanvas.dragBox = saved.dragBox;
         FOVView._widerCenter = saved.widerCenter;
     }
@@ -399,7 +403,7 @@ test('The target is placed in the frame by the frame image\'s projection (Issue 
     assert.ok(Math.abs(Math.hypot(turned.frameX, turned.frameY) - Math.hypot(offset.skyX, offset.skyY)) < 1e-9);
     // The far side of the sky is never in the frame
     const far = FOVCalculations.getTargetFrameOffset({ raDeg: 0, decDeg: 0 }, { ra: 12, dec: 0 }, 0);
-    assert.strictEqual(FOVCalculations.isInFrame(far, { fovWidthArcmin: 60, fovHeightArcmin: 40 }), false);
+    assert.strictEqual(FOVCalculations.isInFrame(far, { tanWidthArcmin: 60, tanHeightArcmin: 40 }), false);
 });
 
 test('the Center box carries 60.0 seconds into the minutes and wraps RA at 24 h (Issue #403)', () => {
@@ -440,13 +444,16 @@ test('Every overlay drawn over the sky takes its color and blend from the theme 
         context.SettingsManager = { scaledPx: px => px };
         context.getComputedStyle = () => ({ getPropertyValue: name => ` ${theme[name] ?? ''}` });
         FOVCanvas.canvas = { width: 300, height: 200 };
+        ctx.canvas = FOVCanvas.canvas;
+        FOVCanvas.width = 300;
+        FOVCanvas.height = 200;
         FOVCanvas.ctx = ctx;
         FOVCanvas.dssImage = null;
         FOVCanvas.showMoon = true;
         FOVCanvas.showCrosshair = true;
 
         // Actual, with the target and the Moon
-        FOVCanvas.render({ fovWidthArcmin: 60, fovHeightArcmin: 40 }, { size_max: 20, size_min: 10, skyX: 0, skyY: 0 });
+        FOVCanvas.render({ tanWidthArcmin: 60, tanHeightArcmin: 40 }, { size_max: 20, size_min: 10, skyX: 0, skyY: 0 });
         // Wider: its shade, frame and crosshair
         FOVCanvas.clear();
         FOVCanvas.initDragBox();
@@ -460,5 +467,70 @@ test('Every overlay drawn over the sky takes its color and blend from the theme 
         context.document = saved.document;
         context.getComputedStyle = saved.getComputedStyle;
         context.SettingsManager = saved.SettingsManager;
+    }
+});
+
+test('The sky image and canvas use the tangent-plane extent sensor / focal length (Issue #433)', () => {
+    // A 36 x 24 mm sensor: the true plane width is sensor / f, wider than the
+    // angle's own 2 atan(sensor / 2f) read as a length, by 4% at 50 mm
+    const sensor = { resolutionX: 6000, resolutionY: 4000, pixelSizeX: 6, pixelSizeY: 6 };
+    const rad = Math.PI / 180;
+    for (const [focalLength, wanted] of [[135, 0.001], [50, 0.04], [14, 0.29]]) {
+        const fov = FOVCalculations.calculateFOV({ focalLength, aperture: 50, multiplier: 1 }, sensor);
+        assert.ok(Math.abs(fov.tanWidthArcmin - 36 / focalLength / rad * 60) < 1e-9, `${focalLength} mm`);
+        // The frame's edge sits at tan(half the angle), so a point at the
+        // edge of the plane image is that far out
+        const edge = Math.tan(fov.fovWidth / 2 * rad);
+        assert.ok(Math.abs(fov.tanWidthArcmin / 60 * rad / 2 - edge) < 1e-9);
+        // The old image took the angle as the plane's width: how much less sky
+        const shown = 1 - (fov.fovWidth * rad / 2) / edge;
+        assert.ok(Math.abs(shown - wanted) < 0.005, `${focalLength} mm: ${shown}`);
+    }
+    // A target at the frame's edge is in the frame, just inside, and out just past it
+    const fov = FOVCalculations.calculateFOV({ focalLength: 14, aperture: 50, multiplier: 1 }, sensor);
+    const half = fov.tanWidthArcmin / 2;
+    assert.strictEqual(FOVCalculations.isInFrame({ frameX: half * 0.99, frameY: 0 }, fov), true);
+    assert.strictEqual(FOVCalculations.isInFrame({ frameX: half * 1.01, frameY: 0 }, fov), false);
+});
+
+test('The view draws in CSS pixels on a canvas of devicePixelRatio times as many, and on any other canvas at its size (Issue #433)', () => {
+    const transforms = [];
+    const ctxFor = canvas => new Proxy({ canvas }, {
+        get: (obj, key) => key in obj ? obj[key] : () => {},
+        set: (obj, key, value) => { obj[key] = value; return true; },
+    });
+    const draw = ctx => { ctx.setTransform = (...m) => transforms.push(m); };
+    const view = { width: 300, height: 200, style: {}, parentElement: { clientWidth: 300 } };
+    const other = { width: 1200, height: 800 };
+    other.getContext = () => ctxFor(other);
+    const saved = { canvas: FOVCanvas.canvas, ctx: FOVCanvas.ctx, width: FOVCanvas.width, height: FOVCanvas.height,
+        document: context.document, getComputedStyle: context.getComputedStyle, window: context.window };
+    try {
+        context.document = { documentElement: {} };
+        context.getComputedStyle = () => ({ getPropertyValue: () => '' });
+        context.window = { devicePixelRatio: 2, innerHeight: 10000 };
+        FOVCanvas.canvas = view;
+        FOVCanvas.width = 0;
+        FOVCanvas.height = 0;
+        FOVCanvas.sizeToFrame({ tanWidthArcmin: 90, tanHeightArcmin: 60 });
+        assert.deepStrictEqual([FOVCanvas.width, FOVCanvas.height, view.width, view.height], [300, 200, 600, 400]);
+        assert.deepStrictEqual([view.style.width, view.style.height], ['300px', '200px']);
+
+        FOVCanvas.ctx = ctxFor(view);
+        draw(FOVCanvas.ctx);
+        FOVCanvas.clear();
+        FOVCanvas.drawOn(other, () => {
+            const ctx = FOVCanvas.ctx;
+            assert.strictEqual(ctx.canvas, other);
+            draw(ctx);
+            FOVCanvas.clear();
+        });
+        assert.strictEqual(FOVCanvas.ctx.canvas, view, 'the view is drawn on again afterwards');
+        assert.deepStrictEqual(transforms, [[2, 0, 0, 2, 0, 0], [4, 0, 0, 4, 0, 0]]);
+    } finally {
+        Object.assign(FOVCanvas, { canvas: saved.canvas, ctx: saved.ctx, width: saved.width, height: saved.height });
+        context.document = saved.document;
+        context.getComputedStyle = saved.getComputedStyle;
+        context.window = saved.window;
     }
 });

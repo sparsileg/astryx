@@ -15,6 +15,8 @@ const FOVCanvas = {
     dragOffsetX: 0,
     dragOffsetY: 0,
     colors: null,        // the theme's overlay colors, read by clear() (Issue #407)
+    width: 0,            // the view's size in CSS pixels, which all drawing uses;
+    height: 0,           // the canvas holds devicePixelRatio times as many (Issue #433)
 
     /**
      * Initialize canvas
@@ -27,7 +29,26 @@ const FOVCanvas = {
             return false;
         }
         this.ctx = this.canvas.getContext('2d');
+        this.width = this.canvas.width;
+        this.height = this.canvas.height;
         return true;
+    },
+
+    /**
+     * Run a draw with its output going to another canvas, of any pixel size:
+     * the view's CSS-pixel drawing is scaled to fill it, so the Snapshot is
+     * the view drawn at the sky image's own resolution (Issue #433)
+     * @param {HTMLCanvasElement} canvas
+     * @param {function()} draw
+     */
+    drawOn(canvas, draw) {
+        const view = this.ctx;
+        this.ctx = canvas.getContext('2d');
+        try {
+            draw();
+        } finally {
+            this.ctx = view;
+        }
     },
 
     /**
@@ -44,7 +65,7 @@ const FOVCanvas = {
      */
     renderBackground(img) {
         if (!this.ctx || !img) return;
-        this.ctx.drawImage(img, 0, 0, this.canvas.width, this.canvas.height);
+        this.ctx.drawImage(img, 0, 0, this.width, this.height);
     },
 
     /**
@@ -71,33 +92,40 @@ const FOVCanvas = {
 
     /**
      * Clear canvas. Every draw starts here, so it reads the theme's colors
-     * for the rest of the draw
+     * for the rest of the draw, and sets the scale from CSS pixels to the
+     * canvas's own (Issue #433)
      */
     clear() {
         if (!this.ctx) return;
         this.colors = this.readColors();
+        const k = this.ctx.canvas.width / this.width;
+        this.ctx.setTransform(k, 0, 0, k, 0, 0);
         this.ctx.fillStyle = this.colors.background;
-        this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+        this.ctx.fillRect(0, 0, this.width, this.height);
     },
 
     /**
-     * Size the canvas to the sensor's shape: as wide as its container
-     * allows, no taller than FOV_VIEW_MAX_HEIGHT_VH. A drag box keeps its
-     * place relative to the canvas.
+     * Size the view to the sensor's shape: as wide as its container
+     * allows, no taller than FOV_VIEW_MAX_HEIGHT_VH, with a canvas of
+     * devicePixelRatio times as many pixels so it's sharp on a dense screen
+     * (Issue #433). A drag box keeps its place relative to the view.
      * @param {object} fovData - FOV calculation results
      */
     sizeToFrame(fovData) {
         if (!this.canvas) return;
-        const aspect = fovData.fovWidth / fovData.fovHeight;
+        const aspect = fovData.tanWidthArcmin / fovData.tanHeightArcmin;
         const maxWidth = this.canvas.parentElement.clientWidth;
         const maxHeight = window.innerHeight * APP_CONFIG.FOV_VIEW_MAX_HEIGHT_VH / 100;
         const width = Math.round(Math.min(maxWidth, maxHeight * aspect));
         const height = Math.round(width / aspect);
-        if (width === this.canvas.width && height === this.canvas.height) return;
+        const pixelWidth = Math.round(width * window.devicePixelRatio);
+        const pixelHeight = Math.round(height * window.devicePixelRatio);
+        if (width === this.width && height === this.height
+            && pixelWidth === this.canvas.width && pixelHeight === this.canvas.height) return;
 
         if (this.dragBox) {
-            const sx = width / this.canvas.width;
-            const sy = height / this.canvas.height;
+            const sx = width / this.width;
+            const sy = height / this.height;
             this.dragBox = {
                 x: this.dragBox.x * sx,
                 y: this.dragBox.y * sy,
@@ -105,8 +133,12 @@ const FOVCanvas = {
                 height: this.dragBox.height * sy
             };
         }
-        this.canvas.width = width;
-        this.canvas.height = height;
+        this.width = width;
+        this.height = height;
+        this.canvas.width = pixelWidth;
+        this.canvas.height = pixelHeight;
+        this.canvas.style.width = `${width}px`;
+        this.canvas.style.height = `${height}px`;
     },
 
     /**
@@ -121,10 +153,10 @@ const FOVCanvas = {
 
         this.clear();
 
-        const width = this.canvas.width;
-        const height = this.canvas.height;
+        const width = this.width;
+        const height = this.height;
         const skyAngle = -(this.dragBoxAngle || 0) * Math.PI / 180;
-        const scale = width / fovData.fovWidthArcmin;     // pixels per arcminute
+        const scale = width / fovData.tanWidthArcmin;     // pixels per arcminute of the tangent plane
 
         this.ctx.save();
         this.ctx.translate(width / 2, height / 2);
@@ -133,7 +165,7 @@ const FOVCanvas = {
         // The sky image is a square covering the frame's diagonal, so it
         // fills the frame at any angle
         if (this.dssImage) {
-            const side = Math.hypot(fovData.fovWidthArcmin, fovData.fovHeightArcmin) * scale;
+            const side = Math.hypot(fovData.tanWidthArcmin, fovData.tanHeightArcmin) * scale;
             this.ctx.drawImage(this.dssImage, -side / 2, -side / 2, side, side);
         }
 
@@ -185,8 +217,8 @@ const FOVCanvas = {
         const toCanvas = (e) => {
             const rect = this.canvas.getBoundingClientRect();
             return {
-                mx: (e.clientX - rect.left) * (this.canvas.width / rect.width),
-                my: (e.clientY - rect.top) * (this.canvas.height / rect.height)
+                mx: (e.clientX - rect.left) * (this.width / rect.width),
+                my: (e.clientY - rect.top) * (this.height / rect.height)
             };
         };
         const inBox = ({ mx, my }) => {
@@ -269,8 +301,8 @@ const FOVCanvas = {
         const inset = APP_CONFIG.FOV_NORTH_MARKER_INSET_PX;
         const ux = Math.sin(skyAngle);
         const uy = -Math.cos(skyAngle);
-        const halfW = this.canvas.width / 2 - inset;
-        const halfH = this.canvas.height / 2 - inset;
+        const halfW = this.width / 2 - inset;
+        const halfH = this.height / 2 - inset;
         const reach = Math.min(
             Math.abs(ux) > 1e-9 ? halfW / Math.abs(ux) : Infinity,
             Math.abs(uy) > 1e-9 ? halfH / Math.abs(uy) : Infinity
@@ -281,7 +313,7 @@ const FOVCanvas = {
         this.ctx.font = `bold ${SettingsManager.scaledPx(13)}px sans-serif`;
         this.ctx.textAlign = 'center';
         this.ctx.textBaseline = 'middle';
-        this.ctx.fillText('N', this.canvas.width / 2 + ux * reach, this.canvas.height / 2 + uy * reach);
+        this.ctx.fillText('N', this.width / 2 + ux * reach, this.height / 2 + uy * reach);
         this.ctx.restore();
     },
 
@@ -349,7 +381,7 @@ const FOVCanvas = {
         this.ctx.save();
         this.ctx.fillStyle = this.colors.widerShade;
         this.ctx.beginPath();
-        this.ctx.rect(0, 0, this.canvas.width, this.canvas.height);
+        this.ctx.rect(0, 0, this.width, this.height);
         this.ctx.save();
         this.ctx.translate(cx, cy);
         this.ctx.rotate(angle);
@@ -378,10 +410,10 @@ const FOVCanvas = {
      * frame, a third of the Wider image each way.
      */
     initDragBox() {
-        const boxW = Math.round(this.canvas.width / 3);
-        const boxH = Math.round(this.canvas.height / 3);
-        const cx = this.canvas.width / 2;
-        const cy = this.canvas.height / 2;
+        const boxW = Math.round(this.width / 3);
+        const boxH = Math.round(this.height / 3);
+        const cx = this.width / 2;
+        const cy = this.height / 2;
         this.dragBox = {
             x: Math.round(cx - boxW / 2),
             y: Math.round(cy - boxH / 2),
@@ -398,8 +430,8 @@ const FOVCanvas = {
         const halfW = this.dragBox.width / 2;
         const halfH = this.dragBox.height / 2;
         // Constrain center point within canvas bounds
-        const cx = Math.max(0, Math.min(this.canvas.width, this.dragBox.x + halfW));
-        const cy = Math.max(0, Math.min(this.canvas.height, this.dragBox.y + halfH));
+        const cx = Math.max(0, Math.min(this.width, this.dragBox.x + halfW));
+        const cy = Math.max(0, Math.min(this.height, this.dragBox.y + halfH));
         this.dragBox.x = cx - halfW;
         this.dragBox.y = cy - halfH;
     },

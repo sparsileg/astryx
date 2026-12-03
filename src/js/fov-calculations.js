@@ -43,6 +43,20 @@ const FOVCalculations = {
     },
 
     /**
+     * A sensor side's extent on the tangent plane the sky image is drawn on,
+     * in arcminutes of plane (the plane's unit distance read as radians): the
+     * true sensor / focal length, where the frame's angle is 2 atan of half
+     * of it. The two agree for a long lens and differ by 4% of the edge at
+     * 50 mm, 29% at 14 mm (Issue #433)
+     * @param {number} sensorSize - Sensor dimension in mm
+     * @param {number} effectiveFocalLength - Effective focal length in mm
+     * @returns {number}
+     */
+    getTangentExtentArcmin(sensorSize, effectiveFocalLength) {
+        return sensorSize / effectiveFocalLength * (180 / Math.PI) * 60;
+    },
+
+    /**
      * Calculate resolution in arcseconds per pixel
      * @param {number} pixelSize - Pixel size in micrometers
      * @param {number} effectiveFocalLength - Effective focal length in mm
@@ -112,6 +126,8 @@ const FOVCalculations = {
             fovHeight,
             fovWidthArcmin,
             fovHeightArcmin,
+            tanWidthArcmin: this.getTangentExtentArcmin(sensorDimensions.width, effectiveFocalLength),
+            tanHeightArcmin: this.getTangentExtentArcmin(sensorDimensions.height, effectiveFocalLength),
             resolution,
             dawesLimit,
             telescopeName: telescope.name,
@@ -169,10 +185,11 @@ const FOVCalculations = {
     },
 
     /**
-     * Whether a frame offset (from getTargetFrameOffset) falls inside the frame
+     * Whether a frame offset (from getTargetFrameOffset, on the tangent
+     * plane) falls inside the frame (Issue #433: the frame's plane extent)
      */
     isInFrame(offset, fovData) {
-        return Math.abs(offset.frameX) <= fovData.fovWidthArcmin / 2
-            && Math.abs(offset.frameY) <= fovData.fovHeightArcmin / 2;
+        return Math.abs(offset.frameX) <= fovData.tanWidthArcmin / 2
+            && Math.abs(offset.frameY) <= fovData.tanHeightArcmin / 2;
     }
 };
