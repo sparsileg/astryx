@@ -261,3 +261,46 @@ test('A callout shows its step number, and a click step moves on when its contro
         showing = new Set();
     }
 });
+
+test('A saved step id that moved resumes at its new place; one that\'s gone, whatever its old index, starts from step 1 and isn\'t offered for Resume (Issue #450, 16b)', async () => {
+    showing = new Set();
+    const original = tutorial('sequence-planner');
+    const date = stepIndex('sequence-planner', 'date');
+    const record = { currentStep: date, stepId: 'date', completed: false, updatedAt: 1 };
+    const saved = { _loadProgress: TutorialEngine._loadProgress, _showStep: TutorialEngine._showStep,
+        _teardown: TutorialEngine._teardown, loadProgress: TutorialManager.loadProgress };
+    const shown = [];
+    Object.assign(TutorialEngine, { _loadProgress: async () => record, _showStep: i => shown.push(i), _teardown: () => {} });
+    TutorialManager.loadProgress = async id => id === 'sequence-planner' ? record : null;
+    const only = async def => {
+        TUTORIAL_REGISTRY.tutorials['sequence-planner'] = def;
+        shown.length = 0;
+        await TutorialEngine.start('sequence-planner');
+    };
+    try {
+        // Two steps added in front: the same step, now two places later, reached through the way-in step
+        const moved = { ...original, steps: [{ ...original.steps[0], id: 'x1' }, { ...original.steps[0], id: 'x2' }, ...original.steps] };
+        await only(moved);
+        assert.strictEqual(TutorialEngine._resumeTo, date + 2);
+        assert.strictEqual(moved.steps[TutorialEngine._resumeTo].id, 'date');
+
+        // Gone, with the old index still inside the tutorial: step 1, not the step now at that index
+        const gone = { ...original, steps: original.steps.filter(s => s.id !== 'date') };
+        await only(gone);
+        assert.deepStrictEqual(shown, [0]);
+        assert.strictEqual(TutorialEngine._resumeTo, null);
+        assert.strictEqual(await TutorialManager.findInProgressTutorial(), null);
+
+        // Gone from a tutorial now shorter than the old index
+        const short = { ...original, steps: original.steps.slice(0, 2) };
+        await only(short);
+        assert.deepStrictEqual(shown, [0]);
+        assert.strictEqual(TutorialEngine._resumeTo, null);
+    } finally {
+        TUTORIAL_REGISTRY.tutorials['sequence-planner'] = original;
+        Object.assign(TutorialEngine, { _loadProgress: saved._loadProgress, _showStep: saved._showStep, _teardown: saved._teardown });
+        TutorialManager.loadProgress = saved.loadProgress;
+        TutorialEngine._currentTutorial = null;
+        TutorialEngine._resumeTo = null;
+    }
+});
