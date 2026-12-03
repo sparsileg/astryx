@@ -132,6 +132,22 @@ const SettingsManager = {
         this.settings.theme = theme;
         this.applyTheme(theme);
         await this.saveSettings();
+        this.writeAppearanceCopy();
+    },
+
+    /**
+     * Apply the stored theme and font size, and copy both for the next
+     * start's first paint (Issue #411)
+     */
+    applyStoredAppearance() {
+        this.applyTheme(this.getTheme());
+        this.applyFontSize(this.getFontSize());
+        this.writeAppearanceCopy();
+    },
+
+    /** The copy early-appearance.js applies before first paint (Issue #411) */
+    writeAppearanceCopy() {
+        EarlyAppearance.write(this.getTheme(), this.getFontSize());
     },
 
     /**
@@ -142,7 +158,7 @@ const SettingsManager = {
         const themeLink = document.getElementById('theme-css');
         if (themeLink) {
             const themeFile = (theme ?? APP_CONFIG.DEFAULT_THEME).toLowerCase();
-            const href = `css/themes/${themeFile}.css`;
+            const href = EarlyAppearance.themeHref(themeFile);
             if (themeLink.getAttribute('href') !== href) {
                 themeLink.addEventListener('load', () => document.dispatchEvent(new CustomEvent('appearance-changed')), { once: true });
                 themeLink.href = href;
@@ -169,6 +185,7 @@ const SettingsManager = {
         this.settings.fontSizePx = px;
         this.applyFontSize(px);
         await this.saveSettings();
+        this.writeAppearanceCopy();
     },
 
     /**

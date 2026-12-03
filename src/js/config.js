@@ -31,6 +31,9 @@ const APP_CONFIG = {
     // Served from astryx.tools rather than bundled, so it updates without an app release (issue #278)
     USER_GUIDE_URL: 'https://astryx.tools/astryx_assets/astryx-guide.pdf',
     DEFAULT_THEME: 'dark',
+    // The files in css/themes/, as the sidebar's Theme dropdown lists them. A
+    // start-up copy naming another theme is ignored (Issue #411)
+    THEMES: ['dark', 'light', 'matrix', 'flat', 'night'],
     // Base text size (px) every rem follows; the sidebar offers MIN..MAX (issue #272)
     FONT_SIZE_DEFAULT_PX: 16,
     FONT_SIZE_MIN_PX: 8,

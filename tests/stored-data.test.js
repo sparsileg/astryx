@@ -2,7 +2,8 @@
  * stored-data.test.js
  * A failed read of the stored settings or data stops start-up before
  * anything is saved (Issue #347); a failed write leaves DataManager's lists
- * as the database has them (Issue #349).
+ * as the database has them (Issue #349). Start-up applies the stored theme
+ * and font size and copies them for the next first paint (Issue #411).
  */
 
 const { test } = require('node:test');
@@ -10,14 +11,20 @@ const assert = require('node:assert');
 const { loadApp, get } = require('./lib/app-context');
 
 // app.js starts the app once the page has loaded; never here
-const document = { readyState: 'loading', addEventListener: () => {}, dispatchEvent: () => {} };
+const document = {
+    readyState: 'loading', addEventListener: () => {}, dispatchEvent: () => {},
+    getElementById: () => null, documentElement: { style: {} },
+};
+const storage = new Map();
+const localStorage = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, String(value)) };
 const context = loadApp([
     'js/config.js',
+    'js/early-appearance.js',
     'js/utils-time.js',
     'js/settings-manager.js',
     'js/data-manager.js',
     'js/app.js',
-], [], { globals: { document, window: {}, CustomEvent: class { constructor(type) { this.type = type; } } } });
+], [], { globals: { document, localStorage, window: {}, CustomEvent: class { constructor(type) { this.type = type; } } } });
 const { App, SettingsManager, DataManager } = get(context, '({ App, SettingsManager, DataManager })');
 
 // A database whose reads and writes a test can make fail
@@ -54,6 +61,14 @@ test('A first run, with nothing stored, starts (Issue #347)', async () => {
     reset();
     await App.loadStoredData();
     assert.strictEqual(SettingsManager.getSetting('selectedLocation'), null);
+});
+
+test('Start-up applies the stored theme and font size and copies them for the next first paint (Issue #411)', async () => {
+    reset({ records: { 'app-settings': { id: 'app-settings', data: { theme: 'night', fontSizePx: 20 } } } });
+    storage.clear();
+    await App.loadStoredData();
+    assert.strictEqual(document.documentElement.style.fontSize, '20px');
+    assert.deepStrictEqual(JSON.parse(storage.get('appearance')), { theme: 'night', fontSizePx: 20 });
 });
 
 test('A failed save or delete leaves the lists as the database has them (Issue #349)', async () => {

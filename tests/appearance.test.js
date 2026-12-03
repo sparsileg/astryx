@@ -22,8 +22,8 @@ const elements = {
 page.getElementById = id => elements[id] ?? null;
 page.documentElement = { style: {} };
 
-const context = loadApp(['js/config.js', 'js/settings-manager.js', 'js/yearly-observability-view.js', 'js/daily-visibility-view.js'], [], {
-    globals: { document: page, CustomEvent },
+const context = loadApp(['js/config.js', 'js/early-appearance.js', 'js/settings-manager.js', 'js/yearly-observability-view.js', 'js/daily-visibility-view.js'], [], {
+    globals: { document: page, CustomEvent, localStorage: { getItem: () => null } },
 });
 const { SettingsManager, YearlyObservabilityView, DailyVisibilityView } =
     get(context, '({ SettingsManager, YearlyObservabilityView, DailyVisibilityView })');

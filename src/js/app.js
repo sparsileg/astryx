@@ -43,10 +43,6 @@ const App = {
             // Populate sidebar pinned targets strip (persistent across all views)
             VisibilityTargets.updatePinnedDisplay();
 
-            // Apply saved theme
-            SettingsManager.applyTheme(SettingsManager.getTheme());
-            SettingsManager.applyFontSize(SettingsManager.getFontSize());
-
             // Setup navigation
             this.setupNavigation();
 
@@ -165,6 +161,8 @@ const App = {
      */
     async loadStoredData() {
         if (!await SettingsManager.init()) throw this.storedDataError('settings');
+        // The saved theme and font size, before the targets load (Issue #411)
+        SettingsManager.applyStoredAppearance();
         if (!await DataManager.init()) throw this.storedDataError('data');
     },
 
