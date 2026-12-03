@@ -62,9 +62,10 @@ const DailyVisibilityCalculations = {
         const isDST = SettingsManager.isDSTOnDate(obsDate, location);
         const noonWindow = getNoonToNoonWindow(dateStr, location.timezone, isDST);
 
-        // Rise and set of the stretch above min altitude under way at dusk, or
-        // the next one; either may fall outside dusk–dawn (Issue #279)
-        const { riseJD, setJD } = findNightVisibility(duskJD, ra, dec,
+        // Rise and set of the longest stretch above min altitude in the night,
+        // the Optimizer's window; either may fall outside dusk–dawn (Issues
+        // #279, #380). The night's other stretches are noted on the card
+        const { riseJD, setJD, otherStretches } = findLongestNightVisibility(duskJD, dawnJD, ra, dec,
                                                       latitude, longitude, minAltitude, horizonArray);
         // No rise and no set: either always up or never up
         const neverRises = riseJD === null && setJD === null &&
@@ -91,6 +92,7 @@ const DailyVisibilityCalculations = {
             dawnJD: dawnJD,
             riseJD: riseJD,
             setJD: setJD,
+            otherStretches: otherStretches,
             neverRises: neverRises,
             timelineCrossings: timelineCrossings,
             moonRiseSet: moonRiseSet,

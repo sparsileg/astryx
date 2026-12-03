@@ -198,6 +198,51 @@ test('An Optimizer card\'s peak is the highest the target gets in its window, an
     assert.ok(compared > 10, `${compared} compared`);
 });
 
+test('Daily Visibility\'s Rise and Set are the Optimizer card\'s Window, the longest stretch, and both list the others (Issue #380)', () => {
+    const A = get(context, '({ findLongestNightVisibility })');
+    // A 45° tree due south (azimuth 165–195°)
+    const tree = [{ azimuth: 0, elevation: 0 }, { azimuth: 164.9, elevation: 0 }, { azimuth: 165, elevation: 45 },
+        { azimuth: 195, elevation: 45 }, { azimuth: 195.1, elevation: 0 }];
+    const cases = [
+        // Up from dusk to 02:13, back 03:51–05:59: the first part is the longer
+        { site: 'london', date: '2026-12-20', minAltitude: 30, horizon: null, ra: 21.027, dec: 68.17, name: 'NGC 7023', split: true },
+        // Circumpolar dips at Helsinki
+        { site: 'helsinki', date: '2026-12-20', minAltitude: 30, horizon: null, ra: 22.35, dec: 58.0, name: 'dec 58', split: true },
+        { site: 'helsinki', date: '2026-12-20', minAltitude: 30, horizon: null, ra: 4.0, dec: 62.0, name: 'dec 62' },
+        // The later part the longer: under way at dusk was the shorter (before #380, what Daily Visibility showed)
+        { site: 'helsinki', date: '2026-12-20', minAltitude: 30, horizon: null, ra: 16.0, dec: 58.0, name: 'dec 58, RA 16', split: true, later: true },
+        { site: 'london', date: '2026-12-20', minAltitude: 30, horizon: null, ra: 15.0, dec: 68.17, name: 'dec 68, RA 15', split: true, later: true },
+        // Behind the tree mid-window
+        { site: 'home', date: '2026-12-20', minAltitude: 15, horizon: tree, ra: 6.77, dec: -20.73, name: 'M 41', split: true },
+        { site: 'home', date: '2026-12-20', minAltitude: 15, horizon: tree, ra: 7.69, dec: -14.81, name: 'M 46', split: true },
+        { site: 'home', date: '2026-12-20', minAltitude: 15, horizon: null, ra: 6.77, dec: -20.73, name: 'M 41, no tree' },
+        { site: 'home', date: '2026-12-20', minAltitude: 15, horizon: tree, ra: 7.0, dec: -15.0, name: 'RA 7 Dec -15', split: true, later: true },
+    ];
+    for (const { site, date, minAltitude, horizon, ra, dec, name, split, later } of cases) {
+        const loc = { ...location(SITES[site]), horizon };
+        const timing = SeqPlan.calculateSessionTiming(date, loc);
+        const session = { date, location: loc, minAltitude, duskJD: timing.duskJD, sessionStartJD: timing.duskJD, sessionEndJD: timing.dawnJD };
+        const [card] = Optimizer.scoreCandidates([{ id: name, name, common: '', type: 'GALXY', ra, dec }], session).scored;
+        assert.ok(card, `${name}: scored`);
+        const day = Daily.calculateSingleDay(date, timing.duskJD, timing.dawnJD, ra, dec, loc, minAltitude, horizon);
+        const start = Math.max(day.riseJD ?? timing.duskJD, timing.duskJD);
+        const end = Math.min(day.setJD ?? timing.dawnJD, timing.dawnJD);
+        assert.ok(Math.abs(start - card.windowStartJD) <= MINUTE && Math.abs(end - card.windowEndJD) <= MINUTE,
+            `${name}: Daily Visibility ${start}–${end} vs the card's ${card.windowStartJD}–${card.windowEndJD}`);
+        assert.deepStrictEqual([...day.otherStretches].map(st => ({ ...st })), [...card.otherStretches].map(st => ({ ...st })), `${name}: others`);
+        assert.strictEqual(day.otherStretches.length > 0, !!split, `${name}: split`);
+        if (later) assert.ok(day.riseJD > day.otherStretches[0].endJD, `${name}: the later stretch`);
+        // The To-Do list takes the same stretch
+        const todo = A.findLongestNightVisibility(timing.duskJD, timing.dawnJD, ra, dec, loc.latitude, loc.longitude, minAltitude, horizon);
+        assert.deepStrictEqual([todo.riseJD, todo.setJD], [day.riseJD, day.setJD], `${name}: To-Do`);
+    }
+    // NGC 7023: the 8.3 h from dusk, not the 2.1 h before dawn
+    const london = SeqPlan.calculateSessionTiming('2026-12-20', location(SITES.london));
+    const iris = Daily.calculateSingleDay('2026-12-20', london.duskJD, london.dawnJD, 21.027, 68.17, location(SITES.london), 30, null);
+    assert.ok(iris.riseJD < london.duskJD && (iris.setJD - london.duskJD) * 24 > 8, 'NGC 7023 up from dusk for 8 h');
+    assert.strictEqual(iris.otherStretches.length, 1);
+});
+
 test('Daily Visibility\'s separation is the closest approach over the target\'s night, as the Imaging Log and Yearly find it (Issue #425)', () => {
     const DailyView = get(context, 'DailyVisibilityView');
     // The Pleiades, which the Moon passes within 2° on 23 February 2026

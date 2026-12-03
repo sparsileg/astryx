@@ -565,20 +565,11 @@ const DailyVisibilityView = {
             rows.push(['Set', 'After dawn']);
         }
 
-        // Below-min-alt dip between two visible segments (Issue #251) —
-        // findTargetRise/findTargetSet only represent a single window and
-        // silently drop the earlier segment in this case. Detected
-        // separately here without altering their return values.
-        if (hasCoords) {
-            const location = data.useHorizon ? DataManager.getLocation(data.locationName) : null;
-            const horizonArray = (data.useHorizon && location && location.horizon) ? location.horizon : null;
-            const dip = findVisibilityDip(data.duskJD, data.dawnJD, targetRA, targetDEC,
-                latitude, longitude, data.minAltitude, horizonArray);
-            if (dip) {
-                const dipStartStr = TimeUtils.formatLocalTimeWithDate(jdToDate(dip.dipStartJD), data);
-                const dipEndStr = TimeUtils.formatLocalTimeWithDate(jdToDate(dip.dipEndJD), data);
-                rows.push(['Dips below min', `${dipStartStr}–${dipEndStr}`]);
-            }
+        // The night's other stretches above min altitude: Rise and Set are
+        // the longest's, as the Optimizer's Window (Issues #251, #380)
+        if (data.otherStretches.length > 0) {
+            rows.push(['Also up', data.otherStretches.map(st =>
+                `${TimeUtils.formatLocalTime(jdToDate(st.startJD), data)}–${TimeUtils.formatLocalTime(jdToDate(st.endJD), data)}`).join(', ')]);
         }
 
         // Peak altitude within the observation window (Issue #317: found directly, not scanned)

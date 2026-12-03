@@ -124,7 +124,8 @@ function scanVisibility(startJD, endJD, raHours, decDeg, latitude, longitude, mi
  * after dusk. Either end may fall outside dusk–dawn. A noon-to-noon search
  * splits a stretch that spans local noon, giving no set or the next day's
  * rise. See Issue #279.
- * @param {number} duskJD - Astronomical dusk (Julian Date)
+ * @param {number} duskJD - Astronomical dusk (Julian Date), or any time
+ *   whose stretch is wanted (findLongestNightVisibility)
  * @param {number} raHours - Target right ascension (hours)
  * @param {number} decDeg - Target declination (degrees)
  * @param {number} latitude - Observer latitude (degrees)
@@ -170,6 +171,36 @@ function findNightVisibility(duskJD, raHours, decDeg, latitude, longitude, minAl
 }
 
 /**
+ * Rise and set of the target's longest visible stretch in a night, the
+ * window the Optimizer scores, so Daily Visibility and the To-Do list name
+ * the same one; with the night's other stretches (Issue #380). Either end
+ * may fall outside dusk–dawn, as in findNightVisibility. A target not up
+ * between dusk and dawn gets findNightVisibility's stretch from dusk.
+ * @param {number} duskJD - Start of the night (Julian Date)
+ * @param {number} dawnJD - End of the night (Julian Date)
+ * @param {number} raHours - Target right ascension (hours)
+ * @param {number} decDeg - Target declination (degrees)
+ * @param {number} latitude - Observer latitude (degrees)
+ * @param {number} longitude - Observer longitude (degrees)
+ * @param {number} minAltitude - Minimum altitude threshold (degrees)
+ * @param {Array} horizonArray - Optional horizon profile
+ * @returns {{riseJD:number|null, setJD:number|null, otherStretches:Array<{startJD:number, endJD:number}>}}
+ *   otherStretches within dusk–dawn, in time order
+ */
+function findLongestNightVisibility(duskJD, dawnJD, raHours, decDeg, latitude, longitude, minAltitude, horizonArray = null) {
+    const stretches = scanVisibility(duskJD, dawnJD, raHours, decDeg, latitude, longitude, minAltitude, horizonArray);
+    if (stretches.length === 0) {
+        return { ...findNightVisibility(duskJD, raHours, decDeg, latitude, longitude, minAltitude, horizonArray), otherStretches: [] };
+    }
+    // The first of equally long ones, as the Optimizer takes it
+    const longest = stretches.reduce((best, s) => (s.endJD - s.startJD > best.endJD - best.startJD ? s : best));
+    // Searched from its middle, where the target is up, for its full rise and set
+    const { riseJD, setJD } = findNightVisibility((longest.startJD + longest.endJD) / 2, raHours, decDeg,
+        latitude, longitude, minAltitude, horizonArray);
+    return { riseJD, setJD, otherStretches: stretches.filter(s => s !== longest) };
+}
+
+/**
  * Every rise above and set below minimum altitude within a window, for
  * marking a timeline. Rise is the first step above, set the first step
  * below, as in findTargetRise/findTargetSet. See Issue #279.
@@ -197,61 +228,6 @@ function findAltitudeCrossings(startJD, endJD, raHours, decDeg, latitude, longit
     }
 
     return { rises, sets };
-}
-
-/**
- * Detect a below-minimum-altitude trough occurring between two
- * above-minimum-altitude segments within the window — the case
- * findTargetRise/findTargetSet cannot represent, since each tracks only
- * a single rise (first) and single set (last, discarded if still
- * visible at endJD). Only returns a result when the target is visible
- * at both startJD and endJD with an invisible dip somewhere between —
- * every other visibility pattern is already correctly represented by
- * findTargetRise/findTargetSet. See Issue #251.
- * @param {number} startJD - Search window start (Julian Date)
- * @param {number} endJD - Search window end (Julian Date)
- * @param {number} raHours - Target right ascension (hours)
- * @param {number} decDeg - Target declination (degrees)
- * @param {number} latitude - Observer latitude (degrees)
- * @param {number} longitude - Observer longitude (degrees)
- * @param {number} minAltitude - Minimum altitude threshold (degrees)
- * @param {Array} horizonArray - Optional horizon profile
- * @returns {{dipStartJD:number, dipEndJD:number}|null}
- */
-function findVisibilityDip(startJD, endJD, raHours, decDeg, latitude, longitude, minAltitude, horizonArray = null) {
-    const stepSize = APP_CONFIG.TARGET_SEARCH_STEP_SIZE;
-
-    const visibleAtStart = isVisibleAt(startJD, raHours, decDeg, latitude, longitude, minAltitude, horizonArray);
-
-    const visibleAtEnd = isVisibleAt(endJD, raHours, decDeg, latitude, longitude, minAltitude, horizonArray);
-
-    if (!visibleAtStart || !visibleAtEnd) {
-        return null;
-    }
-
-    let jd = startJD;
-    let prevVisible = visibleAtStart;
-    let dipStartJD = null;
-    let dipEndJD = null;
-
-    while (jd <= endJD) {
-        const isVisible = isVisibleAt(jd, raHours, decDeg, latitude, longitude, minAltitude, horizonArray);
-
-        if (prevVisible && !isVisible && dipStartJD === null) {
-            dipStartJD = jd;
-        } else if (!prevVisible && isVisible && dipStartJD !== null && dipEndJD === null) {
-            dipEndJD = jd;
-        }
-
-        prevVisible = isVisible;
-        jd += stepSize;
-    }
-
-    if (dipStartJD !== null && dipEndJD !== null) {
-        return { dipStartJD, dipEndJD };
-    }
-
-    return null;
 }
 
 /**

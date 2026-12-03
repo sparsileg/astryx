@@ -395,7 +395,8 @@ const ToDoView = {
         // Calculate rise/set times for each target
         toDoTargets.forEach(target => {
             // Clearing the horizon profile too, as Daily Visibility does with Horizon ticked (Issue #375)
-            const { riseJD, setJD } = findNightVisibility(duskJD, target.ra, target.dec,
+            // The longest stretch in the night, as the Optimizer and Daily Visibility take it (Issue #380)
+            const { riseJD, setJD } = findLongestNightVisibility(duskJD, dawnJD, target.ra, target.dec,
                                                   location.latitude, location.longitude, minAltitude, location.horizon);
 
             // Never below minAltitude, from its lower culmination (Issue #375)

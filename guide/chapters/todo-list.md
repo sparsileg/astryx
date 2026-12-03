@@ -84,7 +84,9 @@ they rise. Each row shows:
   higher, in the location's local time. They match Daily Visibility with
   **Horizon** ticked. Circumpolar targets
   show "Circumpolar" for both. If the target is already above your minimum
-  altitude at dusk, Rise is when it climbed above it that afternoon. "N/A"
+  altitude at dusk, Rise is when it climbed above it that afternoon. If the
+  target dips and comes back up during the night, Rise and Set are the
+  longest part's, as in Daily Visibility and the Target Optimizer. "N/A"
   means the target never climbs above your minimum altitude that day.
 
 ### The Chart

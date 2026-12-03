@@ -211,7 +211,7 @@ const astro = get(loadApp(['js/config.js', 'js/astro-core.js', 'js/astro-moon.js
     getAltitude, getAzimuth, getAltAz, isAboveHorizon, isVisibleAt,
     getMoonPosition, getAngularSeparation, getMinMoonSeparation, getPeakAltitude,
     findTargetTransit, findAstronomicalDusk, findNextAstronomicalDawn,
-    findTargetRise, findTargetSet, findVisibilityDip, scanVisibility
+    findTargetRise, findTargetSet, scanVisibility
 })`);
 
 // getMinMoonSeparation before Issue #317: every 1-minute sample
@@ -359,7 +359,7 @@ function firstVisibleBefore(startJD, endJD, ra, dec, latitude, longitude, minAlt
     return null;
 }
 
-test('One pass over a night gives every visible stretch, agreeing with the rise, set and dip searches (Issues #315, #380)', () => {
+test('One pass over a night gives every visible stretch, agreeing with the rise and set searches (Issues #315, #380)', () => {
     // A horizon that hides the east, so some targets dip behind it and come back
     const profile = [{ azimuth: 0, elevation: 5 }, { azimuth: 80, elevation: 45 }, { azimuth: 120, elevation: 45 }, { azimuth: 160, elevation: 5 }];
     let dips = 0;
@@ -386,12 +386,7 @@ test('One pass over a night gives every visible stretch, agreeing with the rise,
                     // findTargetSet's last sample falls short of dawn by under a step
                     assert.ok(lastSet !== null && dawn - lastSet < astro.APP_CONFIG.TARGET_SEARCH_STEP_SIZE, `${where}: set ${lastSet} vs ${set}`);
                 }
-                // A dip is the gap between the first two stretches, when up at both ends
-                const dip = astro.findVisibilityDip(dusk, dawn, ra, dec, latitude, longitude, minAltitude, horizon);
-                if (dip) {
-                    dips++;
-                    assert.deepStrictEqual([stretches[0].endJD, stretches[1].startJD], [dip.dipStartJD, dip.dipEndJD], `${where}: dip`);
-                }
+                if (upAtStart && upAtEnd && stretches.length > 1) dips++;
                 // The old search agrees, except when only its sample after dawn saw the target
                 const firstBefore = firstVisibleBefore(dusk, dawn, ra, dec, latitude, longitude, minAltitude, horizon);
                 if ((stretches.length > 0) !== (firstBefore !== null)) {
