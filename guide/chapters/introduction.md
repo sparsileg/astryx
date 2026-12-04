@@ -14,7 +14,13 @@ PHD2 logs from your sessions.
 Everything starts at [astryx.tools](https://astryx.tools). From there you can
 open the browser version and start using it right away, with nothing to
 install, or go to the **Downloads** page for the desktop app, available for
-Windows and for Ubuntu-based Linux systems.
+Windows and Linux. On Linux there's a `.deb` package for Ubuntu-based
+systems, and an AppImage: a single file that runs without being installed.
+To use the AppImage, make it executable (in your file manager's file
+properties, or with `chmod +x` and the file's name), then open it. If it
+doesn't start and the message mentions FUSE, install your distribution's
+FUSE 2 package. Both versions use the same database, so your data is there
+whichever you run.
 
 ::: {.note title="Quick Start"}
 Add your observing location and your equipment, and Astryx is ready to use.

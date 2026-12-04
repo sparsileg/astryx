@@ -12,7 +12,10 @@ The command line is in the desktop app only, not in Astryx on the web.
 Type `astryx` followed by the task's name. With no task, Astryx starts as
 usual.
 
-- **Linux:** open a terminal and type, for example, `astryx --help`.
+- **Linux:** open a terminal and type, for example, `astryx --help`. With
+  the AppImage, type the path to its file wherever this appendix says
+  `astryx`, for example `./Astryx.AppImage --help` if that's its name and
+  you're in its folder.
 - **Windows:** open Command Prompt or PowerShell from the Start menu, then
   type the full path to Astryx, in quotes, followed by the task:
   - Command Prompt: `"%LOCALAPPDATA%\Astryx\astryx.exe" --help`
