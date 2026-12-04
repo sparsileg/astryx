@@ -151,10 +151,8 @@ const FOVCanvas = {
      * @param {object} target - Target object with size_max and size_min, and
      *   skyX/skyY: its offset from the frame's center in arcminutes, or null
      * @param {Object[]} annotations - from FOVAnnotation.annotate, or none
-     * @param {Object[]} [track] - a planet's or minor planet's hourly marks,
-     *   { frameX, frameY, label } as annotations place them (Issue #462 step 2)
      */
-    render(fovData, target, annotations, track = []) {
+    render(fovData, target, annotations) {
         if (!this.ctx) return;
 
         this.clear();
@@ -175,9 +173,7 @@ const FOVCanvas = {
             this.ctx.drawImage(this.dssImage, -side / 2, -side / 2, side, side);
         }
 
-        if (target?.moving) {
-            this.drawMovingIcon(target.skyX * scale, target.skyY * scale);
-        } else if (target && target.size_max && target.size_min) {
+        if (target && target.size_max && target.size_min) {
             this.drawTarget(target.skyX * scale, target.skyY * scale, target.size_max * scale, target.size_min * scale);
         }
 
@@ -188,14 +184,17 @@ const FOVCanvas = {
         this.ctx.restore();
 
         this.drawAnnotations(annotations, scale);
-        this.drawTrack(track, scale);
         this.drawFOVBorder(width, height);
         if (this.showCrosshair) this.drawCrosshair(width / 2, height / 2, 0);
         this.drawNorthMarker(skyAngle);
     },
 
     /**
-     * Annotate's circles and names (Issue #465). Circles are drawn least
+     * Annotate's circles and names (Issue #465). A planet or minor planet
+     * has its night's track in place of a circle: a line from dusk to
+     * dawn, a bar across it where it is at the time shown, and the times
+     * at its ends where they fit; a dot when the night moves it less than
+     * FOV_TRACK_MIN_PX. Circles are drawn least
      * important first, so the most important are on top. Names go in
      * priority order, each at the first of eight places around its circle
      * (right, left, above, below, then the corners) that stays in the
@@ -214,11 +213,13 @@ const FOVCanvas = {
         const gap = APP_CONFIG.FOV_ANNOTATION_LABEL_GAP_PX;
         const line = APP_CONFIG.FOV_ANNOTATION_LINE_PX;
         const halo = line + APP_CONFIG.FOV_ANNOTATION_HALO_PX;
+        const toPx = point => ({ x: this.width / 2 + point.frameX * scale, y: this.height / 2 + point.frameY * scale, label: point.label });
         const circles = annotations.map(obj => ({
             obj,
             cx: this.width / 2 + obj.frameX * scale,
             cy: this.height / 2 + obj.frameY * scale,
-            r: Math.max((obj.sizeArcmin ?? 0) * scale / 2, APP_CONFIG.FOV_ANNOTATION_MIN_RADIUS_PX)
+            r: Math.max((obj.sizeArcmin ?? 0) * scale / 2, APP_CONFIG.FOV_ANNOTATION_MIN_RADIUS_PX),
+            track: obj.track?.map(toPx) ?? null
         }));
         const placed = [];
         const overlapsName = box => placed.some(other => box.x < other.x + other.w && other.x < box.x + box.w
@@ -239,15 +240,41 @@ const FOVCanvas = {
         ctx.textAlign = 'left';
         ctx.lineJoin = 'round';
         ctx.setLineDash([]);
-        for (const { obj, cx, cy, r } of [...circles].reverse()) {
+        for (const { obj, cx, cy, r, track } of [...circles].reverse()) {
+            const color = obj.current ? this.colors.annotationCurrent : this.colors.annotation;
+            if (track) {
+                this.drawTrackMark(track, cx, cy, color);
+                continue;
+            }
             ctx.beginPath();
             ctx.arc(cx, cy, r, 0, 2 * Math.PI);
             ctx.strokeStyle = this.colors.annotationHalo;
             ctx.lineWidth = halo;
             ctx.stroke();
-            ctx.strokeStyle = obj.current ? this.colors.annotationCurrent : this.colors.annotation;
+            ctx.strokeStyle = color;
             ctx.lineWidth = line;
             ctx.stroke();
+        }
+        // A track's times at its ends, placed before the names, which keep clear of them
+        for (const { obj, track } of circles) {
+            if (!track || this.trackLengthPx(track) < APP_CONFIG.FOV_TRACK_TIMES_MIN_PX) continue;
+            for (const [end, next] of [[track[0], track[1]], [track.at(-1), track.at(-2)]]) {
+                const away = Math.max(Math.hypot(end.x - next.x, end.y - next.y), Number.EPSILON);
+                const ux = (end.x - next.x) / away;
+                const uy = (end.y - next.y) / away;
+                const w = ctx.measureText(end.label).width;
+                const reach = APP_CONFIG.FOV_TRACK_LINE_PX + gap;
+                const ax = end.x + ux * reach;
+                const ay = end.y + uy * reach;
+                const box = { x: ux >= 0 ? ax : ax - w, y: ay - fontPx / 2 + uy * fontPx / 2, w, h: fontPx };
+                if (!inView(box)) continue;
+                placed.push(box);
+                ctx.strokeStyle = this.colors.annotationHalo;
+                ctx.lineWidth = halo;
+                ctx.strokeText(end.label, box.x, box.y + fontPx / 2);
+                ctx.fillStyle = obj.current ? this.colors.annotationCurrent : this.colors.annotation;
+                ctx.fillText(end.label, box.x, box.y + fontPx / 2);
+            }
         }
         for (const circle of circles) {
             const { obj, cx, cy, r } = circle;
@@ -282,6 +309,54 @@ const FOVCanvas = {
             ctx.strokeText(obj.label, box.x, y);
             ctx.fillStyle = obj.current ? this.colors.annotationCurrent : this.colors.annotation;
             ctx.fillText(obj.label, box.x, y);
+        }
+        ctx.restore();
+    },
+
+    /** A track's length on the canvas, in pixels */
+    trackLengthPx(track) {
+        return track.slice(1).reduce((sum, p, i) => sum + Math.hypot(p.x - track[i].x, p.y - track[i].y), 0);
+    },
+
+    /**
+     * A planet's or minor planet's track (Issue #465): a line through its
+     * points, FOV_TRACK_LINE_PX wide on a halo, with a bar across it at
+     * (x, y), where it is at the time shown; a dot there when the line
+     * would be shorter than FOV_TRACK_MIN_PX
+     * @param {Object[]} track - { x, y } in canvas pixels, dusk to dawn
+     */
+    drawTrackMark(track, x, y, color) {
+        const ctx = this.ctx;
+        const width = APP_CONFIG.FOV_TRACK_LINE_PX;
+        const halo = width + APP_CONFIG.FOV_ANNOTATION_HALO_PX;
+        const length = this.trackLengthPx(track);
+        ctx.save();
+        ctx.lineCap = 'round';
+        const paths = [];
+        if (length < APP_CONFIG.FOV_TRACK_MIN_PX) {
+            paths.push(() => ctx.arc(x, y, width, 0, 2 * Math.PI));
+        } else {
+            paths.push(() => {
+                ctx.moveTo(track[0].x, track[0].y);
+                for (const p of track.slice(1)) ctx.lineTo(p.x, p.y);
+            });
+            // The bar is square to the night's direction
+            const half = APP_CONFIG.FOV_TRACK_BAR_PX / 2;
+            const nx = -(track.at(-1).y - track[0].y) / length;
+            const ny = (track.at(-1).x - track[0].x) / length;
+            paths.push(() => {
+                ctx.moveTo(x - nx * half, y - ny * half);
+                ctx.lineTo(x + nx * half, y + ny * half);
+            });
+        }
+        for (const [strokeStyle, lineWidth] of [[this.colors.annotationHalo, halo], [color, width]]) {
+            for (const path of paths) {
+                ctx.beginPath();
+                path();
+                ctx.strokeStyle = strokeStyle;
+                ctx.lineWidth = lineWidth;
+                ctx.stroke();
+            }
         }
         ctx.restore();
     },
@@ -428,64 +503,6 @@ const FOVCanvas = {
         this.ctx.strokeStyle = this.colors.frame;
         this.ctx.lineWidth = 2;
         this.ctx.strokeRect(0, 0, width, height);
-    },
-
-    /**
-     * A planet's or minor planet's icon: a ring with a dot at its centre,
-     * at its position rather than an outline of its size (Issue #462 step 2)
-     */
-    drawMovingIcon(centerX, centerY) {
-        const ctx = this.ctx;
-        const r = APP_CONFIG.FOV_MOVING_ICON_RADIUS_PX;
-        ctx.save();
-        ctx.setLineDash([]);
-        for (const [color, width] of [[this.colors.outlineShadow, 5], [this.colors.targetOutline, 2]]) {
-            ctx.beginPath();
-            ctx.arc(centerX, centerY, r, 0, 2 * Math.PI);
-            ctx.strokeStyle = color;
-            ctx.lineWidth = width;
-            ctx.stroke();
-        }
-        ctx.beginPath();
-        ctx.arc(centerX, centerY, r / 4, 0, 2 * Math.PI);
-        ctx.fillStyle = this.colors.targetOutline;
-        ctx.fill();
-        ctx.restore();
-    },
-
-    /**
-     * A planet's or minor planet's track over the night: a dot at each
-     * mark, its local time beside the first and last (Issue #462 step 2)
-     * @param {Object[]} track - { frameX, frameY, label }, arcminutes from
-     *   the view's center
-     * @param {number} scale - pixels per arcminute
-     */
-    drawTrack(track, scale) {
-        if (!track.length) return;
-        const ctx = this.ctx;
-        const fontPx = SettingsManager.scaledPx(APP_CONFIG.FOV_ANNOTATION_FONT_PX);
-        const gap = APP_CONFIG.FOV_ANNOTATION_LABEL_GAP_PX;
-        ctx.save();
-        ctx.font = `${fontPx}px sans-serif`;
-        ctx.textBaseline = 'middle';
-        ctx.lineJoin = 'round';
-        ctx.setLineDash([]);
-        track.forEach((mark, i) => {
-            const x = this.width / 2 + mark.frameX * scale;
-            const y = this.height / 2 + mark.frameY * scale;
-            ctx.beginPath();
-            ctx.arc(x, y, APP_CONFIG.FOV_TRACK_MARK_RADIUS_PX, 0, 2 * Math.PI);
-            ctx.fillStyle = this.colors.targetOutline;
-            ctx.strokeStyle = this.colors.annotationHalo;
-            ctx.lineWidth = APP_CONFIG.FOV_ANNOTATION_HALO_PX;
-            ctx.stroke();
-            ctx.fill();
-            if (i !== 0 && i !== track.length - 1) return;
-            const labelX = x + APP_CONFIG.FOV_TRACK_MARK_RADIUS_PX + gap;
-            ctx.strokeText(mark.label, labelX, y);
-            ctx.fillText(mark.label, labelX, y);
-        });
-        ctx.restore();
     },
 
     /**

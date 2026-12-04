@@ -141,19 +141,23 @@ test('Yearly Observability\'s nightly peak follows a planet and a minor planet; 
     assert.deepStrictEqual(fixed.map(n => n.targetAltitude), raw.map(n => n.targetAltitude));
 });
 
-test('The Viewfinder places a planet and a minor planet where they are now, with the night\'s hourly track (Issue #462 step 2)', () => {
+test('The Viewfinder places a planet and a minor planet where they are now, with the night\'s track times, dusk, hourly and dawn (Issue #462 step 2, #465)', () => {
     const nowJD = A.dateToJD(new (get(context, 'Date'))());
     for (const target of [MARS, CERES]) {
         const placed = FOVView.placeTarget(target);
         assert.strictEqual(placed.moving, true);
-        assert.strictEqual(FOVView.placedAt.jd, nowJD, 'at the time now, in darkness');
+        assert.strictEqual(FOVView.sky.jd, nowJD, 'at the time now, in darkness');
         assert.ok(arcsecApart(placed, exactly[target.object](nowJD)) < TRACK_TOLERANCE_ARCSEC);
-        assert.ok(FOVView.trackMarks.length >= 10, `${FOVView.trackMarks.length} hourly marks`);
-        assert.match(FOVView.trackMarks[0].label, /^\d\d:00$/);
-        assert.notDeepStrictEqual({ ...FOVView.trackMarks[0], label: '' }, { ...FOVView.trackMarks.at(-1), label: '' });
+        const marks = FOVView.sky.marks;
+        assert.ok(marks.length >= 10, `${marks.length} track times`);
+        assert.ok(marks[0].jd < nowJD && nowJD < marks.at(-1).jd, 'dusk to dawn');
+        assert.match(marks[1].label, /^\d\d:00$/);
+        assert.ok(FOVView.sky.motionArcmin > 0, 'the night\'s motion');
     }
+    // A fixed target is itself; the time is still there for the planets in its frame
     assert.strictEqual(FOVView.placeTarget(M42), M42);
-    assert.deepStrictEqual([...FOVView.trackMarks], []);
+    assert.strictEqual(FOVView.sky.jd, nowJD);
+    assert.strictEqual(FOVView.sky.motionArcmin, undefined);
     assert.strictEqual(FOVView.placeTarget({ ...CERES, object: 'MP 99' }), null);
 });
 

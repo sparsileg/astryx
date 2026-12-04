@@ -6,10 +6,10 @@
 const FOVView = {
     followsCurrentTarget: true,     // redraws on current-target-changed
     currentTarget: null,
-    // A planet or minor planet: when it's placed, and its night's track
-    // as { ra, dec, label } marks (Issue #462 step 2)
-    placedAt: null,
-    trackMarks: [],
+    // The time planets and minor planets are placed at, and the night's
+    // track times: { jd, location, marks: [{ jd, label }] } (Issue #462
+    // step 2); with a moving current target, its note and night's motion
+    sky: null,
     showDSS: false,
     showTarget: true,
     annotate: false,                // the Annotate checkbox, remembered (Issue #465)
@@ -132,10 +132,12 @@ const FOVView = {
         }
         this.updateWiderAvailability();
 
-        // Target outline defaults to off
+        // Target outline defaults to off; a planet or minor planet has none,
+        // Annotate draws its track (Issue #465)
         const showTargetCheckbox = document.getElementById('fov-show-target');
         if (showTargetCheckbox) {
             showTargetCheckbox.checked = false;
+            showTargetCheckbox.disabled = Boolean(this.currentTarget?.moving);
             this.showTarget = false;
         }
 
@@ -485,20 +487,20 @@ const FOVView = {
     },
 
     /**
-     * The target as the view draws it. A planet or minor planet is placed
-     * where it is at the time now, during tonight's darkness, or else at
-     * the middle of the coming night, with its track over the night;
-     * a minor planet with no orbit yet is held back while its orbit is
-     * fetched, and the view drawn again with it (Issue #462 step 2)
+     * The target as the view draws it. Planets and minor planets are
+     * placed where they are at the time now, during tonight's darkness, or
+     * else at the middle of the coming night, and Annotate draws their
+     * track from dusk to dawn (Issue #465); a minor planet with no orbit
+     * yet is held back while its orbit is fetched, and the view drawn
+     * again with it (Issue #462 step 2)
      * @returns {Object|null} the target, or a copy at the placed RA/Dec
      */
     placeTarget(target) {
-        this.placedAt = null;
-        this.trackMarks = [];
         this._unplaced = null;
+        const location = DataManager.getLocation(SettingsManager.getSelectedLocation());
+        this.sky = this.skyTime(location);
         if (hasFixedPosition(target)) return target;
 
-        const location = DataManager.getLocation(SettingsManager.getSelectedLocation());
         const position = MinorPlanetOrbits.positionOf(target, location);
         MinorPlanetOrbits.refresh([target]).then(fetched => {
             if (fetched && VisibilityTargets.currentTarget === target && App.currentView === this) this.render();
@@ -507,20 +509,39 @@ const FOVView = {
             this._unplaced = target;
             return null;
         }
-        const nowJD = dateToJD(new Date());
-        const night = location ? this.nightAround(location) : null;
-        const inNight = night && nowJD >= night.duskJD && nowJD <= night.dawnJD;
-        const jd = night && !inNight ? (night.duskJD + night.dawnJD) / 2 : nowJD;
-        if (night) {
-            const step = APP_CONFIG.FOV_TRACK_STEP_HOURS / 24;
-            for (let markJD = Math.ceil(night.duskJD / step) * step; markJD <= night.dawnJD; markJD += step) {
-                const { ra, dec } = position.ra(markJD);
-                this.trackMarks.push({ ra, dec, label: TimeUtils.formatLocalTime(jdToDate(markJD), location) });
-            }
+        const { jd, marks } = this.sky;
+        this.sky.note = MinorPlanetOrbits.closeApproachNote(position.ra, jd);
+        if (marks.length) {
+            const [first, last] = [position.ra(marks[0].jd), position.ra(marks.at(-1).jd)];
+            this.sky.motionArcmin = getAngularSeparation(first.ra, first.dec, last.ra, last.dec) * 60;
         }
-        this.placedAt = { jd, location, note: MinorPlanetOrbits.closeApproachNote(position.ra, jd) };
         const { ra, dec } = position.ra(jd);
         return { ...target, ra, dec, moving: true };
+    },
+
+    /**
+     * When planets and minor planets are placed: the time now, during
+     * tonight's darkness, or else the middle of the coming night; and the
+     * night's track times, dusk, each hour and dawn
+     * @param {Object|null} location
+     * @returns {{jd: number, location: Object|null, marks: Object[]}}
+     */
+    skyTime(location) {
+        const nowJD = dateToJD(new Date());
+        const night = location ? this.nightAround(location) : null;
+        if (!night) return { jd: nowJD, location, marks: [] };
+        const inNight = nowJD >= night.duskJD && nowJD <= night.dawnJD;
+        const step = APP_CONFIG.FOV_TRACK_STEP_HOURS / 24;
+        const times = [night.duskJD];
+        for (let jd = Math.ceil(night.duskJD / step) * step; jd < night.dawnJD; jd += step) {
+            if (jd > night.duskJD) times.push(jd);
+        }
+        times.push(night.dawnJD);
+        return {
+            jd: inNight ? nowJD : (night.duskJD + night.dawnJD) / 2,
+            location,
+            marks: times.map(jd => ({ jd, label: TimeUtils.formatLocalTime(jdToDate(jd), location) }))
+        };
     },
 
     /**
@@ -586,11 +607,12 @@ const FOVView = {
             ['Size:', sizeMax > 0 ? `${sizeMax.toFixed(1)} × ${sizeMin.toFixed(1)} arcmin` : 'Unknown']
         ];
         // When a planet or minor planet is shown where it is (Issue #462 step 2)
-        if (this.placedAt) {
-            const { jd, location, note } = this.placedAt;
+        if (this.currentTarget.moving) {
+            const { jd, location, note, motionArcmin } = this.sky;
             const when = location ? TimeUtils.formatLocalTimeWithDate(jdToDate(jd), location) : MinorPlanetOrbits.formatUTC(jdToDate(jd).getTime());
-            const track = this.trackMarks.length ? '; marks show the night hourly' : '';
-            rows.push(['Position:', `at ${when}${track}${note ? `. ${note}` : ''}`]);
+            const motion = motionArcmin === undefined ? ''
+                : motionArcmin < 1 ? '; moves less than 1′ tonight' : `; moves ${motionArcmin.toFixed(0)}′ tonight`;
+            rows.push(['Position:', `at ${when}${motion}${note ? `. ${note}` : ''}`]);
         }
         const grid = document.createElement('div');
         grid.className = 'fov-target-rows';
@@ -707,7 +729,7 @@ const FOVView = {
             this.applyTargetInViewState(fovData);
         }
         const offset = this.targetFrameOffset() ?? { skyX: 0, skyY: 0 };
-        const targetForCanvas = this.currentTarget && this.showTarget && inView ? {
+        const targetForCanvas = this.currentTarget && !this.currentTarget.moving && this.showTarget && inView ? {
             ...this.currentTarget,
             size_max: parseFloat(this.currentTarget.size_max) || 0, // conventions: allow (NaN means no size)
             size_min: parseFloat(this.currentTarget.size_min) || 0, // conventions: allow (NaN means no size)
@@ -720,7 +742,7 @@ const FOVView = {
             tanHeightArcmin: fovData.tanHeightArcmin,
             angleDeg: FOVCanvas.dragBoxAngle
         }) : [];
-        FOVCanvas.render(fovData, targetForCanvas, annotations, this.placedTrack(fovData));
+        FOVCanvas.render(fovData, targetForCanvas, annotations);
 
         const moonNote = document.getElementById('fov-moon-note');
         if (moonNote) {
@@ -1008,31 +1030,13 @@ ${targetRows}
     },
 
     /**
-     * A planet's or minor planet's track marks in the Actual frame, placed
-     * as Annotate places objects, with Target size ticked (Issue #462 step 2)
-     * @returns {Object[]} { frameX, frameY, label }
-     */
-    placedTrack(fovData) {
-        if (!this.showTarget || !this.trackMarks.length) return [];
-        const frame = {
-            ...this.frameCenter(),
-            tanWidthArcmin: fovData.tanWidthArcmin,
-            tanHeightArcmin: fovData.tanHeightArcmin,
-            angleDeg: FOVCanvas.dragBoxAngle
-        };
-        return this.trackMarks
-            .map(mark => ({ label: mark.label, ...FOVAnnotation.placeInFrame(frame, mark.ra, mark.dec) }))
-            .filter(mark => mark.frameX !== undefined);
-    },
-
-    /**
      * The objects to annotate in a frame ({raDeg, decDeg, tanWidthArcmin,
      * tanHeightArcmin, angleDeg}), the current target marked; none with
      * Annotate unticked (Issue #465)
      */
     annotations(frame) {
         if (!this.annotate) return [];
-        const objects = FOVAnnotation.annotate(frame, this.currentTarget?.object ?? null);
+        const objects = FOVAnnotation.annotate({ ...frame, time: this.sky }, this.currentTarget?.object ?? null);
         const { circleStep, nameStep } = this.annotateSteps;
         this.annotated = FOVAnnotation.choose(objects, circleStep, nameStep);
         this.showAnnotateControls(objects.length);
@@ -1204,7 +1208,7 @@ ${targetRows}
         this.displayResults(fovData, this.getFieldCoverage(fovData));
         const showTarget = document.getElementById('fov-show-target');
         if (this._targetInView) {
-            if (showTarget) showTarget.disabled = false;
+            if (showTarget) showTarget.disabled = Boolean(this.currentTarget?.moving);
         } else {
             if (showTarget) {
                 showTarget.checked = false;

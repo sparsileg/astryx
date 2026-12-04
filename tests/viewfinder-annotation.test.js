@@ -244,3 +244,59 @@ test('Annotate is remembered, and unticked draws nothing', async () => {
         FOVCanvas.render = savedRender;
     }
 });
+
+test('Planets and minor planets in the frame are marked where they are at its time, named, with their tracks; fixed targets alongside (Issue #465)', () => {
+    const frame = { raDeg: 8, decDeg: 0.6, tanWidthArcmin: 48, tanHeightArcmin: 48, angleDeg: 0 };
+    const near = at(frame, 5, 2);
+    // A stand-in orbit: 1′ east an hour from the time, each planet at its own place
+    const placedAt = { Saturn: at(frame, 0, 0), 'MP 134340': at(frame, -10, 10), Mars: { ra: 12, dec: 0 } };
+    context.MinorPlanetOrbits = {
+        positionOf: t => (t.object === 'MP 1' ? null : { ra: jd => ({ ra: placedAt[t.object].ra + (jd - 100) / 15 / 60 / 24 * 24, dec: placedAt[t.object].dec }) })
+    };
+    withTargets([
+        target('Saturn', 0, 0, { type: 'PLNET', mag: '-0.5', size_max: '0.8' }),
+        target('MP 134340', 0, 0, { type: 'MPLAN', common: 'Pluto', mag: '14.4' }),
+        target('Mars', 0, 0, { type: 'PLNET' }),                     // elsewhere at the time
+        target('MP 1', 0, 0, { type: 'MPLAN', common: 'Ceres' }),    // no orbit saved
+        target('NGC 1', near.ra, near.dec, { size_max: '3' }),
+    ]);
+    const time = { jd: 100, location: null, marks: [{ jd: 99.9, label: '18:00' }, { jd: 100, label: '20:24' }, { jd: 100.1, label: '22:48' }] };
+
+    assert.deepStrictEqual(plain(FOVAnnotation.annotate(frame, 'NGC 1').map(o => o.label)), ['NGC 1'], 'without a time, no moving layer');
+    const objects = FOVAnnotation.annotate({ ...frame, time }, 'Saturn');
+    assert.deepStrictEqual(plain(objects.map(o => o.label)), ['Saturn', 'Pluto (MP 134340)', 'NGC 1'],
+        'the current target, then the moving objects, then the rest');
+    const saturn = objects[0];
+    assert.strictEqual(saturn.current, true);
+    assert.strictEqual(saturn.sizeArcmin, null, 'a track, not a circle of its size');
+    assert.deepStrictEqual(plain(saturn.track.map(p => p.label)), ['18:00', '20:24', '22:48']);
+    assert.ok(Math.abs(saturn.track[1].frameX) < 1e-6 && Math.abs(saturn.track[1].frameY) < 1e-6, 'its track runs through where it is');
+    assert.ok(saturn.track[0].frameX * saturn.track[2].frameX < 0, 'from one side to the other');
+});
+
+test('A track is a line with a bar and its times, a dot when it\'s short (Issue #465)', () => {
+    const { ctx, drawn } = recordingCtx();
+    let lines = 0;
+    ctx.lineTo = () => { lines++; };
+    const saved = { ctx: FOVCanvas.ctx, colors: FOVCanvas.colors, width: FOVCanvas.width, height: FOVCanvas.height };
+    try {
+        Object.assign(FOVCanvas, { ctx, width: 300, height: 200,
+            colors: { annotation: 'theme-annotation', annotationCurrent: 'theme-current', annotationHalo: 'theme-halo' } });
+        const moving = (label, length) => ({ label, frameX: 0, frameY: 0, sizeArcmin: null, current: true, labeled: true,
+            track: [{ frameX: -length / 2, frameY: 0, label: '18:00' }, { frameX: 0, frameY: 0, label: '23:00' }, { frameX: length / 2, frameY: 0, label: '05:00' }] });
+        // 60 px at 2 px an arcminute: the line (2 segments) and bar (1), each on its halo, and both times
+        FOVCanvas.drawAnnotations([moving('Mars', 30)], 2);
+        assert.strictEqual(drawn.arcs, 0);
+        assert.strictEqual(lines, 6);
+        assert.deepStrictEqual(drawn.labels.map(l => l.text).sort(), ['05:00', '18:00', 'Mars']);
+        // 2 px: a dot on its halo, no times
+        lines = 0;
+        drawn.labels.length = 0;
+        FOVCanvas.drawAnnotations([moving('Saturn', 1)], 2);
+        assert.strictEqual(drawn.arcs, 2);
+        assert.strictEqual(lines, 0);
+        assert.deepStrictEqual(drawn.labels.map(l => l.text), ['Saturn']);
+    } finally {
+        Object.assign(FOVCanvas, saved);
+    }
+});

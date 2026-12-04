@@ -211,13 +211,16 @@ const APP_CONFIG = {
     FOV_ANNOTATION_LABEL_GAP_PX: 3,
     FOV_ANNOTATION_LINE_PX: 1.5,
     FOV_ANNOTATION_HALO_PX: 3,
-    // A planet or minor planet in the Viewfinder (Issue #462 step 2): its
-    // track over the night marked every TRACK_STEP_HOURS, each mark
-    // TRACK_MARK_RADIUS_PX across, and the icon at its position
-    // MOVING_ICON_RADIUS_PX, in canvas pixels
+    // A planet's or minor planet's track in Annotate (Issue #465): a point
+    // every TRACK_STEP_HOURS from dusk to dawn, a line TRACK_LINE_PX wide
+    // with a bar TRACK_BAR_PX long where it is at the time shown; a dot
+    // when shorter than TRACK_MIN_PX, the times at its ends from
+    // TRACK_TIMES_MIN_PX long; in canvas pixels
     FOV_TRACK_STEP_HOURS: 1,
-    FOV_TRACK_MARK_RADIUS_PX: 2.5,
-    FOV_MOVING_ICON_RADIUS_PX: 7,
+    FOV_TRACK_LINE_PX: 3,
+    FOV_TRACK_BAR_PX: 10,
+    FOV_TRACK_MIN_PX: 6,
+    FOV_TRACK_TIMES_MIN_PX: 40,
 
     // Number of the top-ranked targets used to generate combinations
     TOP_RANKED_TARGETS: 37,

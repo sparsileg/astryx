@@ -29,7 +29,7 @@
 
 const TOOLTIPS = {
 
-    fov_annotate:   'Circle the catalog objects in\nthe view, each its size, and\nname them where a name fits.\nThe current target is\nhighlighted',
+    fov_annotate:   'Circle the catalog objects in\nthe view, each its size, and\nname them where a name fits.\nPlanets and minor planets\nshow their night\'s track.\nThe current target is\nhighlighted',
     fov_annotateCircles: 'How many objects to circle:\nthe current target alone, a\nquarter, half or three\nquarters of them, or all;\nthe current target, then the\nlarger and brighter first',
     fov_annotateNames: 'How many of the circled\nobjects to name, in the\nsame order',
     fov_annotateCopy: 'Copy the circled objects\'\nnames, one a line, to paste\ninto a file',

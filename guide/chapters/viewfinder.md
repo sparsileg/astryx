@@ -106,10 +106,10 @@ the image: with **DSS image** unticked it can't be chosen, and unticking
 
 | Checkbox | What it draws |
 |:---------------|:--------------------------------------------|
-| Target size | A dashed ellipse the target's catalog size, yellow (red in the Night theme). It's always drawn tilted at 45°; only its size is meaningful, not its angle. |
+| Target size | A dashed ellipse the target's catalog size, yellow (red in the Night theme). It's always drawn tilted at 45°; only its size is meaningful, not its angle. For a planet or minor planet it can't be ticked: Annotate draws its track instead. |
 | Full moon | A circle the size of the full Moon (31′), for a sense of scale. The note "Full moon outlined" appears at the bottom of the image. |
 | Crosshair | A small cross at the center of the frame. |
-| Annotate | The objects from the target database in the view: a circle the size of each (a small one when its size isn't known) and its name. The current target is in a brighter color. An object listed in several catalogs is one circle, named with all its designations, e.g. "C 55 / NGC 7009". In Wider, the whole wider view is annotated. |
+| Annotate | The objects from the target database in the view: a circle the size of each (a small one when its size isn't known) and its name, and each planet and minor planet's track through the night. The current target is in a brighter color. An object listed in several catalogs is one circle, named with all its designations, e.g. "C 55 / NGC 7009". In Wider, the whole wider view is annotated. |
 
 The view starts with **DSS image** ticked and **Target size**, **Full moon**
 and **Crosshair** unticked. **Annotate** and its choices stay as you last
@@ -125,19 +125,31 @@ number. Name offers no more than Circle. **Copy visible targets** puts
 the circled objects' names on the clipboard, one a line.
 
 Objects are taken in order of importance: the current target first, then
-the rest, largest first, then brightest. Each name
+the planets and minor planets, then the rest, largest first, then
+brightest. Each name
 goes to the right of its circle, or to the left, above, below or at a
 corner, wherever it stays in the view and covers no other name or circle.
 A name with no such place is left out and its object gets a circle alone,
-as do those past the Name choice. The current target is always named. Minor
-planets and planets aren't marked, since their position changes.
+as do those past the Name choice. The current target is always named.
+
+### Planets and Minor Planets
+
+Planets and minor planets move against the stars, so Annotate places
+them where they are at one time: now, during tonight's darkness, or the
+middle of the coming night in daytime. Each is marked by its track
+through the night, a line from where it is at dusk to where it is at
+dawn, with a bar across it where it is at the time shown. When the line
+is long enough, the dusk and dawn times are at its ends. A planet that
+moves only a few pixels in a night, as most do in a narrow field, is a
+dot. Each is named like any other object: Saturn, or Pluto (MP 134340).
+A minor planet is marked once its orbit has been fetched (desktop app);
+see [Finding Targets](target-selection.md).
 
 When the current target is a planet or a minor planet, the Viewfinder
-centres it where it is now during tonight's darkness, or at the middle of
-the coming night in daytime, and draws it as a small ringed dot in place of
-a size outline. Dots mark its track through the night, one an hour, with
-the first and last hour's time beside them. The Current Target card gives
-the time it's placed for.
+centres it where it is at that time. The Current Target card gives the
+time, and how far it moves tonight, e.g. "moves less than 1′ tonight".
+Tick **Annotate** to see it marked: the sky image is decades old, so the
+planet isn't in it.
 
 The overlays, the frame and the N marker follow the theme: in Night they're
 all red, so nothing bright is drawn over the sky. The sky image itself keeps

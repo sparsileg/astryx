@@ -5,23 +5,26 @@
  * Annotation is built from layers. A layer has one job: given a frame,
  * return the objects in it as { ra, dec, label, sizeArcmin, kind, mag,
  * names } (RA in hours, Dec in degrees, size and mag null when unknown,
- * names the designations it goes by). This step has one layer, the target
- * database; planets, external catalogues and the user's own lists are
- * later layers, each with its own checkbox (a layer that moves with time
- * adds the time to the frame). annotate() merges what the layers return,
- * places it in the frame and orders it; choose() picks which objects are
- * circled and named.
+ * names the designations it goes by). There are two layers: the target
+ * database's fixed targets, and its planets and minor planets, placed
+ * where they are at the frame's time, each with its track through the
+ * night (`track`, [{ ra, dec, label }]). External catalogues and the
+ * user's own lists may follow, each with its own checkbox. annotate()
+ * merges what the layers return, places it in the frame and orders it;
+ * choose() picks which objects are marked and named.
  *
  * A frame is { raDeg, decDeg, tanWidthArcmin, tanHeightArcmin, angleDeg }:
  * its center, its extent on the tangent plane the sky image is projected
- * on, and the camera angle, as FOVCalculations takes them.
+ * on, and the camera angle, as FOVCalculations takes them; and `time`,
+ * { jd, location, marks: [{ jd, label }] }, when moving objects are placed
+ * and the times their tracks run through.
  */
 
 const FOVAnnotation = {
 
     /** The layers drawn, in order */
     layers() {
-        return [this.targetDatabaseLayer];
+        return [this.targetDatabaseLayer, this.movingLayer];
     },
 
     /**
@@ -33,6 +36,12 @@ const FOVAnnotation = {
     placeInFrame(frame, ra, dec) {
         const offset = FOVCalculations.getTargetFrameOffset(frame, { ra, dec }, frame.angleDeg);
         return FOVCalculations.isInFrame(offset, frame) ? { frameX: offset.frameX, frameY: offset.frameY } : null;
+    },
+
+    /** Where a point falls on the frame's plane, inside the frame or not */
+    offsetInFrame(frame, ra, dec) {
+        const { frameX, frameY } = FOVCalculations.getTargetFrameOffset(frame, { ra, dec }, frame.angleDeg);
+        return { frameX, frameY };
     },
 
     targetDatabaseLayer: {
@@ -94,14 +103,55 @@ const FOVAnnotation = {
         }
     },
 
+    movingLayer: {
+        // The planets and minor planets placed at the last frame's time:
+        // the same for every frame of a view, so worked out once
+        _time: null,
+        _placed: [],
+
+        /**
+         * The planets, and the minor planets whose orbit is saved, whose
+         * position at the frame's time is in the frame, each named by its
+         * designation and common name (Issue #465)
+         */
+        objectsIn(frame) {
+            if (!frame.time) return [];
+            if (frame.time !== this._time) {
+                this._time = frame.time;
+                this._placed = this.place(frame.time);
+            }
+            return this._placed.filter(obj => FOVAnnotation.placeInFrame(frame, obj.ra, obj.dec) !== null);
+        },
+
+        place({ jd, location, marks }) {
+            return DataManager.getTargets().filter(t => !hasFixedPosition(t)).flatMap(t => {
+                const position = MinorPlanetOrbits.positionOf(t, location);
+                if (!position) return [];
+                const { ra, dec } = position.ra(jd);
+                const mag = parseFloat(t.mag);
+                return [{
+                    ra,
+                    dec,
+                    label: t.common ? `${t.common} (${t.object})` : t.object,
+                    sizeArcmin: null,
+                    kind: t.type,
+                    mag: Number.isFinite(mag) ? mag : null,
+                    names: [t.object],
+                    track: marks.map(mark => ({ label: mark.label, ...position.ra(mark.jd) }))
+                }];
+            });
+        }
+    },
+
     /**
      * The objects every layer finds in the frame, placed in it, the most
-     * important first: the current target, then by size (largest first),
-     * then by brightness. Which of them are circled and named is the
-     * user's choice, made with choose()
+     * important first: the current target, then the planets and minor
+     * planets, then by size (largest first), then by brightness. Which of
+     * them are marked and named is the user's choice, made with choose()
      * @param {Object} frame
      * @param {string|null} currentName - the current target's designation
-     * @returns {Object[]} each layer object with frameX, frameY and current
+     * @returns {Object[]} each layer object with frameX, frameY and current;
+     *     a track's points with frameX and frameY too, in the frame or not
      */
     annotate(frame, currentName) {
         const objects = this.layers()
@@ -109,10 +159,11 @@ const FOVAnnotation = {
             .map(obj => ({
                 ...obj,
                 ...this.placeInFrame(frame, obj.ra, obj.dec),
+                ...(obj.track && { track: obj.track.map(point => ({ ...point, ...this.offsetInFrame(frame, point.ra, point.dec) })) }),
                 current: obj.names.includes(currentName)
             }));
         const unknownLast = (a, b) => (a === null) - (b === null);
-        return objects.sort((a, b) => (b.current - a.current)
+        return objects.sort((a, b) => (b.current - a.current) || (Boolean(b.track) - Boolean(a.track))
             || unknownLast(a.sizeArcmin, b.sizeArcmin) || (b.sizeArcmin - a.sizeArcmin)
             || unknownLast(a.mag, b.mag) || (a.mag - b.mag)
             || a.label.localeCompare(b.label));
