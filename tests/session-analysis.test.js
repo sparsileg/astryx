@@ -797,6 +797,8 @@ test('a guide log with no pixel scale reports RMS in px, says so in Data Quality
     const fused = SessionFusion.fuseNight(asiairParsed, phd2Parsed, tight);
     assert.strictEqual(fused.metrics.guideRmsInPixels, true);
     fused.metrics.guideRmsSettled = 0.2;
+    // A missing scale alone is no failed check; Data Quality covers it
+    assert.strictEqual(SessionInvariants._checkI9(fused, phd2Parsed).passed, true);
     const reportContext = { asiairParsed, phd2Parsed };
     const codes = SessionDetectors.runAll(fused, reportContext).map(f => f.code);
     assert.ok(!codes.includes('D8_ELEVATED_GUIDING') && !codes.includes('D9_AXIS_RATIO_INVERSION'), codes.join(', '));
