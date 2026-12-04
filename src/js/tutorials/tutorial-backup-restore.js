@@ -241,7 +241,7 @@ const TUTORIAL_BACKUP_RESTORE = {
             id: 'restore-complete',
             type: 'modal',
             title: 'Restore Complete',
-            body: 'After the restore completes, Astryx will reload automatically. The target database is now restored from your backup — Target Search should show results again.<br><br>The same process applies to restoring user data: open Restore, select your user data backup file, choose which stores to restore, confirm, and Astryx reloads with your data in place.',
+            body: 'Astryx has reloaded, and the target database is restored from your backup. Target Search should show results again.<br><br>The same process applies to restoring user data: open Restore, select your user data backup file, choose which stores to restore, confirm, and Astryx reloads with your data in place.',
             target: null,
             position: 'center',
             waitFor: 'next',
