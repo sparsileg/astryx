@@ -86,7 +86,7 @@
     margin-bottom: 0.5rem;
     display: grid;
     grid-template-columns: 2rem 1fr auto;
-    gap: 0.25rem 0.5rem;
+    gap: 0.5rem;
     align-items: center;
 }
 
@@ -109,13 +109,30 @@
     align-items: center;
     gap: 0.25rem;
     min-width: 2rem;
-    grid-row: 1 / span 2;
 }
 
-/* Names and buttons run the card's width, over the projects column too, so
-   the buttons line up on every card (Issue #456) */
-.optimizer-candidate-card > .optimizer-line-split {
-    grid-column: 2 / -1;
+/* Right of the card, full height: the buttons at the card's edge, the
+   Imaging Log projects below them, one separator beside both (Issue #456) */
+.optimizer-card-side {
+    display: flex;
+    flex-direction: column;
+    align-self: stretch;
+    gap: 0.25rem;
+}
+
+.optimizer-card-side .optimizer-card-buttons {
+    justify-content: flex-end;
+}
+
+.optimizer-card-side:has(.optimizer-projects) {
+    border-left: 1px solid var(--optimizer-project-separator);
+    padding-left: 0.75rem;
+}
+
+.optimizer-card-side .optimizer-projects {
+    flex: 1;
+    border-left: none;
+    padding-left: 0;
 }
 
 /* Main content area */

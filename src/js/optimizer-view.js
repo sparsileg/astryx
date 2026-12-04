@@ -488,19 +488,15 @@ const OptimizerView = {
                         <div class="optimizer-candidate-rank">${index + 1}</div>
                         <button class="optimizer-remove-btn" data-index="${index}" title="Remove from list">✕</button>
                     </div>
-                    <div class="optimizer-candidate-line1 optimizer-line-split">
-                        <div class="optimizer-candidate-names">
-                            <span class="opt-name">${HtmlUtils.escapeHtml(target.name)}</span>
-                            ${commonDisplay ? `<span class="opt-sep">·</span><span class="opt-meta">${HtmlUtils.escapeHtml(commonDisplay)}</span>` : ''}
-                            <span class="opt-sep">·</span><span class="opt-meta">${HtmlUtils.escapeHtml(typeDisplay)}</span>
-                            <span class="opt-sep">·</span><span class="opt-meta">Min/Max Size: ${target.sizeMin ? target.sizeMin + '′' : '—'}/${target.sizeMax ? target.sizeMax + '′' : '—'}</span>
-                        </div>
-                        <div class="optimizer-card-buttons">
-                            <button class="btn-secondary btn-sm optimizer-dv-btn" data-index="${index}" title="View Daily Visibility">Daily Visibility</button>
-                            <button class="btn-secondary btn-sm optimizer-pin-card-btn" data-index="${index}" title="Add to Pinned Targets">📌 Pin</button>
-                        </div>
-                    </div>
                     <div class="optimizer-candidate-body">
+                        <div class="optimizer-candidate-line1">
+                            <div class="optimizer-candidate-names">
+                                <span class="opt-name">${HtmlUtils.escapeHtml(target.name)}</span>
+                                ${commonDisplay ? `<span class="opt-sep">·</span><span class="opt-meta">${HtmlUtils.escapeHtml(commonDisplay)}</span>` : ''}
+                                <span class="opt-sep">·</span><span class="opt-meta">${HtmlUtils.escapeHtml(typeDisplay)}</span>
+                                <span class="opt-sep">·</span><span class="opt-meta">Min/Max Size: ${target.sizeMin ? target.sizeMin + '′' : '—'}/${target.sizeMax ? target.sizeMax + '′' : '—'}</span>
+                            </div>
+                        </div>
                         <div class="optimizer-candidate-line1">
                             <span class="opt-meta">Window: ${windowStart} – ${windowEnd} (${target.windowHours.toFixed(1)}h)</span>
                             <span class="opt-sep">·</span><span class="opt-meta">Peak: ${target.peakAltitude.toFixed(1)}° at ${peakTime}</span>
@@ -525,7 +521,13 @@ const OptimizerView = {
                             </div>
                         </div>
                     </div>
-                    ${this._existingProjectsHtml(target.id)}
+                    <div class="optimizer-card-side">
+                        <div class="optimizer-card-buttons">
+                            <button class="btn-secondary btn-sm optimizer-dv-btn" data-index="${index}" title="View Daily Visibility">Daily Visibility</button>
+                            <button class="btn-secondary btn-sm optimizer-pin-card-btn" data-index="${index}" title="Add to Pinned Targets">📌 Pin</button>
+                        </div>
+                        ${this._existingProjectsHtml(target.id)}
+                    </div>
                 </div>
             `;
         });
