@@ -681,6 +681,11 @@ test('an imaging block stopped mid-sub ends at the stop, and Tracked stays withi
     ]);
     const imaging = parsed.events.filter(e => e.type === 'imaging');
     assert.strictEqual(AsiairLogParser.fmtTime(imaging[imaging.length - 1].end), '23:01');
+    // The timeline's blocks end there too, and that isn't lost time to I1
+    const blocks = parsed.runs[0].blocks;
+    assert.strictEqual(AsiairLogParser.fmtTime(blocks[blocks.length - 1].endedAt), '23:01');
+    const checks = SessionInvariants.checkAll(SessionFusion.fuseNight(parsed, null), parsed, null).invariants;
+    assert.ok(checks.find(r => r.id === 'I1')?.passed !== false);
     assert.ok(parsed.summary.totalTrackedS <= parsed.summary.wallClockS);
     assert.strictEqual(SessionReportView._wallClockNote(parsed.summary), 'fully accounted for');
     assert.match(SessionReportView._wallClockNote({ ...parsed.summary, overcountS: 258 }), /^4\.3m more than the wall clock/);

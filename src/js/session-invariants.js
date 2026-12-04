@@ -109,7 +109,10 @@ const SessionInvariants = {
                 const actualS = (block.endedAt.getTime() - block.startedAt.getTime()) / 1000;
                 // Subs left out for an unreadable time still took theirs (Issue #460)
                 const untimed = block.untimedInteriorSubs ?? [];
-                const expectedS = [...block.subs, ...untimed].reduce((s, sub) => s + (sub.exposureS || 0), 0);
+                // A last sub cut short by a stop didn't take its full time (Issue #461)
+                const last = block.subs[block.subs.length - 1];
+                const cutS = Math.max(0, (last.startedAt.getTime() - block.endedAt.getTime()) / 1000 + (last.exposureS ?? 0));
+                const expectedS = [...block.subs, ...untimed].reduce((s, sub) => s + (sub.exposureS ?? 0), 0) - cutS;
                 const tolerance = (block.subs.length + untimed.length) * overheadBudget * 2;
                 const deltaS = actualS - expectedS;
                 if (Math.abs(deltaS) > tolerance && Math.abs(deltaS) > worstDeltaS) {

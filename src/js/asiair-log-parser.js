@@ -1030,11 +1030,16 @@ const AsiairLogParser = {
 
                 if (subs.length > 0) {
                     const lastSub = subs[subs.length - 1];
+                    // A stop, flip or autofocus during the last exposure ends
+                    // the block, as in the events pipeline (Issue #461)
+                    const exposureEnd = new Date(lastSub.startedAt.getTime() + lastSub.exposureS * 1000);
+                    const cutAt = this._lastTimeAtOrBefore(lines, Math.min(j, lines.length - 1), i);
+                    const endedAt = cutAt && cutAt < exposureEnd && cutAt >= lastSub.startedAt ? cutAt : exposureEnd;
                     blocks.push({
                         firstImageNo: subs[0].imageNo,
                         lastImageNo: lastSub.imageNo,
                         startedAt: subs[0].startedAt,
-                        endedAt: new Date(lastSub.startedAt.getTime() + lastSub.exposureS * 1000),
+                        endedAt,
                         subs,
                         untimedSubs,
                         // Between two timed subs, so inside startedAt..endedAt
