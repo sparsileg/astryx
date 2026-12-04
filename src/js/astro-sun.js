@@ -26,8 +26,8 @@ const TWILIGHT_REFINE_DAYS = 1 / 1440;         // 1 minute
 // with refraction: its centre 0.833 deg below.
 const DARK_WINDOWS = {
     astronomical: { sunAltitude: ASTRONOMICAL_TWILIGHT_DEG, dusk: 'Astronomical Dusk', dawn: 'Astronomical Dawn', note: null },
-    nautical: { sunAltitude: -12, dusk: 'Nautical Dusk', dawn: 'Nautical Dawn', note: 'No astronomical darkness: from nautical dusk to dawn' },
-    sunset: { sunAltitude: -0.833, dusk: 'Sunset', dawn: 'Sunrise', note: 'No astronomical or nautical darkness: from sunset to sunrise' },
+    nautical: { sunAltitude: -12, dusk: 'Nautical Dusk', dawn: 'Nautical Dawn', note: 'No astronomical darkness: using nautical dusk to dawn' },
+    sunset: { sunAltitude: -0.833, dusk: 'Sunset', dawn: 'Sunrise', note: 'No astronomical or nautical darkness: using sunset to sunrise' },
 };
 
 /**

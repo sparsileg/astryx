@@ -146,12 +146,12 @@
 
 /* Info cards */
 
-/* Fixed-width cards, centered under the chart */
+/* Cards of limited width, centered under the chart */
 .info-cards-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 300px));
+    display: flex;
+    flex-wrap: wrap;
     justify-content: center;
-    align-items: start;
+    align-items: flex-start;
     gap: 1.2rem;
     margin: 1.5rem 0;
 }
@@ -162,6 +162,15 @@
     border-radius: 8px;
     padding: 1rem;
     position: relative;
+    flex: 1 1 250px;
+    max-width: 300px;
+}
+
+/* 2em wider, so a date's year doesn't wrap at large font sizes (Issue #376) */
+#dv-moon-details,
+#dv-target-details {
+    flex-basis: calc(250px + 2em);
+    max-width: calc(300px + 2em);
 }
 
 /* Info card text sizing and spacing to match original */

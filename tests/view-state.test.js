@@ -349,7 +349,7 @@ test('The Optimizer\'s summary keeps the scored count and why the rest were left
         // On a night without astronomical darkness the summary says what was ranked (Issue #384)
         Object.assign(OptimizerView, { currentResults: [{ id: 'M 31' }], currentSession: { darkness: 'nautical' } });
         OptimizerView.removeCandidate(0);
-        assert.match(container.innerHTML, /<span class="optimizer-window-note">No astronomical darkness: from nautical dusk to dawn<\/span>/);
+        assert.match(container.innerHTML, /<span class="optimizer-window-note">No astronomical darkness: using nautical dusk to dawn<\/span>/);
     } finally {
         context.document = savedDocument;
         OptimizerView.currentResults = null;

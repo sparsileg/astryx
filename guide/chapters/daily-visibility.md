@@ -205,7 +205,7 @@ nebulae.
 At high latitudes near midsummer the Sun may never get 18° below the
 horizon. On such a night Daily Visibility works over the darkest window there is:
 from nautical dusk to nautical dawn (the Sun 12° below), or from sunset to
-sunrise when even that never comes. Target Details then starts with a line saying which, such as "No astronomical darkness: from nautical dusk to dawn", and the dusk and dawn markers are named to match. Where the Sun doesn't set at
+sunrise when even that never comes. Target Details then starts with a line saying which, such as "No astronomical darkness: using nautical dusk to dawn", and the dusk and dawn markers are named to match. Where the Sun doesn't set at
 all, there's no night, and the view says so in place of the timeline.
 
 ## Reading the Night

@@ -24,7 +24,7 @@ old plan and Target Allocation reads "No plan".
 At high latitudes near midsummer the Sun may never get 18° below the
 horizon. On such a night the planner works over the darkest window there is:
 from nautical dusk to nautical dawn (the Sun 12° below), or from sunset to
-sunrise when even that never comes. The plan's summary then says which, such as "No astronomical darkness: from nautical dusk to dawn". Where the Sun doesn't set at
+sunrise when even that never comes. The plan's summary then says which, such as "No astronomical darkness: using nautical dusk to dawn". Where the Sun doesn't set at
 all, there's no night, and the planner says so in place of a plan.
 
 From top to bottom, the view has four cards:

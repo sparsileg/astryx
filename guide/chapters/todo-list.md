@@ -102,7 +102,7 @@ right edge is dawn.
 At high latitudes near midsummer the Sun may never get 18° below the
 horizon. On such a night the list works over the darkest window there is:
 from nautical dusk to nautical dawn (the Sun 12° below), or from sunset to
-sunrise when even that never comes. The chart's header then names that window's dusk and dawn and says which, such as "No astronomical darkness: from nautical dusk to dawn". Where the Sun doesn't set at
+sunrise when even that never comes. The chart's header then names that window's dusk and dawn and says which, such as "No astronomical darkness: using nautical dusk to dawn". Where the Sun doesn't set at
 all, there's no night, and the list says so.
 
 Each target gets a bar that runs from when it rises above your minimum
