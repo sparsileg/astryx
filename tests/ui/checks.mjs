@@ -1539,6 +1539,35 @@ const CHECKS = [
             assert.strictEqual(await page.locator('[data-learned-reset]').count(), 0);
         },
     },
+    {
+        issue: 471, name: 'A tooltip doesn\'t outlive the pointer on its control, or the control',
+        async run(page) {
+            await page.evaluate(() => {
+                const host = document.createElement('div');
+                host.id = 'tip-host';
+                host.setAttribute('data-tooltip', 'tip');
+                host.style.cssText = 'position:fixed;left:100px;top:100px;width:200px;height:40px;display:flex;z-index:10000;background:gray';
+                for (let i = 0; i < 4; i++) {
+                    const part = host.appendChild(document.createElement('span'));
+                    part.style.cssText = 'flex:1';
+                }
+                document.body.appendChild(host);
+            });
+            const tip = page.locator('#global-tooltip');
+            const delay = await page.evaluate(() => APP_CONFIG.TOOLTIP_DELAY_MS);
+            // A quick sweep across the parts and off
+            for (const x of [110, 160, 210, 260, 400]) await page.mouse.move(x, 120);
+            await page.waitForTimeout(delay + SETTLE_MS);
+            assert.strictEqual(await tip.isHidden(), true, 'shown after the pointer left');
+            // Resting on it shows it; removing the control closes it at the next move
+            await page.mouse.move(110, 120);
+            await page.mouse.move(160, 120);
+            await tip.waitFor({ state: 'visible' });
+            await page.evaluate(() => document.getElementById('tip-host').remove());
+            await page.mouse.move(400, 300);
+            assert.strictEqual(await tip.isHidden(), true, 'still shown with its control gone');
+        },
+    },
 ];
 
 // ---------------------------------------------------------------------------

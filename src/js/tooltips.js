@@ -174,6 +174,7 @@ tooltipEl.hidden = true;
 document.body.appendChild(tooltipEl);
 
 let tooltipTimer = null;
+let tooltipHost = null;     // the host whose tooltip is pending or shown
 let mouseX = 0;
 let mouseY = 0;
 
@@ -193,10 +194,21 @@ function positionTooltip() {
     tooltipEl.style.top  = Math.max(0, top) + 'px';
 }
 
+function hideTooltip() {
+    clearTimeout(tooltipTimer);
+    tooltipEl.hidden = true;
+}
+
 document.addEventListener('mouseover', (e) => {
     const host = e.target.closest('[data-tooltip]');
-    if (!host) return;
+    // Each child entered fires this; only entering the host starts a timer,
+    // and only one is pending, or an earlier one outlives it (Issue #471)
+    if (!host || e.relatedTarget?.closest?.('[data-tooltip]') === host) return;
+    // Closes one whose host was removed, when the pointer lands on another
+    hideTooltip();
+    tooltipHost = host;
     tooltipTimer = setTimeout(() => {
+        if (!host.isConnected) return;
         const rect = host.getBoundingClientRect();
         tooltipOpensLeft = rect.left + rect.width / 2 > window.innerWidth / 2;
         tooltipEl.textContent = host.getAttribute('data-tooltip');
@@ -209,6 +221,11 @@ document.addEventListener('mousemove', (e) => {
     mouseX = e.clientX;
     mouseY = e.clientY;
     if (tooltipEl.hidden) return;
+    // A host removed from the page sends no mouseout (Issue #471)
+    if (!tooltipHost.isConnected) {
+        hideTooltip();
+        return;
+    }
     positionTooltip();
 });
 
@@ -217,8 +234,7 @@ document.addEventListener('mouseout', (e) => {
     if (!host) return;
     // Moving between the host's own children isn't leaving it (Issue #444)
     if (host.contains(e.relatedTarget)) return;
-    clearTimeout(tooltipTimer);
-    tooltipEl.hidden = true;
+    hideTooltip();
 });
 
 /**
