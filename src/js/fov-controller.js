@@ -13,6 +13,8 @@ const FOVView = {
     showDSS: false,
     showTarget: true,
     annotate: false,                // the Annotate checkbox, remembered (Issue #465)
+    annotateSteps: null,            // how many it circles and names, as steps, remembered
+    annotated: [],                  // the objects last circled, for Copy visible targets
     largerMode: false,
     actualModeState: null,
     lastToastKey: null,
@@ -148,6 +150,9 @@ const FOVView = {
         this.annotate = SettingsManager.getFovAnnotate();
         const annotateCheckbox = document.getElementById('fov-annotate');
         if (annotateCheckbox) annotateCheckbox.checked = this.annotate;
+        this.annotateSteps = SettingsManager.getFovAnnotateSteps();
+        this._annotateMenusKey = null;
+        document.getElementById('fov-annotate-options')?.classList.toggle('active', this.annotate);
 
         // Restore larger mode toggle visual state
         const modeToggle = document.getElementById('fov-mode-toggle');
@@ -327,8 +332,7 @@ const FOVView = {
             showMoonCheckbox.addEventListener('change', (e) => {
                 FOVCanvas.setShowMoon(e.target.checked);
                 // Overlays only redraw; the sky image doesn't change (Issue #391)
-                if (this.largerMode) this.redrawLargeMode(this.largeFOVData);
-                else this.drawActual(this.lastFOVData);
+                this.redrawView();
             });
         }
 
@@ -337,8 +341,7 @@ const FOVView = {
         if (showTargetCheckbox) {
             showTargetCheckbox.addEventListener('change', (e) => {
                 this.showTarget = e.target.checked;
-                if (this.largerMode) this.redrawLargeMode(this.largeFOVData);
-                else this.drawActual(this.lastFOVData);
+                this.redrawView();
             });
         }
 
@@ -347,8 +350,7 @@ const FOVView = {
         if (showCrosshairCheckbox) {
             showCrosshairCheckbox.addEventListener('change', (e) => {
                 FOVCanvas.showCrosshair = e.target.checked;
-                if (this.largerMode) this.redrawLargeMode(this.largeFOVData);
-                else this.drawActual(this.lastFOVData);
+                this.redrawView();
             });
         }
 
@@ -357,11 +359,26 @@ const FOVView = {
         if (annotateCheckbox) {
             annotateCheckbox.addEventListener('change', async (e) => {
                 this.annotate = e.target.checked;
-                if (this.largerMode) this.redrawLargeMode(this.largeFOVData);
-                else this.drawActual(this.lastFOVData);
+                document.getElementById('fov-annotate-options')?.classList.toggle('active', this.annotate);
+                this.redrawView();
                 await SettingsManager.setFovAnnotate(this.annotate);
             });
         }
+        // How many to circle, and how many of those to name: fewer circles
+        // take the names down with them
+        const circlesDropdown = document.getElementById('fov-annotate-circles-dropdown');
+        if (circlesDropdown) {
+            Dropdown.wire(circlesDropdown, { onSelect: item => {
+                const circleStep = Number(item.dataset.step);
+                this.setAnnotateSteps(circleStep, Math.min(this.annotateSteps.nameStep, circleStep));
+            } });
+        }
+        const namesDropdown = document.getElementById('fov-annotate-names-dropdown');
+        if (namesDropdown) {
+            Dropdown.wire(namesDropdown, { onSelect: item =>
+                this.setAnnotateSteps(this.annotateSteps.circleStep, Number(item.dataset.step)) });
+        }
+        document.getElementById('fov-annotate-copy')?.addEventListener('click', () => this.copyAnnotated());
 
         // DSS background toggle
         const showDSSCheckbox = document.getElementById('fov-show-dss');
@@ -400,8 +417,7 @@ const FOVView = {
         const rotInput = document.getElementById('fov-rotation-input');
         const setRotation = (deg) => {
             FOVCanvas.dragBoxAngle = FOVCalculations.normalizeRotation(deg);
-            if (this.largerMode) this.redrawLargeMode(this.largeFOVData);
-            else this.drawActual(this.lastFOVData);
+            this.redrawView();
         };
         if (rotInput) {
             rotInput.addEventListener('input', () => {
@@ -1016,7 +1032,65 @@ ${targetRows}
      */
     annotations(frame) {
         if (!this.annotate) return [];
-        return FOVAnnotation.annotate(frame, this.currentTarget?.object ?? null);
+        const objects = FOVAnnotation.annotate(frame, this.currentTarget?.object ?? null);
+        const { circleStep, nameStep } = this.annotateSteps;
+        this.annotated = FOVAnnotation.choose(objects, circleStep, nameStep);
+        this.showAnnotateControls(objects.length);
+        return this.annotated;
+    },
+
+    /** Redraw the view shown, Actual or Wider */
+    redrawView() {
+        if (this.largerMode) this.redrawLargeMode(this.largeFOVData);
+        else this.drawActual(this.lastFOVData);
+    },
+
+    async setAnnotateSteps(circleStep, nameStep) {
+        this.annotateSteps = { circleStep, nameStep };
+        this.redrawView();
+        await SettingsManager.setFovAnnotateSteps(circleStep, nameStep);
+    },
+
+    /**
+     * Annotate's count and its two dropdowns for a view with total objects;
+     * the menus are rebuilt only when what they offer changes, not on every
+     * redraw of a drag (Issue #465)
+     */
+    showAnnotateControls(total) {
+        const count = document.getElementById('fov-annotate-count');
+        if (count) count.textContent = `${total} ${total === 1 ? 'target' : 'targets'} in view`;
+        const { circleStep, nameStep } = this.annotateSteps;
+        const key = `${total}/${circleStep}/${nameStep}`;
+        if (key === this._annotateMenusKey) return;
+        this._annotateMenusKey = key;
+        const fill = (which, step, choices) => {
+            const text = choice => choice.all ? 'All' : String(choice.count);
+            const picked = FOVAnnotation.countAt(step, total);
+            const menu = document.getElementById(`fov-annotate-${which}-menu`);
+            if (menu) {
+                menu.innerHTML = choices.map(choice => `<div class="astryx-dropdown-item${choice.count === picked ? ' selected' : ''}"
+                    data-step="${choice.step}">${text(choice)}</div>`).join('');
+            }
+            const label = document.getElementById(`fov-annotate-${which}-label`);
+            const shown = choices.find(choice => choice.count === picked);
+            if (label) label.textContent = shown ? text(shown) : '–';
+        };
+        fill('circles', circleStep, FOVAnnotation.choices(total));
+        fill('names', Math.min(nameStep, circleStep), FOVAnnotation.choices(total, circleStep));
+        const copy = document.getElementById('fov-annotate-copy');
+        if (copy) copy.disabled = total === 0;
+    },
+
+    /** Copy the circled objects' names to the clipboard, one a line (Issue #465) */
+    async copyAnnotated() {
+        const names = this.annotated.map(obj => obj.label);
+        try {
+            await navigator.clipboard.writeText(names.join('\n') + '\n');
+            UIManager.showToast(`${names.length} ${names.length === 1 ? 'target' : 'targets'} copied`, 'success');
+        } catch (err) {
+            console.error('Failed to copy the visible targets:', err);
+            UIManager.showToast('Could not copy the targets', 'error');
+        }
     },
 
     /**

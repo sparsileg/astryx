@@ -29,7 +29,10 @@
 
 const TOOLTIPS = {
 
-    fov_annotate:   'Name the catalog objects in\nthe view: a circle their size,\nand a name where it fits,\nthe larger and brighter\nones first. The current\ntarget is highlighted',
+    fov_annotate:   'Circle the catalog objects in\nthe view, each its size, and\nname them where a name fits.\nThe current target is\nhighlighted',
+    fov_annotateCircles: 'How many objects to circle:\nthe current target alone, a\nquarter, half or three\nquarters of them, or all;\nthe current target, then the\nlarger and brighter first',
+    fov_annotateNames: 'How many of the circled\nobjects to name, in the\nsame order',
+    fov_annotateCopy: 'Copy the circled objects\'\nnames, one a line, to paste\ninto a file',
     fov_coverage:   'How much of the field\'s\narea the target fills',
     fov_dawes:      'The finest detail the aperture\ncan separate: 116 ÷ aperture\nin mm',
     fov_efl:        'Focal length times the reducer\nor Barlow factor',

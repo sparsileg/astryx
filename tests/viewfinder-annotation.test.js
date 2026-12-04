@@ -1,7 +1,7 @@
 /**
  * viewfinder-annotation.test.js
  * Viewfinder Annotate: the target database's objects in the frame, merged,
- * limited and drawn (Issue #465).
+ * ordered, chosen and drawn (Issue #465).
  */
 
 const { test } = require('node:test');
@@ -75,39 +75,47 @@ test('an object in several catalogues is one marker, labeled with its designatio
     assert.strictEqual(bare.mag, null);
 });
 
-test('the current target comes first, then the objects above a cut-off that grows with the frame; names go to the first ones, up to the limit', () => {
+test('the current target comes first, then the larger, then the brighter', () => {
     const frame = { raDeg: 150, decDeg: 20, tanWidthArcmin: 60, tanHeightArcmin: 40, angleDeg: 0 };
     const p = (e, n) => at(frame, e, n);
-    const targets = [];
-    for (let i = 0; i < APP_CONFIG.FOV_ANNOTATION_MAX_LABELS + 300; i++) {
-        const { ra, dec } = p((i % 50) - 25, Math.floor(i / 50) - 5);
-        targets.push(target(`Faint ${i}`, ra, dec, { mag: '16', size_max: '0.5' }));
-    }
-    targets.push(target('Current', p(1, 1).ra, p(1, 1).dec));                       // no size, no magnitude
-    targets.push(target('Large', p(5, 5).ra, p(5, 5).dec, { size_max: '3' }));     // over 3% of 60′
-    // Smaller than the faint ones, but over the magnitude cut-off of 12 for 1°
-    targets.push(target('Bright', p(-5, 5).ra, p(-5, 5).dec, { mag: '10.5', size_max: '0.4' }));
-    withTargets(targets);
-
+    withTargets([
+        target('Bright', p(-5, 5).ra, p(-5, 5).dec, { mag: '9', size_max: '0.4' }),
+        target('Faint', p(-8, 5).ra, p(-8, 5).dec, { mag: '15', size_max: '0.4' }),
+        target('Bare', p(8, -5).ra, p(8, -5).dec),                                   // no size, no magnitude
+        target('Current', p(1, 1).ra, p(1, 1).dec),
+        target('Large', p(5, 5).ra, p(5, 5).dec, { mag: '14', size_max: '3' }),
+    ]);
     const objects = FOVAnnotation.annotate(frame, 'Current');
-    // Every object in the frame is circled, however many and however faint
-    assert.strictEqual(objects.length, targets.length);
-    assert.deepStrictEqual(plain(objects.slice(0, 4).map(o => [o.label, o.current])),
-        [['Current', true], ['Large', false], ['Bright', false], ['Faint 0', false]]);
-    // The current target and the limit's worth after it are to be named
-    const labeled = objects.filter(o => o.labeled);
-    assert.strictEqual(labeled.length, 1 + APP_CONFIG.FOV_ANNOTATION_MAX_LABELS);
-    assert.deepStrictEqual(plain(labeled.map(o => o.label)), plain(objects.slice(0, labeled.length).map(o => o.label)));
+    assert.deepStrictEqual(plain(objects.map(o => [o.label, o.current])),
+        [['Current', true], ['Large', false], ['Bright', false], ['Faint', false], ['Bare', false]]);
     // Placed in the frame in arcminutes, x right (west) and y down (south)
     const large = objects[1];
     assert.ok(Math.abs(large.frameX + 5) < 1e-6 && Math.abs(large.frameY + 5) < 1e-6, `${large.frameX}, ${large.frameY}`);
+});
 
-    // Four times the frame: 3′ is under 3% of it, and mag 10.5 fainter than its cut-off of 10,
-    // so size alone orders them: Large is still first, Bright is after every faint one, past the names' limit
-    const wide = FOVAnnotation.annotate({ ...frame, tanWidthArcmin: 240, tanHeightArcmin: 160 }, null);
-    assert.strictEqual(wide[0].label, 'Large');
-    const bright = wide.findIndex(o => o.label === 'Bright');
-    assert.ok(bright > APP_CONFIG.FOV_ANNOTATION_MAX_LABELS && !wide[bright].labeled, `Bright is ${bright}th`);
+test('the choices part the total in four, from the current target alone to all', () => {
+    const offered = (total, maxStep) => plain(FOVAnnotation.choices(total, maxStep).map(c => c.all ? 'All' : c.count));
+    assert.deepStrictEqual(offered(72), [1, 18, 36, 54, 'All']);
+    assert.deepStrictEqual(offered(50), [1, 13, 25, 38, 'All']);
+    // Few objects: each count once
+    assert.deepStrictEqual(offered(3), [1, 2, 'All']);
+    assert.deepStrictEqual(offered(1), ['All']);
+    assert.deepStrictEqual(offered(0), ['All']);
+    // Names no further than the circles
+    assert.deepStrictEqual(offered(72, 2), [1, 18, 36]);
+    // A count two steps share is the lower step's; the total, the last step's
+    assert.deepStrictEqual(plain(FOVAnnotation.choices(3).map(c => c.step)), [0, 2, 4]);
+});
+
+test('the chosen steps circle and name the first objects', () => {
+    const objects = Array.from({ length: 72 }, (_, i) => ({ label: `O ${i}` }));
+    const chosen = FOVAnnotation.choose(objects, 2, 1);
+    assert.strictEqual(chosen.length, 36);
+    assert.strictEqual(chosen.filter(o => o.labeled).length, 18);
+    assert.ok(chosen.slice(0, 18).every(o => o.labeled));
+    // Step 0: the current target alone, named; never more names than circles
+    assert.deepStrictEqual(plain(FOVAnnotation.choose(objects, 0, 4)), [{ label: 'O 0', labeled: true }]);
+    assert.deepStrictEqual(plain(FOVAnnotation.choose([], 4, 4)), []);
 });
 
 // A context that records what is drawn
@@ -200,6 +208,31 @@ test('Annotate is remembered, and unticked draws nothing', async () => {
         FOVView.lastFOVData = { tanWidthArcmin: 60, tanHeightArcmin: 40 };
         FOVView.drawActual(FOVView.lastFOVData);
         assert.deepStrictEqual(plain(rendered.pop().map(o => [o.label, o.current, o.labeled])), [['M 31', true, true]]);
+        assert.strictEqual(elements['fov-annotate-count'].textContent, '1 target in view');
+        assert.strictEqual(elements['fov-annotate-circles-label'].textContent, 'All');
+
+        // Circle a half and name a quarter of what's in view, remembered as steps
+        withTargets(Array.from({ length: 8 }, (_, i) => target(`NGC ${i}`, 0.712, 41.27 + i * 0.01, { size_max: String(8 - i) })));
+        FOVView.currentTarget = { object: 'NGC 0', ra: 0.712, dec: 41.27 };
+        const stepWrites = [];
+        context.DBManager = { put: async (store, record) =>
+            stepWrites.push([record.data.fovAnnotateCircleStep, record.data.fovAnnotateNameStep]) };
+        await FOVView.setAnnotateSteps(2, 1);
+        assert.deepStrictEqual(plain(rendered.pop().map(o => [o.label, o.labeled])),
+            [['NGC 0', true], ['NGC 1', true], ['NGC 2', false], ['NGC 3', false]]);
+        assert.deepStrictEqual(stepWrites, [[2, 1]]);
+        assert.strictEqual(elements['fov-annotate-count'].textContent, '8 targets in view');
+        assert.strictEqual(elements['fov-annotate-names-label'].textContent, '2');
+        // Names offer no more than the circles
+        assert.strictEqual((elements['fov-annotate-names-menu'].innerHTML.match(/data-step/g) ?? []).length, 3);
+
+        // Copy visible targets: the circled ones' names, one a line
+        let copied = null;
+        context.navigator = { clipboard: { writeText: async text => { copied = text; } } };
+        context.UIManager = { showToast() {} };
+        await FOVView.copyAnnotated();
+        assert.strictEqual(copied, 'NGC 0\nNGC 1\nNGC 2\nNGC 3\n');
+        context.DBManager = { put: async (store, record) => writes.push(record.data.fovAnnotate) };
 
         await elements['fov-annotate'].listeners.change({ target: { checked: false } });
         assert.deepStrictEqual(plain(rendered.pop()), [], 'unticked: no annotations drawn');

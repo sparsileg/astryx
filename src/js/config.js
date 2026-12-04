@@ -197,19 +197,14 @@ const APP_CONFIG = {
     FOV_ROTATE_HOLD_DELAY_MS: 500,
     FOV_ROTATE_REPEAT_MS: 50,
     // Viewfinder Annotate (Issue #465). Every object in the view is circled.
-    // Names go first to those at least SIZE_FRACTION of the frame's long
-    // side across, or brighter than MAG_AT_1DEG less MAG_PER_DOUBLING for
-    // each doubling of the long side past 1° (both cut-offs grow with the
-    // frame), then to the rest, largest first; at most MAX_LABELS besides
-    // the current target's, each where it fits. Catalogue entries
+    // How many objects are circled and named is the user's pick of a step:
+    // one (the current target), the total parted in STEPS equal parts, or
+    // all; both start at all (the last step). Catalogue entries
     // naming each other as aliases within DUPLICATE_ARCMIN are one object.
     // Sizes in canvas pixels: the smallest marker's radius, the label's font
     // (before the font-size setting scales it) and its gap from the marker,
     // the marker's line and the halo drawn under lines and labels.
-    FOV_ANNOTATION_LABEL_SIZE_FRACTION: 0.03,
-    FOV_ANNOTATION_LABEL_MAG_AT_1DEG: 12,
-    FOV_ANNOTATION_LABEL_MAG_PER_DOUBLING: 1,
-    FOV_ANNOTATION_MAX_LABELS: 50,
+    FOV_ANNOTATION_STEPS: 4,
     FOV_ANNOTATION_DUPLICATE_ARCMIN: 1,
     FOV_ANNOTATION_MIN_RADIUS_PX: 3,
     FOV_ANNOTATION_FONT_PX: 11,

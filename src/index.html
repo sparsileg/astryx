@@ -1059,6 +1059,32 @@
                   <label><input type="checkbox" id="fov-show-moon">Full moon</label>
                   <label><input type="checkbox" id="fov-show-crosshair">Crosshair</label>
                   <label class="tooltip-host has-tip" data-tooltip-key="fov_annotate"><input type="checkbox" id="fov-annotate">Annotate</label>
+                  <!-- Shown while Annotate is ticked (Issue #465) -->
+                  <div id="fov-annotate-options" class="fov-annotate-options">
+                    <div id="fov-annotate-count"></div>
+                    <div class="fov-annotate-row">
+                      <span class="tooltip-host has-tip" data-tooltip-key="fov_annotateCircles">Circle</span>
+                      <div class="astryx-dropdown compact" id="fov-annotate-circles-dropdown">
+                        <div class="astryx-dropdown-trigger" id="fov-annotate-circles-trigger">
+                          <span id="fov-annotate-circles-label"></span>
+                          <span class="astryx-dropdown-arrow">▼</span>
+                        </div>
+                        <div class="astryx-dropdown-menu" id="fov-annotate-circles-menu"></div>
+                      </div>
+                    </div>
+                    <div class="fov-annotate-row">
+                      <span class="tooltip-host has-tip" data-tooltip-key="fov_annotateNames">Name</span>
+                      <div class="astryx-dropdown compact" id="fov-annotate-names-dropdown">
+                        <div class="astryx-dropdown-trigger" id="fov-annotate-names-trigger">
+                          <span id="fov-annotate-names-label"></span>
+                          <span class="astryx-dropdown-arrow">▼</span>
+                        </div>
+                        <div class="astryx-dropdown-menu" id="fov-annotate-names-menu"></div>
+                      </div>
+                    </div>
+                    <button type="button" id="fov-annotate-copy" class="btn-secondary btn-sm tooltip-host has-tip"
+                            data-tooltip-key="fov_annotateCopy">Copy visible targets</button>
+                  </div>
                 </div>
                 <div id="fov-rotation-control" class="fov-rotation-control">
                   <label for="fov-rotation-input" class="tooltip-host has-tip" data-tooltip-key="fov_rotate">Rotate camera to:</label>

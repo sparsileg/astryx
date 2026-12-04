@@ -86,6 +86,32 @@
     cursor: pointer;
 }
 
+/* Annotate's controls, under its checkbox while it's ticked (Issue #465) */
+.fov-annotate-options {
+    display: none;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+    margin-left: 1.4rem;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.fov-annotate-options.active {
+    display: flex;
+}
+
+.fov-annotate-row {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+/* The two dropdowns line up whatever their label */
+.fov-annotate-row > span {
+    min-width: 2.6rem;
+}
+
 .fov-rotation-control {
     display: flex;
     flex-direction: column;

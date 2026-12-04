@@ -112,16 +112,24 @@ the image: with **DSS image** unticked it can't be chosen, and unticking
 | Annotate | The objects from the target database in the view: a circle the size of each (a small one when its size isn't known) and its name. The current target is in a brighter color. An object listed in several catalogs is one circle, named with all its designations, e.g. "C 55 / NGC 7009". In Wider, the whole wider view is annotated. |
 
 The view starts with **DSS image** ticked and **Target size**, **Full moon**
-and **Crosshair** unticked. **Annotate** stays as you last left it.
+and **Crosshair** unticked. **Annotate** and its choices stay as you last
+left them.
 
-Names are given in order of importance: the current target first, then
-the objects that are large or bright for the size of the view (at least 3%
-of its longer side, or brighter than magnitude 12 in a 1° view, 11 in 2°,
-10 in 4°, and so on), then the rest, each group largest first. Each name
+Ticking **Annotate** shows its controls under it: the number of targets
+in the view, and two dropdowns, **Circle** and **Name**, for how many of
+them to circle and how many of those to name. Each offers 1 (the current
+target), a quarter, a half and three quarters of the total, and All: with
+72 targets in the view, 1, 18, 36, 54 and All. The numbers follow the
+view as it changes; Astryx remembers the choice (a half, say), not the
+number. Name offers no more than Circle. **Copy visible targets** puts
+the circled objects' names on the clipboard, one a line.
+
+Objects are taken in order of importance: the current target first, then
+the rest, largest first, then brightest. Each name
 goes to the right of its circle, or to the left, above, below or at a
 corner, wherever it stays in the view and covers no other name or circle.
 A name with no such place is left out and its object gets a circle alone,
-as do all but the first 50 named. The current target is always named. Minor
+as do those past the Name choice. The current target is always named. Minor
 planets and planets aren't marked, since their position changes.
 
 When the current target is a planet or a minor planet, the Viewfinder

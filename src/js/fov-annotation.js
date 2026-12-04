@@ -9,7 +9,8 @@
  * database; planets, external catalogues and the user's own lists are
  * later layers, each with its own checkbox (a layer that moves with time
  * adds the time to the frame). annotate() merges what the layers return,
- * places it in the frame, and picks which objects get a label.
+ * places it in the frame and orders it; choose() picks which objects are
+ * circled and named.
  *
  * A frame is { raDeg, decDeg, tanWidthArcmin, tanHeightArcmin, angleDeg }:
  * its center, its extent on the tangent plane the sky image is projected
@@ -95,39 +96,74 @@ const FOVAnnotation = {
 
     /**
      * The objects every layer finds in the frame, placed in it, the most
-     * important first: the current target, then those above the frame's
-     * size or brightness cut-off, each group by size (largest first), then
-     * by brightness. `labeled` on the current target and the next FOV_ANNOTATION_MAX_LABELS, which the
-     * canvas names where a name fits
+     * important first: the current target, then by size (largest first),
+     * then by brightness. Which of them are circled and named is the
+     * user's choice, made with choose()
      * @param {Object} frame
      * @param {string|null} currentName - the current target's designation
-     * @returns {Object[]} each layer object with frameX, frameY, current
-     *     and labeled
+     * @returns {Object[]} each layer object with frameX, frameY and current
      */
     annotate(frame, currentName) {
-        const longSideArcmin = Math.max(frame.tanWidthArcmin, frame.tanHeightArcmin);
-        const minLabelSize = longSideArcmin * APP_CONFIG.FOV_ANNOTATION_LABEL_SIZE_FRACTION;
-        const maxLabelMag = APP_CONFIG.FOV_ANNOTATION_LABEL_MAG_AT_1DEG
-            - APP_CONFIG.FOV_ANNOTATION_LABEL_MAG_PER_DOUBLING * Math.log2(longSideArcmin / 60);
         const objects = this.layers()
             .flatMap(layer => layer.objectsIn(frame))
             .map(obj => ({
                 ...obj,
                 ...this.placeInFrame(frame, obj.ra, obj.dec),
-                current: obj.names.includes(currentName),
-                aboveCutOff: (obj.sizeArcmin !== null && obj.sizeArcmin >= minLabelSize)
-                    || (obj.mag !== null && obj.mag <= maxLabelMag)
+                current: obj.names.includes(currentName)
             }));
         const unknownLast = (a, b) => (a === null) - (b === null);
-        objects.sort((a, b) => (b.current - a.current) || (b.aboveCutOff - a.aboveCutOff)
+        return objects.sort((a, b) => (b.current - a.current)
             || unknownLast(a.sizeArcmin, b.sizeArcmin) || (b.sizeArcmin - a.sizeArcmin)
             || unknownLast(a.mag, b.mag) || (a.mag - b.mag)
             || a.label.localeCompare(b.label));
-        let labels = 0;
-        return objects.map(({ aboveCutOff, ...obj }) => {
-            const labeled = obj.current || labels < APP_CONFIG.FOV_ANNOTATION_MAX_LABELS;
-            if (labeled && !obj.current) labels++;
-            return { ...obj, labeled };
-        });
+    },
+
+    /*
+     * How many to circle and how many to name is a step, 0 to
+     * FOV_ANNOTATION_STEPS: step 0 is one object (the current target),
+     * the last is all of them, and those between part the total equally.
+     * A step, not a count, is what the user picks and the app remembers,
+     * since the total changes with every frame. Nothing here knows the
+     * Viewfinder: any annotated image can offer the same choice
+     */
+
+    /** The count a step stands for, out of total objects: at least one when there is one */
+    countAt(step, total) {
+        const one = Math.min(1, total);
+        if (step === 0) return one;
+        return Math.max(one, Math.round(total * step / APP_CONFIG.FOV_ANNOTATION_STEPS));
+    },
+
+    /**
+     * The choices to offer for a total, one per distinct count, smallest
+     * first; a count two steps share goes to the lower step, but the total
+     * is always the last step's ("All")
+     * @param {number} total
+     * @param {number} [maxStep] - no choice past this step's count (names
+     *     go no further than the circles)
+     * @returns {{step: number, count: number, all: boolean}[]}
+     */
+    choices(total, maxStep = APP_CONFIG.FOV_ANNOTATION_STEPS) {
+        const all = APP_CONFIG.FOV_ANNOTATION_STEPS;
+        const byCount = new Map();
+        for (let step = 0; step <= all; step++) {
+            const count = this.countAt(step, total);
+            if (!byCount.has(count) || step === all) byCount.set(count, step);
+        }
+        const limit = this.countAt(maxStep, total);
+        return [...byCount].filter(([count]) => count <= limit)
+            .map(([count, step]) => ({ step, count, all: count === total }));
+    },
+
+    /**
+     * The objects to draw: the first circleStep's worth circled, the first
+     * nameStep's worth of those `labeled`, for the canvas to name where a
+     * name fits
+     * @param {Object[]} objects - from annotate()
+     */
+    choose(objects, circleStep, nameStep) {
+        const circles = this.countAt(circleStep, objects.length);
+        const names = Math.min(this.countAt(nameStep, objects.length), circles);
+        return objects.slice(0, circles).map((obj, i) => ({ ...obj, labeled: i < names }));
     }
 };

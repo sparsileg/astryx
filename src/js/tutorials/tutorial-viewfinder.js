@@ -112,7 +112,7 @@ const TUTORIAL_VIEWFINDER = {
             id: 'annotate',
             type: 'callout',
             title: 'Annotate',
-            body: 'When checked, circles the objects from the target database that are in the view, each the size of the object, and names them wherever a name fits, the larger and brighter first. Your current target is in a brighter color. In <strong>Wider</strong> mode the whole wider view is annotated.<br><br>Useful for spotting a neighbouring galaxy or nebula you could fit into the same frame. Astryx remembers this checkbox, and the annotations appear in a Snapshot.',
+            body: 'When checked, circles the objects from the target database that are in the view, each the size of the object, and names them wherever a name fits. Your current target is in a brighter color. In <strong>Wider</strong> mode the whole wider view is annotated.<br><br>Under the checkbox, the number of targets in the view, and how many of them to <strong>Circle</strong> and to <strong>Name</strong>: your target alone, a quarter, a half, three quarters, or all, the current target first, then the larger and brighter. <strong>Copy visible targets</strong> copies the circled ones\' names.<br><br>Useful for spotting a neighbouring galaxy or nebula you could fit into the same frame. Astryx remembers these choices, and the annotations appear in a Snapshot.',
             target: '#fov-annotate',
             position: 'right',
             waitFor: 'next',

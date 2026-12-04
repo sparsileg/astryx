@@ -124,7 +124,8 @@ test('a sky image still downloading from a previous visit never replaces the new
     context.document = stubDocument();
     context.window = { addEventListener() {}, removeEventListener() {} };
     // init() reads the remembered Annotate setting (Issue #465)
-    context.SettingsManager = { ...context.SettingsManager, getFovAnnotate: () => false };
+    context.SettingsManager = { ...context.SettingsManager, getFovAnnotate: () => false,
+        getFovAnnotateSteps: () => ({ circleStep: 4, nameStep: 4 }) };
     const builds = [];
     context.FOVHips = { buildImage: ({ raDeg }) => new Promise(resolve => builds.push(() => resolve(`sky-of-ra-${raDeg}`))) };
     context.Image = class { set src(url) { this.url = url; this.onload(); } };

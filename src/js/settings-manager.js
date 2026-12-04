@@ -22,7 +22,9 @@ const SettingsManager = {
         learnedDitherDurationS: APP_CONFIG.DEFAULT_DITHER_DURATION_S, // Learned dither + settle duration (issue #145)
         framesPerDither: APP_CONFIG.DEFAULT_FRAMES_PER_DITHER,    // User-settable frames between dithers (issue #145)
         seqPlanExposures: {},          // Last exposure (s) typed for each target in Sequence Planner (issue #264)
-        fovAnnotate: false             // Viewfinder's Annotate checkbox (issue #465)
+        fovAnnotate: false,            // Viewfinder's Annotate checkbox (issue #465)
+        fovAnnotateCircleStep: APP_CONFIG.FOV_ANNOTATION_STEPS, // How many Annotate circles, as a step (FOVAnnotation.countAt)
+        fovAnnotateNameStep: APP_CONFIG.FOV_ANNOTATION_STEPS    // How many of them it names, as a step
     },
 
     /**
@@ -407,6 +409,17 @@ const SettingsManager = {
 
     async setFovAnnotate(enabled) {
         this.settings.fovAnnotate = enabled;
+        await this.saveSettings();
+    },
+
+    // How many objects Annotate circles and names, each a step (FOVAnnotation.countAt)
+    getFovAnnotateSteps() {
+        return { circleStep: this.settings.fovAnnotateCircleStep, nameStep: this.settings.fovAnnotateNameStep };
+    },
+
+    async setFovAnnotateSteps(circleStep, nameStep) {
+        this.settings.fovAnnotateCircleStep = circleStep;
+        this.settings.fovAnnotateNameStep = nameStep;
         await this.saveSettings();
     },
 
