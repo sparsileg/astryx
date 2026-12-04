@@ -113,17 +113,20 @@ const TargetFilter = {
             );
         }
 
-        // Size filter - targets with no size data are always included
+        // Size filter - targets with no size data are always included, and
+        // so are planets and minor planets, which aren't framed by their
+        // size (Issue #464)
         if (this.filters.size.value !== null) {
             filtered = filtered.filter(t =>
-                !t.size_max || t.size_max >= this.filters.size.value
+                !hasFixedPosition(t) || !t.size_max || t.size_max >= this.filters.size.value
             );
         }
 
-        // Magnitude filter - targets with no magnitude are always included
+        // Magnitude filter - targets with no magnitude are always included,
+        // and so are planets and minor planets (Issue #464)
         if (this.filters.magnitude.value !== null) {
             filtered = filtered.filter(t =>
-                !t.mag || t.mag <= this.filters.magnitude.value
+                !hasFixedPosition(t) || !t.mag || t.mag <= this.filters.magnitude.value
             );
         }
 

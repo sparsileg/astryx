@@ -14,6 +14,7 @@ const context = loadApp([
     'js/config.js',
     'js/data-manager.js',
     'js/todo-manager.js',
+    'js/astro-target.js',
     'js/target-search.js',
     'js/target-filter.js',
     'js/ui-manager.js',
@@ -93,4 +94,30 @@ test('Object Detail\'s Pin and To Do buttons find an entry made under another of
     await pin.listeners[0]();
     assert.deepStrictEqual(writes.at(-1), ['pin', 'C 9'], 'pinned again under its own name');
     assert.strictEqual(TargetFilter.pinnedDesignator(C9), 'C 9');
+});
+
+test('Min Size and Limiting Mag keep planets and minor planets, whatever their size and magnitude (Issue #464)', () => {
+    const saturn = { object: 'Saturn', catalogue: 'Planet', type: 'PLNET', size_max: 0.8, mag: -0.5 };
+    const pluto = { object: 'Pluto', catalogue: 'Minor Planet', type: 'MPLAN', size_max: 0.002, mag: 14.4 };
+    const small = { object: 'NGC 1', catalogue: 'NGC', type: 'GALXY', size_max: 1.5, mag: 13.6 };
+    const faint = { object: 'NGC 2', catalogue: 'NGC', type: 'GALXY', size_max: 5, mag: 14.5 };
+    const kept = { object: 'NGC 3', catalogue: 'NGC', type: 'GALXY', size_max: 5, mag: 11 };
+    const filters = TargetFilter.filters;
+    const saved = { catalog: filters.catalog.values, type: filters.type.values, month: filters.month.value,
+        size: filters.size.value, magnitude: filters.magnitude.value };
+    filters.catalog.values = new Set(['Planet', 'Minor Planet', 'NGC']);
+    filters.type.values = new Set(['PLNET', 'MPLAN', 'GALXY']);
+    filters.month.value = null;
+    filters.size.value = 4;
+    filters.magnitude.value = 12;
+    try {
+        const names = TargetFilter.applyFilters([saturn, pluto, small, faint, kept]).map(t => t.object);
+        assert.deepStrictEqual(names, ['Saturn', 'Pluto', 'NGC 3']);
+    } finally {
+        filters.catalog.values = saved.catalog;
+        filters.type.values = saved.type;
+        filters.month.value = saved.month;
+        filters.size.value = saved.size;
+        filters.magnitude.value = saved.magnitude;
+    }
 });

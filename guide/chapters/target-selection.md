@@ -85,6 +85,9 @@ A few things about the filters aren't obvious:
 - **Targets with no magnitude always pass Limiting Mag.** About a third of
   the database has no magnitude, including most emission and all dark
   nebulae, so a strict magnitude limit doesn't hide them.
+- **Planets and minor planets always pass Min Size and Limiting Mag.** You
+  don't frame a planet by its size, so tick Planet or Minor Planet under
+  Catalog and they're listed whatever the two limits are.
 
 ::: why
 You open the list and it never seems to end. The database is mostly small galaxies: about 11,400 of its over 14,000 targets
