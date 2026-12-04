@@ -1,8 +1,9 @@
 {
-    "filename": "astryx-targets-1795404695.csv",
-    "version": 1795404695,
-    "count": 14027,
-    "generated": "2026-11-23 03:31:35 UTC",
+    "format": 1,
+    "filename": "astryx-targets-1796319229.csv",
+    "version": 1796319229,
+    "count": 14038,
+    "generated": "2026-12-03 17:33:50 UTC",
     "catalogues": {
         "NGC": 8228,
         "IC": 4747,
@@ -14,7 +15,8 @@
         "Abell": 108,
         "Extra": 73,
         "Arp": 19,
-        "Minor Planet": 13,
+        "Minor Planet": 17,
+        "Planet": 7,
         "Exotic": 4
     },
     "sources": {

@@ -1,8 +1,8 @@
 # The Target Database {.appendix}
 
 This appendix describes where Astryx's targets come from and what the
-database holds. The statistics are based on target database t1795404695,
-generated on November 23, 2026, which holds 14,027 targets.
+database holds. The statistics are based on target database t1796319229,
+generated on December 3, 2026, which holds 14,038 targets.
 
 ## Sources
 
@@ -39,7 +39,8 @@ other. Those targets look circular, with the same minimum and maximum size.
 | Abell | 108 |
 | Extra | 73 |
 | Arp | 19 |
-| Minor Planet | 13 |
+| Minor Planet | 17 |
+| Planet | 7 |
 | Exotic | 4 |
 
 ## Types
@@ -57,7 +58,8 @@ other. Those targets look circular, with the same minimum and maximum size.
 | Stars | 59 |
 | Reflection nebula | 55 |
 | Supernova remnant | 22 |
-| Minor planet | 13 |
+| Minor planet | 17 |
+| Planet | 7 |
 | Quasar | 1 |
 
 ## Sizes
@@ -70,12 +72,12 @@ Most targets are small, and most small targets are galaxies:
 
 | Size (arcminutes) | Targets | Share | Galaxies |
 |:-----------|-------:|-------:|-------:|
-| Under 1 | 4,793 | 34.2% | 93.2% |
-| 1 to 2 | 5,307 | 37.8% | 91.2% |
+| Under 1 | 4,803 | 34.2% | 93.0% |
+| 1 to 2 | 5,308 | 37.8% | 91.2% |
 | 2 to 3 | 1,414 | 10.1% | 87.1% |
 | 3 to 4 | 600 | 4.3% | 72.5% |
 | 4 to 10 | 1,034 | 7.4% | 36.8% |
-| 10 to 30 | 512 | 3.7% | 16.0% |
+| 10 to 30 | 512 | 3.6% | 16.0% |
 | 30 to 100 | 255 | 1.8% | 0.8% |
 | 100 and over | 112 | 0.8% | 2.7% |
 
