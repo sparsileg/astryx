@@ -75,7 +75,7 @@ test('The Optimizer reuses its last run only for the same location, Min Altitude
     let pool = [{ id: 'M 31', ra: 0.71, dec: 41.27 }, { id: 'M 33', ra: 1.56, dec: 30.66 }];
     const savedLocations = DataManager.getLocations;
     DataManager.getLocations = () => locations;
-    context.OptimizerCalculations = { assembleCandidatePool: () => pool };
+    context.OptimizerCalculations = { assembleCandidatePool: () => pool, countNoFixedPosition: () => 0 };
     try {
         SettingsManager.settings.selectedLocation = 'Home';
         SettingsManager.settings.globalMinAltitude = 30;
@@ -344,6 +344,10 @@ test('The Optimizer\'s summary keeps the scored count and why the rest were left
     try {
         OptimizerView.removeCandidate(0);
         assert.match(container.innerHTML, /Scored the top 1 of 210 targets; 1 removed/);
+    // Planets and minor planets left out are said so (Issue #464)
+    OptimizerView.movingLeftOut = 2;
+    OptimizerView.renderResults(OptimizerView.currentResults);
+    assert.match(container.innerHTML, /2 planets or minor planets left out/);
         assert.match(container.innerHTML, /3 window too short &bull; 158 below top 37/);
         assert.doesNotMatch(container.innerHTML, /optimizer-window-note/);
         // On a night without astronomical darkness the summary says what was ranked (Issue #384)

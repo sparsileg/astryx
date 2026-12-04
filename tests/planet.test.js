@@ -147,6 +147,7 @@ test('The Optimizer leaves planets and dwarf planets out of its candidates (Issu
     assert.deepStrictEqual([...OptimizerCalculations.assembleCandidatePool('filter').map(c => c.id)], ['M 31']);
     context.ToDoManager = { getToDoTargets: () => [SATURN, M31, PLUTO] };
     assert.deepStrictEqual([...OptimizerCalculations.assembleCandidatePool('todo').map(c => c.id)], ['M 31']);
+    assert.strictEqual(OptimizerCalculations.countNoFixedPosition('todo'), 2);
 });
 
 test('Object Detail shows a planet\'s position, altitude/azimuth and accuracy note, with no fetch (Issue #464)', () => {

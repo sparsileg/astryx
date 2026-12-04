@@ -26,6 +26,8 @@ const OptimizerView = {
     totalEvaluated: 0,
     scoredCount: 0,
     eliminationCounts: {},
+    // Planets and minor planets the run left out (Issue #464)
+    movingLeftOut: 0,
 
     // The Date, Start, and Source of the last run, restored on entry, and
     // the location and Min Altitude it ran for (Issue #332), with the
@@ -137,7 +139,8 @@ const OptimizerView = {
             && inputs.date === this._dateToShow(inputs)
             && inputs.minAltitude === SettingsManager.getGlobalMinAltitude()
             && inputs.locationKey === JSON.stringify(DataManager.getLocations()[locationName])
-            && inputs.poolKey === JSON.stringify(OptimizerCalculations.assembleCandidatePool(this._source(inputs.sourceLabel)));
+            && inputs.poolKey === JSON.stringify(OptimizerCalculations.assembleCandidatePool(this._source(inputs.sourceLabel)))
+            && this.movingLeftOut === OptimizerCalculations.countNoFixedPosition(this._source(inputs.sourceLabel));
     },
 
     /**
@@ -270,6 +273,19 @@ const OptimizerView = {
     },
 
     /**
+     * Why the results hold no planets or minor planets, when the source had
+     * some (Issue #464); empty otherwise
+     */
+    _movingNoteHtml() {
+        const count = this.movingLeftOut;
+        if (count === 0) return '';
+        const text = count === 1
+            ? '1 planet or minor planet left out: its position changes nightly'
+            : `${count} planets or minor planets left out: their positions change nightly`;
+        return `<span>${text}</span>`;
+    },
+
+    /**
      * Show why there are no results in their place. Runs are automatic, so
      * this replaces the toasts a run used to show (Issue #99)
      * @param {string} text
@@ -377,8 +393,12 @@ const OptimizerView = {
         const candidates = OptimizerCalculations.assembleCandidatePool(source);
         this.resultsInputs.locationKey = JSON.stringify(location);
         this.resultsInputs.poolKey = JSON.stringify(candidates);
+        this.movingLeftOut = OptimizerCalculations.countNoFixedPosition(source);
         if (candidates.length === 0) {
-            this.showMessage(source === 'todo' ? 'Your To Do List is empty' : 'No targets were sent from Target Selection');
+            const emptyText = source === 'todo' ? 'Your To Do List is empty' : 'No targets were sent from Target Selection';
+            this.showMessage(this.movingLeftOut > 0
+                ? 'Nothing to rank: planets and minor planets are left out, since their positions change nightly'
+                : emptyText);
             return;
         }
 
@@ -456,6 +476,7 @@ const OptimizerView = {
                     <div class="optimizer-results-summary">
                         <span class="optimizer-summary-left">
                             <span>Scored the top ${this.scoredCount} of ${this.totalEvaluated} targets${removed > 0 ? `; ${removed} removed` : ''}</span>
+                            ${this._movingNoteHtml()}
                             ${this._windowNoteHtml()}
                             <span class="tooltip-host has-tip" data-tooltip-key="to_scores">Scores</span>
                             <span class="tooltip-host has-tip" data-tooltip-key="to_composite">Composite score</span>
@@ -606,6 +627,7 @@ const OptimizerView = {
                 <div class="card-body">
                     <div class="optimizer-results-summary">
                         <span class="optimizer-summary-left">
+                            ${this._movingNoteHtml()}
                             ${this._windowNoteHtml()}
                             <span class="tooltip-host has-tip" data-tooltip-key="to_coverage">Coverage</span>
                             <span class="tooltip-host has-tip" data-tooltip-key="to_comboScore">Combo score</span>

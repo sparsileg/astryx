@@ -354,19 +354,30 @@ const OptimizerCalculations = {
         return { singles, pairs, triplets };
     },
 
+    // The source's targets as it holds them
+    _sourceTargets(source) {
+        if (source === 'todo') return ToDoManager.getToDoTargets();
+        if (source === 'filter') return OptimizerView.filterTargetsPool ?? [];
+        return [];
+    },
+
+    /**
+     * How many of the source's targets the candidate pool leaves out as
+     * having no fixed position (Issue #464)
+     * @param {string} source - 'todo' or 'filter'
+     * @returns {number}
+     */
+    countNoFixedPosition(source) {
+        return this._sourceTargets(source).filter(t => !hasFixedPosition(t)).length;
+    },
+
     /**
      * Assemble candidate pool from selected source
      * @param {string} source - 'todo' or 'filter'
      * @returns {Array} Normalized candidate array
      */
     assembleCandidatePool(source) {
-        let rawTargets = [];
-
-        if (source === 'todo') {
-            rawTargets = ToDoManager.getToDoTargets();
-        } else if (source === 'filter') {
-            rawTargets = OptimizerView.filterTargetsPool ?? [];
-        }
+        const rawTargets = this._sourceTargets(source);
 
         // Normalize to consistent candidate format, leaving out targets with
         // no fixed position to score (Issue #374)
