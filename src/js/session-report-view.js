@@ -275,7 +275,7 @@ const SessionReportView = {
                 continue;
             }
             const timeCell = this._fmtTimelineTime(e.at) + (e.end ? '–' + this._fmtTimelineTime(e.end) : '');
-            const durationS = (e.end && e.at) ? (this._asDate(e.end).getTime() - this._asDate(e.at).getTime()) / 1000 : null;
+            const durationS = (e.end && e.at) ? (e.end.getTime() - e.at.getTime()) / 1000 : null;
             const durationCell = durationS != null && durationS > 0 ? AsiairLogParser.fmtMinutes(durationS) : '';
             const countSuffix = e.count > 1 ? ` ×${e.count}` : '';
             const label = e.finding
@@ -371,9 +371,9 @@ const SessionReportView = {
         for (const f of fs.findings) {
             if (!f.timeRange || !f.timeRange.from) continue;
             if (REDUNDANT_WITH_TIMELINE.has(f.code)) continue;
-            const at = this._asDate(f.timeRange.from);
+            const at = f.timeRange.from;
             if (!at) continue;
-            entries.push({ at, end: this._asDate(f.timeRange.to), label: f.title, target: null, guideQuality: null, finding: f, verbose: VERBOSE_FINDINGS.has(f.code) });
+            entries.push({ at, end: f.timeRange.to, label: f.title, target: null, guideQuality: null, finding: f, verbose: VERBOSE_FINDINGS.has(f.code) });
         }
 
         entries.sort((a, b) => a.at - b.at);
@@ -442,20 +442,8 @@ const SessionReportView = {
         return collapsed;
     },
 
-    // Some Finding.timeRange values come from PHD2 session.startTime/endTime
-    // (strings), while everything else on the timeline (blocks, run events)
-    // uses Date objects — normalizes either into a Date rather than assuming
-    // one type, since this view is the first place anything actually
-    // renders these values.
-    _asDate(value) {
-        if (!value) return null;
-        if (value instanceof Date) return value;
-        return Phd2LogParser._parsePhd2Time(value);
-    },
-
     _fmtTimelineTime(value) {
-        const d = this._asDate(value);
-        return d ? AsiairLogParser.fmtTime(d) : '';
+        return value ? AsiairLogParser.fmtTime(value) : '';
     },
 
     // -------------------------------------------------------------------------
@@ -928,11 +916,11 @@ const SessionReportView = {
         const byPier = { East: [], West: [] };
         let excluded = 0;
         const inPixels = Phd2LogParser.rmsInPixels(phd2);
+        const times = AsiairLogParser.guideTimes(phd2.sessions);
         for (const s of phd2.sessions) {
             const side = s.geometry && s.geometry.pierSide;
             if (!side || !byPier[side] || !s.stats || s.stats.totRms == null) continue;
-            const start = Phd2LogParser._parsePhd2Time(s.startTime);
-            const end = Phd2LogParser._parsePhd2Time(s.endTime);
+            const { start, end } = times.get(s);
             const imaging = fs.subs.some(sub => sub.startedAt && start && sub.startedAt >= start && (!end || sub.startedAt < end));
             if (!imaging) continue;
             if (!inPixels && s.stats.totRms >= fs.rmsBands.critical) {
@@ -1144,12 +1132,12 @@ const SessionReportView = {
         if (eligible.length < 3) return null;
 
         const points = [];
+        const times = AsiairLogParser.guideTimes(phd2.sessions);
         for (const s of eligible) {
-            const start = Phd2LogParser._parsePhd2Time(s.startTime);
+            const { start, end } = times.get(s);
             if (!start) continue;
-            const end = s.endTime ? Phd2LogParser._parsePhd2Time(s.endTime) : null;
             const midMs = end ? (start.getTime() + end.getTime()) / 2 : start.getTime();
-            const midJD = dateToJD(TimeUtils.wallClockToInstant(new Date(midMs), location));
+            const midJD = dateToJD(AsiairLogParser.toInstant(new Date(midMs), location));
             const sunPos = getSunPosition(midJD);
             const sunAlt = getAltitude(midJD, sunPos.ra, sunPos.dec, location.latitude, location.longitude);
             points.push({ session: s, sunAlt, snr: s.stats.avgSnr });

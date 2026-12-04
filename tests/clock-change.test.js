@@ -25,10 +25,11 @@ const context = loadApp([
     'js/session-detectors.js',
     'js/session-recommendations.js',
     'js/utils-html.js',
+    'js/log-analysis-manager.js',
     'js/session-report-view.js',
 ]);
-const { AsiairLogParser, SessionFusion, SessionReportView, TimeUtils } =
-    get(context, '({ AsiairLogParser, SessionFusion, SessionReportView, TimeUtils })');
+const { AsiairLogParser, SessionFusion, SessionInvariants, SessionReportView, LogAnalysisManager, TimeUtils } =
+    get(context, '({ AsiairLogParser, SessionFusion, SessionInvariants, SessionReportView, LogAnalysisManager, TimeUtils })');
 
 const NEW_YORK = { timezone: -5, timeZone: 'America/New_York' };
 const BERLIN = { timezone: 1, timeZone: 'Europe/Berlin' };
@@ -188,4 +189,29 @@ test('A PHD2 session that starts after a fall-back is put on the evening\'s cloc
     const before = AsiairLogParser.toEveningClock(TimeUtils.parseWallClock(clockText(Date.UTC(2026, 10, 1, 5, 30), location.timeZone)),
         TimeUtils.parseWallClock(clockText(Date.UTC(2026, 10, 1, 5, 0), location.timeZone)));
     assert.strictEqual(TimeUtils.formatWallClock(before), '2026/11/01 01:30:00');
+});
+
+// #397: everything else that sets guide sessions against the subs reads
+// their times on the evening's clock too
+test('On a fall-back night, guide sessions after the change still cover their blocks and count by pier side', () => {
+    const { startMs, location } = NIGHTS['US fall-back'];
+    const at = s => clockText(startMs + s * 1000, location.timeZone).replace(/\//g, '-');
+    // One 20-minute guide session after another, through the whole run
+    const sessions = Array.from({ length: 7 }, (_, i) => ({
+        num: i + 1, startTime: at(i * 1200), endTime: at(i * 1200 + 1190),
+        geometry: { pierSide: 'East' }, stats: { totRms: 0.5 + i / 100 },
+        equipment: { pixelScaleArcsec: 1 }, frames: [], drops: [], ditherEvents: [], settleWindows: [],
+    }));
+    const phd2Parsed = { sessions, equipment: { pixelScale: 1 } };
+    const parsed = AsiairLogParser.parse(night(startMs, location.timeZone).text, location);
+    const times = [...AsiairLogParser.guideTimes(sessions).values()];
+    times.forEach((t, i) => {
+        assert.strictEqual(AsiairLogParser.toInstant(t.start, location).getTime(), startMs + i * 1200000, `start ${i + 1}`);
+        assert.strictEqual(t.end - t.start, 1190000, `length ${i + 1}`);
+    });
+    const fused = SessionFusion.fuseNight(parsed, phd2Parsed);
+    assert.strictEqual(SessionInvariants._checkI5(fused, parsed, phd2Parsed).passed, true);
+    // The seventh session starts after the last sub does
+    assert.match(SessionReportView._pierSideText(fused, phd2Parsed), /\(n=6\)/);
+    assert.strictEqual(LogAnalysisManager.logTimeRanges(parsed, phd2Parsed).guide.end.getTime(), times[6].end.getTime());
 });

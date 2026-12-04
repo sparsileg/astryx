@@ -177,6 +177,21 @@ const AsiairLogParser = {
     },
 
     /**
+     * Each PHD2 guide session's { start, end } on this log's evening clock,
+     * keyed by session; null where the log has no time. Anything comparing
+     * guide times with this log's takes them from here (Issue #397).
+     */
+    guideTimes(sessions) {
+        let previous = null;
+        return new Map(sessions.map(session => {
+            const start = this.toEveningClock(Phd2LogParser._parsePhd2Time(session.startTime), previous);
+            const end = this.toEveningClock(Phd2LogParser._parsePhd2Time(session.endTime), start ?? previous);
+            previous = end ?? start ?? previous;
+            return [session, { start, end }];
+        }));
+    },
+
+    /**
      * The instant of a parsed log time at the night's location. After a
      * clock change the evening's clock runs on unbroken from the log's
      * start, so the instant follows from there (Issue #397).

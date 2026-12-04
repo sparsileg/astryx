@@ -245,17 +245,19 @@ const SessionInvariants = {
 
     _checkI5(fusedSession, asiairParsed, phd2Parsed) {
         if (!phd2Parsed || fusedSession.kind !== 'science') return null;
+        const times = AsiairLogParser.guideTimes(phd2Parsed.sessions);
         const sessionRanges = phd2Parsed.sessions
             .filter(s => s.startTime)
             .map(s => {
-                const from = Phd2LogParser._parsePhd2Time(s.startTime)?.getTime() ?? NaN;
+                const { start, end } = times.get(s);
+                const from = start?.getTime() ?? NaN;
                 // A session with no endTime means the log ended mid-session
                 // (no "Guiding Ends" line) rather than that it never
                 // overlaps anything — use its last frame's timestamp as an
                 // effective end instead of excluding it from coverage.
                 let to;
                 if (s.endTime) {
-                    to = Phd2LogParser._parsePhd2Time(s.endTime)?.getTime() ?? NaN;
+                    to = end?.getTime() ?? NaN;
                 } else if (s.frames.length > 0) {
                     to = from + s.frames[s.frames.length - 1].t * 1000;
                 } else {
@@ -304,11 +306,11 @@ const SessionInvariants = {
         const shortSessionFrames = APP_CONFIG.PHD2_GUIDE_THRESHOLDS.SHORT_SESSION;
         let worst = null;
 
+        const times = AsiairLogParser.guideTimes(phd2Parsed.sessions);
         for (const session of phd2Parsed.sessions) {
             if (!session.startTime || !session.endTime) continue;
             if (session.frames.length < shortSessionFrames) continue;
-            const start = Phd2LogParser._parsePhd2Time(session.startTime);
-            const end = Phd2LogParser._parsePhd2Time(session.endTime);
+            const { start, end } = times.get(session);
             if (!start || !end) continue;
             const durationS = (end - start) / 1000;
             if (durationS <= 0) continue;

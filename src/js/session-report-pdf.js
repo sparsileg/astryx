@@ -6,7 +6,7 @@
  * different failure mode (does the PDF reflect the screen, not does the
  * screen compute the right numbers). Reuses SessionReportView's own data-
  * shaping helpers directly (_formatNight, _buildTimelineEntries,
- * _collapseConsecutive, _asDate, _fmtTimelineTime, _perSubColumns,
+ * _collapseConsecutive, _fmtTimelineTime, _perSubColumns,
  * _perSubRow, _groupSubsByTarget) rather than re-deriving that logic here,
  * since none of them have any DOM dependency.
  *
@@ -277,7 +277,7 @@ const SessionReportPdf = {
                     continue;
                 }
                 const timeCell = SessionReportView._fmtTimelineTime(e.at) + (e.end ? '–' + SessionReportView._fmtTimelineTime(e.end) : '');
-                const durationS = (e.end && e.at) ? (SessionReportView._asDate(e.end).getTime() - SessionReportView._asDate(e.at).getTime()) / 1000 : null;
+                const durationS = (e.end && e.at) ? (e.end.getTime() - e.at.getTime()) / 1000 : null;
                 const durationCell = durationS != null && durationS > 0 ? AsiairLogParser.fmtMinutes(durationS) : '';
                 const eventCell = e.finding
                     ? { text: `${SessionReportView._severityLabel(e.finding.severity)} — ${e.label}`, color: e.finding.severity === 'critical' ? colors.critical : e.finding.severity === 'warning' ? colors.warning : colors.info }

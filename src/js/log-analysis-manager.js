@@ -55,9 +55,11 @@ const LogAnalysisManager = {
         const wallClock = asiairParsed?.wallClock;
         const sessions = phd2Parsed?.sessions ?? [];
         if (!wallClock?.start || !wallClock?.end || sessions.length === 0) return null;
-        const last = sessions[sessions.length - 1];
-        const guideStart = Phd2LogParser._parsePhd2Time(sessions[0].startTime);
-        const guideEnd = Phd2LogParser._parsePhd2Time(last.endTime ?? last.startTime);
+        // On the Session Log's clock, across a clock change (Issue #397)
+        const times = AsiairLogParser.guideTimes(sessions);
+        const last = times.get(sessions[sessions.length - 1]);
+        const guideStart = times.get(sessions[0]).start;
+        const guideEnd = last.end ?? last.start;
         if (!guideStart || !guideEnd) return null;
         return {
             session: { start: wallClock.start, end: wallClock.end },

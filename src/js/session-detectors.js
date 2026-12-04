@@ -221,6 +221,7 @@ const SessionDetectors = {
         const anomalousCount = APP_CONFIG.LOG_ANALYSIS.CADENCE_IRREGULARITY_ANOMALOUS_COUNT;
         const factor = APP_CONFIG.LOG_ANALYSIS.CADENCE_IRREGULAR_FACTOR;
 
+        const times = AsiairLogParser.guideTimes(context.phd2Parsed.sessions);
         for (const session of context.phd2Parsed.sessions) {
             // Against the session's own median interval, so the camera's
             // per-frame overhead at a short exposure isn't irregular (Issue #399)
@@ -241,7 +242,7 @@ const SessionDetectors = {
                     title: `Guide session ${session.num}: ${irregularCount} irregular frame intervals`,
                     detail: `Intervals over ${factor}× the session's median frame interval (reference: 0-6 on clean sessions, 33 and 59 on the two known-bad ones). Anomalous threshold: ${anomalousCount}.`,
                     evidence: [{ source: 'phd2', value: irregularCount }],
-                    timeRange: { from: session.startTime, to: session.endTime },
+                    timeRange: { from: times.get(session).start, to: times.get(session).end },
                 }));
             }
         }
@@ -384,6 +385,7 @@ const SessionDetectors = {
         if (!context || !context.phd2Parsed) return [];
         const findings = [];
 
+        const times = AsiairLogParser.guideTimes(context.phd2Parsed.sessions);
         for (const session of context.phd2Parsed.sessions) {
             const geo = session.geometry;
             if (!geo || !geo.lockPosition || !geo.frameSize) continue;
@@ -401,7 +403,7 @@ const SessionDetectors = {
                     title: `Guide session ${session.num}: lock position ${edgeDistance.toFixed(0)}px from frame edge`,
                     detail: `Reference distribution (511 sessions): p5 54px, p10 64px, p25 92px, median 155px. Flagged below ${APP_CONFIG.LOG_ANALYSIS.EDGE_DISTANCE_FLAG_PX}px.`,
                     evidence: [{ source: 'phd2', value: edgeDistance }],
-                    timeRange: { from: session.startTime, to: session.endTime },
+                    timeRange: { from: times.get(session).start, to: times.get(session).end },
                 }));
             }
         }
@@ -601,6 +603,7 @@ const SessionDetectors = {
         const { STAR_SWAP_DISPLACEMENT_CV_MAX: cvMax, STAR_SWAP_MASS_FRACTION: massFraction,
             STAR_SWAP_MIN_DISPLACEMENT_PX: minDisplacementPx, STAR_SWAP_MIN_FRAMES: minFrames } = APP_CONFIG.LOG_ANALYSIS;
 
+        const times = AsiairLogParser.guideTimes(context.phd2Parsed.sessions);
         for (const session of context.phd2Parsed.sessions) {
             const validFrames = session.frames.filter(f => Number.isFinite(f.starMass) && f.starMass > 0);
             if (validFrames.length === 0) continue;
@@ -630,7 +633,7 @@ const SessionDetectors = {
                         discriminator: 'coefficient of variation of displacement',
                         observed: `CV ${cv.toFixed(3)} — too consistent for a scattered mechanical cause`,
                     }],
-                    timeRange: { from: session.startTime, to: session.endTime },
+                    timeRange: { from: times.get(session).start, to: times.get(session).end },
                 }));
             }
         }

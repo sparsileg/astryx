@@ -997,11 +997,12 @@ const Phd2LogParser = {
         const baselineSnr = snrBaseline.length > 0
             ? snrBaseline.reduce((a, b) => a + b, 0) / snrBaseline.length : null;
 
+        const times = asiairParsed ? AsiairLogParser.guideTimes(sessions) : null;
         for (const s of sessions) {
             if (!s.stats) continue;
             const { raRms, decRms, totRms, raPeak, decPeak, avgSnr } = s.stats;
             const timeRange = this._sessionTimeRange(s);
-            const subs = asiairParsed ? this._correlateSubsToSession(s, asiairParsed) : null;
+            const subs = asiairParsed ? this._correlateSubsToSession(times.get(s), asiairParsed) : null;
             const subNote = subs && subs.length > 0
                 ? ` — affects subs ${subs[0]}–${subs[subs.length - 1]}`
                 : '';
@@ -1166,11 +1167,9 @@ const Phd2LogParser = {
     // Sub correlation
     // -------------------------------------------------------------------------
 
-    _correlateSubsToSession(guidingSession, asiairParsed) {
+    _correlateSubsToSession({ start: gStart, end: gEnd }, asiairParsed) {
         if (!asiairParsed || !asiairParsed.events) return [];
 
-        const gStart = this._parsePhd2Time(guidingSession.startTime);
-        const gEnd   = guidingSession.endTime ? this._parsePhd2Time(guidingSession.endTime) : null;
         if (!gStart) return [];
 
         const matchedSubs = [];
