@@ -117,13 +117,16 @@ const isOpen = d => d.dropdown.classList.contains('open');
 const selectedValues = d => d.items.filter(i => i.classList.contains('selected')).map(i => i.dataset.value);
 const outside = new El('', body);
 
-test('The trigger opens the dropdown and closes it again', () => {
+test('The trigger opens the dropdown and closes it again, and says which (Issue #444)', () => {
     const d = makeDropdown(['a', 'b']);
     Dropdown.wire(d.dropdown);
+    assert.strictEqual(d.trigger.attributes['aria-expanded'], 'false');
     click(d.trigger);
     assert.ok(isOpen(d));
+    assert.strictEqual(d.trigger.attributes['aria-expanded'], 'true');
     click(d.trigger);
     assert.ok(!isOpen(d));
+    assert.strictEqual(d.trigger.attributes['aria-expanded'], 'false');
 });
 
 test('Picking an item shows it in the label, marks it, closes the dropdown and calls back', () => {
@@ -173,9 +176,11 @@ test('A click outside closes it; so does Escape', () => {
     click(d.trigger);
     click(outside);
     assert.ok(!isOpen(d));
+    assert.strictEqual(d.trigger.attributes['aria-expanded'], 'false');
     click(d.trigger);
     press('Escape', outside);
     assert.ok(!isOpen(d));
+    assert.strictEqual(d.trigger.attributes['aria-expanded'], 'false');
 });
 
 test('Opening one wired dropdown closes the other', () => {

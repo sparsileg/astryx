@@ -282,6 +282,7 @@ const UIManager = {
 
         if (systemBtn && systemMenu) {
             systemBtn.classList.add('active');
+            systemBtn.setAttribute('aria-expanded', 'true');
             systemMenu.classList.add('active');
 
             // Position menu below button
@@ -307,6 +308,7 @@ const UIManager = {
         if (systemBtn && systemMenu) {
             if (systemMenu.contains(document.activeElement)) systemBtn.focus();
             systemBtn.classList.remove('active');
+            systemBtn.setAttribute('aria-expanded', 'false');
             systemMenu.classList.remove('active');
             // Collapse all submenus
             systemMenu.querySelectorAll('.menu-submenu.expanded').forEach(el => el.classList.remove('expanded'));
@@ -393,10 +395,12 @@ const UIManager = {
             }
         }
 
-        // Escape key closes modal
+        // Escape key closes modal; Tab stays inside it (Issue #444)
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && this.currentModal) {
                 this.closeModal();
+            } else if (e.key === 'Tab' && this.currentModal) {
+                this.keepTabInModal(e);
             }
         });
     },
@@ -460,6 +464,36 @@ const UIManager = {
         modal.classList.add('active');
         this.currentModal = templateId;
         modal.querySelector('.modal-content').focus();
+    },
+
+    /**
+     * Tab and Shift+Tab go round the open dialog's controls instead of on
+     * to the page behind it. A tutorial's callout over the dialog is in
+     * the round, so its Next button can still be reached (Issue #444)
+     */
+    keepTabInModal(e) {
+        const visible = el => !el.disabled && el.getClientRects().length > 0;
+        const selector = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+        const rounds = [document.querySelector('#modal .modal-content'),
+            ...document.querySelectorAll('.tutorial-callout, .tutorial-modal')].filter(Boolean);
+        const focusable = rounds.flatMap(el => [...el.querySelectorAll(selector)]).filter(visible);
+        if (focusable.length === 0) {
+            e.preventDefault();
+            return;
+        }
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        // On the dialog itself (as it opens) or somewhere behind it, Tab
+        // goes to the first control and Shift+Tab to the last
+        const active = document.activeElement;
+        const inside = active !== rounds[0] && rounds.some(el => el.contains(active));
+        if (e.shiftKey && (!inside || active === first)) {
+            e.preventDefault();
+            last.focus();
+        } else if (!e.shiftKey && (!inside || active === last)) {
+            e.preventDefault();
+            first.focus();
+        }
     },
 
     /**

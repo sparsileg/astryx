@@ -19,8 +19,11 @@ const INDEX = fs.readFileSync(path.join(__dirname, '..', 'src', 'index.html'), '
 const page = { activeElement: null };
 
 class El {
-    constructor({ id = '', className = '', parent = null } = {}) {
+    constructor({ id = '', className = '', parent = null, tag = '' } = {}) {
         this.id = id;
+        this.tag = tag;
+        this.attributes = {};
+        this.disabled = false;
         this.classes = new Set(className.split(' ').filter(Boolean));
         this.children = [];
         this.parent = null;
@@ -48,17 +51,19 @@ class El {
         if (this.parent) this.parent.children = this.parent.children.filter(c => c !== this);
     }
     set innerHTML(html) { this.children = []; }
-    // One compound selector: '#id', '.a.b', '#id.a' or '[data-x="y"]'
+    // One compound selector: 'tag', '#id', '.a.b', 'tag#id.a' or '[data-x="y"]'
     matchesOne(selector) {
         const data = selector.match(/^\[data-([\w-]+)="([^"]*)"\]$/);
         if (data) return this.dataset[data[1]] === data[2];
-        const m = selector.match(/^(?:#([\w-]+))?((?:\.[\w-]+)*)$/);
-        if (!m) return false;  // a tag name: none here
-        const [, id, classes] = m;
-        return (!id || this.id === id) && classes.split('.').filter(Boolean).every(c => this.classes.has(c));
+        const m = selector.match(/^([a-z]+)?(?:#([\w-]+))?((?:\.[\w-]+)*)$/);
+        if (!m) return false;  // other attribute selectors: none here
+        const [, tag, id, classes] = m;
+        return (!tag || this.tag === tag) && (!id || this.id === id)
+            && classes.split('.').filter(Boolean).every(c => this.classes.has(c));
     }
-    // Compound selectors joined by spaces (descendant)
+    // A list of selectors, each compound selectors joined by spaces (descendant)
     matches(selector) {
+        if (selector.includes(',')) return selector.split(',').some(s => this.matches(s.trim()));
         const parts = selector.split(' ');
         if (!this.matchesOne(parts.pop())) return false;
         let el = this.parent;
@@ -81,7 +86,8 @@ class El {
         return false;
     }
     addEventListener(type, fn) { this.listeners.push({ type, fn }); }
-    setAttribute() {}
+    setAttribute(name, value) { this.attributes[name] = value; }
+    getClientRects() { return this.hidden ? [] : [{}]; }
     getBoundingClientRect() { return { bottom: 0, left: 0 }; }
     focus() { page.activeElement = this; }
     // A click from the keyboard, as a browser makes it: no mouse press
@@ -152,8 +158,8 @@ const modal = new El({ id: 'modal', className: 'modal', parent: body });
 const modalContent = new El({ className: 'modal-content', parent: modal });
 new El({ id: 'modal-title', parent: modalContent });
 const headerButtons = new El({ id: 'modal-header-buttons', parent: modalContent });
-new El({ id: 'modal-close', parent: headerButtons });
-new El({ id: 'modal-body', parent: modalContent });
+const closeButton = new El({ id: 'modal-close', tag: 'button', parent: headerButtons });
+const modalBody = new El({ id: 'modal-body', parent: modalContent });
 
 App.setupNavigation();
 UIManager.setupSystemMenu();
@@ -236,4 +242,40 @@ test('A dialog opened from the system menu gives the focus back to ≡ (Issue #4
     assert.strictEqual(page.activeElement, modalContent, 'closing the menu leaves the focus in the dialog');
     UIManager.closeModal();
     assert.strictEqual(page.activeElement, systemBtn);
+});
+
+test('≡ says whether its menu is open (Issue #444)', () => {
+    systemBtn.focus();
+    press(systemBtn, 'ArrowDown');
+    assert.strictEqual(systemBtn.attributes['aria-expanded'], 'true');
+    press(page.activeElement, 'Escape');
+    assert.strictEqual(systemBtn.attributes['aria-expanded'], 'false');
+});
+
+test('Tab and Shift+Tab go round the dialog\'s controls, skipping hidden and disabled ones (Issue #444)', () => {
+    const first = new El({ tag: 'button', parent: modalBody });
+    const off = new El({ tag: 'button', parent: modalBody });
+    off.disabled = true;
+    const unseen = new El({ tag: 'button', parent: modalBody });
+    unseen.hidden = true;
+    const last = new El({ tag: 'button', parent: modalBody });
+    const tab = shiftKey => dispatch(page.activeElement, 'keydown', { key: 'Tab', shiftKey });
+    UIManager.openModal('no-template', 'Trap');
+    assert.strictEqual(page.activeElement, modalContent);
+    assert.ok(tab(false).prevented);
+    assert.strictEqual(page.activeElement, closeButton, 'from the dialog itself, Tab goes to its first control');
+    assert.ok(!tab(false).prevented, 'between controls, the browser moves the focus');
+    last.focus();
+    assert.ok(tab(false).prevented);
+    assert.strictEqual(page.activeElement, closeButton, 'past the last, back to the first');
+    assert.ok(tab(true).prevented);
+    assert.strictEqual(page.activeElement, last, 'Shift+Tab from the first goes to the last');
+    const behind = new El({ tag: 'button', parent: body });
+    behind.focus();
+    tab(false);
+    assert.strictEqual(page.activeElement, closeButton, 'the focus behind the dialog comes back into it');
+    UIManager.closeModal();
+    behind.focus();
+    assert.ok(!tab(false).prevented, 'with no dialog open, Tab is the browser\'s');
+    [first, off, unseen, last, behind].forEach(el => el.remove());
 });

@@ -52,9 +52,10 @@ const Dropdown = {
         trigger.tabIndex = 0;
         trigger.setAttribute('role', 'button');
         trigger.setAttribute('aria-haspopup', 'true');
+        trigger.setAttribute('aria-expanded', 'false');
         trigger.addEventListener('click', (e) => {
             e.stopPropagation();
-            dropdown.classList.toggle('open');
+            this.setOpen(dropdown, !dropdown.classList.contains('open'));
         });
         trigger.addEventListener('keydown', (e) => {
             const toggles = this.isPickKey(e.key);
@@ -70,11 +71,20 @@ const Dropdown = {
     },
 
     /**
+     * Open or close a dropdown; its trigger tells screen readers which
+     * (aria-expanded, Issue #444)
+     */
+    setOpen(dropdown, open) {
+        dropdown.classList.toggle('open', open);
+        dropdown.querySelector('.astryx-dropdown-trigger')?.setAttribute('aria-expanded', String(open));
+    },
+
+    /**
      * Close a dropdown. The focus, if it was on an item (a pick from the
      * keyboard), goes back to the trigger rather than a hidden item (Issue #444)
      */
     close(dropdown) {
-        dropdown.classList.remove('open');
+        this.setOpen(dropdown, false);
         if (dropdown.querySelector('.astryx-dropdown-menu').contains(document.activeElement)) {
             dropdown.querySelector('.astryx-dropdown-trigger').focus();
         }

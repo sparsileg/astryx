@@ -37,7 +37,7 @@ const DropdownPosition = {
     /** Close every open dropdown that doesn't contain the given element. */
     closeOpenMenus(inside) {
         document.querySelectorAll('.astryx-dropdown.open').forEach(dropdown => {
-            if (!inside || !dropdown.contains(inside)) dropdown.classList.remove('open');
+            if (!inside || !dropdown.contains(inside)) Dropdown.setOpen(dropdown, false);
         });
     },
 
