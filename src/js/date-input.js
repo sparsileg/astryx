@@ -91,21 +91,10 @@ const DateInput = {
             const date = this.parse(input.value);
             if (date && onValid) onValid(date);
         });
-        // Select the whole date on entering the box, so typing replaces it.
-        // The click that focused the box would clear the selection on mouseup.
-        let justFocused = false;
-        input.addEventListener('focus', () => {
-            input.select();
-            justFocused = true;
-        });
-        input.addEventListener('mouseup', (e) => {
-            if (justFocused) e.preventDefault();
-            justFocused = false;
-        });
+        HtmlUtils.selectOnEntry(input);
         input.addEventListener('blur', () => {
             const date = this.parse(input.value);
             if (date) this.set(input, date);
-            justFocused = false;
         });
         button.addEventListener('click', (e) => {
             e.stopPropagation();

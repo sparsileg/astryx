@@ -26,9 +26,7 @@ const VisibilityTargets = {
         const targetInput = document.getElementById('target-name');
         if (targetInput) {
             targetInput.addEventListener('input', (e) => this.handleSearch(e.target.value));
-            targetInput.addEventListener('focus', (e) => {
-                e.target.select();
-            });
+            HtmlUtils.selectOnEntry(targetInput);
         }
     },
 

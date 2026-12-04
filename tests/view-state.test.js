@@ -416,3 +416,24 @@ test('The To Do List redraws when a target is pinned or unpinned, and stops when
     ToDoView.destroy();
     assert.strictEqual(listeners.size, 0);
 });
+
+test('Entering a text box selects it all, and that click\'s mouseup keeps the selection (Issue #474)', () => {
+    const handlers = {};
+    let selects = 0;
+    HtmlUtils.selectOnEntry({
+        addEventListener: (type, fn) => { handlers[type] = fn; },
+        select: () => { selects++; }
+    });
+    const mouseupKept = () => {
+        let kept = false;
+        handlers.mouseup({ preventDefault: () => { kept = true; } });
+        return kept;
+    };
+    handlers.focus();
+    assert.strictEqual(selects, 1);
+    assert.strictEqual(mouseupKept(), true);
+    assert.strictEqual(mouseupKept(), false, 'a later click places the cursor');
+    handlers.focus();
+    handlers.blur();
+    assert.strictEqual(mouseupKept(), false);
+});

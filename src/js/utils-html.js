@@ -14,5 +14,23 @@ const HtmlUtils = {
         return String(text).replace(/[&<>"']/g, c => HtmlUtils.ENTITIES[c]);
     },
 
+    /**
+     * Select a text box's whole contents on entering it, so typing replaces
+     * them. The click that focused the box would clear the selection on
+     * mouseup, as the desktop app's webview does (Issue #474).
+     */
+    selectOnEntry(input) {
+        let justFocused = false;
+        input.addEventListener('focus', () => {
+            input.select();
+            justFocused = true;
+        });
+        input.addEventListener('mouseup', (e) => {
+            if (justFocused) e.preventDefault();
+            justFocused = false;
+        });
+        input.addEventListener('blur', () => { justFocused = false; });
+    },
+
     ENTITIES: { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }
 };
