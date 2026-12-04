@@ -251,14 +251,24 @@ const LogAnalysisView = {
         if (!body) return;
         const summary = LogAnalysisManager.learnedSummary();
         this._learnedRows = LogAnalysisManager.learnedRows(summary);
-        body.innerHTML = this._learnedHtml(this._learnedRows, summary);
+        body.innerHTML = this._learnedHtml(this._learnedRows, summary, LogAnalysisManager.learnedTimingRows(summary));
     },
 
-    // The section's table; rows are LogAnalysisManager.learnedRows(), whose
-    // telescope and sensor names are the user's own
-    _learnedHtml(rows, summary) {
+    // The section's tables: rows are LogAnalysisManager.learnedRows(), whose
+    // telescope and sensor names are the user's own, then timingRows,
+    // learnedTimingRows() (Issue #466)
+    _learnedHtml(rows, summary, timingRows) {
         const esc = HtmlUtils.escapeHtml;
-        const anything = summary.guiding.nights > 0 || summary.rigs.length > 0;
+        const anything = summary.guiding.nights > 0 || summary.rigs.length > 0 || timingRows.some(row => row.nights > 0);
+        const timingTableRows = timingRows.map(row => `
+            <tr>
+                <td>${esc(row.label)}</td>
+                <td>${row.nights}</td>
+                <td>${esc(row.value)}</td>
+                <td>${esc(row.newest)}</td>
+                <td class="${row.inUse ? 'log-learned-in-use' : 'log-learned-pending'}">${esc(row.status)}</td>
+                <td>${row.nights > 0 ? `<button type="button" class="btn btn-secondary btn-sm" data-learned-reset="${row.timing}">Reset</button>` : ''}</td>
+            </tr>`).join('');
         const tableRows = rows.map((row, i) => `
             <tr>
                 <td>${esc(row.label)}</td>
@@ -275,17 +285,29 @@ const LogAnalysisView = {
                 <thead><tr><th>Learned for</th><th>Nights</th><th>Median AF</th><th>Median Guiding RMS</th><th>Newest Night</th><th>Status</th><th></th></tr></thead>
                 <tbody>${tableRows}</tbody>
             </table>
+            <p class="log-learned-note">The Sequence Planner's timings, the average of your 20 most recent nights, used from the first:</p>
+            <table class="session-table log-learned-table">
+                <thead><tr><th>Learned for</th><th>Nights</th><th>Average</th><th>Newest Night</th><th>Status</th><th></th></tr></thead>
+                <tbody>${timingTableRows}</tbody>
+            </table>
             ${anything ? '<div class="log-learned-actions"><button type="button" class="btn btn-secondary btn-sm" data-learned-reset="all">Reset All</button></div>' : ''}`;
     },
 
-    // which: 'all', or a row's index in _learnedRows
+    // which: 'all', a timing ('subGapS', 'ditherS'), or a row's index in _learnedRows
     async _resetLearned(which) {
-        const row = which === 'all' ? null : this._learnedRows[Number(which)];
-        const message = which === 'all'
-            ? 'Forget every learned guiding and autofocus figure? Log Analysis goes back to the reference rig\'s until it learns them again. The learned Sub Gap and Dither Duration are kept.'
-            : `Forget the learned ${row.rig ? `autofocus figures for ${row.label}` : 'guiding figures for all rigs'}? Log Analysis goes back to the reference rig's until it learns them again.`;
+        const timing = { subGapS: 'Sub Gap', ditherS: 'Dither Duration' }[which];
+        const row = which === 'all' || timing ? null : this._learnedRows[Number(which)];
+        let message;
+        if (which === 'all') {
+            message = 'Forget everything learned: the guiding and autofocus figures, and the Sub Gap and Dither Duration? Log Analysis goes back to the reference rig\'s figures and the Sequence Planner to its defaults until they are learned again.';
+        } else if (timing) {
+            message = `Forget the learned ${timing}? The Sequence Planner goes back to its default until it is learned again.`;
+        } else {
+            message = `Forget the learned ${row.rig ? `autofocus figures for ${row.label}` : 'guiding figures for all rigs'}? Log Analysis goes back to the reference rig's until it learns them again.`;
+        }
         if (!await UIManager.confirm(message)) return;
         if (which === 'all') await LogAnalysisManager.forgetLearned();
+        else if (timing) await LogAnalysisManager.forgetLearned({ timing: which });
         else if (row.rig) await LogAnalysisManager.forgetLearned({ rig: row.rig });
         else await LogAnalysisManager.forgetLearned({ guiding: true });
         this._renderLearned();

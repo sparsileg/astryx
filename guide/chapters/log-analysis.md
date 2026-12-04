@@ -126,12 +126,21 @@ Each row also gives the newest night learned and its **Status**: **In
 use**, or how many more nights it needs before it's used. The reference
 figures are given above the table, for comparison.
 
-**Reset** on a row forgets that row's nights; **Reset All** forgets every
-guiding and autofocus night. Astryx asks first. A reset doesn't change the
-Sub Gap and Dither Duration, and a report already open keeps its figures
-until you load its logs again. Loading your logs again teaches Astryx your
-figures again. Reset a rig after changing something that alters its
-autofocus or guiding, such as the focuser or the mount.
+A second table gives the Sequence Planner's **Sub Gap** and **Dither
+Duration**: how many nights each was learned from, the stored average, the
+newest night, and **In use**, or **Default** with the starting value when
+nothing has been learned yet.
+
+**Reset** on a row forgets that row's nights; **Reset All** forgets
+everything learned: the guiding and autofocus nights, and the Sub Gap and
+Dither Duration, which go back to their defaults. Astryx asks first. A
+report already open keeps its figures until you load its logs again.
+Loading your logs again teaches Astryx your figures again, except that a
+night still kept for the Dither Duration doesn't teach the Sub Gap again
+after the Sub Gap alone was reset, and the other way round. Reset a rig
+after changing something that alters its autofocus or guiding, such as the
+focuser or the mount; reset the Sub Gap after changing the camera, and
+the Dither Duration after changing the dither size or settle settings.
 
 A finding that quotes your own median, rather than the reference rig's,
 ends with **See Learned from your nights**, which opens the card.

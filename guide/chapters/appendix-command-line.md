@@ -67,7 +67,7 @@ isn't reliable, because the prompt doesn't wait for Astryx.
 | Task | What it does |
 |:----------------------|:----------------------------------------------------|
 | `reset-learned` | Sets the learned Sub Gap and Dither Duration back to their defaults, and forgets the nights they were learned from. Use it after changing something that alters them, such as your camera, mount, dither size, or settle settings; loading your Session Logs again teaches Astryx your rig's values. It also forgets the guiding and autofocus figures learned from your logs. It prints "Learned Sub Gap and Dither Duration reset to their defaults; learned guiding and autofocus figures forgotten" when it's done. |
-| `learned` | Prints what Log Analysis has learned from your nights, as the **Learned from your nights** card in [Log Analysis](log-analysis.md) shows it: your guiding median for all rigs, then a row for each telescope and sensor with its autofocus median, and whether each is in use yet. It changes nothing. See below. |
+| `learned` | Prints what Log Analysis has learned from your nights, as the **Learned from your nights** card in [Log Analysis](log-analysis.md) shows it: your guiding median for all rigs, then a row for each telescope and sensor with its autofocus median, and whether each is in use yet, then the learned Sub Gap and Dither Duration. It changes nothing. See below. |
 | `analyze-logs` | Analyzes one night's Session Log, with its PHD2 Guide Log if you have one, as loading them in [Log Analysis](log-analysis.md) does, and writes the Combined Report's PDF. See below. |
 
 ## What Has Been Learned
@@ -80,10 +80,15 @@ Guiding, all rigs (imaging px)  7       —          1.08 px             2026-10
 RedCat 51 + ASI2600MM           3       96 s       3.03"               2026-10-12    2 more nights before it's used
 
 Until a figure is in use, the reference rig's: guiding median 1.12" (1.17 px at 0.96"/px), autofocus 109 s.
+
+Sequence Planner  Nights  Average  Newest Night  Status
+Sub Gap           12      3.4 s    2026-10-12    In use
+Dither Duration   12      21.6 s   2026-10-12    In use
 ```
 
-Dates follow the Date Format in Settings. To forget the guiding and
-autofocus figures, use `reset-learned`, or **Reset** in the card.
+Dates follow the Date Format in Settings. To forget everything learned,
+use `reset-learned`, or **Reset All** in the card; **Reset** on a row
+forgets that row alone.
 
 ## Analyzing Logs
 

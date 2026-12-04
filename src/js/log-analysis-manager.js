@@ -244,11 +244,24 @@ const LogAnalysisManager = {
             };
         }).sort((a, b) => `${a.telescope} ${a.sensor}`.localeCompare(`${b.telescope} ${b.sensor}`));
 
+        // The Sequence Planner's timings, learned from the first night
+        // (Issue #466): the stored average, the nights with a figure
+        const learnedNights = SettingsManager.getLearnedNights();
+        const timing = (key, label, valueS, defaultS) => {
+            const nights = learnedNights.filter(n => n[key] != null).map(n => n.start).sort();
+            return { key, label, valueS, defaultS, nights: nights.length, newest: nights.at(-1) ?? null };
+        };
+        const timings = [
+            timing('subGapS', 'Sub Gap', SettingsManager.getLearnedSubGapS(), APP_CONFIG.DEFAULT_SUB_GAP_S),
+            timing('ditherS', 'Dither Duration', SettingsManager.getLearnedDitherDurationS(), APP_CONFIG.DEFAULT_DITHER_DURATION_S),
+        ];
+
         const guidePixelScale = APP_CONFIG.GUIDE_RMS_REFERENCE_PIXEL_SCALE;
         const guideArcsec = APP_CONFIG.GUIDE_RMS_REFERENCE_MEDIAN;
         return {
             guiding,
             rigs,
+            timings,
             reference: { guideArcsec, guidePixelScale, guidePx: guideArcsec / guidePixelScale, afS: APP_CONFIG.LOG_ANALYSIS.AF_DURATION_TYPICAL_S },
         };
     },
@@ -260,7 +273,7 @@ const LogAnalysisManager = {
      */
     learnedRows(summary) {
         const none = '—';
-        const newest = start => (start ? TimeUtils.formatDisplayDate(start.slice(0, 10).replace(/\//g, '-')) : none);
+        const newest = start => this._learnedNewest(start);
         const status = ({ inUse, moreNights }) => (inUse ? 'In use'
             : `${moreNights} more night${moreNights === 1 ? '' : 's'} before it's used`);
         const { guiding } = summary;
@@ -288,6 +301,28 @@ const LogAnalysisManager = {
         ];
     },
 
+    // A learned night's date in the chosen Date Format, '—' with none
+    _learnedNewest(start) {
+        return start ? TimeUtils.formatDisplayDate(start.slice(0, 10).replace(/\//g, '-')) : '—';
+    },
+
+    /**
+     * learnedSummary().timings as text rows, for the screen and `astryx
+     * learned` (Issue #466): [{ label, nights, value, newest, status,
+     * inUse, timing }]. A timing is in use from its first night
+     */
+    learnedTimingRows(summary) {
+        return summary.timings.map(t => ({
+            label: t.label,
+            nights: t.nights,
+            value: `${t.valueS} s`,
+            newest: this._learnedNewest(t.newest),
+            status: t.nights > 0 ? 'In use' : `Default (${t.defaultS} s)`,
+            inUse: t.nights > 0,
+            timing: t.key,
+        }));
+    },
+
     // The figures Log Analysis compares against until its own are in use
     // (Issue #466)
     learnedReferenceText(summary) {
@@ -296,11 +331,12 @@ const LogAnalysisManager = {
     },
 
     // Forgets what was learned (Issue #466): the guiding nights, one rig's
-    // AF nights, or with neither named both. Sub Gap and Dither Duration
-    // aren't touched; `astryx reset-learned` resets those too
-    async forgetLearned({ guiding = false, rig = null } = {}) {
-        const all = !guiding && !rig;
-        if (guiding || all) await SettingsManager.removeLearnedGuideRms();
-        if (rig || all) await SettingsManager.removeLearnedAfDuration(rig);
+    // AF nights, one timing ('subGapS' or 'ditherS'), or with none named
+    // everything, as `astryx reset-learned` does
+    async forgetLearned({ guiding = false, rig = null, timing = null } = {}) {
+        if (guiding) await SettingsManager.removeLearnedGuideRms();
+        else if (rig) await SettingsManager.removeLearnedAfDuration(rig);
+        else if (timing) await SettingsManager.removeLearnedTiming(timing);
+        else await SettingsManager.resetLearnedValues();
     },
 };

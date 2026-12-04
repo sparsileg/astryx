@@ -77,14 +77,18 @@ const CliTasks = {
     LOG_NAMES: { session: 'Session Log', guide: 'PHD2 Guide Log' },
 
     // LogAnalysisManager.learnedRows() as a table with padded columns,
-    // then the reference figures (Issue #466)
+    // then the reference figures, then the timings' table (Issue #466)
     _learnedText(summary) {
-        const header = ['Learned for', 'Nights', 'Median AF', 'Median Guiding RMS', 'Newest Night', 'Status'];
-        const rows = LogAnalysisManager.learnedRows(summary)
-            .map(r => [r.label, String(r.nights), r.af, r.guiding, r.newest, r.status]);
-        const widths = header.map((h, i) => Math.max(h.length, ...rows.map(r => r[i].length)));
-        const line = cells => cells.map((c, i) => c.padEnd(widths[i])).join('  ').trimEnd();
-        return [line(header), ...rows.map(line), '', LogAnalysisManager.learnedReferenceText(summary), ''].join('\n');
+        const table = (header, rows) => {
+            const widths = header.map((h, i) => Math.max(h.length, ...rows.map(r => r[i].length)));
+            const line = cells => cells.map((c, i) => c.padEnd(widths[i])).join('  ').trimEnd();
+            return [line(header), ...rows.map(line)];
+        };
+        const learned = table(['Learned for', 'Nights', 'Median AF', 'Median Guiding RMS', 'Newest Night', 'Status'],
+            LogAnalysisManager.learnedRows(summary).map(r => [r.label, String(r.nights), r.af, r.guiding, r.newest, r.status]));
+        const timings = table(['Sequence Planner', 'Nights', 'Average', 'Newest Night', 'Status'],
+            LogAnalysisManager.learnedTimingRows(summary).map(r => [r.label, String(r.nights), r.value, r.newest, r.status]));
+        return [...learned, '', LogAnalysisManager.learnedReferenceText(summary), '', ...timings, ''].join('\n');
     },
 
     // A log time in the chosen Date Format, e.g. 2026-10-12 21:04

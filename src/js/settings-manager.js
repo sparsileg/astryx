@@ -624,6 +624,20 @@ const SettingsManager = {
         return this.settings.learnedDitherDurationS ?? APP_CONFIG.DEFAULT_DITHER_DURATION_S;
     },
 
+    // Forgets one Sequence Planner timing, 'subGapS' or 'ditherS': back to
+    // its default, and the nights' figures for it dropped (a night left
+    // with neither is forgotten, so its log can teach both again), from
+    // Log Analysis' Learned from your nights (Issue #466)
+    async removeLearnedTiming(key) {
+        const setting = { subGapS: ['learnedSubGapS', APP_CONFIG.DEFAULT_SUB_GAP_S],
+            ditherS: ['learnedDitherDurationS', APP_CONFIG.DEFAULT_DITHER_DURATION_S] }[key];
+        this.settings[setting[0]] = setting[1];
+        this.settings.learnedNights = this.getLearnedNights()
+            .map(n => ({ ...n, [key]: null }))
+            .filter(n => n.subGapS != null || n.ditherS != null);
+        await this.saveSettings();
+    },
+
     // Back to the defaults, forgetting which logs they were learned from, so
     // loading those logs again relearns them (`astryx reset-learned`, issue #292)
     async resetLearnedValues() {

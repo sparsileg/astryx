@@ -46,7 +46,7 @@ pub enum Command {
     #[command(after_help = EXIT_CODES)]
     ResetLearned,
 
-    /// Show the guiding and autofocus medians Log Analysis has learned, per telescope and sensor
+    /// Show the guiding and autofocus medians Log Analysis has learned, per telescope and sensor, and the learned Sub Gap and Dither Duration
     ///
     /// The same table as Learned from your nights in Log Analysis (issue #466).
     #[command(after_help = EXIT_CODES)]

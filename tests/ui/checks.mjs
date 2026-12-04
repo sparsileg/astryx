@@ -1480,7 +1480,7 @@ const CHECKS = [
         },
     },
     {
-        issue: 466, name: 'Log Analysis: Learned from your nights opens from the keyboard, lists guiding and each rig, and Reset asks first and saves',
+        issue: 466, name: 'Log Analysis: Learned from your nights opens from the keyboard, lists guiding, each rig and the timings, and Reset asks first and saves',
         run: async page => {
             await page.evaluate(async () => {
                 for (const day of [10, 11, 12, 13, 14]) {
@@ -1488,6 +1488,7 @@ const CHECKS = [
                 }
                 await SettingsManager.addLearnedAfDuration({ start: '2025/10/09 20:00:00', telescope: 'Other <i>', sensor: 'ASI2600MM', afS: 60 });
                 await SettingsManager.addLearnedGuideRms({ start: '2025/10/14 20:00:00', rmsPx: 1.2 });
+                await SettingsManager.addLearnedNight({ start: '2025/10/14 20:00:00', subGapS: 3.2, ditherS: 21 }, { subGapS: 3.2, ditherS: 21 });
             });
             await openView(page, 'log-analysis');
             const body = page.locator('#log-learned-body');
@@ -1496,7 +1497,7 @@ const CHECKS = [
             await page.keyboard.press('Enter');
             await body.waitFor();
             assert.strictEqual(await page.getAttribute('#log-learned-toggle', 'aria-expanded'), 'true');
-            const rows = () => page.$$eval('.log-learned-table tbody tr', trs => trs.map(tr => [...tr.cells].slice(0, 6).map(td => td.textContent.trim())));
+            const rows = () => page.$$eval('.log-learned-table:first-of-type tbody tr', trs => trs.map(tr => [...tr.cells].slice(0, 6).map(td => td.textContent.trim())));
             const before = await rows();
             assert.deepStrictEqual(before.map(r => [r[0], r[1], r[5]]), [
                 ['Guiding, all rigs (imaging px)', '1', '4 more nights before it\'s used'],
@@ -1504,14 +1505,19 @@ const CHECKS = [
                 ['RedCat 51 + ASI2600MM', '5', 'In use'],
             ]);
             assert.strictEqual(before[2][2], '112 s');
+            const timings = () => page.$$eval('.log-learned-table:last-of-type tbody tr', trs => trs.map(tr => [...tr.cells].slice(0, 5).map(td => td.textContent.trim())));
+            assert.deepStrictEqual((await timings()).map(r => [r[0], r[1], r[2], r[4]]), [
+                ['Sub Gap', '1', '3.2 s', 'In use'],
+                ['Dither Duration', '1', '21 s', 'In use'],
+            ]);
 
             // No keeps everything; Yes forgets that rig, and the change is saved
             page.answers.push(false);
-            await page.click('.log-learned-table tbody tr:nth-child(2) [data-learned-reset]');
+            await page.click('.log-learned-table:first-of-type tbody tr:nth-child(2) [data-learned-reset]');
             await page.waitForTimeout(SETTLE_MS);
             assert.strictEqual((await rows()).length, 3);
             page.answers.push(true);
-            await page.click('.log-learned-table tbody tr:nth-child(2) [data-learned-reset]');
+            await page.click('.log-learned-table:first-of-type tbody tr:nth-child(2) [data-learned-reset]');
             await toast(page, 'success', 'Learned figures forgotten');
             assert.deepStrictEqual((await rows()).map(r => r[0]), ['Guiding, all rigs (imaging px)', 'RedCat 51 + ASI2600MM']);
             assert.match(page.dialogs.at(-1), /^Forget the learned autofocus figures for Other <i> \+ ASI2600MM\?/);
@@ -1519,13 +1525,17 @@ const CHECKS = [
             const stored = await page.evaluate(async () => (await DBManager.get(APP_CONFIG.STORES.SETTINGS, 'app-settings')).data);
             assert.deepStrictEqual(stored.learnedAfDuration.map(n => n.telescope), Array(5).fill('RedCat 51'));
 
-            // Reset All forgets guiding and every rig
+            // Reset All forgets guiding, every rig and the timings
             await openView(page, 'log-analysis');
             await page.click('#log-learned-toggle');
             page.answers.push(true);
             await page.click('[data-learned-reset="all"]');
             await toast(page, 'success', 'Learned figures forgotten');
             assert.deepStrictEqual((await rows()).map(r => [r[0], r[1]]), [['Guiding, all rigs (imaging px)', '0']]);
+            assert.deepStrictEqual((await timings()).map(r => [r[0], r[1], r[2], r[4]]), [
+                ['Sub Gap', '0', '5 s', 'Default (5 s)'],
+                ['Dither Duration', '0', '25 s', 'Default (25 s)'],
+            ]);
             assert.strictEqual(await page.locator('[data-learned-reset]').count(), 0);
         },
     },

@@ -518,9 +518,45 @@ test('Learned from your nights: guiding is one row for all rigs, autofocus one p
     }
 });
 
-test('Learned from your nights: reset forgets one rig\'s autofocus, the guiding, or both, and keeps the Sub Gap', async () => {
+test('Learned from your nights: the Sub Gap and Dither Duration, each in use from its first night or at its default', async () => {
+    await SettingsManager.resetLearnedValues();
+    let summary = LogAnalysisManager.learnedSummary();
+    assert.deepStrictEqual(plain(LogAnalysisManager.learnedTimingRows(summary)), [
+        { label: 'Sub Gap', nights: 0, value: '5 s', newest: '—', status: 'Default (5 s)', inUse: false, timing: 'subGapS' },
+        { label: 'Dither Duration', nights: 0, value: '25 s', newest: '—', status: 'Default (25 s)', inUse: false, timing: 'ditherS' },
+    ]);
+    await SettingsManager.addLearnedNight({ start: '2025/10/11 20:00:00', subGapS: 3, ditherS: null }, { subGapS: 3 });
+    await SettingsManager.addLearnedNight({ start: '2025/10/10 20:00:00', subGapS: 4, ditherS: 20 }, { subGapS: 3.5, ditherS: 20 });
+    summary = LogAnalysisManager.learnedSummary();
+    assert.deepStrictEqual(plain(LogAnalysisManager.learnedTimingRows(summary).map(r => [r.nights, r.value, r.newest, r.status])), [
+        [2, '3.5 s', day('2025-10-11'), 'In use'],
+        [1, '20 s', day('2025-10-10'), 'In use'],
+    ]);
+    const html = LogAnalysisView._learnedHtml(LogAnalysisManager.learnedRows(summary), summary, LogAnalysisManager.learnedTimingRows(summary));
+    assert.ok(html.includes('data-learned-reset="subGapS"') && html.includes('data-learned-reset="ditherS"'));
+    assert.ok(html.includes('data-learned-reset="all"'), 'a learned timing alone offers Reset All');
+    await SettingsManager.resetLearnedValues();
+});
+
+test('Learned from your nights: Reset on a timing sets it back to its default and drops its nights\' figures, keeping the other\'s', async () => {
+    await SettingsManager.resetLearnedValues();
+    await SettingsManager.addLearnedNight({ start: '2025/10/11 20:00:00', subGapS: 3, ditherS: null }, { subGapS: 3 });
+    await SettingsManager.addLearnedNight({ start: '2025/10/10 20:00:00', subGapS: 4, ditherS: 20 }, { subGapS: 3.5, ditherS: 20 });
+    await LogAnalysisManager.forgetLearned({ timing: 'subGapS' });
+    assert.strictEqual(SettingsManager.getLearnedSubGapS(), 5);
+    assert.strictEqual(SettingsManager.getLearnedDitherDurationS(), 20);
+    // The night with only a Sub Gap is forgotten, so its log can teach again
+    assert.deepStrictEqual(plain(SettingsManager.getLearnedNights()), [{ start: '2025/10/10 20:00:00', subGapS: null, ditherS: 20 }]);
+    assert.ok(!SettingsManager.hasLearnedFromLog('2025/10/11 20:00:00'));
+    await LogAnalysisManager.forgetLearned({ timing: 'ditherS' });
+    assert.strictEqual(SettingsManager.getLearnedDitherDurationS(), 25);
+    assert.deepStrictEqual(plain(SettingsManager.getLearnedNights()), []);
+});
+
+test('Learned from your nights: reset forgets one rig\'s autofocus or the guiding; Reset All forgets all four', async () => {
     await SettingsManager.resetLearnedValues();
     SettingsManager.settings.learnedSubGapS = 3.5;
+    SettingsManager.settings.learnedDitherDurationS = 20;
     const seed = async () => {
         await SettingsManager.addLearnedGuideRms({ start: '2025/10/10 20:00:00', rmsPx: 1 });
         await SettingsManager.addLearnedAfDuration({ start: '2025/10/10 20:00:00', telescope: 'RedCat 51', sensor: 'ASI2600MM', afS: 100 });
@@ -537,11 +573,14 @@ test('Learned from your nights: reset forgets one rig\'s autofocus, the guiding,
     assert.strictEqual(SettingsManager.getLearnedGuideRms().length, 0);
     assert.deepStrictEqual(plain(rigNames()), ['RedCat 51']);
 
+    assert.strictEqual(SettingsManager.settings.learnedSubGapS, 3.5, 'a guiding or rig reset keeps the timings');
+
     await seed();
     await LogAnalysisManager.forgetLearned();
     assert.strictEqual(SettingsManager.getLearnedGuideRms().length, 0);
     assert.deepStrictEqual(plain(rigNames()), []);
-    assert.strictEqual(SettingsManager.settings.learnedSubGapS, 3.5);
+    assert.strictEqual(SettingsManager.getLearnedSubGapS(), 5);
+    assert.strictEqual(SettingsManager.getLearnedDitherDurationS(), 25);
 
     // Saved, so it holds after a restart on either platform
     const saved = stores[get(context, 'APP_CONFIG.STORES.SETTINGS')].get('app-settings').data;
@@ -563,6 +602,9 @@ test('astryx learned prints the same rows as the screen, then the reference figu
     assert.strictEqual(lines[1].indexOf('  0  ') + 2, lines[0].indexOf('Nights'));
     assert.strictEqual(lines[2].indexOf('  1  ') + 2, lines[0].indexOf('Nights'));
     assert.strictEqual(lines[4], LogAnalysisManager.learnedReferenceText(LogAnalysisManager.learnedSummary()));
+    assert.match(lines[6], /^Sequence Planner\s+Nights\s+Average\s+Newest Night\s+Status$/);
+    assert.deepStrictEqual(lines[7].split(/\s{2,}/), ['Sub Gap', '0', '5 s', '—', 'Default (5 s)']);
+    assert.deepStrictEqual(lines[8].split(/\s{2,}/), ['Dither Duration', '0', '25 s', '—', 'Default (25 s)']);
 });
 
 test('Learned from your nights shows telescope and sensor names as text, never markup', async () => {
@@ -570,7 +612,7 @@ test('Learned from your nights shows telescope and sensor names as text, never m
     const canary = '<b class="canary">"\'&';
     await SettingsManager.addLearnedAfDuration({ start: '2025/10/10 20:00:00', telescope: canary, sensor: canary, afS: 100 });
     const summary = LogAnalysisManager.learnedSummary();
-    const html = LogAnalysisView._learnedHtml(LogAnalysisManager.learnedRows(summary), summary);
+    const html = LogAnalysisView._learnedHtml(LogAnalysisManager.learnedRows(summary), summary, LogAnalysisManager.learnedTimingRows(summary));
     assert.ok(!html.includes('<b class="canary">'));
     assert.ok(html.includes('&lt;b class=&quot;canary&quot;&gt;&quot;&#39;&amp; + &lt;b class=&quot;canary&quot;&gt;'));
     // A Reset per row with nights, and Reset All
