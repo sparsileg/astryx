@@ -13,6 +13,10 @@
  * and, for Venus, Mars and Jupiter, CENTER='coord@399' with
  * SITE_COORD='-77.966,38.991,0.233' (tests/lib/sites.js home, topocentric).
  *
+ * fixtures/horizons/jupiter-saturn-1980-2060.json holds Horizons' geocentric
+ * Jupiter and Saturn every 73 days from 1980 to 2060; its "source" says how
+ * it was fetched.
+ *
  * fixtures/mpc/get-orb-pluto.json and get-orb-eris.json are the MPC's get-orb
  * answers for 134340 and 136199, fetched 2026-12-03 as minor-planet.test.js
  * describes (epoch MJD 61200.0 TT).
@@ -94,6 +98,16 @@ test('Each planet\'s geocentric position is within its quoted error of JPL Horiz
     }
 });
 
+test('Jupiter and Saturn, from VSOP87, are within 15" of JPL Horizons every 73 days from 1980 to 2060 (Issue #464)', () => {
+    const horizons = require('./fixtures/horizons/jupiter-saturn-1980-2060.json');
+    for (const name of ['Jupiter', 'Saturn']) {
+        const rows = horizons[name.toLowerCase()];
+        assert.strictEqual(rows.length, 401);
+        const worst = Math.max(...rows.map(([jd, ra, dec]) => offsetArcsec(getPlanetPosition(name, jd), [ra, dec])));
+        assert.ok(worst < 15, `${name}: worst ${worst.toFixed(1)}"`);
+    }
+});
+
 test('A planet\'s topocentric shift matches JPL Horizons\' (Issue #464)', () => {
     for (const name of Object.keys(HORIZONS_TOPOCENTRIC_HOME)) {
         JDS.forEach((jd, i) => {
@@ -153,12 +167,12 @@ test('Object Detail shows a planet\'s position, altitude/azimuth and accuracy no
     for (const row of ['position-time', 'altaz']) assert.strictEqual(elements[`#detail-${row}-row`].hidden, false);
     assert.strictEqual(elements['#detail-orbit-row'], undefined, 'no orbit row');
     assert.strictEqual(elements['#detail-position-note'].textContent,
-        'Worked out from JPL\'s approximate planetary elements, good to about 1′.');
+        'Worked out from published planetary theory (JPL\'s approximate elements; VSOP87 for Jupiter and Saturn), good to about 1′.');
     assert.strictEqual(elements['#detail-position-note'].hidden, false);
     assert.match(elements['#detail-type'].innerHTML, />Planet</);
     assert.match(elements['#target-detail-observability'].innerHTML, /position changes nightly.*the Optimizer/);
     assert.doesNotMatch(elements['#target-detail-observability'].innerHTML, /Best Month:/);
 
     UIManager.populateObjectDetail(SATURN, root);
-    assert.match(elements['#detail-position-note'].textContent, /good to about 5′\.$/);
+    assert.match(elements['#detail-position-note'].textContent, /good to about 1′\.$/, 'Saturn too, now from VSOP87');
 });

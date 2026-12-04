@@ -172,10 +172,10 @@ orbit, and in the web app for now, they read "Changes nightly".
 
 **Planets** (Mercury to Neptune, in the Planet catalog) move too. Target
 Details works out where one is now, in the web app and the desktop app
-alike, from JPL's approximate planetary elements, with nothing to fetch: its
+alike, from published planetary theory, with nothing to fetch: its
 Right Ascension and Declination, its altitude and azimuth from your
-location, and how far to trust the position (about an arcminute; 3′ for
-Jupiter and 5′ for Saturn). A planet's Magnitude is at its brightest.
+location, and how far to trust the position (about an arcminute). A
+planet's Magnitude is at its brightest.
 
 For both, the Observability section gives, in place of the Best Month,
 tonight's peak altitude and time and the longest stretch above your Min

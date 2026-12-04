@@ -1772,7 +1772,7 @@ const UIManager = {
     showPlanetPosition(target, root) {
         const position = this._showPositionNow(root, (jd, location) => getPlanetPosition(target.object, jd, location));
         const noteElement = root.querySelector('#detail-position-note');
-        noteElement.textContent = `Worked out from JPL's approximate planetary elements, good to about ${position.errorArcmin}′.`;
+        noteElement.textContent = `Worked out from published planetary theory (JPL's approximate elements; VSOP87 for Jupiter and Saturn), good to about ${position.errorArcmin}′.`;
         noteElement.hidden = false;
     },
 

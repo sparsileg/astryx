@@ -15,7 +15,7 @@ const page = {
     addEventListener: (type, fn) => { listeners[type] = fn; },
     querySelectorAll: sel => sel === '.astryx-dropdown.open' ? dropdowns.filter(d => d.open) : [],
 };
-const context = loadApp(['js/config.js', 'js/dropdown-position.js'], [], {
+const context = loadApp(['js/config.js', 'js/dropdown.js', 'js/dropdown-position.js'], [], {
     globals: { document: page, requestAnimationFrame: () => {} },
 });
 const DropdownPosition = get(context, 'DropdownPosition');
@@ -23,8 +23,10 @@ DropdownPosition.init();
 
 // A dropdown with a trigger and a menu item inside it
 function dropdown(name) {
-    const d = { name, open: false, trigger: {}, item: {} };
-    d.classList = { remove: c => { if (c === 'open') d.open = false; } };
+    const d = { name, open: false, trigger: { setAttribute: (attr, value) => { d.expanded = value; } }, item: {} };
+    // Closed through Dropdown.setOpen, which also sets the trigger's aria-expanded (Issue #444)
+    d.classList = { toggle: (c, on) => { if (c === 'open') d.open = on; } };
+    d.querySelector = sel => (sel === '.astryx-dropdown-trigger' ? d.trigger : null);
     d.contains = el => el === d.trigger || el === d.item;
     dropdowns.push(d);
     return d;
