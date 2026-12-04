@@ -397,3 +397,22 @@ test('A Sequence Plan saves its settings in one write, with the defaults the pla
             saved.seqPlanMeridianFlipPause, saved.seqPlanMeridianFlipDuration, saved.seqPlanMeridianFlipOffset],
         'the plan uses the saved defaults');
 });
+
+test('The To Do List redraws when a target is pinned or unpinned, and stops when left (Issue #472)', () => {
+    const view = loadApp(['js/config.js', 'js/utils-time.js', 'js/todo-view.js'], [], { now: '2026-10-17T16:00:00Z' });
+    const listeners = new Map();
+    view.document = {
+        getElementById: () => null,
+        addEventListener: (type, fn) => listeners.set(type, fn),
+        removeEventListener: (type, fn) => { if (listeners.get(type) === fn) listeners.delete(type); }
+    };
+    const ToDoView = get(view, 'ToDoView');
+    let draws = 0;
+    ToDoView.renderCurrentSort = () => { draws++; };
+    ToDoView.listenForUpdates();
+    ToDoView.listenForUpdates();
+    listeners.get('pinned-targets-updated')();
+    assert.strictEqual(draws, 1);
+    ToDoView.destroy();
+    assert.strictEqual(listeners.size, 0);
+});

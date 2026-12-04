@@ -42,10 +42,22 @@ const ToDoView = {
         // Render the list
         this.renderToDoList();
 
-        // Listen for updates
+        this.listenForUpdates();
+    },
+
+    /**
+     * Redraw when something the view shows changes, until destroy()
+     */
+    listenForUpdates() {
         if (!this._todoUpdatedHandler) {
             this._todoUpdatedHandler = () => this.renderToDoList();
             document.addEventListener('todo-list-updated', this._todoUpdatedHandler);
+        }
+        // Pinning changes the chart's bars and the lists' pin marks, not the
+        // night: redraw from what's already worked out (Issue #472)
+        if (!this._pinnedTargetsHandler) {
+            this._pinnedTargetsHandler = () => this.renderCurrentSort();
+            document.addEventListener('pinned-targets-updated', this._pinnedTargetsHandler);
         }
         if (!this._locationChangedHandler) {
             this._locationChangedHandler = () => this.renderToDoList();
@@ -1051,6 +1063,10 @@ const ToDoView = {
      * Cleanup when view is destroyed
      */
     destroy() {
+        if (this._pinnedTargetsHandler) {
+            document.removeEventListener('pinned-targets-updated', this._pinnedTargetsHandler);
+            this._pinnedTargetsHandler = null;
+        }
         if (this._todoUpdatedHandler) {
             document.removeEventListener('todo-list-updated', this._todoUpdatedHandler);
             this._todoUpdatedHandler = null;
