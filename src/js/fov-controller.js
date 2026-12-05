@@ -10,11 +10,22 @@ const FOVView = {
     // track times: { jd, location, marks: [{ jd, label }] } (Issue #462
     // step 2); with a moving current target, its note and night's motion
     sky: null,
+    // The night shown, YYYY-MM-DD: tonight on the first visit, then kept
+    // through a new target, an orbit and leaving the view, until the app
+    // closes; tonight left as tonight follows the calendar (Issue #469)
+    nightDate: null,
+    // The 15° field switch, kept until the app closes (Issue #469)
+    wideField: false,
+    // DSS image, Target size, Full moon and Crosshair: their first state,
+    // and as the last visit left them, kept until the app closes
+    VIEW_OPTION_DEFAULTS: { showDSS: true, showTarget: false, showMoon: false, showCrosshair: false },
+    _viewOptions: null,
     showDSS: false,
     showTarget: true,
     annotate: false,                // the Annotate checkbox, remembered (Issue #465)
     annotateSteps: null,            // how many it circles and names, as steps, remembered
     annotated: [],                  // the objects last circled, for Copy visible targets
+    _closestText: null,             // a moving target's Closest line (Issue #469)
     largerMode: false,
     actualModeState: null,
     lastToastKey: null,
@@ -84,6 +95,8 @@ const FOVView = {
         this.populateTelescopeDropdown();
         this.populateSensorDropdown();
 
+        this.nightDate ??= TimeUtils.getTonightString();
+
         // Load current target if available
         if (typeof VisibilityTargets !== 'undefined') {
             // Always load last selected target to pick up any change since last visit
@@ -117,35 +130,35 @@ const FOVView = {
             this._resizeObserver.observe(canvasWrap);
         }
 
-        // Moon defaults to off
+        // The view options as the last visit left them, or their defaults
+        const options = this._viewOptions ?? this.VIEW_OPTION_DEFAULTS;
         const showMoonCheckbox = document.getElementById('fov-show-moon');
         if (showMoonCheckbox) {
-            showMoonCheckbox.checked = false;
-            FOVCanvas.setShowMoon(false);
+            showMoonCheckbox.checked = options.showMoon;
+            FOVCanvas.setShowMoon(options.showMoon);
         }
 
-        // DSS defaults to on
         const showDSSCheckbox = document.getElementById('fov-show-dss');
         if (showDSSCheckbox) {
-            showDSSCheckbox.checked = true;
-            this.showDSS = true;
+            showDSSCheckbox.checked = options.showDSS;
+            this.showDSS = options.showDSS;
         }
         this.updateWiderAvailability();
 
-        // Target outline defaults to off; a planet or minor planet has none,
-        // Annotate draws its track (Issue #465)
+        // A planet or minor planet has no target outline; Annotate draws
+        // its track (Issue #465)
         const showTargetCheckbox = document.getElementById('fov-show-target');
         if (showTargetCheckbox) {
-            showTargetCheckbox.checked = false;
-            showTargetCheckbox.disabled = Boolean(this.currentTarget?.moving);
-            this.showTarget = false;
+            const moving = Boolean(this.currentTarget?.moving);
+            showTargetCheckbox.checked = options.showTarget && !moving;
+            showTargetCheckbox.disabled = moving;
+            this.showTarget = showTargetCheckbox.checked;
         }
 
-        // Crosshair defaults to off
         const showCrosshairCheckbox = document.getElementById('fov-show-crosshair');
         if (showCrosshairCheckbox) {
-            showCrosshairCheckbox.checked = false;
-            FOVCanvas.showCrosshair = false;
+            showCrosshairCheckbox.checked = options.showCrosshair;
+            FOVCanvas.showCrosshair = options.showCrosshair;
         }
 
         // Annotate is remembered between visits (Issue #465)
@@ -166,6 +179,14 @@ const FOVView = {
 
         const rotInput = document.getElementById('fov-rotation-input');
         if (rotInput) rotInput.value = 0;
+
+        const dateInput = document.getElementById('fov-date');
+        if (dateInput) DateInput.set(dateInput, this.nightDate);
+        this.updateTonightButton();
+        const wideField = document.getElementById('fov-wide-field');
+        if (wideField) wideField.checked = this.wideField;
+        const wideFieldLabel = document.getElementById('fov-wide-field-label');
+        if (wideFieldLabel) wideFieldLabel.textContent = `${APP_CONFIG.FOV_WIDE_FIELD_DEG}° field`;
 
         this.syncSelections();
     },
@@ -268,11 +289,45 @@ const FOVView = {
 
     /**
      * Wider is three times the sky image, so it can't be chosen without
-     * DSS image ticked (Issue #392)
+     * DSS image ticked (Issue #392), nor in the 15° field, three times
+     * which is too wide for one sky image (Issue #469)
      */
     updateWiderAvailability() {
         const wider = document.querySelector('#fov-mode-toggle .mode-toggle-option[data-mode="larger"]');
-        if (wider) wider.disabled = !this.showDSS;
+        if (wider) wider.disabled = !this.showDSS || this.wideField;
+    },
+
+    /**
+     * Turn the 15° field on or off, leaving Wider for it. Off, the frame
+     * is the real one outlined on the target, so it centers there (Issue #469)
+     */
+    setWideField(on) {
+        this.wideField = on;
+        this.updateWiderAvailability();
+        if (!on) this._offsetCenter = null;
+        if (on && this.largerMode) {
+            this.setMode(false);
+            return;
+        }
+        this.calculate();
+    },
+
+    /**
+     * The frame the view draws: the equipment's, or in the 15° field the
+     * same shape with its long side FOV_WIDE_FIELD_DEG (Issue #469)
+     */
+    viewFOVData(fovData) {
+        return this.wideField ? FOVCalculations.scaleToLongSide(fovData, APP_CONFIG.FOV_WIDE_FIELD_DEG * 60) : fovData;
+    },
+
+    /**
+     * Center the frame on the target where it is on the night shown, with a
+     * new sky image; in Wider, the Wider image (Issue #469)
+     */
+    recenter() {
+        this._offsetCenter = null;
+        this._boxDragged = false;
+        this.calculate();
     },
 
     /**
@@ -415,6 +470,23 @@ const FOVView = {
             });
         }
 
+        // The night: a date or a step moves the planets and minor planets,
+        // not the sky image (Issue #469)
+        const dateInput = document.getElementById('fov-date');
+        if (dateInput) {
+            DateInput.attach(dateInput, date => this.setNight(date));
+            DateInput.attachStepButtons('fov', dateInput, date => this.setNight(date));
+            document.getElementById('fov-tonight-btn')?.addEventListener('click', () => {
+                const tonight = TimeUtils.getTonightString();
+                DateInput.set(dateInput, tonight);
+                this.setNight(tonight);
+            });
+        }
+
+        // The 15° field, and Recenter target (Issue #469)
+        document.getElementById('fov-wide-field')?.addEventListener('change', e => this.setWideField(e.target.checked));
+        document.getElementById('fov-recenter-btn')?.addEventListener('click', () => this.recenter());
+
         // Rotation controls: one range, (−180°, 180°], whatever sets the angle (Issue #433)
         const rotInput = document.getElementById('fov-rotation-input');
         const setRotation = (deg) => {
@@ -488,17 +560,18 @@ const FOVView = {
 
     /**
      * The target as the view draws it. Planets and minor planets are
-     * placed where they are at the time now, during tonight's darkness, or
-     * else at the middle of the coming night, and Annotate draws their
-     * track from dusk to dawn (Issue #465); a minor planet with no orbit
-     * yet is held back while its orbit is fetched, and the view drawn
-     * again with it (Issue #462 step 2)
+     * placed where they are on the night shown (skyTime), and Annotate
+     * draws their track from dusk to dawn (Issue #465); a minor planet
+     * with no orbit yet is held back while its orbit is fetched, and the
+     * view drawn again with it (Issue #462 step 2)
      * @returns {Object|null} the target, or a copy at the placed RA/Dec
      */
     placeTarget(target) {
         this._unplaced = null;
+        this._closestText = null;
         const location = DataManager.getLocation(SettingsManager.getSelectedLocation());
-        this.sky = this.skyTime(location);
+        this.nightDate ??= TimeUtils.getTonightStringAt(location);
+        this.sky = this.skyTime(location, this.nightDate);
         if (hasFixedPosition(target)) return target;
 
         const position = MinorPlanetOrbits.positionOf(target, location);
@@ -510,7 +583,8 @@ const FOVView = {
             return null;
         }
         const { jd, marks } = this.sky;
-        this.sky.note = MinorPlanetOrbits.closeApproachNote(position.ra, jd);
+        const notes = [MinorPlanetOrbits.closeApproachNote(position.ra, jd), MinorPlanetOrbits.epochNote(target, jd)];
+        this.sky.note = notes.filter(Boolean).join(' ') || null;
         if (marks.length) {
             const [first, last] = [position.ra(marks[0].jd), position.ra(marks.at(-1).jd)];
             this.sky.motionArcmin = getAngularSeparation(first.ra, first.dec, last.ra, last.dec) * 60;
@@ -520,16 +594,24 @@ const FOVView = {
     },
 
     /**
-     * When planets and minor planets are placed: the time now, during
-     * tonight's darkness, or else the middle of the coming night; and the
-     * night's track times, dusk, each hour and dawn
+     * When planets and minor planets are placed on a night: the time now,
+     * during tonight's darkness, or else the middle of the night's
+     * darkness, and its track times, dusk, each hour and dawn. With no
+     * darkness or no location, local midnight and no track (Issue #469)
      * @param {Object|null} location
-     * @returns {{jd: number, location: Object|null, marks: Object[]}}
+     * @param {string} date - the night, YYYY-MM-DD
+     * @returns {{jd: number, location: Object|null, marks: Object[], date: string, tonight: boolean}}
      */
-    skyTime(location) {
+    skyTime(location, date) {
         const nowJD = dateToJD(new Date());
-        const night = location ? this.nightAround(location) : null;
-        if (!night) return { jd: nowJD, location, marks: [] };
+        const tonight = date === TimeUtils.getTonightStringAt(location);
+        const night = location ? DailyVisibilityCalculations.calculateTwilightTimes(date, location) : null;
+        if (!night?.duskJD) {
+            const [year, month, day] = date.split('-').map(Number);
+            const utcMidnight = Date.UTC(year, month - 1, day + 1);
+            const offsetHours = location ? TimeUtils.locationOffsetHours(new Date(utcMidnight), location) : -new Date().getTimezoneOffset() / 60;
+            return { jd: dateToJD(new Date(utcMidnight - offsetHours * 3600000)), location, marks: [], date, tonight };
+        }
         const inNight = nowJD >= night.duskJD && nowJD <= night.dawnJD;
         const step = APP_CONFIG.FOV_TRACK_STEP_HOURS / 24;
         const times = [night.duskJD];
@@ -540,28 +622,69 @@ const FOVView = {
         return {
             jd: inNight ? nowJD : (night.duskJD + night.dawnJD) / 2,
             location,
-            marks: times.map(jd => ({ jd, label: TimeUtils.formatLocalTime(jdToDate(jd), location) }))
+            marks: times.map(jd => ({ jd, label: TimeUtils.formatLocalTime(jdToDate(jd), location) })),
+            date,
+            tonight
         };
     },
 
     /**
-     * The darkest window of the night under way at a location, or of the
-     * coming one after local noon
-     * @returns {Object|null} { duskJD, dawnJD }
+     * Show another night: the target and the planets and minor planets in
+     * the frame move to it over the sky image already shown, which stays
+     * put, nothing downloaded. A moving target's frame is held where it is,
+     * so the target moves across it; with the DSS image off, the frame
+     * follows the target instead (Issue #469)
+     * @param {string} date - YYYY-MM-DD
      */
-    nightAround(location) {
-        const now = new Date();
-        const local = new Date(now.getTime() + TimeUtils.locationOffsetHours(now, location) * 3600000);
-        if (local.getUTCHours() < 12) local.setUTCDate(local.getUTCDate() - 1);
-        const localDate = new Date(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), 12);
-        const isDST = SettingsManager.isDSTOnDate(localDate, location);
-        return findDarkestWindow(localDate, location.latitude, location.longitude, location.timezone, isDST);
+    setNight(date) {
+        this.nightDate = date;
+        this.updateTonightButton();
+        const target = VisibilityTargets.currentTarget;
+        if (!target) return;
+        // Without the sky image there's no sky to hold still: the frame
+        // follows the target, and the objects around it move past
+        if (this.currentTarget?.moving) {
+            if (this.showDSS) this._offsetCenter ??= this.frameCenter();
+            else this._offsetCenter = null;
+        }
+        this.currentTarget = this.placeTarget(target);
+        this.displayTargetInfo();
+        if (this.lastFOVData) this.redrawView();
+    },
+
+    /**
+     * A minor planet's position warnings (far from its orbit's epoch, close
+     * to the Earth) beside the card's title, the full text on hover. It
+     * flashes when a warning appears where there was none, not as stepping
+     * changes its wording (Issue #469)
+     */
+    showPositionWarning() {
+        const box = document.getElementById('fov-position-warning');
+        if (!box) return;
+        const note = this.currentTarget?.moving && !this._unplaced ? this.sky?.note : null;
+        const text = note ? `\u26A0\uFE0E ${note}` : '';
+        const appearing = Boolean(note) && box.hidden;
+        box.hidden = !note;
+        box.textContent = text;
+        box.title = note ?? '';
+        if (appearing) {
+            box.classList.remove('flash');
+            void box.offsetWidth;   // restart the animation
+            box.classList.add('flash');
+        }
+    },
+
+    /** Tonight is greyed out while the night shown is tonight */
+    updateTonightButton() {
+        const button = document.getElementById('fov-tonight-btn');
+        if (button) button.disabled = this.nightDate === TimeUtils.getTonightString();
     },
 
     /**
      * Display current target info
      */
     displayTargetInfo() {
+        this.showPositionWarning();
         const targetInfoDiv = document.getElementById('fov-target-info');
         if (!targetInfoDiv) return;
 
@@ -577,16 +700,20 @@ const FOVView = {
             return;
         }
 
-        // Target out of the frame: the same rows, blank, so the card keeps its height
+        // Target out of the frame: the same rows, blank but for saying so,
+        // so the card keeps its height; a planet's or minor planet's
+        // Position line too (Issue #469)
         if (!this._targetInView) {
             const grid = document.createElement('div');
             grid.className = 'fov-target-rows';
-            for (const label of ['Object:', 'Size:']) {
+            const rows = [['Object:', `${this.currentTarget.object} has left the frame`], ['Size:', '—']];
+            if (this.currentTarget.moving) rows.push(['Position:', '—'], ['Closest:', '—']);
+            for (const [label, value] of rows) {
                 const labelEl = document.createElement('strong');
                 labelEl.textContent = label;
                 const valueEl = document.createElement('span');
                 valueEl.className = 'fov-target-value';
-                valueEl.textContent = '—';
+                valueEl.textContent = value;
                 grid.append(labelEl, valueEl);
             }
             targetInfoDiv.replaceChildren(grid);
@@ -608,11 +735,13 @@ const FOVView = {
         ];
         // When a planet or minor planet is shown where it is (Issue #462 step 2)
         if (this.currentTarget.moving) {
-            const { jd, location, note, motionArcmin } = this.sky;
+            const { jd, location, motionArcmin, tonight } = this.sky;
             const when = location ? TimeUtils.formatLocalTimeWithDate(jdToDate(jd), location) : MinorPlanetOrbits.formatUTC(jdToDate(jd).getTime());
+            const night = tonight ? 'tonight' : 'that night';
             const motion = motionArcmin === undefined ? ''
-                : motionArcmin < 1 ? '; moves less than 1′ tonight' : `; moves ${motionArcmin.toFixed(0)}′ tonight`;
-            rows.push(['Position:', `at ${when}${motion}${note ? `. ${note}` : ''}`]);
+                : motionArcmin < 1 ? `; moves less than 1′ ${night}` : `; moves ${motionArcmin.toFixed(0)}′ ${night}`;
+            rows.push(['Position:', `at ${when}${motion}`]);
+            rows.push(['Closest:', this._closestText ?? '—']);
         }
         const grid = document.createElement('div');
         grid.className = 'fov-target-rows';
@@ -623,6 +752,7 @@ const FOVView = {
             valueEl.className = 'fov-target-value';
             valueEl.textContent = value;
             valueEl.title = value;
+            if (label === 'Closest:') valueEl.id = 'fov-closest-value';
             grid.append(labelEl, valueEl);
         }
         targetInfoDiv.replaceChildren(grid);
@@ -651,8 +781,9 @@ const FOVView = {
         const telescope = { ...storedTelescope, name: telescopeName };
         const sensor = { ...storedSensor, name: sensorName };
 
-        // Calculate FOV
+        // Calculate FOV; the view draws the 15° field when it's on (Issue #469)
         const fovData = FOVCalculations.calculateFOV(telescope, sensor);
+        const viewData = this.viewFOVData(fovData);
 
         // Field coverage while the target is in the frame
         const fieldCoverage = this.getFieldCoverage(fovData);
@@ -693,15 +824,15 @@ const FOVView = {
         this.lastFOVData = fovData;
         this.displayResults(fovData, fieldCoverage);
 
-        FOVCanvas.sizeToFrame(fovData);
-        this.drawActual(fovData);
+        FOVCanvas.sizeToFrame(viewData);
+        this.drawActual(viewData);
 
         // Fetch and render DSS background if enabled
         if (this.showDSS && this.currentTarget) {
             if (this.largerMode) {
                 await this.fetchAndRenderDSSLarge(fovData);
             } else {
-                await this.fetchAndRenderDSS(fovData);
+                await this.fetchAndRenderDSS(viewData);
             }
         }
 
@@ -712,23 +843,21 @@ const FOVView = {
      */
     refit() {
         if (!this.lastFOVData) return;
-        FOVCanvas.sizeToFrame(this.lastFOVData);
+        FOVCanvas.sizeToFrame(this.viewFOVData(this.lastFOVData));
         if (this.largerMode && this.largeFOVData) this.redrawLargeMode(this.largeFOVData);
-        else this.drawActual(this.lastFOVData);
+        else this.drawActual(this.viewFOVData(this.lastFOVData));
     },
 
     /**
-     * Draw the Actual view: the frame with the sky turned by the camera angle
+     * Draw the Actual view: the frame with the sky turned by the camera
+     * angle; in the 15° field, fovData is that field's (viewFOVData)
      */
     drawActual(fovData) {
         if (!fovData) return;
         // Turning the camera can bring the target into the frame or take it out
-        const inView = this.isTargetInView(fovData);
-        if (inView !== this._targetInView) {
-            this._targetInView = inView;
-            this.applyTargetInViewState(fovData);
-        }
-        const offset = this.targetFrameOffset() ?? { skyX: 0, skyY: 0 };
+        this.refreshTargetInView(fovData);
+        const inView = this._targetInView;
+        const offset = this.targetFrameOffset() ?? { skyX: 0, skyY: 0, frameX: 0, frameY: 0 };
         const targetForCanvas = this.currentTarget && !this.currentTarget.moving && this.showTarget && inView ? {
             ...this.currentTarget,
             size_max: parseFloat(this.currentTarget.size_max) || 0, // conventions: allow (NaN means no size)
@@ -742,7 +871,14 @@ const FOVView = {
             tanHeightArcmin: fovData.tanHeightArcmin,
             angleDeg: FOVCanvas.dragBoxAngle
         }) : [];
-        FOVCanvas.render(fovData, targetForCanvas, annotations);
+        // The real frame on the target in the 15° field (Issue #469)
+        const realFrame = this.wideField && this.currentTarget && Number.isFinite(offset.frameX) ? {
+            frameX: offset.frameX,
+            frameY: offset.frameY,
+            tanWidthArcmin: this.lastFOVData.tanWidthArcmin,
+            tanHeightArcmin: this.lastFOVData.tanHeightArcmin
+        } : null;
+        FOVCanvas.render(fovData, targetForCanvas, annotations, realFrame);
 
         const moonNote = document.getElementById('fov-moon-note');
         if (moonNote) {
@@ -758,31 +894,35 @@ const FOVView = {
         const resultsDiv = document.getElementById('fov-results');
         if (!resultsDiv) return;
 
-        // Target rows only while the frame is centered on a target with a size
-        const targetRows = fieldCoverage !== null ? `
-                <strong>Target Size:</strong>
-                <span>${Math.round((this.currentTarget.size_max*60)/fovData.resolution)} × ${Math.round((this.currentTarget.size_min*60)/fovData.resolution)} pixels</span>
-` : '';
+        // The target's figures in their own column, always there; a dash
+        // while the target is out of the frame or has no size (Issue #469)
+        const targetSize = fieldCoverage !== null
+            ? `${Math.round((this.currentTarget.size_max*60)/fovData.resolution)} × ${Math.round((this.currentTarget.size_min*60)/fovData.resolution)} pixels`
+            : '—';
+        const coverage = fieldCoverage !== null ? `${fieldCoverage.toFixed(1)}%` : '—';
 
         resultsDiv.innerHTML = `
-            <div class="fov-results-grid">
-                <strong class="tooltip-host has-tip" data-tooltip-key="fov_efl">Effective Focal Length:</strong>
-                <span>${fovData.effectiveFocalLength.toFixed(0)} mm</span>
+            <div class="fov-results-columns">
+                <div class="fov-results-grid">
+                    <strong class="tooltip-host has-tip" data-tooltip-key="fov_efl">Effective Focal Length:</strong>
+                    <span>${fovData.effectiveFocalLength.toFixed(0)} mm</span>
 
-                <strong>Field of View:</strong>
-                <span>${fovData.fovWidth.toFixed(3)}° × ${fovData.fovHeight.toFixed(3)}°</span>
+                    <strong>Field of View:</strong>
+                    <span>${fovData.fovWidth.toFixed(3)}° × ${fovData.fovHeight.toFixed(3)}°</span>
 
-                <strong class="tooltip-host has-tip" data-tooltip-key="fov_resolution">Resolution:</strong>
-                <span>${fovData.resolution.toFixed(2)} arcsec/pixel</span>
+                    <strong class="tooltip-host has-tip" data-tooltip-key="fov_resolution">Resolution:</strong>
+                    <span>${fovData.resolution.toFixed(2)} arcsec/pixel</span>
 
-${targetRows}
-                <strong class="tooltip-host has-tip" data-tooltip-key="fov_dawes">Dawes Limit:</strong>
-                <span>${fovData.dawesLimit.toFixed(2)} arcsec</span>
+                    <strong class="tooltip-host has-tip" data-tooltip-key="fov_dawes">Dawes Limit:</strong>
+                    <span>${fovData.dawesLimit.toFixed(2)} arcsec</span>
+                </div>
+                <div class="fov-results-grid">
+                    <strong>Target Size:</strong>
+                    <span>${targetSize}</span>
 
-                ${fieldCoverage !== null ? `
-                <strong class="tooltip-host has-tip" data-tooltip-key="fov_coverage">Field Coverage:</strong>
-                <span>${fieldCoverage.toFixed(1)}%</span>
-                ` : ''}
+                    <strong class="tooltip-host has-tip" data-tooltip-key="fov_coverage">Field Coverage:</strong>
+                    <span>${coverage}</span>
+                </div>
             </div>
         `;
     },
@@ -1027,6 +1167,8 @@ ${targetRows}
         if (FOVCanvas.dragBox && this._widerCenter) {
             this.showCenterCoords(this.dragBoxCenter(fovData));
         }
+        // Dragging the frame or stepping the night can take the target out (Issue #469)
+        if (fovData) this.refreshTargetInView(fovData);
     },
 
     /**
@@ -1035,18 +1177,37 @@ ${targetRows}
      * Annotate unticked (Issue #465)
      */
     annotations(frame) {
-        if (!this.annotate) return [];
+        const moving = Boolean(this.currentTarget?.moving);
+        if (!this.annotate && !moving) return [];
         const objects = FOVAnnotation.annotate({ ...frame, time: this.sky }, this.currentTarget?.object ?? null);
+        if (moving) this.showClosest(FOVAnnotation.closestTo(objects, this.currentTarget));
+        if (!this.annotate) return [];
         const { circleStep, nameStep } = this.annotateSteps;
         this.annotated = FOVAnnotation.choose(objects, circleStep, nameStep);
         this.showAnnotateControls(objects.length);
         return this.annotated;
     },
 
+    /**
+     * The Current Target card's Closest line for a planet or minor planet:
+     * the object nearest it in the view, as the night steps (Issue #469)
+     * @param {{label: string, arcmin: number}|null} closest
+     */
+    showClosest(closest) {
+        this._closestText = closest
+            ? `${closest.label}, ${closest.arcmin < 10 ? closest.arcmin.toFixed(1) : closest.arcmin.toFixed(0)}′ away`
+            : 'Nothing else in the view';
+        const value = document.getElementById('fov-closest-value');
+        if (value && this._targetInView) {
+            value.textContent = this._closestText;
+            value.title = this._closestText;
+        }
+    },
+
     /** Redraw the view shown, Actual or Wider */
     redrawView() {
         if (this.largerMode) this.redrawLargeMode(this.largeFOVData);
-        else this.drawActual(this.lastFOVData);
+        else if (this.lastFOVData) this.drawActual(this.viewFOVData(this.lastFOVData));
     },
 
     async setAnnotateSteps(circleStep, nameStep) {
@@ -1168,12 +1329,15 @@ ${targetRows}
     },
 
     /**
-     * The target's offset in the frame once the frame has been dragged off
-     * it; null while the frame is centered on the target
+     * The target's offset in the frame once the frame has been moved off
+     * it: dragged in Wider, now or earlier, or held while the night steps
+     * (Issue #469); null while the frame is centered on the target
      */
     targetFrameOffset() {
-        if (!this._offsetCenter || !this.currentTarget) return null;
-        return FOVCalculations.getTargetFrameOffset(this._offsetCenter, this.currentTarget, FOVCanvas.dragBoxAngle || 0);
+        const dragged = this.largerMode && this._boxDragged && FOVCanvas.dragBox && this._widerCenter && this.largeFOVData;
+        const center = dragged ? this.dragBoxCenter(this.largeFOVData) : this._offsetCenter;
+        if (!center || !this.currentTarget) return null;
+        return FOVCalculations.getTargetFrameOffset(center, this.currentTarget, FOVCanvas.dragBoxAngle || 0);
     },
 
     /**
@@ -1191,7 +1355,7 @@ ${targetRows}
      * without a target size or with the target out of the frame
      */
     getFieldCoverage(fovData) {
-        if (!this.currentTarget?.size_max || !this.currentTarget?.size_min || !this.isTargetInView(fovData)) return null;
+        if (!this.currentTarget?.size_max || !this.currentTarget?.size_min || !this.isTargetInView(this.viewFOVData(fovData))) return null;
         const sizeMax = parseFloat(this.currentTarget.size_max);
         const sizeMin = parseFloat(this.currentTarget.size_min);
         const targetArea = Math.PI * (sizeMax / 2) * (sizeMin / 2);
@@ -1199,13 +1363,39 @@ ${targetRows}
     },
 
     /**
-     * With the target out of the frame, it no longer describes what's in
-     * it: blank the Current Target card, drop the target rows from the
-     * results, and turn off Target size. Back in the frame, restore them.
+     * Whether the target is in the frame drawn (fovData, the 15° field's
+     * when it's on), the cards following it, and Recenter target's state
      */
-    applyTargetInViewState(fovData) {
+    refreshTargetInView(fovData) {
+        const inView = this.isTargetInView(fovData);
+        if (inView !== this._targetInView) {
+            this._targetInView = inView;
+            this.applyTargetInViewState();
+        }
+        this.updateRecenter(fovData);
+    },
+
+    /**
+     * Recenter target: there once the frame is off the target, lit once
+     * the target nears an edge or leaves the frame (Issue #469)
+     */
+    updateRecenter(fovData) {
+        const button = document.getElementById('fov-recenter-btn');
+        if (!button) return;
+        const offset = this.targetFrameOffset();
+        button.disabled = offset === null;
+        button.classList.toggle('fov-recenter-needed', offset !== null
+            && FOVCalculations.isNearEdge(offset, fovData, APP_CONFIG.FOV_RECENTER_EDGE_PCT / 100));
+    },
+
+    /**
+     * With the target out of the frame, it no longer describes what's in
+     * it: blank the Current Target card and the results' target column,
+     * and turn off Target size. Back in the frame, restore them.
+     */
+    applyTargetInViewState() {
         this.displayTargetInfo();
-        this.displayResults(fovData, this.getFieldCoverage(fovData));
+        if (this.lastFOVData) this.displayResults(this.lastFOVData, this.getFieldCoverage(this.lastFOVData));
         const showTarget = document.getElementById('fov-show-target');
         if (this._targetInView) {
             if (showTarget) showTarget.disabled = Boolean(this.currentTarget?.moving);
@@ -1220,14 +1410,19 @@ ${targetRows}
 
     /**
      * The snapshot caption: target, frame center and rotation, equipment.
-     * Parts that aren't known are left out (#343).
+     * A planet or minor planet adds the night and time it is placed at, and
+     * the 15° field says so after the equipment (Issue #469). Parts that
+     * aren't known are left out (#343).
      * @returns {string[]}
      */
     snapshotCaptionLines() {
         const lines = [];
         const target = this.currentTarget;
         if (target) {
-            lines.push(target.common ? `${target.object} · ${target.common}` : target.object);
+            const name = target.common ? `${target.object} · ${target.common}` : target.object;
+            const sky = target.moving ? this.sky : null;
+            const time = sky?.location ? `, ${TimeUtils.formatLocalTime(jdToDate(sky.jd), sky.location)}` : '';
+            lines.push(sky ? `${name}  ·  Night of ${TimeUtils.formatDisplayDate(sky.date)}${time}` : name);
         }
 
         const rotation = FOVCalculations.normalizeRotation(FOVCanvas.dragBoxAngle);
@@ -1241,7 +1436,8 @@ ${targetRows}
 
         const telescope = SettingsManager.getSelectedTelescope();
         const sensor = SettingsManager.getSelectedSensor();
-        const equipment = [telescope && `Telescope: ${telescope}`, sensor && `Camera: ${sensor}`].filter(Boolean);
+        const equipment = [telescope && `Telescope: ${telescope}`, sensor && `Camera: ${sensor}`,
+            this.wideField && `${APP_CONFIG.FOV_WIDE_FIELD_DEG}° field`].filter(Boolean);
         if (equipment.length) lines.push(equipment.join('  ·  '));
         return lines;
     },
@@ -1306,7 +1502,7 @@ ${targetRows}
         snapCanvas.height = Math.round(FOVCanvas.height * k);
         FOVCanvas.drawOn(snapCanvas, () => {
             if (this.largerMode) this.redrawLargeMode(this.lastFOVData);
-            else this.drawActual(this.lastFOVData);
+            else this.drawActual(this.viewFOVData(this.lastFOVData));
         });
 
         this.drawSnapshotCaption(snapCanvas, this.snapshotCaptionLines());
@@ -1424,6 +1620,8 @@ ${targetRows}
         if (resultsDiv) {
             resultsDiv.innerHTML = '<p class="fov-placeholder">Select telescope and sensor to calculate field of view.</p>';
         }
+        const recenter = document.getElementById('fov-recenter-btn');
+        if (recenter) recenter.disabled = true;
         FOVCanvas.clear();
     },
 
@@ -1431,6 +1629,18 @@ ${targetRows}
      * Cleanup when view is destroyed
      */
     destroy() {
+        // The next visit opens with these options as they are now; Wider's
+        // as they were in Actual, since Wider turns Target size and Full moon off
+        const actual = this.largerMode ? this.actualModeState : null;
+        this._viewOptions = {
+            showDSS: this.showDSS,
+            showTarget: actual?.showTarget ?? this.showTarget,
+            showMoon: actual?.showMoon ?? FOVCanvas.showMoon,
+            showCrosshair: FOVCanvas.showCrosshair
+        };
+        // The night and the 15° field are kept for the next visit too; a
+        // night left on tonight is tonight's on the next (Issue #469)
+        if (this.sky?.tonight && this.sky.date === this.nightDate) this.nightDate = null;
         // A download still under way must not paint the next visit (Issue #391)
         this.dssRenderGeneration++;
         this._skyRequest?.abort();

@@ -16,7 +16,7 @@
 
 /* Layout: Current Target and Equipment side by side, then the Field of
    View card at full width (controls left, view right), then the results
-   card, half width and centered */
+   card, as wide as its two columns and centered */
 .fov-top-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -55,14 +55,21 @@
     color: var(--text-secondary);
 }
 
+/* The controls column and its gap, shared by the card's title bar, whose
+   warning sits centered over the view (Issue #469) */
+.fov-view {
+    --fov-controls-width: 13rem;
+    --fov-column-gap: 1.5rem;
+}
+
 .fov-view-body {
     display: flex;
-    gap: 1.5rem;
+    gap: var(--fov-column-gap);
     align-items: flex-start;
 }
 
 .fov-controls {
-    flex: 0 0 13rem;
+    flex: 0 0 var(--fov-controls-width);
     display: flex;
     flex-direction: column;
     gap: 1.25rem;
@@ -110,6 +117,52 @@
 /* The two dropdowns line up whatever their label */
 .fov-annotate-row > span {
     min-width: 2.6rem;
+}
+
+/* The night's date box over its step buttons, and the 15° field, in a
+   bordered group for planets and minor planets (Issue #469) */
+.fov-night-control {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.4rem;
+    margin: 0;
+    padding: 0.4rem 0.6rem 0.6rem;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 0.9rem;
+    color: var(--text-color);
+}
+
+.fov-night-control legend {
+    padding: 0 0.3rem;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+}
+
+.fov-night-date,
+.fov-night-steps {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+/* The 15° field switch, as the checkboxes above (Issue #469) */
+.fov-wide-field {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    cursor: pointer;
+}
+
+#fov-recenter-btn {
+    align-self: flex-start;
+}
+
+/* Recenter target, once the target nears an edge or leaves the frame */
+#fov-recenter-btn.fov-recenter-needed {
+    background: var(--warning-color);
+    color: var(--on-warning-color);
 }
 
 .fov-rotation-control {
@@ -236,15 +289,33 @@
 }
 
 /* Labels and values of the results card (Issue #433) */
-.fov-results-grid {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 0.5rem 1rem;
-    align-items: center;
+/* The equipment's figures, and beside them the target's, which stay
+   put, blank, while the target is out of the frame (Issue #469) */
+.fov-results-columns {
+    display: flex;
+    gap: 0.5rem 2.5rem;
 }
 
+/* Each value column as wide as its longest expected value ("10.000° ×
+   10.000°", "10000 × 10000 pixels"), so the card keeps its width whatever
+   the figures, blank or not (Issue #469) */
+.fov-results-grid {
+    display: grid;
+    grid-template-columns: auto minmax(18ch, auto);
+    gap: 0.5rem 1rem;
+    align-items: center;
+    align-content: start;
+    font-variant-numeric: tabular-nums;
+}
+
+.fov-results-grid + .fov-results-grid {
+    grid-template-columns: auto minmax(21ch, auto);
+}
+
+/* As wide as its two columns need, centered (Issue #469) */
 .fov-results-card {
-    width: 50%;
+    width: fit-content;
+    max-width: 100%;
     margin-left: auto;
     margin-right: auto;
 }
@@ -264,8 +335,19 @@
         flex-basis: auto;
     }
 
+    .fov-view-header h3 {
+        flex-basis: auto;
+    }
+
     .fov-results-card {
         width: auto;
+    }
+}
+
+/* Narrow windows: the target's figures under the equipment's (Issue #469) */
+@media (max-width: 900px) {
+    .fov-results-columns {
+        flex-wrap: wrap;
     }
 }
 
@@ -292,4 +374,52 @@
 .fov-snapshot-actions {
     display: flex;
     gap: 0.75rem;
+}
+
+/* A minor planet's position warnings in the card's title bar, centered
+   over the view, in the warning colors; flashed three times when one
+   appears (Issue #469) */
+.fov-view-header {
+    justify-content: flex-start;
+    gap: var(--fov-column-gap);
+}
+
+.fov-view-header h3 {
+    flex: 0 0 var(--fov-controls-width);
+}
+
+.fov-position-warning-slot {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    justify-content: center;
+}
+
+.fov-position-warning {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0.2rem 0.6rem;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    background: var(--warning-color);
+    color: var(--on-warning-color);
+}
+
+.fov-position-warning.flash {
+    animation: fov-warning-flash 1s ease-in-out 3;
+}
+
+@keyframes fov-warning-flash {
+    50% {
+        background: transparent;
+        color: var(--warning-color);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fov-position-warning.flash {
+        animation: none;
+    }
 }

@@ -84,6 +84,20 @@ const MinorPlanetOrbits = {
             : null;
     },
 
+    /**
+     * The warning a view shows for a minor planet placed more than
+     * APP_CONFIG.MINOR_PLANET_EPOCH_WARN_MONTHS from its saved orbit's
+     * epoch, or null (Issue #469)
+     */
+    epochNote(target, jd) {
+        if (!this.needsOrbit(target)) return null;
+        const orbit = this._load(this.designation(target))?.orbit;
+        if (!orbit) return null;
+        const months = Math.abs(jd - orbit.epochJD) / APP_CONFIG.DAYS_PER_MONTH;
+        if (months <= APP_CONFIG.MINOR_PLANET_EPOCH_WARN_MONTHS) return null;
+        return `Position approximate: ${Math.round(months)} months from the orbit's epoch.`;
+    },
+
     /** What a view shows for a minor planet positionOf can't place */
     noPositionText(target) {
         const designation = this.designation(target);

@@ -18,7 +18,8 @@ controls:
   show this night, and Best Month starts at the month before this date.
   Type a date, click the calendar icon to pick one from a calendar, or use the arrows:
   ◀ and ▶ move one day, ◀◀ and ▶▶ move a week. Hold an arrow down to
-  keep moving.
+  keep moving. The ← and → keys move a day too, and with Shift a week,
+  unless you're typing in a box.
 - **Sort by:** chooses how the list is arranged: **Rise Time**, **Type**,
   or **Best Month**. It starts at Rise Time.
 - The button next to it switches between a chart and a plain list. It's

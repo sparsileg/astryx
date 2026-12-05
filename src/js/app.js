@@ -6,6 +6,7 @@
 const App = {
     container: null,
     currentView: null,
+    _focusTargetSearch: false,  // the sidebar asked for Target Selection: focus its search box
 
     /**
      * Initialize application
@@ -257,6 +258,9 @@ const App = {
                         return;
                     }
 
+                    // Target Selection opens with Target Search focused and its text selected
+                    if (view === 'target-select') this._focusTargetSearch = true;
+
                     // Already on Target Selection: the hash won't change, so re-render directly
                     if (view === 'target-select' && window.location.hash === '#target-select') {
                         this.loadView('target-select');
@@ -405,6 +409,8 @@ const App = {
      */
     loadView(viewName) {
         Log.debug('LOAD VIEW:', viewName);
+        const focusTargetSearch = this._focusTargetSearch;
+        this._focusTargetSearch = false;
 
         // Cleanup current view
         if (this.currentView && this.currentView.destroy) {
@@ -431,6 +437,8 @@ const App = {
         case 'target-select':
             this.currentView = TargetSelectionView;
             TargetSelectionView.render(container);
+            // Focusing selects the text (HtmlUtils.selectOnEntry)
+            if (focusTargetSearch) document.getElementById('target-name')?.focus();
             break;
 
         case 'daily-visibility':

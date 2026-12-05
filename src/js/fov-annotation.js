@@ -207,14 +207,37 @@ const FOVAnnotation = {
     },
 
     /**
+     * The object nearest a target among annotate()'s, the target itself
+     * left out (Issue #469)
+     * @returns {{label: string, arcmin: number}|null} null when there's none
+     */
+    closestTo(objects, target) {
+        let closest = null;
+        for (const obj of objects) {
+            if (obj.current) continue;
+            const arcmin = getAngularSeparation(target.ra, target.dec, obj.ra, obj.dec) * 60;
+            if (!closest || arcmin < closest.arcmin) closest = { label: obj.label, arcmin };
+        }
+        return closest;
+    },
+
+    /** Whether an object is drawn like the current target: it, or a planet or minor planet (Issue #469) */
+    isEmphasized(obj) {
+        return obj.current || Boolean(obj.track);
+    },
+
+    /**
      * The objects to draw: the first circleStep's worth circled, the first
      * nameStep's worth of those `labeled`, for the canvas to name where a
-     * name fits
+     * name fits. The current target and the planets and minor planets are
+     * always circled and named, whatever the steps (Issue #469); annotate()
+     * puts them first
      * @param {Object[]} objects - from annotate()
      */
     choose(objects, circleStep, nameStep) {
-        const circles = this.countAt(circleStep, objects.length);
-        const names = Math.min(this.countAt(nameStep, objects.length), circles);
+        const always = objects.filter(obj => this.isEmphasized(obj)).length;
+        const circles = Math.max(this.countAt(circleStep, objects.length), always);
+        const names = Math.max(Math.min(this.countAt(nameStep, objects.length), circles), always);
         return objects.slice(0, circles).map((obj, i) => ({ ...obj, labeled: i < names }));
     }
 };

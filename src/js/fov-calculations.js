@@ -191,5 +191,24 @@ const FOVCalculations = {
     isInFrame(offset, fovData) {
         return Math.abs(offset.frameX) <= fovData.tanWidthArcmin / 2
             && Math.abs(offset.frameY) <= fovData.tanHeightArcmin / 2;
+    },
+
+    /**
+     * Whether a frame offset is within margin (a fraction of the frame's
+     * half-width or half-height) of an edge, or out of the frame (Issue #469)
+     */
+    isNearEdge(offset, fovData, margin) {
+        return Math.abs(offset.frameX) >= fovData.tanWidthArcmin / 2 * (1 - margin)
+            || Math.abs(offset.frameY) >= fovData.tanHeightArcmin / 2 * (1 - margin);
+    },
+
+    /**
+     * The frame scaled so its long side spans longSideArcmin of the tangent
+     * plane, its shape kept: the 15° field, whatever the equipment. Only the
+     * plane extents change; the rest still describes the equipment (Issue #469)
+     */
+    scaleToLongSide(fovData, longSideArcmin) {
+        const k = longSideArcmin / Math.max(fovData.tanWidthArcmin, fovData.tanHeightArcmin);
+        return { ...fovData, tanWidthArcmin: fovData.tanWidthArcmin * k, tanHeightArcmin: fovData.tanHeightArcmin * k };
     }
 };

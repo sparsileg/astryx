@@ -106,6 +106,54 @@ const DateInput = {
         });
     },
 
+    // The four step buttons beside a date box: their IDs after the view's
+    // prefix, and the days each steps
+    STEPS: [['prev-week', -7], ['prev-day', -1], ['next-day', 1], ['next-week', 7]],
+
+    // The prefixes of the views whose step buttons were wired, the latest
+    // last, for the arrow keys
+    _stepPrefixes: [],
+    _stepKeysAttached: false,
+
+    /**
+     * Wire a view's four step buttons, {prefix}-prev-week, -prev-day,
+     * -next-day and -next-week, to step the box's date and call
+     * onStep(YYYY-MM-DD); a button the view doesn't have is skipped. The
+     * arrow keys press them too (stepKey)
+     */
+    attachStepButtons(prefix, input, onStep) {
+        for (const [suffix, days] of this.STEPS) {
+            const button = document.getElementById(`${prefix}-${suffix}`);
+            if (button) this.attachStepButton(button, input, days, onStep);
+        }
+        this._stepPrefixes = [...this._stepPrefixes.filter(p => p !== prefix), prefix];
+        if (!this._stepKeysAttached) {
+            document.addEventListener('keydown', e => this.stepKey(e));
+            this._stepKeysAttached = true;
+        }
+    },
+
+    /**
+     * ← and → step a day, with Shift a week, in the view on screen whose
+     * buttons were wired last (a Daily Visibility over another view, say);
+     * not while typing in a box or using a dropdown. A held key repeats
+     * as the system repeats it
+     */
+    stepKey(e) {
+        if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey) return;
+        const suffix = { ArrowLeft: e.shiftKey ? 'prev-week' : 'prev-day',
+                         ArrowRight: e.shiftKey ? 'next-week' : 'next-day' }[e.key];
+        if (!suffix) return;
+        if (e.target.closest?.('input, textarea, select, [contenteditable="true"], .astryx-dropdown')) return;
+        const button = this._stepPrefixes
+            .map(prefix => document.getElementById(`${prefix}-${suffix}`))
+            .findLast(b => b?.isConnected && b.offsetParent !== null);
+        if (!button || button.disabled) return;
+        e.preventDefault();
+        // A click with detail 0, as from the keyboard, always steps
+        button.click();
+    },
+
     /**
      * Make a button step the box's date by a number of days and call
      * onStep(YYYY-MM-DD). Holding it down keeps stepping (issue #279), and

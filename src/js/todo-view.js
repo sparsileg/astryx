@@ -91,10 +91,7 @@ const ToDoView = {
         };
         DateInput.set(input, this.selectedDate);
         DateInput.attach(input, onDate);
-        [['todo-prev-week', -7], ['todo-prev-day', -1], ['todo-next-day', 1], ['todo-next-week', 7]].forEach(([id, days]) => {
-            const button = document.getElementById(id);
-            if (button) DateInput.attachStepButton(button, input, days, onDate);
-        });
+        DateInput.attachStepButtons('todo', input, onDate);
     },
 
     /**

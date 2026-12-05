@@ -7,8 +7,10 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const { loadApp, get } = require('./lib/app-context');
 
-const context = loadApp(['js/config.js', 'js/dropdown.js', 'js/utils-time.js', 'js/fov-calculations.js', 'js/fov-canvas.js', 'js/fov-controller.js']);
+const context = loadApp(['js/config.js', 'js/dropdown.js', 'js/utils-time.js', 'js/fov-calculations.js', 'js/fov-canvas.js', 'js/fov-annotation.js', 'js/fov-controller.js']);
 Object.assign(context, { AbortController, DOMException });
+// setupEventListeners wires the night's date box (Issue #469); its own tests are date-input.test.js
+context.DateInput = { set() {}, attach() {}, attachStepButtons() {} };
 const { FOVCalculations, FOVCanvas, FOVView } = get(context, '({ FOVCalculations, FOVCanvas, FOVView })');
 // The real sky projection, for the tests that don't stub FOVHips
 const FOVHipsReal = get(loadApp(['js/config.js', 'js/fov-hips.js']), 'FOVHips');
@@ -123,9 +125,11 @@ const stubDocument = () => {
 test('a sky image still downloading from a previous visit never replaces the new one (Issue #391)', async () => {
     context.document = stubDocument();
     context.window = { addEventListener() {}, removeEventListener() {} };
-    // init() reads the remembered Annotate setting (Issue #465)
+    // init() reads the remembered Annotate setting (Issue #465), and
+    // tonight at the selected location (Issue #469)
     context.SettingsManager = { ...context.SettingsManager, getFovAnnotate: () => false,
-        getFovAnnotateSteps: () => ({ circleStep: 4, nameStep: 4 }) };
+        getFovAnnotateSteps: () => ({ circleStep: 4, nameStep: 4 }), getSelectedLocation: () => null };
+    context.DataManager = { ...context.DataManager, getLocation: () => null };
     const builds = [];
     context.FOVHips = { buildImage: ({ raDeg }) => new Promise(resolve => builds.push(() => resolve(`sky-of-ra-${raDeg}`))) };
     context.Image = class { set src(url) { this.url = url; this.onload(); } };
@@ -273,7 +277,8 @@ test('ticking an overlay checkbox redraws without building the sky image again (
     context.document = stubDocument();
     const saved = { ...FOVView };
     let calculations = 0, draws = 0;
-    Object.assign(FOVView, { calculate() { calculations++; }, drawActual() { draws++; }, largerMode: false });
+    // Redrawn from the last calculation's field (redrawView)
+    Object.assign(FOVView, { calculate() { calculations++; }, drawActual() { draws++; }, largerMode: false, lastFOVData: {} });
     try {
         FOVView.setupEventListeners();
         for (const id of ['fov-show-target', 'fov-show-moon', 'fov-show-crosshair']) {
@@ -284,6 +289,7 @@ test('ticking an overlay checkbox redraws without building the sky image again (
         assert.strictEqual(FOVView.showTarget, true);
     } finally {
         Object.assign(FOVView, saved);
+        delete FOVView.lastFOVData;     // set by calculate(), not declared
     }
 });
 
@@ -511,7 +517,7 @@ test('Every overlay drawn over the sky takes its color and blend from the theme 
         '--fov-moon-fill': 'rgba(221, 102, 68, 0.2)', '--fov-moon-ring': '#771a1a',
         '--fov-moon-dash': 'rgba(221, 102, 68, 0.9)', '--fov-wider-shade': 'rgba(10, 0, 0, 0.6)',
         '--fov-annotation': 'rgba(204, 68, 68, 0.9)', '--fov-annotation-current': '#e06050',
-        '--fov-annotation-halo': 'rgba(0, 0, 0, 0.85)',
+        '--fov-annotation-halo': 'rgba(0, 0, 0, 0.85)', '--fov-real-frame': 'rgba(204, 68, 68, 0.45)',
     };
     const used = new Set();
     const ctx = new Proxy({ measureText: text => ({ width: text.length * 6 }) }, {
@@ -538,10 +544,12 @@ test('Every overlay drawn over the sky takes its color and blend from the theme 
         FOVCanvas.showMoon = true;
         FOVCanvas.showCrosshair = true;
 
-        // Actual, with the target, the Moon and Annotate's markers (Issue #465)
+        // Actual, with the target, the Moon, Annotate's markers (Issue #465)
+        // and the 15° field's real frame (Issue #469)
         const annotated = (label, frameX, current) => ({ label, frameX, frameY: 0, sizeArcmin: 5, current, labeled: true });
         FOVCanvas.render({ tanWidthArcmin: 60, tanHeightArcmin: 40 }, { size_max: 20, size_min: 10, skyX: 0, skyY: 0 },
-            [annotated('M 1', 0, true), annotated('M 2', 20, false)]);
+            [annotated('M 1', 0, true), annotated('M 2', 20, false)],
+            { frameX: 0, frameY: 0, tanWidthArcmin: 20, tanHeightArcmin: 12 });
         // Wider: its shade, frame and crosshair
         FOVCanvas.clear();
         FOVCanvas.initDragBox();

@@ -289,7 +289,7 @@ const ImagingLogView = {
 
                 <!-- Sessions Toggle Row -->
                 <div class="project-sessions-toggle" data-action="toggle-project-sessions" data-project-id="${projectId}">
-                    <span class="sessions-chevron" id="chevron-${projectId}">▶</span>
+                    <span class="sessions-chevron arrow-right" id="chevron-${projectId}" aria-hidden="true"></span>
                     <span class="sessions-label">Imaging Sessions</span>
                     <button class="btn-secondary btn-sm add-session-btn"
                             id="add-session-btn-${projectId}"

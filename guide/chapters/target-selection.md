@@ -29,6 +29,8 @@ current month, and the Results card showing the list.
 ## Search by Name
 
 Type in **Target Name** at the top of the Target Search & Filter card.
+Opening Target Selection from the sidebar puts the cursor there, with what's
+in it selected, so you can type a new name at once.
 Searching starts once you've typed two characters, and the results update as
 you type.
 

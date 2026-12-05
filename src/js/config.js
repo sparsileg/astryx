@@ -17,7 +17,7 @@
 const APP_CONFIG = {
     APP_NAME: 'Astryx',
     APP_TITLE: 'Astryx - Astrophotography Planning Tool',
-    APP_VERSION: '1.110.1',
+    APP_VERSION: '1.111.0',
     DB_NAME: 'astryx-db',
     DB_VERSION: 8,
     TARGET_DATA_PATH: './data/',
@@ -107,6 +107,11 @@ const APP_CONFIG = {
     MINOR_PLANET_ORBIT_RETRY_MS: 5 * 60 * 1000,
     // Closer than this, a two-body position is flagged approximate (Issue #462)
     MINOR_PLANET_CLOSE_APPROACH_AU: 0.05,
+    // Farther than this from its orbit's epoch, a minor planet's two-body
+    // position is flagged approximate (15″ at 6 months, arcminutes past a
+    // year; astro-minor-planet.js). Issue #469
+    MINOR_PLANET_EPOCH_WARN_MONTHS: 6,
+    DAYS_PER_MONTH: 365.25 / 12,
     // Sky quality model (astro-sun.js), a heuristic ranking aid, not
     // photometry; magnitudes are mag/arcsec² (Issue #422)
     SKY_QUALITY_MODEL: {
@@ -168,6 +173,13 @@ const APP_CONFIG = {
     DSS_HIPS_JPEG_QUALITY: 0.9,
     DSS_HIPS_PAINT_WAIT_MS: 100,
     FOV_VIEW_MAX_HEIGHT_VH: 70,
+    // Viewfinder's 15° field: the frame's long side whatever the equipment,
+    // and the line of the real frame's outline drawn in it; Recenter target
+    // is highlighted once the target is within this percent of the frame's
+    // half-width or half-height of an edge, or past it (Issue #469)
+    FOV_WIDE_FIELD_DEG: 15,
+    FOV_REAL_FRAME_LINE_PX: 1.5,
+    FOV_RECENTER_EDGE_PCT: 10,
     // Viewfinder: suggest a shorter focal length when the target spans more
     // than this percent of the field width or covers more than this percent
     // of its area, chosen so the target would span this fraction of the

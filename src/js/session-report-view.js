@@ -50,7 +50,7 @@ const SessionReportView = {
         if (fusedSession.kind === 'calibrationOnly') {
             accordion.innerHTML = `
                 <div class="analysis-accordion-header">
-                    <span class="analysis-accordion-arrow">▶</span>
+                    <span class="analysis-accordion-arrow arrow-right" aria-hidden="true"></span>
                     <span class="analysis-accordion-title">Combined Report — Calibration Only</span>
                 </div>
                 <div class="analysis-accordion-body">
@@ -69,7 +69,7 @@ const SessionReportView = {
         const reportHtml = this._buildReportHtml(fusedSession, this._context);
         accordion.innerHTML = `
             <div class="analysis-accordion-header">
-                <span class="analysis-accordion-arrow">▶</span>
+                <span class="analysis-accordion-arrow arrow-right" aria-hidden="true"></span>
                 <span class="analysis-accordion-title">${title}</span>
             </div>
             <div class="analysis-accordion-body">

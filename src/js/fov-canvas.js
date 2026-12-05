@@ -90,6 +90,7 @@ const FOVCanvas = {
             annotation: read('annotation'),
             annotationCurrent: read('annotation-current'),
             annotationHalo: read('annotation-halo'),
+            realFrame: read('real-frame'),
         };
     },
 
@@ -151,8 +152,10 @@ const FOVCanvas = {
      * @param {object} target - Target object with size_max and size_min, and
      *   skyX/skyY: its offset from the frame's center in arcminutes, or null
      * @param {Object[]} annotations - from FOVAnnotation.annotate, or none
+     * @param {Object} [realFrame] - in the 15° field, the real frame to
+     *   outline: {frameX, frameY, tanWidthArcmin, tanHeightArcmin} (Issue #469)
      */
-    render(fovData, target, annotations) {
+    render(fovData, target, annotations, realFrame) {
         if (!this.ctx) return;
 
         this.clear();
@@ -183,6 +186,7 @@ const FOVCanvas = {
         }
         this.ctx.restore();
 
+        if (realFrame) this.drawRealFrame(realFrame, scale);
         this.drawAnnotations(annotations, scale);
         this.drawFOVBorder(width, height);
         if (this.showCrosshair) this.drawCrosshair(width / 2, height / 2, 0);
@@ -200,9 +204,10 @@ const FOVCanvas = {
      * (right, left, above, below, then the corners) that stays in the
      * view and covers no name already drawn and no other circle's
      * outline; a name with no such place is left out, except the current
-     * target's, which takes the first place in the view, or beside its
-     * center. Upright whatever the camera angle, each line and name on a
-     * halo
+     * target's and a planet's or minor planet's, which take the first place
+     * in the view, or beside their center. These are drawn in the current
+     * target's color (Issue #469). Upright whatever the camera angle, each
+     * line and name on a halo
      * @param {Object[]} annotations - from FOVAnnotation.annotate
      * @param {number} scale - pixels per arcminute
      */
@@ -241,7 +246,7 @@ const FOVCanvas = {
         ctx.lineJoin = 'round';
         ctx.setLineDash([]);
         for (const { obj, cx, cy, r, track } of [...circles].reverse()) {
-            const color = obj.current ? this.colors.annotationCurrent : this.colors.annotation;
+            const color = FOVAnnotation.isEmphasized(obj) ? this.colors.annotationCurrent : this.colors.annotation;
             if (track) {
                 this.drawTrackMark(track, cx, cy, color);
                 continue;
@@ -272,7 +277,7 @@ const FOVCanvas = {
                 ctx.strokeStyle = this.colors.annotationHalo;
                 ctx.lineWidth = halo;
                 ctx.strokeText(end.label, box.x, box.y + fontPx / 2);
-                ctx.fillStyle = obj.current ? this.colors.annotationCurrent : this.colors.annotation;
+                ctx.fillStyle = FOVAnnotation.isEmphasized(obj) ? this.colors.annotationCurrent : this.colors.annotation;
                 ctx.fillText(end.label, box.x, box.y + fontPx / 2);
             }
         }
@@ -293,21 +298,21 @@ const FOVCanvas = {
                 { x: cx - corner - w, y: cy - corner - h },
                 { x: cx - corner - w, y: cy + corner },
             ].map(box => ({ ...box, w, h })).filter(inView);
-            // A current target too large for any place around it has its
-            // name beside its center, kept in the view
+            // A current target, planet or minor planet too large for any
+            // place around it has its name beside its center, kept in the view
             const beside = {
                 x: Math.min(Math.max(cx + gap, 0), this.width - w),
                 y: Math.min(Math.max(cy - h / 2, 0), this.height - h), w, h
             };
             const box = boxes.find(b => !overlapsName(b) && !circles.some(c => c !== circle && crossesOutline(b, c)))
-                ?? (obj.current ? boxes[0] ?? beside : undefined);
+                ?? (FOVAnnotation.isEmphasized(obj) ? boxes[0] ?? beside : undefined);
             if (!box) continue;
             placed.push(box);
             const y = box.y + h / 2;
             ctx.strokeStyle = this.colors.annotationHalo;
             ctx.lineWidth = halo;
             ctx.strokeText(obj.label, box.x, y);
-            ctx.fillStyle = obj.current ? this.colors.annotationCurrent : this.colors.annotation;
+            ctx.fillStyle = FOVAnnotation.isEmphasized(obj) ? this.colors.annotationCurrent : this.colors.annotation;
             ctx.fillText(obj.label, box.x, y);
         }
         ctx.restore();
@@ -491,6 +496,26 @@ const FOVCanvas = {
         this.ctx.textAlign = 'center';
         this.ctx.textBaseline = 'middle';
         this.ctx.fillText('N', this.width / 2 + ux * reach, this.height / 2 + uy * reach);
+        this.ctx.restore();
+    },
+
+    /**
+     * The real telescope-and-camera frame in the 15° field: a faint outline
+     * on the target, square to the view, since the camera turns both
+     * (Issue #469)
+     * @param {{frameX: number, frameY: number, tanWidthArcmin: number, tanHeightArcmin: number}} frame - arcminutes
+     * @param {number} scale - pixels per arcminute
+     */
+    drawRealFrame(frame, scale) {
+        const w = frame.tanWidthArcmin * scale;
+        const h = frame.tanHeightArcmin * scale;
+        const cx = this.width / 2 + frame.frameX * scale;
+        const cy = this.height / 2 + frame.frameY * scale;
+        this.ctx.save();
+        this.ctx.setLineDash([]);
+        this.ctx.strokeStyle = this.colors.realFrame;
+        this.ctx.lineWidth = APP_CONFIG.FOV_REAL_FRAME_LINE_PX;
+        this.ctx.strokeRect(cx - w / 2, cy - h / 2, w, h);
         this.ctx.restore();
     },
 

@@ -189,6 +189,24 @@ textarea {
     background: var(--bg-color);
 }
 
+/* Every ◀ and ▶ in the app, kept text glyphs by U+FE0E: bare, WebKit
+   sometimes draws them as color emoji */
+.arrow-left::before {
+    content: "\25C0\FE0E";
+}
+
+.arrow-left-double::before {
+    content: "\25C0\FE0E\25C0\FE0E";
+}
+
+.arrow-right::before {
+    content: "\25B6\FE0E";
+}
+
+.arrow-right-double::before {
+    content: "\25B6\FE0E\25B6\FE0E";
+}
+
 /* Buttons */
 .btn-primary, .btn-secondary {
     padding: 0.75rem 1.5rem;

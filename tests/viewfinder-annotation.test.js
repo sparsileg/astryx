@@ -13,6 +13,8 @@ const context = loadApp(['js/config.js', 'js/settings-manager.js', 'js/dropdown.
     'js/fov-annotation.js', 'js/fov-controller.js']);
 const { APP_CONFIG, FOVAnnotation, FOVCanvas, FOVView, SettingsManager } =
     get(context, '({ APP_CONFIG, FOVAnnotation, FOVCanvas, FOVView, SettingsManager })');
+// FOVView.init sets and wires the night's date box (Issue #469); its own tests are date-input.test.js
+context.DateInput = { set() {}, attach() {}, attachStepButtons() {} };
 
 const rad = Math.PI / 180;
 // A catalogue record as the CSV parser leaves it: RA and Dec numbers, the rest strings
@@ -190,6 +192,9 @@ test('Annotate is remembered, and unticked draws nothing', async () => {
     context.document = { getElementById: id => (elements[id] ??= element()), querySelector: () => null,
         addEventListener() {}, removeEventListener() {} };
     context.window = { addEventListener() {}, removeEventListener() {} };
+    // init() opens on tonight at the selected location (Issue #469)
+    const savedDataManager = context.DataManager;
+    context.DataManager = { ...savedDataManager, getLocation: () => null };
     const saved = { ...FOVView };
     const savedCanvasInit = FOVCanvas.init;
     const rendered = [];
@@ -242,6 +247,7 @@ test('Annotate is remembered, and unticked draws nothing', async () => {
         Object.assign(FOVView, saved);
         FOVCanvas.init = savedCanvasInit;
         FOVCanvas.render = savedRender;
+        context.DataManager = savedDataManager;
     }
 });
 

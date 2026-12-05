@@ -3,7 +3,8 @@
  * Viewfinder tutorial definition.
  *
  * Covers: equipment selection, DSS sky survey image, overlays (target size,
- * full moon, crosshair, annotate), calculation results, camera rotation, Actual vs
+ * full moon, crosshair, annotate), following planets and minor planets
+ * through the nights, Recenter target, calculation results, camera rotation, Actual vs
  * Wider modes, drag-to-reframe, coordinate display, snapshot, and
  * practical planning workflow.
  *
@@ -21,7 +22,7 @@ const TUTORIAL_VIEWFINDER = {
             id: 'intro',
             type: 'modal',
             title: 'Viewfinder',
-            body: 'The Viewfinder answers the most important question before an imaging session: <em>how will this target look through my telescope and sensor?</em><br><br>It calculates your exact field of view, overlays it on a real color sky survey image of your target, and lets you rotate and reframe until you have the composition you want — all before you go outside.<br><br>This tutorial takes about 8 minutes.',
+            body: 'The Viewfinder answers the most important question before an imaging session: <em>how will this target look through my telescope and sensor?</em><br><br>It calculates your exact field of view, overlays it on a real color sky survey image of your target, and lets you rotate and reframe until you have the composition you want — all before you go outside.<br><br>This tutorial takes about 9 minutes.',
             target: null,
             position: 'center',
             waitFor: 'next',
@@ -119,10 +120,31 @@ const TUTORIAL_VIEWFINDER = {
             highlight: true
         },
         {
+            id: 'planets',
+            type: 'callout',
+            title: 'Planets & Minor Planets',
+            body: 'Planets and minor planets move against the stars. This group shows one on another night, so you can see where it will be when you plan to image it, and what it will pass.<br><br><strong>Night</strong> is the night shown: type a date, pick one from the calendar, or click <strong>Tonight</strong>. The arrows step it a day or a week, as do the ← and → keys (with Shift, a week). The target and every planet and minor planet in the view move; with <strong>DSS image</strong> ticked the sky stays still so you see them travel, and unticked the frame follows the target.<br><br><strong>15° field</strong> widens the frame to 15° whatever the telescope, with your real frame outlined on the target, to follow a planet for weeks.<br><br>The night and the 15° field stay as you left them until you close Astryx.',
+            target: '#fov-night-control',
+            position: 'right',
+            width: '450px',
+            waitFor: 'next',
+            highlight: true
+        },
+        {
+            id: 'recenter',
+            type: 'callout',
+            title: 'Recenter Target',
+            body: 'Centers the frame on the target where it is on the night shown, with a new sky image. It can be clicked once the frame is off the target, after stepping the night or dragging the frame in Wider, and it lights up when the target nears an edge or leaves the frame.<br><br>Astryx never recenters on its own while the sky image is shown, so the sky doesn\'t jump as you step.',
+            target: '#fov-recenter-btn',
+            position: 'right',
+            waitFor: 'next',
+            highlight: true
+        },
+        {
             id: 'results',
             type: 'callout',
             title: 'Calculation Results',
-            body: 'Shows the key numbers for your current equipment combination:<br><br><strong>Effective focal length</strong> — telescope focal length × multiplier<br><strong>Field of View</strong> — width × height in degrees<br><strong>Resolution</strong> — arcseconds per pixel, which determines how finely your sensor can resolve detail<br><strong>Target Size</strong> — about how many pixels the target spans on your sensor<br><strong>Dawes Limit</strong> — the theoretical resolving limit of the telescope aperture in arcseconds<br><strong>Field Coverage</strong> — how much of the field the target fills, when its size is known',
+            body: 'Shows the key numbers for your current equipment combination, and beside them the target\'s:<br><br><strong>Effective Focal Length</strong> — telescope focal length × multiplier<br><strong>Field of View</strong> — width × height in degrees<br><strong>Resolution</strong> — arcseconds per pixel, which determines how finely your sensor can resolve detail<br><strong>Dawes Limit</strong> — the theoretical resolving limit of the telescope aperture in arcseconds<br><strong>Target Size</strong> — about how many pixels the target spans on your sensor<br><strong>Field Coverage</strong> — how much of the field the target fills<br><br>The target\'s figures show — when its size isn\'t known or it has left the frame.',
             target: '#fov-results',
             position: 'top',
             waitFor: 'next',
@@ -173,7 +195,7 @@ const TUTORIAL_VIEWFINDER = {
             id: 'drag-reframe',
             type: 'callout',
             title: 'Drag to Reframe',
-            body: 'In Wider mode, click and drag the dashed frame to any position on the wider image. The cursor changes to a grab hand when you hover over the frame.<br><br>As you drag, the <strong>Center coordinates</strong> display beside the view updates in real time, showing the RA and Dec of the new frame center in hours/degrees format.<br><br>When you click <strong>Actual</strong>, a new sky survey image is fetched centered precisely on the position you chose — giving you exactly the framing you planned.<br><br>Click <strong>Wider</strong> again and a new wider image loads around the new center, so you can keep dragging and walk the frame across the sky. Once the frame has moved off the target, the Current Target card goes blank and <strong>Target size</strong> is turned off, since the target no longer describes what you\'re looking at.',
+            body: 'In Wider mode, click and drag the dashed frame to any position on the wider image. The cursor changes to a grab hand when you hover over the frame.<br><br>As you drag, the <strong>Center coordinates</strong> display beside the view updates in real time, showing the RA and Dec of the new frame center in hours/degrees format.<br><br>When you click <strong>Actual</strong>, a new sky survey image is fetched centered precisely on the position you chose — giving you exactly the framing you planned.<br><br>Click <strong>Wider</strong> again and a new wider image loads around the new center, so you can keep dragging and walk the frame across the sky. Once the frame has moved off the target, the Current Target card says the target has left the frame and <strong>Target size</strong> is turned off, since the target no longer describes what you\'re looking at. <strong>Recenter target</strong> brings the frame back to it.',
             target: '#fov-canvas',
             position: 'left',
             waitFor: 'next',

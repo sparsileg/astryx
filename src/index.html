@@ -475,11 +475,11 @@
 
           <div class="card controls-card dv-controls-row">
             <label class="dv-label">Date</label>
-            <button id="dv-prev-week" class="btn-secondary btn-sm">◀◀</button>
-            <button id="dv-prev-day" class="btn-secondary btn-sm">◀</button>
+            <button id="dv-prev-week" class="btn-secondary btn-sm arrow-left-double" aria-label="Previous week"></button>
+            <button id="dv-prev-day" class="btn-secondary btn-sm arrow-left" aria-label="Previous day"></button>
             <input type="text" id="dv-date" class="date-entry" maxlength="10">
-            <button id="dv-next-day" class="btn-secondary btn-sm">▶</button>
-            <button id="dv-next-week" class="btn-secondary btn-sm">▶▶</button>
+            <button id="dv-next-day" class="btn-secondary btn-sm arrow-right" aria-label="Next day"></button>
+            <button id="dv-next-week" class="btn-secondary btn-sm arrow-right-double" aria-label="Next week"></button>
             <label class="dv-label">Min Alt</label>
             <div class="astryx-dropdown compact" id="dv-min-alt-dropdown">
               <div class="astryx-dropdown-trigger" id="dv-min-alt-trigger">
@@ -1054,8 +1054,11 @@
           </div>
           <!-- Visualization Card: controls on the left, the view on the right -->
           <div class="card">
-            <div class="card-header">
+            <div class="card-header fov-view-header">
               <h3>👁️ Field of View</h3>
+              <div class="fov-position-warning-slot">
+                <span id="fov-position-warning" class="fov-position-warning" hidden></span>
+              </div>
             </div>
             <div class="card-body fov-view-body">
               <div class="fov-controls">
@@ -1098,6 +1101,24 @@
                             data-tooltip-key="fov_annotateCopy">Copy visible targets</button>
                   </div>
                 </div>
+                <!-- The night planets and minor planets are placed at, and the 15°
+                     field (Issue #469) -->
+                <fieldset id="fov-night-control" class="fov-night-control">
+                  <legend class="tooltip-host has-tip" data-tooltip-key="fov_planets">🪐 Planets &amp; minor planets</legend>
+                  <label for="fov-date" class="tooltip-host has-tip" data-tooltip-key="fov_night">Night:</label>
+                  <div class="fov-night-date">
+                    <input type="text" id="fov-date" class="date-entry" maxlength="10">
+                    <button id="fov-tonight-btn" class="btn-secondary btn-sm">Tonight</button>
+                  </div>
+                  <div class="fov-night-steps">
+                    <button id="fov-prev-week" class="btn-secondary btn-sm arrow-left-double" aria-label="Previous week"></button>
+                    <button id="fov-prev-day" class="btn-secondary btn-sm arrow-left" aria-label="Previous day"></button>
+                    <button id="fov-next-day" class="btn-secondary btn-sm arrow-right" aria-label="Next day"></button>
+                    <button id="fov-next-week" class="btn-secondary btn-sm arrow-right-double" aria-label="Next week"></button>
+                  </div>
+                  <label class="fov-wide-field tooltip-host has-tip" data-tooltip-key="fov_wideField"><input type="checkbox" id="fov-wide-field"><span id="fov-wide-field-label"></span></label>
+                </fieldset>
+                <button id="fov-recenter-btn" class="btn-secondary btn-sm tooltip-host has-tip" data-tooltip-key="fov_recenter" disabled>Recenter target</button>
                 <div id="fov-rotation-control" class="fov-rotation-control">
                   <label for="fov-rotation-input" class="tooltip-host has-tip" data-tooltip-key="fov_rotate">Rotate camera to:</label>
                   <div class="fov-rotation-row">
@@ -1802,11 +1823,11 @@
             <div class="card controls-card">
               <div class="todo-controls">
                 <div class="todo-date-stepper">
-                  <button id="todo-prev-week" class="btn-secondary btn-sm">◀◀</button>
-                  <button id="todo-prev-day" class="btn-secondary btn-sm">◀</button>
+                  <button id="todo-prev-week" class="btn-secondary btn-sm arrow-left-double" aria-label="Previous week"></button>
+                  <button id="todo-prev-day" class="btn-secondary btn-sm arrow-left" aria-label="Previous day"></button>
                   <input type="text" id="todo-date" class="date-entry" maxlength="10">
-                  <button id="todo-next-day" class="btn-secondary btn-sm">▶</button>
-                  <button id="todo-next-week" class="btn-secondary btn-sm">▶▶</button>
+                  <button id="todo-next-day" class="btn-secondary btn-sm arrow-right" aria-label="Next day"></button>
+                  <button id="todo-next-week" class="btn-secondary btn-sm arrow-right-double" aria-label="Next week"></button>
                 </div>
                 <label class="todo-sort-label tooltip-host has-tip" data-tooltip-key="todo_sort">Sort by:</label>
                 <div class="astryx-dropdown" id="todo-sort-dropdown">
@@ -2236,7 +2257,7 @@
           <div class="card log-learned-card">
             <div class="card-header">
               <h3><button type="button" class="log-learned-toggle" id="log-learned-toggle" aria-expanded="false" aria-controls="log-learned-body">
-                <span class="analysis-accordion-arrow" aria-hidden="true">▶</span>
+                <span class="analysis-accordion-arrow arrow-right" aria-hidden="true"></span>
                 <span class="tooltip-host has-tip" data-tooltip-key="log_learned">Learned from your nights</span>
               </button></h3>
             </div>

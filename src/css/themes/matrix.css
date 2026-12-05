@@ -175,6 +175,7 @@ body {
     --fov-annotation: rgba(120, 255, 140, 0.95); /* Annotate's markers and labels (Issue #465) */
     --fov-annotation-current: #ffff00;      /* the current target's */
     --fov-annotation-halo: rgba(0, 0, 0, 0.8); /* under them, to read over the sky */
+    --fov-real-frame: rgba(120, 255, 140, 0.45); /* the real frame's outline in the 15° field (Issue #469) */
     --optimizer-project-separator: var(--border-color);   /* Optimizer card | Existing Project (Issue #456) */
     --optimizer-project-link: var(--primary-color);
 }

@@ -367,10 +367,7 @@ const DailyVisibilityView = {
         const dateInput = document.getElementById('dv-date');
         if (dateInput) {
             DateInput.attach(dateInput, () => this.recalculate());
-            [['dv-prev-week', -7], ['dv-prev-day', -1], ['dv-next-day', 1], ['dv-next-week', 7]].forEach(([id, days]) => {
-                const button = document.getElementById(id);
-                if (button) DateInput.attachStepButton(button, dateInput, days, () => this.recalculate());
-            });
+            DateInput.attachStepButtons('dv', dateInput, () => this.recalculate());
         }
         const dvMinAltDropdown = document.getElementById('dv-min-alt-dropdown');
         if (dvMinAltDropdown) {

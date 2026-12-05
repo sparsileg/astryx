@@ -15,18 +15,21 @@ At the top:
 
 - **Current Target**: the target's designation, with its common name in
   parentheses (**Object**), and its **Size** in arcminutes. A name too long
-  for the card ends in "…"; point at it to see all of it.
+  for the card ends in "…"; point at it to see all of it. A planet or minor
+  planet adds **Position** and **Closest** (see Planets and Minor Planets
+  below).
 - **Equipment**: the **Telescope:** and **Sensor:** lists.
 
 In the middle is the **Field of View** card. On its left are the
 **Actual** / **Wider** switch; five checkboxes: **DSS image**, **Target
-size**, **Full moon**, **Crosshair**, and **Annotate**; the **Rotate camera to:**
-control; the coordinates of the frame's center; and the **Snapshot**
-button. The rest of the card is the image of the sky with your frame on
-it.
+size**, **Full moon**, **Crosshair**, and **Annotate**; the **Planets &
+minor planets** group, for following one through the nights; **Recenter
+target**; the **Rotate camera to:** control; the coordinates of the frame's
+center; and the **Snapshot** button. The rest of the card is the image of
+the sky with your frame on it.
 
 At the bottom is the results card: the numbers for your telescope and
-sensor together.
+sensor together, and beside them the target's.
 
 ::: {.shot id="viewfinder-overview"}
 The Viewfinder for M 31 with a telescope and sensor chosen and DSS image
@@ -48,6 +51,11 @@ Until both are chosen, the results card says "Select telescope and sensor
 to calculate field of view."
 
 ## The Results
+
+The equipment's figures are on the left, the target's (**Target Size** and
+**Field Coverage**) on the right. The card keeps its width whatever the
+figures, and the target's show "—" when its size isn't known or it's out
+of the frame.
 
 | Line | What it means |
 |:----------------------|:------------------------------------------|
@@ -111,9 +119,11 @@ the image: with **DSS image** unticked it can't be chosen, and unticking
 | Crosshair | A small cross at the center of the frame. |
 | Annotate | The objects from the target database in the view: a circle the size of each (a small one when its size isn't known) and its name, and each planet and minor planet's track through the night. The current target is in a brighter color. An object listed in several catalogs is one circle, named with all its designations, e.g. "C 55 / NGC 7009". In Wider, the whole wider view is annotated. |
 
-The view starts with **DSS image** ticked and **Target size**, **Full moon**
-and **Crosshair** unticked. **Annotate** and its choices stay as you last
-left them.
+The first time you open the Viewfinder, **DSS image** is ticked and
+**Target size**, **Full moon** and **Crosshair** are unticked. After that,
+they stay as you left them when you choose another target or open another
+view, until you close Astryx. **Annotate** and its choices are kept from
+one session to the next.
 
 Ticking **Annotate** shows its controls under it: the number of targets
 in the view, and two dropdowns, **Circle** and **Name**, for how many of
@@ -135,21 +145,77 @@ as do those past the Name choice. The current target is always named.
 ### Planets and Minor Planets
 
 Planets and minor planets move against the stars, so Annotate places
-them where they are at one time: now, during tonight's darkness, or the
-middle of the coming night in daytime. Each is marked by its track
+them where they are at one time on the night shown (see Following One
+Through the Nights below): on tonight, now
+during its darkness, or the middle of the coming night in daytime; on any
+other night, the middle of its darkness. Each is marked by its track
 through the night, a line from where it is at dusk to where it is at
 dawn, with a bar across it where it is at the time shown. When the line
 is long enough, the dusk and dawn times are at its ends. A planet that
 moves only a few pixels in a night, as most do in a narrow field, is a
 dot. Each is named like any other object: Saturn, or Pluto (MP 134340).
-A minor planet is marked once its orbit has been fetched (desktop app);
-see [Finding Targets](target-selection.md).
+Every planet and minor planet in the view is drawn as the current target
+is, in its brighter color, and always circled and named, whatever the
+**Circle** and **Name** choices. A minor planet is marked once its orbit
+has been fetched (desktop app); see [Finding Targets](target-selection.md).
 
 When the current target is a planet or a minor planet, the Viewfinder
-centres it where it is at that time. The Current Target card gives the
-time, and how far it moves tonight, e.g. "moves less than 1′ tonight".
-Tick **Annotate** to see it marked: the sky image is decades old, so the
-planet isn't in it.
+centres it where it is at that time. Tick **Annotate** to see it marked:
+the sky image is decades old, so the planet isn't in it. The Current
+Target card adds two lines:
+
+- **Position:** the time it's placed at, and how far it moves that night,
+  e.g. "moves less than 1′ tonight".
+- **Closest:** the nearest object in the view and how far away it is,
+  e.g. "NGC 4586, 2.1′ away", or "Nothing else in the
+  view". It follows the target as you step the night.
+
+A minor planet's position is worked out from one saved orbit, and two
+cases make it approximate. When the night shown is more than 6 months from
+the date of the orbit, or the minor planet is very close to the Earth that
+night, a warning appears in the Field of View card's title bar, over the
+image, e.g. "⚠ Position approximate: 8 months from the orbit's epoch." It
+flashes three times as it appears, then stays. Point at it to read all of
+a long one. A close approach is worth checking against JPL Horizons.
+
+### Following One Through the Nights
+
+The **Planets & minor planets** group shows a planet or minor planet on
+another night, so you can see where it will be on the night you plan to
+image it, and what it will pass. Point at the group's title for a summary.
+
+- **Night:** the night shown. Type a date, click the calendar icon to pick
+  one, or click **Tonight** to come back to tonight (greyed out while it's
+  showing). The arrows below step it: ◀ and ▶ a day, ◀◀ and ▶▶ a week. Hold
+  an arrow down to keep stepping. The ← and → keys step a day too, and
+  with Shift a week, unless you're typing in a box.
+- **15° field:** makes the frame 15° along its long side, the shape of
+  your sensor, whatever the telescope. A planet can then be followed for
+  weeks without changing equipment. A faint outline of your real frame sits
+  on the target, turned by the camera angle, and moves with it. The results
+  card still describes your real equipment, and **Wider** can't be chosen
+  while it's on.
+
+Stepping the night moves the target, and every planet and minor planet in
+the view, to where it is that night; nothing is downloaded. With **DSS
+image** ticked, the sky image and the frame stay put and the target moves
+across them, so you can see it travel against the stars. With **DSS
+image** unticked, there's no sky to hold still: the frame follows the
+target, and the objects around it move past. A planet or minor planet
+passing a fixed target is drawn as well, so you can also choose the galaxy
+and step the night to watch the planet go by.
+
+**Recenter target**, under the group, centres the frame on the target
+where it is on the night shown and loads a new sky image; in Wider, a new
+Wider image. It can be clicked once the frame is off the target, after
+stepping the night or dragging the frame in Wider, and it lights up once
+the target nears an edge of the frame or leaves it. The Viewfinder never
+recentres on its own while the sky image is shown, so the sky doesn't jump
+as you step.
+
+The night and the 15° field stay as you left them when you choose another
+target or leave the Viewfinder, until you close Astryx. A night left on
+tonight moves on with the calendar.
 
 The overlays, the frame and the N marker follow the theme: in Night they're
 all red, so nothing bright is drawn over the sky. The sky image itself keeps
@@ -198,9 +264,11 @@ around the new center, and you can drag on from there. Step by step, you
 can walk the frame as far across the sky as you like.
 
 Once you've moved the frame far enough that the target's center is outside
-it, the frame no longer shows the target, so the Current Target card goes
-blank, **Target size** is turned off and can't be ticked, and the results
-card drops **Target Size** and **Field Coverage**. A frame moved only a
+it, the frame no longer shows the target, so the Current Target card says,
+for example, "M 31 has left the frame", **Target size** is turned off and
+can't be ticked, and the results card shows "—" for **Target Size** and
+**Field Coverage**. **Recenter target** brings the frame back to the
+target. A frame moved only a
 little, with the target's center still inside it, keeps all of these, and
 **Target size** draws the target where it now sits in the frame. Moving the
 frame back over the target brings them back.
@@ -250,8 +318,9 @@ too.
 
 A caption at the bottom left records how to frame it again: the target's
 designation and common name, the frame's center (as in the **Center** box)
-and rotation, and the telescope and camera. It's part of the image, so it's
-kept when you save it.
+and rotation, and the telescope and camera. For a planet or minor planet it
+gives the night and the time it's placed at, and it says "15° field" when
+that's on. It's part of the image, so it's kept when you save it.
 
 ## Tips
 
