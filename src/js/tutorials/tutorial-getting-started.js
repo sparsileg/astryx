@@ -65,9 +65,9 @@ const TUTORIAL_GETTING_STARTED = {
             id: 'add-location',
             type: 'callout',
             title: 'Save Your Location',
-            body: 'Fill in the fields for your imaging site in the Add New Location section. Timezone, Latitude, Longitude, and Elevation must be as accurate as possible since many calculations depend on them. You can ignore the Horizon Profile for now. Once you are done, click <strong>Save Location</strong>.',
-            target: '#modal-save-btn',
-            position: 'right',
+            body: 'Fill in the fields for your imaging site. Time Zone, Latitude, Longitude, and Elevation must be as accurate as possible since many calculations depend on them. You can ignore the Horizon Profile for now. Once you are done, click <strong>Save Location</strong>.',
+            target: '#manage-location-save-btn',
+            position: 'top',
             width: '200px',
             waitFor: 'click',
             highlight: true
@@ -76,11 +76,21 @@ const TUTORIAL_GETTING_STARTED = {
             id: 'location-saved',
             type: 'callout',
             title: 'Location Saved',
-            body: 'Your location has been saved.',
-            target: null,
-            position: 'center',
+            body: 'Your location has been saved, and the form is cleared so you can add another. To change a location later, pick it from the <strong>Location</strong> list at the top.',
+            target: '#manage-location-pick-dropdown',
+            position: 'bottom',
             waitFor: 'next',
-            highlight: false
+            highlight: true
+        },
+        {
+            id: 'close-locations',
+            type: 'callout',
+            title: 'Close Manage Locations',
+            body: 'Close the <strong>Manage Locations</strong> dialog.',
+            target: '#modal-close',
+            position: 'left',
+            waitFor: 'click',
+            highlight: true
         },
         {
             id: 'close-location-form',

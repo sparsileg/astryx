@@ -683,41 +683,31 @@
       <template id="manage-locations-template">
         <div>
           <p class="location-intro">
-            Add, edit, or delete observer locations. Each location stores coordinates, timezone, and observing conditions.
+            Choose <strong>+ New location</strong> to add one, or pick a saved location to edit or delete it. Each location stores coordinates, timezone, and observing conditions.
           </p>
+          <!-- What the form is working on: a new location or a saved one (Issue #470) -->
+          <div class="form-group location-picker">
+            <label>Location</label>
+            <div class="astryx-dropdown" id="manage-location-pick-dropdown">
+              <div class="astryx-dropdown-trigger" id="manage-location-pick-trigger">
+                <span id="manage-location-pick-label"></span>
+                <span class="astryx-dropdown-arrow">▼</span>
+              </div>
+              <div class="astryx-dropdown-menu astryx-dropdown-menu--fit-content" id="manage-location-pick-menu"></div>
+            </div>
+          </div>
           <!-- Add/Edit Location Form -->
           <div class="location-form">
-            <h4 id="location-form-title" class="u-mb-075">Add New Location</h4>
-            <!-- Row 1: Name, Time Zone, Bortle -->
+            <h4 id="location-form-title" class="u-mb-075">New Location</h4>
+            <!-- Row 1: Name, Time Zone -->
             <div class="location-row location-row-name">
               <div class="form-group">
                 <label for="manage-location-name">Location Name*</label>
-                <input type="text" id="manage-location-name" placeholder="e.g., Home, Dark Site, etc.">
-              </div>
+                <input type="text" id="manage-location-name" placeholder="e.g., Home, Dark Site, etc.">              </div>
               <div class="form-group">
                 <label class="tooltip-host" data-tooltip-key="ml_timeZone" for="manage-time-zone">Time Zone*</label>
                 <input type="text" id="manage-time-zone" list="manage-time-zone-list" placeholder="e.g., America/New_York" autocomplete="off">
                 <datalist id="manage-time-zone-list"></datalist>
-              </div>
-              <div class="form-group">
-                <label class="tooltip-host" data-tooltip-key="ml_bortle">Bortle Scale*</label>
-                <div class="astryx-dropdown" id="manage-bortle-dropdown">
-                  <div class="astryx-dropdown-trigger" id="manage-bortle-trigger">
-                    <span id="manage-bortle-label">1 - Excellent dark sky</span>
-                    <span class="astryx-dropdown-arrow">▼</span>
-                  </div>
-                  <div class="astryx-dropdown-menu" id="manage-bortle-menu">
-                    <div class="astryx-dropdown-item selected" data-value="1">1 - Excellent dark sky</div>
-                    <div class="astryx-dropdown-item" data-value="2">2 - Typical truly dark site</div>
-                    <div class="astryx-dropdown-item" data-value="3">3 - Rural sky</div>
-                    <div class="astryx-dropdown-item" data-value="4">4 - Rural/suburban transition</div>
-                    <div class="astryx-dropdown-item" data-value="5">5 - Suburban sky</div>
-                    <div class="astryx-dropdown-item" data-value="6">6 - Bright suburban sky</div>
-                    <div class="astryx-dropdown-item" data-value="7">7 - Suburban/urban transition</div>
-                    <div class="astryx-dropdown-item" data-value="8">8 - City sky</div>
-                    <div class="astryx-dropdown-item" data-value="9">9 - Inner-city sky</div>
-                  </div>
-                </div>
               </div>
             </div>
             <!-- Row 2: Latitude, Longitude, Elevation -->
@@ -735,6 +725,29 @@
                 <input type="number" id="manage-elevation" step="1" placeholder="e.g., 233">
               </div>
             </div>
+            <!-- Row 3: Bortle, sized to its longest class so it never wraps -->
+            <div class="location-row location-row-bortle">
+              <div class="form-group">
+                <label class="tooltip-host" data-tooltip-key="ml_bortle">Bortle Scale*</label>
+                <div class="astryx-dropdown" id="manage-bortle-dropdown">
+                  <div class="astryx-dropdown-trigger" id="manage-bortle-trigger">
+                    <span id="manage-bortle-label"></span>
+                    <span class="astryx-dropdown-arrow">▼</span>
+                  </div>
+                  <div class="astryx-dropdown-menu astryx-dropdown-menu--fit-content" id="manage-bortle-menu">
+                    <div class="astryx-dropdown-item" data-value="1">1 - Excellent dark sky</div>
+                    <div class="astryx-dropdown-item" data-value="2">2 - Typical truly dark site</div>
+                    <div class="astryx-dropdown-item" data-value="3">3 - Rural sky</div>
+                    <div class="astryx-dropdown-item" data-value="4">4 - Rural/suburban transition</div>
+                    <div class="astryx-dropdown-item" data-value="5">5 - Suburban sky</div>
+                    <div class="astryx-dropdown-item" data-value="6">6 - Bright suburban sky</div>
+                    <div class="astryx-dropdown-item" data-value="7">7 - Suburban/urban transition</div>
+                    <div class="astryx-dropdown-item" data-value="8">8 - City sky</div>
+                    <div class="astryx-dropdown-item" data-value="9">9 - Inner-city sky</div>
+                  </div>
+                </div>
+              </div>
+            </div>
             <!-- Horizon Profile -->
             <div class="form-group">
               <label class="tooltip-host" data-tooltip-key="ml_horizProf" for="manage-horizon">Horizon Profile</label>
@@ -744,12 +757,11 @@
               </div>
             </div>
           </div>
-          <!-- Location List -->
-          <div class="form-group location-list-section">
-            <h4>Existing Locations</h4>
-            <div id="location-list">
-              <!-- Locations will be populated here -->
-            </div>
+          <!-- Actions, always shown; Delete only works on a saved location -->
+          <div class="location-actions">
+            <button class="btn-danger" id="manage-location-delete-btn" data-action="delete">Delete</button>
+            <button class="btn-secondary" id="manage-location-clear-btn" data-action="clear">Clear</button>
+            <button class="btn-primary" id="manage-location-save-btn" data-action="save">Save Location</button>
           </div>
         </div>
       </template>

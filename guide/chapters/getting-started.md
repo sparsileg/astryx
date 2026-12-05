@@ -15,8 +15,10 @@ you image from: your backyard, a dark site, a star party field.
 
 1. Open the system menu (≡) and choose **Admin Tools**, then **Manage
    Observer Locations**.
-2. Fill in the **Add New Location** form (the fields are described below).
-3. Click **Save Location**.
+2. Make sure **Location** at the top reads **+ New location**, then fill in
+   the form (the fields are described below).
+3. Click **Save Location**. The form clears, ready for another location;
+   click **Close** when you're done.
 4. Choose the new location from the location list at the top of the sidebar.
 
 The first time you choose a location, Astryx calculates the best month to
@@ -25,8 +27,8 @@ This happens once per location, so a site you add later gets the same
 treatment the first time you choose it.
 
 ::: {.shot id="manage-locations"}
-The Manage Locations dialog with a location filled in, showing the Existing
-Locations list below.
+The Manage Locations dialog with a new location filled in, the Location
+list above the form and the Delete, Clear and Save Location buttons below it.
 :::
 
 ### The location fields
@@ -34,7 +36,7 @@ Locations list below.
 | Field | What to enter |
 |:-----|:---------------|
 | Location Name | Any name you'll recognize, such as "Backyard" or "Cherry Springs". |
-| Time Zone | The location's time zone by name, such as America/New_York or Europe/Madrid. It starts out as your computer's zone; start typing to pick another from the list. |
+| Time Zone | The location's time zone by name, such as America/New_York or Europe/Madrid. Start typing to pick it from the list. |
 | Bortle Scale | How light-polluted the sky is, from 1 (excellent dark sky) to 9 (inner city). It's kept with the location for your reference. |
 | Latitude | Decimal degrees, positive north of the equator and negative south. |
 | Longitude | Decimal degrees, positive east of Greenwich and negative west. Anywhere in the Americas is negative. |
@@ -102,15 +104,16 @@ Astryx from scheduling a target that's behind your neighbor's oak tree.
 
 ### Changing or removing a location
 
-Click **Edit** next to a location in the Existing Locations list to load it
-into the form, change what you need, and click **Save Location**. A
-location's name can't be changed once it's saved; to use a different name,
+The dialog opens on the location selected in the sidebar. To work on
+another, pick it from the **Location** list at the top; **+ New location**
+or **Clear** empties the form for a new one. Change what you need and click
+**Save Location**. A location's name can't be changed once it's saved; to use a different name,
 add a new location and delete the old one. Changing the latitude,
 longitude, or time zone recalculates the location's Best Months; changing
 the elevation, Bortle, or horizon doesn't, since Best Months don't use
 them. A new location can't reuse a
 saved location's name, even with different capitals or spaces. Click
-**Delete** to remove it. A location that's recorded in an Imaging Log session
+**Delete** to remove the location you picked. A location that's recorded in an Imaging Log session
 can't be deleted.
 
 ## Add Your Equipment

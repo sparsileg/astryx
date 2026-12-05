@@ -261,10 +261,20 @@ const TUTORIAL_ADMIN_TOOLS = {
             highlight: true
         },
         {
+            id: 'location-pick',
+            type: 'callout',
+            title: 'Choose a Location',
+            body: 'The dialog opens on the location selected in the sidebar, ready to edit. Pick another saved location here to edit it, or <strong>+ New location</strong> to add one.',
+            target: '#manage-location-pick-dropdown',
+            position: 'bottom',
+            waitFor: 'next',
+            highlight: true
+        },
+        {
             id: 'location-name',
             type: 'callout',
             title: 'Location Name',
-            body: 'Give each observing site a descriptive name — for example <em>Backyard</em> or <em>Dark Sky Park</em>.',
+            body: 'Give each observing site a descriptive name — for example <em>Backyard</em> or <em>Dark Sky Park</em>. A saved location\'s name can\'t be changed.',
             target: '#manage-location-name',
             position: 'right',
             waitFor: 'next',
@@ -284,7 +294,7 @@ const TUTORIAL_ADMIN_TOOLS = {
             id: 'location-timezone',
             type: 'callout',
             title: 'Time Zone',
-            body: 'Enter the location\'s time zone, such as America/New_York or Europe/Madrid. It starts as this computer\'s zone. Astryx works out the UTC offset and daylight saving dates from it.',
+            body: 'Enter the location\'s time zone, such as America/New_York or Europe/Madrid; start typing to pick it from the list. Astryx works out the UTC offset and daylight saving dates from it.',
             target: '#manage-time-zone',
             position: 'bottom',
             waitFor: 'next',
@@ -321,14 +331,14 @@ const TUTORIAL_ADMIN_TOOLS = {
             highlight: true
         },
         {
-            id: 'location-list',
+            id: 'location-actions',
             type: 'callout',
-            title: 'Saved Locations',
-            body: 'Your saved locations appear here. You can edit or delete any entry.',
-            target: '#location-list',
+            title: 'Save, Clear and Delete',
+            body: '<strong>Save Location</strong> saves the form and clears it, ready for another location. <strong>Clear</strong> empties the form to start a new location. <strong>Delete</strong> removes the location you picked; one used by imaging sessions can\'t be deleted.',
+            target: '.location-actions',
             position: 'top',
             waitFor: 'next',
-            highlight: 'flash'
+            highlight: true
         },
         {
             id: 'location-close',

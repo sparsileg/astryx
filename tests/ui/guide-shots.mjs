@@ -268,7 +268,9 @@ const SHOTS = {
         await page.click('#system-menu-btn');
         await page.click('[data-action="admin-tools"]');
         await page.click('[data-action="manage-locations"]');
+        await page.click('#manage-location-clear-btn');
         await page.fill('#manage-location-name', 'Backyard');
+        await page.fill('#manage-time-zone', 'America/New_York');
         await page.fill('#manage-latitude', '38.9908');
         await page.fill('#manage-longitude', '-77.9664');
         await page.fill('#manage-elevation', '233');

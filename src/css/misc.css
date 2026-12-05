@@ -209,28 +209,6 @@
     color: var(--text-secondary);
 }
 
-.saved-item-actions {
-    display: flex;
-    gap: 0.5rem;
-}
-
-#location-list {
-    max-height: 200px;
-    overflow-y: auto;
-    border: 1px solid var(--border-color);
-    border-radius: 4px;
-}
-
-#location-list .saved-list-empty {
-    padding: 1rem;
-    text-align: center;
-}
-
-.location-list-item {
-    padding: 0.75rem;
-    border-bottom: 1px solid var(--border-color);
-}
-
 /* Telescope, sensor and filter cards: the Delete button stays level with the name */
 .equipment-card {
     align-items: flex-start;
@@ -258,32 +236,78 @@
     margin-bottom: 1rem;
 }
 
-.location-form {
+/* The Location dropdown above the form, and Delete / Clear / Save below it (Issue #470) */
+.form-group.location-picker {
     padding-bottom: 1rem;
     border-bottom: 1px solid var(--border-color);
 }
 
+.location-actions {
+    display: flex;
+    gap: 0.5rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border-color);
+}
+
+/* Delete on its own at the left, away from Save */
+.location-actions .btn-danger {
+    margin-right: auto;
+}
+
+.location-actions .btn-danger:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    background: var(--error-color);
+}
+
+/* Narrower than the other dialogs, so the fields aren't stretched (Issue #470) */
+.modal-content:has(.location-form) {
+    max-width: 38rem;
+    --location-gap: 0.75rem;
+}
+
 .location-row {
     display: grid;
-    gap: 0.75rem;
+    gap: var(--location-gap);
 }
 
 .location-row-name {
-    grid-template-columns: 2fr 1.5fr 1fr;
+    grid-template-columns: 1fr 1fr;
 }
 
-.location-row-coords {
-    grid-template-columns: 1fr 1fr 1fr;
+.location-row-coords,
+.location-row-bortle {
+    grid-template-columns: repeat(3, 1fr);
+}
+
+/* As wide as Latitude and Longitude together: room for the longest class */
+.location-row-bortle .form-group {
+    grid-column: span 2;
+}
+
+/* The Location dropdown lines up with the Name column */
+.location-picker .astryx-dropdown {
+    width: calc((100% - var(--location-gap)) / 2);
+}
+
+/* Bortle classes and location names stay on one line */
+#manage-bortle-label,
+#manage-location-pick-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#manage-bortle-menu .astryx-dropdown-item,
+#manage-location-pick-menu .astryx-dropdown-item {
+    white-space: nowrap;
 }
 
 .location-hint {
     font-size: 0.85rem;
     color: var(--text-secondary);
     margin-top: 0.25rem;
-}
-
-.form-group.location-list-section {
-    margin-top: 1rem;
 }
 
 /* Manage Equipment dialog */

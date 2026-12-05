@@ -568,78 +568,108 @@ const UIManager = {
      * Open manage locations modal
      */
     openManageLocationsModal() {
-        this.openModal('manage-locations-template', 'Manage Locations', (action, modalBody) => {
+        // Issue #470: the form's own Delete, Clear and Save buttons; the
+        // dialog stays open to add or edit another location
+        this.openModal('manage-locations-template', 'Manage Locations', action => {
             if (action === 'save') {
                 this.saveLocationFromForm();
-            } else if (action === 'close') {
-                this.closeModal();
+            } else if (action === 'clear') {
+                this.resetLocationForm();
+                document.getElementById('manage-location-name').focus();
+            } else if (action === 'delete') {
+                this.deleteLocation(document.getElementById('manage-location-name').value);
             }
-        }, { label: 'Save Location', action: 'save' });
+        });
 
-        this.populateManageLocationsModal();
-
-        // Suggest every zone the runtime knows; a new location starts in this computer's zone
+        // Suggest every zone the runtime knows
         const zoneList = document.getElementById('manage-time-zone-list');
         if (zoneList) {
             zoneList.innerHTML = Intl.supportedValuesOf('timeZone')
                 .map(zone => `<option value="${HtmlUtils.escapeHtml(zone)}"></option>`).join('');
         }
-        document.getElementById('manage-time-zone').value = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
         const dropdown = document.getElementById('manage-bortle-dropdown');
         if (dropdown) Dropdown.wire(dropdown, { label: document.getElementById('manage-bortle-label'), markSelected: true });
+
+        // The Location dropdown: "+ New location" or a saved one to edit
+        Dropdown.wire(document.getElementById('manage-location-pick-dropdown'), {
+            label: document.getElementById('manage-location-pick-label'),
+            markSelected: true,
+            onSelect: item => item.dataset.value ? this.editLocation(item.dataset.value) : this.resetLocationForm()
+        });
+
+        this.populateManageLocationsModal();
+        this.resetLocationForm();
+        // Opens on the sidebar's location, if one is chosen
+        const current = SettingsManager.getSelectedLocation();
+        if (current && DataManager.getLocation(current)) this.editLocation(current);
     },
 
     /**
-     * Populate manage locations modal
+     * Fill the Location dropdown: "+ New location", then the saved
+     * locations in name order
      */
     populateManageLocationsModal() {
-        const locationsList = document.getElementById('location-list');
-        const locations = DataManager.getLocations();
+        const menu = document.getElementById('manage-location-pick-menu');
+        if (!menu) return;
+        const names = Object.keys(DataManager.getLocations()).sort((a, b) => a.localeCompare(b));
 
-        if (locationsList) {
-            locationsList.innerHTML = '';
-
-            if (Object.keys(locations).length === 0) {
-                locationsList.innerHTML = '<p class="saved-list-empty">No locations added yet</p>';
-            } else {
-                Object.entries(locations).forEach(([name, loc]) => {
-                    const locationItem = document.createElement('div');
-                    locationItem.className = 'saved-item location-list-item';
-
-                    locationItem.innerHTML = `
-                        <div>
-                            <strong>${HtmlUtils.escapeHtml(name)}</strong><br>
-                            <small class="saved-item-details">
-                                ${loc.latitude.toFixed(4)}°, ${loc.longitude.toFixed(4)}° |
-                                Elev: ${loc.elevation}m |
-                                ${HtmlUtils.escapeHtml(loc.timeZone ?? 'Time zone not set')} (UTC${loc.timezone >= 0 ? '+' : ''}${loc.timezone}) |
-                                Bortle: ${loc.bortle}
-                            </small>
-                        </div>
-                        <div class="saved-item-actions">
-                            <button class="btn-sm btn-secondary" data-location="${HtmlUtils.escapeHtml(name)}" data-action="edit">Edit</button>
-                            <button class="btn-sm btn-danger" data-location="${HtmlUtils.escapeHtml(name)}" data-action="delete">Delete</button>
-                        </div>
-                    `;
-
-                    locationsList.appendChild(locationItem);
-                });
-            }
-
-            // Add event listeners for edit/delete buttons
-            locationsList.querySelectorAll('[data-action="edit"]').forEach(btn => {
-                btn.addEventListener('click', () => this.editLocation(btn.dataset.location));
-            });
-
-            locationsList.querySelectorAll('[data-action="delete"]').forEach(btn => {
-                btn.addEventListener('click', () => this.deleteLocation(btn.dataset.location));
-            });
-        }
+        menu.innerHTML = '';
+        ['', ...names].forEach(name => {
+            const item = document.createElement('div');
+            item.className = 'astryx-dropdown-item';
+            item.dataset.value = name;
+            item.textContent = name || '+ New location';
+            menu.appendChild(item);
+        });
     },
 
     /**
-     * Edit a location
+     * Put the Manage Locations form back to a new, empty location, with the
+     * default Bortle and horizon
+     */
+    resetLocationForm() {
+        const nameInput = document.getElementById('manage-location-name');
+        nameInput.value = '';
+        nameInput.readOnly = false;
+        ['manage-time-zone', 'manage-latitude', 'manage-longitude', 'manage-elevation', 'manage-horizon'].forEach(id => {
+            document.getElementById(id).value = '';
+        });
+        this._setLocationBortle(APP_CONFIG.DEFAULT_BORTLE);
+        this._setLocationFormMode(null);
+    },
+
+    /**
+     * Show which location the form is working on, null for a new one: the
+     * Location dropdown's pick, the heading, and whether Delete can be used
+     */
+    _setLocationFormMode(locationName) {
+        const value = locationName ?? '';
+        const menu = document.getElementById('manage-location-pick-menu');
+        menu.querySelectorAll('.astryx-dropdown-item').forEach(item => {
+            item.classList.toggle('selected', item.dataset.value === value);
+        });
+        document.getElementById('manage-location-pick-label').textContent =
+            menu.querySelector('.astryx-dropdown-item.selected')?.textContent ?? '';
+        document.getElementById('location-form-title').textContent =
+            locationName === null ? 'New Location' : `Editing "${locationName}"`;
+        document.getElementById('manage-location-delete-btn').disabled = locationName === null;
+    },
+
+    /**
+     * Show a Bortle class in the Manage Locations form's dropdown
+     */
+    _setLocationBortle(bortle) {
+        const bortleMenu = document.getElementById('manage-bortle-menu');
+        bortleMenu.querySelectorAll('.astryx-dropdown-item').forEach(item => {
+            item.classList.toggle('selected', item.dataset.value === String(bortle));
+        });
+        const selected = bortleMenu.querySelector('.astryx-dropdown-item.selected');
+        if (selected) document.getElementById('manage-bortle-label').textContent = selected.textContent;
+    },
+
+    /**
+     * Fill the form with a saved location, to edit or delete it
      */
     editLocation(locationName) {
         const location = DataManager.getLocation(locationName);
@@ -654,15 +684,8 @@ const UIManager = {
         document.getElementById('manage-longitude').value = location.longitude;
         document.getElementById('manage-elevation').value = location.elevation;
         document.getElementById('manage-time-zone').value = location.timeZone ?? '';
-        const bortleMenu = document.getElementById('manage-bortle-menu');
-        const bortleLabel = document.getElementById('manage-bortle-label');
-        if (bortleMenu) {
-            bortleMenu.querySelectorAll('.astryx-dropdown-item').forEach(item => {
-                item.classList.toggle('selected', item.dataset.value === String(location.bortle));
-            });
-            const selected = bortleMenu.querySelector('.astryx-dropdown-item.selected');
-            if (bortleLabel && selected) bortleLabel.textContent = selected.textContent;
-        }
+        this._setLocationBortle(location.bortle);
+        this._setLocationFormMode(locationName);
 
         // Populate horizon data
         const horizonTextarea = document.getElementById('manage-horizon');
@@ -673,9 +696,6 @@ const UIManager = {
             // Show the default horizon
             horizonTextarea.value = APP_CONFIG.NOTIONAL_HORIZON.map(point => `${point.azimuth} ${point.elevation}`).join('\n');
         }
-
-        // Update form title
-        document.getElementById('location-form-title').textContent = `Edit Location: ${locationName}`;
     },
 
     /**
@@ -694,6 +714,7 @@ const UIManager = {
         this.showToast(`Location "${locationName}" deleted`, 'success');
         this.markDataChanged();
         this.populateManageLocationsModal();
+        this.resetLocationForm();
         document.dispatchEvent(new CustomEvent('locations-updated'));
         this._scrollModalToTop();
     },
@@ -802,7 +823,10 @@ const UIManager = {
 
         this.showToast(`Location "${name}" saved successfully`, 'success');
         this.markDataChanged();
-        this.closeModal();
+        // The dialog stays open, ready for the next location (Issue #470)
+        this.populateManageLocationsModal();
+        this.resetLocationForm();
+        this._scrollModalToTop();
         // Notify other components to refresh their location lists
         document.dispatchEvent(new CustomEvent('locations-updated'));
 

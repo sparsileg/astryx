@@ -94,23 +94,41 @@ async function pickDropdown(page, idPrefix, text) {
     await page.click(`#${idPrefix}-menu .astryx-dropdown-item:has-text("${text}")`);
 }
 
-// Fill Manage Locations' form and save; a save that succeeds closes the dialog
+// Fill Manage Locations' form as a new location and save; the dialog stays
+// open either way (Issue #470)
 async function fillLocation(page, name, site) {
     const { latitude, longitude, elevation, zone } = SITES[site];
+    await page.click('#manage-location-clear-btn');
     await page.fill('#manage-location-name', name);
     await page.fill('#manage-time-zone', zone);
     await page.fill('#manage-latitude', latitude);
     await page.fill('#manage-longitude', longitude);
     await page.fill('#manage-elevation', elevation);
-    await page.click('#modal-save-btn');
+    await page.click('#manage-location-save-btn');
+}
+
+// Pick a saved location in Manage Locations' Location dropdown, by its exact name
+async function pickLocation(page, name) {
+    await page.click('#manage-location-pick-trigger');
+    await page.locator('#manage-location-pick-menu .astryx-dropdown-item').getByText(name, { exact: true }).click();
+}
+
+// A save or delete that succeeds clears the form for a new location (Issue #470)
+const locationFormCleared = page => page.waitForFunction(() =>
+    document.getElementById('manage-location-name').value === '' && !document.getElementById('manage-location-name').readOnly);
+
+async function closeModal(page) {
+    await page.click('#modal-close');
+    await modalClosed(page);
 }
 
 async function addLocations(page, ...names) {
+    await openAdminItem(page, 'manage-locations');
     for (const name of names) {
-        await openAdminItem(page, 'manage-locations');
         await fillLocation(page, name, name);
         await toast(page, 'success', name);
     }
+    await closeModal(page);
 }
 
 async function selectLocation(page, name) {
@@ -348,10 +366,10 @@ const CHECKS = [
             assert.deepStrictEqual(Object.keys(locations), ['Test Site']);
             assert.strictEqual(locations['Test Site'].latitude, 38.9908, 'existing location unchanged');
 
-            await page.click('[data-location="Test Site"][data-action="edit"]');
+            await pickLocation(page, 'Test Site');
             await page.fill('#manage-elevation', '300');
-            await page.click('#modal-save-btn');
-            await modalClosed(page);
+            await page.click('#manage-location-save-btn');
+            await locationFormCleared(page);
             await reload(page);
             assert.strictEqual(await page.evaluate(() => DataManager.getLocation('Test Site').elevation), 300, 'edit saved');
         },
@@ -433,7 +451,8 @@ const CHECKS = [
             });
             page.answers.push(true);
             await openAdminItem(page, 'manage-locations');
-            await page.click('[data-location="Test Site"][data-action="delete"]');
+            await pickLocation(page, 'Test Site');
+            await page.click('#manage-location-delete-btn');
             await toast(page, 'success', 'Location "Test Site" deleted');
             assert.strictEqual(await page.evaluate(() => window.__targetPuts), 0, 'targets written one at a time');
 
@@ -744,18 +763,18 @@ const CHECKS = [
             await openAdminItem(page, 'manage-locations');
             await fillLocation(page, name, 'Test Site');
             await toast(page, 'success', name);
-            await openAdminItem(page, 'manage-locations');
-            assert.ok(await page.locator('#modal strong', { hasText: name }).isVisible(), 'name shown literally');
-            await page.click('#modal button[data-action="edit"]');
+            await pickLocation(page, name);
+            assert.strictEqual(await page.textContent('#manage-location-pick-label'), name, 'name shown literally');
+            assert.strictEqual(await page.textContent('#location-form-title'), `Editing "${name}"`, 'heading shows the name literally');
             assert.strictEqual(await page.inputValue('#manage-location-name'), name);
             await page.fill('#manage-elevation', '300');
-            await page.click('#modal-save-btn');
-            await modalClosed(page);
+            await page.click('#manage-location-save-btn');
+            await locationFormCleared(page);
             assert.strictEqual(await page.evaluate(n => DataManager.getLocation(n)?.elevation, name), 300, 'edit saved');
 
             page.answers.push(true);
-            await openAdminItem(page, 'manage-locations');
-            await page.click('#modal button[data-action="delete"]');
+            await pickLocation(page, name);
+            await page.click('#manage-location-delete-btn');
             await toast(page, 'success', 'deleted');
             await reload(page);
             assert.deepStrictEqual(Object.keys(await page.evaluate(() => DataManager.getLocations())), []);
@@ -829,6 +848,7 @@ const CHECKS = [
             await openAdminItem(page, 'manage-locations');
             await fillLocation(page, name, 'Test Site');
             await toast(page, 'success', name);
+            await closeModal(page);
             await page.waitForFunction(() => !BestMonths.isCalculating, null, { timeout: BEST_MONTHS_MS });
             // What the progress shows when the save starts
             await page.evaluate(() => {
