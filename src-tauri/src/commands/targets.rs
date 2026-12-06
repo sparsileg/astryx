@@ -265,7 +265,10 @@ mod tests {
         let mut old = m42();
         old.as_object_mut().unwrap().remove("pos_angle");
         upsert_target(&conn, &old).unwrap();
-        assert_eq!(by_object(&conn, "M 42")["pos_angle"], serde_json::Value::Null);
+        assert_eq!(
+            by_object(&conn, "M 42")["pos_angle"],
+            serde_json::Value::Null
+        );
     }
 
     #[test]
