@@ -17,7 +17,7 @@
 const APP_CONFIG = {
     APP_NAME: 'Astryx',
     APP_TITLE: 'Astryx - Astrophotography Planning Tool',
-    APP_VERSION: '1.112.0',
+    APP_VERSION: '1.113.0',
     DB_NAME: 'astryx-db',
     DB_VERSION: 8,
     TARGET_DATA_PATH: './data/',
@@ -26,8 +26,9 @@ const APP_CONFIG = {
     TARGET_META_TIMEOUT_MS: 10000,
     TARGET_DOWNLOAD_TIMEOUT_MS: 60000,
     TARGET_UPDATE_RELOAD_DELAY_MS: 1500, // time to read the "reloading" toast
-    // The targets-meta.json "format" this version reads; files from before the field are format 1 (Issue #344)
-    TARGET_DATA_FORMAT: 1,
+    // The targets-meta.json "format" this version reads; files from before the field are format 1 (Issue #344).
+    // Format 2 adds Pos_angle, which desktop stores from schema 3 on (Issue #467)
+    TARGET_DATA_FORMAT: 2,
     // Served from astryx.tools rather than bundled, so it updates without an app release (issue #278)
     USER_GUIDE_URL: 'https://astryx.tools/astryx_assets/astryx-guide.pdf',
     DEFAULT_THEME: 'dark',
@@ -238,6 +239,8 @@ const APP_CONFIG = {
     FOV_ANNOTATION_STEPS: 4,
     FOV_ANNOTATION_DUPLICATE_ARCMIN: 1,
     FOV_ANNOTATION_MIN_RADIUS_PX: 3,
+    // The step along a position angle that sets the drawn axis's direction (Issue #467)
+    FOV_AXIS_STEP_ARCMIN: 1,
     FOV_ANNOTATION_FONT_PX: 11,
     FOV_ANNOTATION_LABEL_GAP_PX: 3,
     FOV_ANNOTATION_LINE_PX: 1.5,
@@ -465,7 +468,7 @@ const APP_CONFIG = {
 
     // Preferred catalog order for deduplication (Issue #54). A catalogue not
     // listed ranks last, so a new catalogue in the data goes here to rank higher (#424)
-    CATALOG_PREFERENCE: ['Messier','NGC','IC','Sharpless','Caldwell','Barnard','Arp','Abell'],
+    CATALOG_PREFERENCE: ['Messier','NGC','IC','Sharpless','Caldwell','Barnard','Arp','Abell','vdB'],
 
     // To Do List chart altitude graph (Issue #147)
     TODO_ALTITUDE_SAMPLE_POINTS: 24,     // number of samples across dusk-dawn window
@@ -838,7 +841,7 @@ const CATALOG_MAP = {
     'Pal': 'Extra',
     'RCW': 'Extra',
     'Sh': 'Sharpless',
-    'vdB': 'Extra'
+    'vdB': 'vdB'
 };
 
 /**

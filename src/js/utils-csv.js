@@ -38,6 +38,7 @@ const CSVUtils = {
      * Parse target database CSV with dynamic headers
      * Expected format: Header row with field names, then data rows
      * Required fields: Object, Type, RA, DEC, Const (or Constellation)
+     * Optional Pos_angle becomes pos_angle, a number or null (Issue #467)
      * Additional fields will be preserved as-is
      * Returns: { targets: [], errors: [] }
      */
@@ -149,9 +150,17 @@ const CSVUtils = {
                 continue;
             }
             
-            // Convert RA and DEC to numbers, keep all other fields as strings
+            // The major axis's position angle, degrees north through east (Issue #467)
+            const posAngle = target.pos_angle ? Number(target.pos_angle) : null;
+            if (Number.isNaN(posAngle)) {
+                errors.push(`Line ${lineNumber}: Invalid Pos_angle value '${target.pos_angle}' - must be degrees`);
+                continue;
+            }
+
+            // Convert RA, DEC and Pos_angle to numbers, keep all other fields as strings
             target.ra = raValue;
             target.dec = decValue;
+            target.pos_angle = posAngle;
             
             // Add valid target (with all fields, including any additional ones)
             targets.push(target);

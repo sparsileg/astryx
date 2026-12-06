@@ -174,6 +174,28 @@ const FOVCalculations = {
     },
 
     /**
+     * Which way an object's major axis runs in a frame, from its position
+     * angle: a short step along the angle, placed by the same projection
+     * as the object, so the axis follows the sky image wherever the object
+     * sits in it (Issue #467)
+     * @param {{raDeg: number, decDeg: number}} frameCenter
+     * @param {{ra: number, dec: number}} target - RA in hours, Dec in degrees
+     * @param {number} positionAngleDeg - north through east
+     * @param {number} cameraAngleDeg
+     * @returns {{sky: number, frame: number}} radians from canvas x toward
+     *     canvas y, before (sky) and after (frame) the camera turns the sky
+     */
+    getAxisAngles(frameCenter, target, positionAngleDeg, cameraAngleDeg) {
+        const from = this.getTargetFrameOffset(frameCenter, target, cameraAngleDeg);
+        const to = this.getTargetFrameOffset(frameCenter, offsetByPositionAngle(target.ra, target.dec,
+            APP_CONFIG.FOV_AXIS_STEP_ARCMIN / 60, positionAngleDeg), cameraAngleDeg);
+        return {
+            sky: Math.atan2(to.skyY - from.skyY, to.skyX - from.skyX),
+            frame: Math.atan2(to.frameY - from.frameY, to.frameX - from.frameX)
+        };
+    },
+
+    /**
      * A camera rotation in the one range the Viewfinder shows, (−180°, 180°],
      * whether set by typing, ↺/↻ or read for the caption (Issue #433)
      * @param {number} deg

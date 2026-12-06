@@ -272,6 +272,25 @@ function getAngularSeparation(ra1, dec1, ra2, dec2) {
     return radiansToDegrees(c);
 }
 
+/**
+ * The point a distance from a position in a direction, its position angle
+ * measured from north through east, on the sphere (Issue #467)
+ * @param {number} raHours - Right ascension (hours)
+ * @param {number} decDeg - Declination (degrees)
+ * @param {number} distanceDeg - How far (degrees)
+ * @param {number} positionAngleDeg - Which way, north through east (degrees)
+ * @returns {{ra: number, dec: number}} RA in hours, Dec in degrees
+ */
+function offsetByPositionAngle(raHours, decDeg, distanceDeg, positionAngleDeg) {
+    const dec = degreesToRadians(decDeg);
+    const d = degreesToRadians(distanceDeg);
+    const pa = degreesToRadians(positionAngleDeg);
+    const dec2 = Math.asin(Math.sin(dec) * Math.cos(d) + Math.cos(dec) * Math.sin(d) * Math.cos(pa));
+    const deltaRA = Math.atan2(Math.sin(pa) * Math.sin(d) * Math.cos(dec),
+                               Math.cos(d) - Math.sin(dec) * Math.sin(dec2));
+    return { ra: raHours + radiansToDegrees(deltaRA) / 15, dec: radiansToDegrees(dec2) };
+}
+
 // ============================================================================
 // Altitude Calculation
 // ============================================================================

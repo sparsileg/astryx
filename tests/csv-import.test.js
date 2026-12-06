@@ -41,3 +41,11 @@ test('A doubled quote in a quoted field is one literal quote, and "" is an empty
     assert.deepStrictEqual([...errors], []);
     assert.strictEqual(targets[0].object, 'M 1');
 });
+
+test('Pos_angle is read as a number, null when empty or absent, and must be a number (Issue #467)', () => {
+    const withAngle = CSVUtils.parseTargetCSV([`${HEADER},Pos_angle`, 'M 31,GALXY,0.712,41.27,And,35',
+        'M 42,BRTNB,5.588,-5.39,Ori,', 'M 1,SNREM,5.575,22.01,Tau,north'].join('\n'));
+    assert.deepStrictEqual([...withAngle.targets].map(t => t.pos_angle), [35, null]);
+    assert.ok(withAngle.errors[0].startsWith('Line 4: Invalid Pos_angle'), withAngle.errors.join('\n'));
+    assert.strictEqual(parse(['M 42,BRTNB,5.588,-5.39,Ori']).targets[0].pos_angle, null);
+});

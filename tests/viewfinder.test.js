@@ -38,7 +38,7 @@ test('Field Coverage: a round target and a nearly round one differ by under 0.1%
     const fov = { fovWidthArcmin: 60, fovHeightArcmin: 40 };
     FOVView.isTargetInView = () => true;
     const coverage = (sizeMax, sizeMin) => {
-        FOVView.currentTarget = { size_max: String(sizeMax), size_min: String(sizeMin) };
+        FOVView.currentTarget = { size_max: String(sizeMax), size_min: String(sizeMin), pos_angle: 0 };
         return FOVView.getFieldCoverage(fov);
     };
     const round = coverage(10, 10);
@@ -46,6 +46,39 @@ test('Field Coverage: a round target and a nearly round one differ by under 0.1%
     // The oval's area is smaller by just its 0.1% smaller side, not the 27% the square gave
     assert.ok(Math.abs(round - oval) / round <= 0.0011, `${round} vs ${oval}`);
     assert.ok(Math.abs(round - Math.PI * 25 / 2400 * 100) < 1e-9, 'circle area, π·r²');
+});
+
+test('Without a position angle the target is a circle its major axis wide, and Field Coverage follows it (Issue #467)', () => {
+    const fov = { fovWidthArcmin: 60, fovHeightArcmin: 40 };
+    FOVView.isTargetInView = () => true;
+    FOVView.currentTarget = { size_max: '10', size_min: '4', pos_angle: null };
+    assert.deepStrictEqual({ ...FOVView.targetShape() }, { majorArcmin: 10, minorArcmin: 10, positionAngle: null });
+    assert.ok(Math.abs(FOVView.getFieldCoverage(fov) - Math.PI * 25 / 2400 * 100) < 1e-9);
+    FOVView.currentTarget = { size_max: '10', size_min: '4', pos_angle: 35 };
+    assert.deepStrictEqual({ ...FOVView.targetShape() }, { majorArcmin: 10, minorArcmin: 4, positionAngle: 35 });
+    FOVView.currentTarget = { size_max: '', size_min: '', pos_angle: 35 };
+    assert.strictEqual(FOVView.targetShape(), null);
+});
+
+test('A position angle points the major axis north through east on the sky image, the camera turning it (Issue #467)', () => {
+    const fov = get(loadApp(['js/config.js', 'js/astro-core.js', 'js/fov-hips.js', 'js/fov-calculations.js']), 'FOVCalculations');
+    const deg = rad => rad * 180 / Math.PI;
+    // Same within the 180° an axis has either way
+    const sameAxis = (a, b) => Math.abs(((a - b) % 180 + 270) % 180 - 90) < 0.01;
+    const center = { raDeg: 150, decDeg: 30 };
+    const target = { ra: 10, dec: 30 };
+    // North is up (−y): canvas −90°. East is left (−x): canvas 180°
+    assert.ok(sameAxis(deg(fov.getAxisAngles(center, target, 0, 0).sky), -90));
+    assert.ok(sameAxis(deg(fov.getAxisAngles(center, target, 90, 0).sky), 180));
+    // 45° is up and to the left
+    assert.ok(sameAxis(deg(fov.getAxisAngles(center, target, 45, 0).sky), -135));
+    // Turning the camera 30° turns the sky, and the axis, 30° the other way in the frame
+    const turned = fov.getAxisAngles(center, target, 45, 30);
+    assert.ok(sameAxis(deg(turned.sky), -135));
+    assert.ok(sameAxis(deg(turned.frame), -165));
+    // Off the center near the pole, north on the image leans toward the pole, and the axis with it
+    const nearPole = fov.getAxisAngles({ raDeg: 0, decDeg: 85 }, { ra: 6, dec: 83 }, 0, 0);
+    assert.ok(!sameAxis(deg(nearPole.sky), -90), deg(nearPole.sky));
 });
 
 test('the Viewfinder follows its telescope and sensor being edited or deleted (Issue #393)', async () => {

@@ -548,8 +548,8 @@ const UIManager = {
             }
         });
 
-        // The same versions as the sidebar line, and on desktop where the
-        // database is (Issues #361, #363)
+        // The same versions as the sidebar line, the targets loaded, and on
+        // desktop where the database is (Issues #361, #363)
         const v = await App.versionInfo();
         const set = (id, text) => {
             const el = document.getElementById(id);
@@ -557,7 +557,9 @@ const UIManager = {
         };
         set('about-app-version', v.app);
         set('about-schema-version', v.schema);
-        set('about-target-version', v.target);
+        set('about-target-version', v.targetCount > 0
+            ? `${v.target} (${v.targetCount.toLocaleString()} targets)`
+            : v.target);
         if (v.folder) {
             set('about-database-folder', v.folder);
             document.getElementById('about-database-folder-row')?.removeAttribute('hidden');
@@ -1758,6 +1760,7 @@ const UIManager = {
         $('detail-const').textContent = target.constellation ? (CONSTELLATIONS[target.constellation] || target.constellation) : '—';
         $('detail-size-max').textContent = target.size_max ? `${target.size_max}′` : '—';
         $('detail-size-min').textContent = target.size_min ? `${target.size_min}′` : '—';
+        $('detail-pos-angle').textContent = target.pos_angle !== null && target.pos_angle !== undefined ? `${target.pos_angle}°` : '—'; // Issue #467
         $('detail-mag').textContent = target.mag || '—';
         $('detail-subr').textContent = target.subr || '—';
         this.populateObservabilitySection(target, root);

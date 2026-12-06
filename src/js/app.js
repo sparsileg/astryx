@@ -224,6 +224,7 @@ const App = {
             schemaVersion: database.schemaVersion,
             schema: BackupManagerWeb.describeSchemaVersion(database.schemaVersion, database.platform),
             target: await DataManager.getTargetVersion() ?? 'none',
+            targetCount: DataManager.getTargets().length,
             folder: database.folder,
         };
     },

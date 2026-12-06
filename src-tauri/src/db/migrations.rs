@@ -11,6 +11,7 @@ type Migration = fn(&Connection) -> Result<()>;
 const MIGRATIONS: &[Migration] = &[
     migrate_v1, // version 0 → 1: create all tables
     migrate_v2, // version 1 → 2: location time zones
+    migrate_v3, // version 2 → 3: target position angles (Issue #467)
 ];
 
 pub const CURRENT_SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;
@@ -78,6 +79,10 @@ fn migrate_v1(conn: &Connection) -> Result<()> {
 
 fn migrate_v2(conn: &Connection) -> Result<()> {
     conn.execute_batch(schema::ADD_LOCATIONS_TIME_ZONE)
+}
+
+fn migrate_v3(conn: &Connection) -> Result<()> {
+    conn.execute_batch(schema::ADD_TARGETS_POS_ANGLE)
 }
 
 #[cfg(test)]
@@ -159,6 +164,23 @@ mod tests {
             })
             .unwrap();
         assert_eq!((timezone, time_zone), (-5.0, None));
+    }
+
+    #[test]
+    fn v3_keeps_existing_targets_without_a_position_angle() {
+        let conn = Connection::open_in_memory().unwrap();
+        apply(&conn, &[migrate_v1, migrate_v2]).unwrap();
+        conn.execute(
+            "INSERT INTO targets (object, catalogue, type, ra, dec, constellation)
+             VALUES ('M 31', 'Messier', 'GALXY', 0.712, 41.269, 'AND')",
+            [],
+        )
+        .unwrap();
+        run_migrations(&conn).unwrap();
+        let pos_angle: Option<f64> = conn
+            .query_row("SELECT pos_angle FROM targets", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(pos_angle, None);
     }
 
     #[test]

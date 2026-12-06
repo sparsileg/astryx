@@ -177,4 +177,5 @@ prevents it. To turn that off, start Astryx with
 Describe what you see, and what you expected, in an issue at
 [github.com/sparsileg/astryx/issues](https://github.com/sparsileg/astryx/issues).
 Include the versions from **About**, in the system menu (≡): the Astryx,
-database schema and target database versions.
+database schema and target database versions, and the number of targets
+loaded.

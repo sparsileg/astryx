@@ -149,8 +149,9 @@ const FOVCanvas = {
      * Render the Actual view. The canvas is the sensor frame; turning the
      * camera turns the sky (image, target, moon, N marker) inside it.
      * @param {object} fovData - FOV calculation results
-     * @param {object} target - Target object with size_max and size_min, and
-     *   skyX/skyY: its offset from the frame's center in arcminutes, or null
+     * @param {object} target - The target's shape, {majorArcmin, minorArcmin,
+     *   axis (radians, FOVCalculations.getAxisAngles' sky)}, and skyX/skyY:
+     *   its offset from the frame's center in arcminutes; or null
      * @param {Object[]} annotations - from FOVAnnotation.annotate, or none
      * @param {Object} [realFrame] - in the 15° field, the real frame to
      *   outline: {frameX, frameY, tanWidthArcmin, tanHeightArcmin} (Issue #469)
@@ -176,8 +177,8 @@ const FOVCanvas = {
             this.ctx.drawImage(this.dssImage, -side / 2, -side / 2, side, side);
         }
 
-        if (target && target.size_max && target.size_min) {
-            this.drawTarget(target.skyX * scale, target.skyY * scale, target.size_max * scale, target.size_min * scale);
+        if (target) {
+            this.drawTarget(target.skyX * scale, target.skyY * scale, target.majorArcmin * scale, target.minorArcmin * scale, target.axis);
         }
 
         if (this.showMoon) {
@@ -198,7 +199,9 @@ const FOVCanvas = {
      * has its night's track in place of a circle: a line from dusk to
      * dawn, a bar across it where it is at the time shown, and the times
      * at its ends where they fit; a dot when the night moves it less than
-     * FOV_TRACK_MIN_PX. Circles are drawn least
+     * FOV_TRACK_MIN_PX. An object with a position angle has an ellipse
+     * along it instead of a circle; its name is placed as for the circle
+     * round its major axis (Issue #467). Circles are drawn least
      * important first, so the most important are on top. Names go in
      * priority order, each at the first of eight places around its circle
      * (right, left, above, below, then the corners) that stays in the
@@ -224,6 +227,7 @@ const FOVCanvas = {
             cx: this.width / 2 + obj.frameX * scale,
             cy: this.height / 2 + obj.frameY * scale,
             r: Math.max((obj.sizeArcmin ?? 0) * scale / 2, APP_CONFIG.FOV_ANNOTATION_MIN_RADIUS_PX),
+            minorR: obj.axis === null ? null : Math.max(obj.minArcmin * scale / 2, APP_CONFIG.FOV_ANNOTATION_MIN_RADIUS_PX),
             track: obj.track?.map(toPx) ?? null
         }));
         const placed = [];
@@ -245,14 +249,15 @@ const FOVCanvas = {
         ctx.textAlign = 'left';
         ctx.lineJoin = 'round';
         ctx.setLineDash([]);
-        for (const { obj, cx, cy, r, track } of [...circles].reverse()) {
+        for (const { obj, cx, cy, r, minorR, track } of [...circles].reverse()) {
             const color = FOVAnnotation.isEmphasized(obj) ? this.colors.annotationCurrent : this.colors.annotation;
             if (track) {
                 this.drawTrackMark(track, cx, cy, color);
                 continue;
             }
             ctx.beginPath();
-            ctx.arc(cx, cy, r, 0, 2 * Math.PI);
+            if (minorR === null) ctx.arc(cx, cy, r, 0, 2 * Math.PI);
+            else ctx.ellipse(cx, cy, r, minorR, obj.axis, 0, 2 * Math.PI);
             ctx.strokeStyle = this.colors.annotationHalo;
             ctx.lineWidth = halo;
             ctx.stroke();
@@ -531,26 +536,28 @@ const FOVCanvas = {
     },
 
     /**
-     * Draw target shape (ellipse or circle)
+     * Draw target shape (ellipse or circle), its major axis along its
+     * position angle (Issue #467)
      * @param {number} centerX - Center X position
      * @param {number} centerY - Center Y position
-     * @param {number} width - Target width in pixels
-     * @param {number} height - Target height in pixels
+     * @param {number} width - Major axis in pixels
+     * @param {number} height - Minor axis in pixels
+     * @param {number} axis - The major axis's direction, radians from x toward y
      */
-    drawTarget(centerX, centerY, width, height) {
+    drawTarget(centerX, centerY, width, height, axis) {
         const radiusX = width / 2;
         const radiusY = height / 2;
 
         // Draw filled ellipse
         this.ctx.beginPath();
-        this.ctx.ellipse(centerX, centerY, radiusX, radiusY, Math.PI / 4, 0, 2 * Math.PI);
+        this.ctx.ellipse(centerX, centerY, radiusX, radiusY, axis, 0, 2 * Math.PI);
         this.ctx.fillStyle = this.colors.targetFill;
         this.ctx.fill();
 
         // Layered outline: dark outer, dashed center (the gaps show the dark outer)
         // Dark outer
         this.ctx.beginPath();
-        this.ctx.ellipse(centerX, centerY, radiusX, radiusY, Math.PI / 4, 0, 2 * Math.PI);
+        this.ctx.ellipse(centerX, centerY, radiusX, radiusY, axis, 0, 2 * Math.PI);
         this.ctx.strokeStyle = this.colors.outlineShadow;
         this.ctx.lineWidth = 5;
         this.ctx.setLineDash([]);
@@ -558,7 +565,7 @@ const FOVCanvas = {
 
         // Dashed center
         this.ctx.beginPath();
-        this.ctx.ellipse(centerX, centerY, radiusX, radiusY, Math.PI / 4, 0, 2 * Math.PI);
+        this.ctx.ellipse(centerX, centerY, radiusX, radiusY, axis, 0, 2 * Math.PI);
         this.ctx.strokeStyle = this.colors.targetOutline;
         this.ctx.lineWidth = 3;
         this.ctx.setLineDash([12, 8]);

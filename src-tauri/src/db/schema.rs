@@ -90,6 +90,11 @@ CREATE TABLE IF NOT EXISTS targets (
     visibility_end  TEXT
 );";
 
+// The major axis's position angle, degrees north through east; NULL when
+// the target database has none (Issue #467)
+pub const ADD_TARGETS_POS_ANGLE: &str = "
+ALTER TABLE targets ADD COLUMN pos_angle REAL;";
+
 pub const CREATE_TARGETS_IDX_CATALOGUE: &str = "
 CREATE INDEX IF NOT EXISTS idx_targets_catalogue ON targets(catalogue);";
 

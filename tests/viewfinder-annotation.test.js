@@ -60,8 +60,8 @@ test('the objects whose position is in the frame, to its edge, across RA 0h and 
 test('an object in several catalogues is one marker, labeled with its designations, the shortest first', () => {
     const frame = { raDeg: 21.07 * 15, decDeg: -11.363, tanWidthArcmin: 60, tanHeightArcmin: 40, angleDeg: 0 };
     withTargets([
-        target('C 55', 21.07, -11.363, { other: 'NGC 7009, PK 37-34.1', mag: '8.0', size_max: '0.7' }),
-        target('NGC 7009', 21.07, -11.363, { other: 'PK 37-34.1, C 55', mag: '8.0', size_max: '0.7' }),
+        target('C 55', 21.07, -11.363, { other: 'NGC 7009, PK 37-34.1', mag: '8.0', size_max: '0.7', size_min: '0.4', pos_angle: 80 }),
+        target('NGC 7009', 21.07, -11.363, { other: 'PK 37-34.1, C 55', mag: '8.0', size_max: '0.7', size_min: '0.4', pos_angle: 80 }),
         // Aliases of each other but 4′ apart: two objects
         target('NGC 7010', 21.07, -11.30, { other: 'NGC 7011' }),
         target('NGC 7011', 21.074, -11.25, { other: 'NGC 7010' }),
@@ -70,7 +70,7 @@ test('an object in several catalogues is one marker, labeled with its designatio
     assert.deepStrictEqual(plain(objects.map(o => o.label).sort()), ['C 55 / NGC 7009', 'NGC 7010', 'NGC 7011']);
     const saturn = objects.find(o => o.label === 'C 55 / NGC 7009');
     assert.deepStrictEqual(plain(saturn),
-        { ra: 21.07, dec: -11.363, label: 'C 55 / NGC 7009', sizeArcmin: 0.7, kind: 'GALXY', mag: 8, names: ['C 55', 'NGC 7009'] });
+        { ra: 21.07, dec: -11.363, label: 'C 55 / NGC 7009', sizeArcmin: 0.7, minArcmin: 0.4, posAngle: 80, kind: 'GALXY', mag: 8, names: ['C 55', 'NGC 7009'] });
     // No size or magnitude in the data: null, not 0
     const bare = objects.find(o => o.label === 'NGC 7010');
     assert.strictEqual(bare.sizeArcmin, null);
@@ -122,9 +122,10 @@ test('the chosen steps circle and name the first objects', () => {
 
 // A context that records what is drawn
 const recordingCtx = () => {
-    const drawn = { arcs: 0, labels: [], colors: new Set() };
+    const drawn = { arcs: 0, ellipses: [], labels: [], colors: new Set() };
     const ctx = new Proxy({
         arc() { drawn.arcs++; },
+        ellipse(x, y, rx, ry, rotation) { drawn.ellipses.push({ rx, ry, rotation }); },
         fillText(text, x, y) { drawn.labels.push({ text, x, y }); },
         measureText: text => ({ width: text.length * 6 }),
     }, {
@@ -144,7 +145,7 @@ test('Annotate draws in the theme\'s colors, and puts each name where it covers 
     try {
         Object.assign(FOVCanvas, { ctx, width: 300, height: 200,
             colors: { annotation: 'theme-annotation', annotationCurrent: 'theme-current', annotationHalo: 'theme-halo' } });
-        const obj = (label, frameX, frameY, extra) => ({ label, frameX, frameY, sizeArcmin: 1, current: false, labeled: true, ...extra });
+        const obj = (label, frameX, frameY, extra) => ({ label, frameX, frameY, sizeArcmin: 1, current: false, labeled: true, axis: null, ...extra });
         FOVCanvas.drawAnnotations([
             obj('Current', 0, 0, { current: true }),
             obj('Neighbour', 0, 0.2),            // its right is Current's name: it goes elsewhere
@@ -165,6 +166,10 @@ test('Annotate draws in the theme\'s colors, and puts each name where it covers 
         }
         assert.deepStrictEqual([...drawn.colors].sort(), ['theme-annotation', 'theme-current', 'theme-halo']);
 
+        // An object with a position angle is an ellipse along its axis (Issue #467)
+        FOVCanvas.drawAnnotations([obj('Galaxy', 0, 0, { sizeArcmin: 10, minArcmin: 4, axis: 1 })], 2);
+        assert.deepStrictEqual(drawn.ellipses, [{ rx: 10, ry: 4, rotation: 1 }]);
+
         // The current target's name is drawn even with no room for it, beside its circle's center
         drawn.labels.length = 0;
         FOVCanvas.drawAnnotations([obj('A designation far too long to fit the view anywhere at all', 0, 0, { current: true, sizeArcmin: 300 })], 2);
@@ -172,6 +177,20 @@ test('Annotate draws in the theme\'s colors, and puts each name where it covers 
     } finally {
         Object.assign(FOVCanvas, saved);
     }
+});
+
+test('An object with a position angle and both sizes is placed with its axis in the frame; any other has none (Issue #467)', () => {
+    const frame = { raDeg: 150, decDeg: 30, tanWidthArcmin: 60, tanHeightArcmin: 40, angleDeg: 30 };
+    withTargets([
+        target('NGC 1', 10, 30, { size_max: '5', size_min: '2', pos_angle: 0 }),
+        target('NGC 2', 10.005, 30.1, { size_max: '5', size_min: '2', pos_angle: null }),
+        target('NGC 3', 9.995, 29.9, { size_max: '5', size_min: '', pos_angle: 40 }),
+    ]);
+    const byLabel = Object.fromEntries(FOVAnnotation.annotate(frame, null).map(o => [o.label, o.axis]));
+    // North, −90° on the canvas, turned 30° the other way by the camera
+    assert.ok(Math.abs(byLabel['NGC 1'] / rad + 120) < 0.01, byLabel['NGC 1'] / rad);
+    assert.strictEqual(byLabel['NGC 2'], null);
+    assert.strictEqual(byLabel['NGC 3'], null);
 });
 
 test('Annotate is remembered, and unticked draws nothing', async () => {

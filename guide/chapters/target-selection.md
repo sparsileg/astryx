@@ -84,9 +84,9 @@ A few things about the filters aren't obvious:
   are.
 - **Size uses a target's larger dimension.** A 20′ × 3′ edge-on galaxy
   passes a 10′ minimum.
-- **Targets with no magnitude always pass Limiting Mag.** About a third of
-  the database has no magnitude, including most emission and all dark
-  nebulae, so a strict magnitude limit doesn't hide them.
+- **Targets with no magnitude always pass Limiting Mag.** About 1,300
+  targets have no magnitude, most emission and reflection nebulae and all
+  dark nebulae among them, so a strict magnitude limit doesn't hide them.
 - **Planets and minor planets always pass Min Size and Limiting Mag.** You
   don't frame a planet by its size, so tick Planet or Minor Planet under
   Catalog and they're listed whatever the two limits are.
@@ -125,9 +125,9 @@ target has, so M 42 shows the same badges as NGC 1976.
 Many objects are in more than one catalog: M 42 is also NGC 1976, and the
 Cave Nebula is both Sh 2-155 and C 9. When the database links two entries
 like this, filter results show the object once, under the first catalog in
-this order: Messier, NGC, IC, Sharpless,
-Caldwell, Barnard, Arp, Abell. A name search shows every match, so you can
-find an object under whichever name you know.
+this order: Messier, NGC, IC, Sharpless, Caldwell, Barnard, Arp, Abell,
+vdB. A name search shows every match, so you can find an object under
+whichever name you know.
 :::
 
 Filter results come in a random order, and the order changes each time the
@@ -156,7 +156,7 @@ Below the header are four sections:
 | Section | What it shows |
 |:------|:------------------------|
 | Designation | Name, Type, Common Name, Other Info (other designations), Catalog, and Constellation. The name, type, and common names link to Wikipedia. |
-| Visual Information | Max Size and Min Size in arcminutes, Magnitude, and Surface Brightness. A dash means the database has no value. |
+| Visual Information | Max Size and Min Size in arcminutes, Position Angle (which way the long axis points, in degrees from north through east), Magnitude, and Surface Brightness. A dash means the database has no value. |
 | Coordinates | Right Ascension and Declination (J2000). |
 | Observability from *your location* | Criteria, Peak Altitude, Best Month, the months it's Observable, and when these were Calculated. |
 

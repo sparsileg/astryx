@@ -47,7 +47,7 @@ pub(crate) mod sql {
             .prepare(
                 "SELECT object, catalogue, type, ra, dec, mag, subr,
                     size_max, size_min, common, other, constellation,
-                    best_month, peak_altitude, visibility_start, visibility_end
+                    best_month, peak_altitude, visibility_start, visibility_end, pos_angle
              FROM targets",
             )
             .map_err(|e| e.to_string())?;
@@ -84,6 +84,7 @@ pub(crate) mod sql {
                     "visibilityEnd": visibility_end.as_deref()
                                          .and_then(|s| serde_json::from_str(s).ok())
                                          .unwrap_or(serde_json::Value::Null),
+                    "pos_angle":     row.get::<_, Option<f64>>(16)?,
                 }))
             })
             .map_err(|e| e.to_string())?
@@ -122,8 +123,8 @@ pub(crate) mod sql {
             "INSERT INTO targets
                  (object, catalogue, type, ra, dec, mag, subr,
                   size_max, size_min, common, other, constellation,
-                  best_month, peak_altitude, visibility_start, visibility_end)
-             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16)
+                  best_month, peak_altitude, visibility_start, visibility_end, pos_angle)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17)
              ON CONFLICT(object) DO UPDATE SET
                  catalogue        = excluded.catalogue,
                  type             = excluded.type,
@@ -139,7 +140,8 @@ pub(crate) mod sql {
                  best_month       = excluded.best_month,
                  peak_altitude    = excluded.peak_altitude,
                  visibility_start = excluded.visibility_start,
-                 visibility_end   = excluded.visibility_end",
+                 visibility_end   = excluded.visibility_end,
+                 pos_angle        = excluded.pos_angle",
             rusqlite::params![
                 target["object"].as_str().ok_or("missing object")?,
                 target["catalogue"].as_str().unwrap_or(""),
@@ -173,6 +175,8 @@ pub(crate) mod sql {
                 } else {
                     serde_json::to_string(v).ok()
                 }),
+                // A target from before Issue #467, or with no angle, stores NULL
+                target.get("pos_angle").and_then(|v| v.as_f64()),
             ],
         )
         .map(|_| ())
@@ -196,6 +200,7 @@ mod tests {
             "peakAltitude":    { "Home": 45.3, "Dark Site": 0 },
             "visibilityStart": { "Home": "2026-10-01" },
             "visibilityEnd":   { "Home": "2027-03-15" },
+            "pos_angle": 35.0,
         })
     }
 
@@ -206,6 +211,7 @@ mod tests {
             "mag": null, "subr": null, "size_max": null, "size_min": null,
             "common": null, "other": null, "constellation": "Cyg",
             "bestMonth": null, "peakAltitude": null, "visibilityStart": null, "visibilityEnd": null,
+            "pos_angle": null,
         })
     }
 
@@ -250,6 +256,16 @@ mod tests {
         save_targets_bulk(&mut conn, &[renamed.clone(), sparse()]).unwrap();
         assert_eq!(get_all_targets(&conn).unwrap().len(), 2);
         assert_eq!(by_object(&conn, "M 42"), renamed);
+    }
+
+    #[test]
+    fn a_target_without_a_position_angle_reads_back_null() {
+        // A backup from before Issue #467
+        let conn = test_conn();
+        let mut old = m42();
+        old.as_object_mut().unwrap().remove("pos_angle");
+        upsert_target(&conn, &old).unwrap();
+        assert_eq!(by_object(&conn, "M 42")["pos_angle"], serde_json::Value::Null);
     }
 
     #[test]

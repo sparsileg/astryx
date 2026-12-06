@@ -878,10 +878,11 @@ const FOVView = {
         this.refreshTargetInView(fovData);
         const inView = this._targetInView;
         const offset = this.targetFrameOffset() ?? { skyX: 0, skyY: 0, frameX: 0, frameY: 0 };
-        const targetForCanvas = this.currentTarget && !this.currentTarget.moving && this.showTarget && inView ? {
-            ...this.currentTarget,
-            size_max: parseFloat(this.currentTarget.size_max) || 0, // conventions: allow (NaN means no size)
-            size_min: parseFloat(this.currentTarget.size_min) || 0, // conventions: allow (NaN means no size)
+        const shape = this.targetShape();
+        const targetForCanvas = shape && !this.currentTarget.moving && this.showTarget && inView ? {
+            ...shape,
+            axis: shape.positionAngle === null ? 0 : FOVCalculations.getAxisAngles(this.frameCenter(),
+                this.currentTarget, shape.positionAngle, FOVCanvas.dragBoxAngle).sky,
             skyX: offset.skyX,
             skyY: offset.skyY
         } : null;
@@ -917,7 +918,7 @@ const FOVView = {
         // The target's figures in their own column, always there; a dash
         // while the target is out of the frame or has no size (Issue #469)
         const targetSize = fieldCoverage !== null
-            ? `${Math.round((this.currentTarget.size_max*60)/fovData.resolution)} × ${Math.round((this.currentTarget.size_min*60)/fovData.resolution)} pixels`
+            ? `${Math.round((this.currentTarget.size_max*60)/fovData.resolution)} × ${Math.round(((parseFloat(this.currentTarget.size_min) || parseFloat(this.currentTarget.size_max))*60)/fovData.resolution)} pixels`
             : '—';
         const coverage = fieldCoverage !== null ? `${fieldCoverage.toFixed(1)}%` : '—';
 
@@ -1370,15 +1371,30 @@ const FOVView = {
     },
 
     /**
-     * Percent of the field's area the target fills, as the ellipse the
-     * canvas draws (a circle when both sizes are equal; Issue #331); null
-     * without a target size or with the target out of the frame
+     * The current target's shape as the canvas draws it: an ellipse turned
+     * to its position angle, or, with no angle, a circle as wide as its
+     * major axis (Issue #467); null without a size
+     * @returns {{majorArcmin: number, minorArcmin: number, positionAngle: number|null}|null}
+     */
+    targetShape() {
+        const major = parseFloat(this.currentTarget?.size_max);
+        if (!(major > 0)) return null;
+        const minor = parseFloat(this.currentTarget.size_min);
+        const positionAngle = this.currentTarget.pos_angle ?? null;
+        return positionAngle !== null && minor > 0
+            ? { majorArcmin: major, minorArcmin: minor, positionAngle }
+            : { majorArcmin: major, minorArcmin: major, positionAngle: null };
+    },
+
+    /**
+     * Percent of the field's area the target fills, as the shape the
+     * canvas draws (Issues #331, #467); null without a target size or with
+     * the target out of the frame
      */
     getFieldCoverage(fovData) {
-        if (!this.currentTarget?.size_max || !this.currentTarget?.size_min || !this.isTargetInView(this.viewFOVData(fovData))) return null;
-        const sizeMax = parseFloat(this.currentTarget.size_max);
-        const sizeMin = parseFloat(this.currentTarget.size_min);
-        const targetArea = Math.PI * (sizeMax / 2) * (sizeMin / 2);
+        const shape = this.targetShape();
+        if (!shape || !this.isTargetInView(this.viewFOVData(fovData))) return null;
+        const targetArea = Math.PI * (shape.majorArcmin / 2) * (shape.minorArcmin / 2);
         return (targetArea / (fovData.fovWidthArcmin * fovData.fovHeightArcmin)) * 100;
     },
 

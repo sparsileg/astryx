@@ -64,7 +64,7 @@ of the frame.
 | Resolution | How much sky each pixel covers, in arcseconds per pixel. |
 | Target Size | About how many pixels the target spans on your sensor, from its catalog size. |
 | Dawes Limit | The finest detail the telescope's aperture can separate, in arcseconds (116 ÷ aperture in mm). |
-| Field Coverage | How much of the field's area the target fills, as the oval or circle drawn for it. Shown only when the target's size is known. |
+| Field Coverage | How much of the field's area the target fills, as the ellipse or circle drawn for it. Shown only when the target's size is known. |
 
 If the target is large for your field, Astryx tells you so: when it spans
 more than 70% of the field's shorter side, or fills more than half its
@@ -114,10 +114,10 @@ the image: with **DSS image** unticked it can't be chosen, and unticking
 
 | Checkbox | What it draws |
 |:---------------|:--------------------------------------------|
-| Target size | A dashed ellipse the target's catalog size, yellow (red in the Night theme). It's always drawn tilted at 45°; only its size is meaningful, not its angle. For a planet or minor planet it can't be ticked: Annotate draws its track instead. |
+| Target size | A dashed ellipse the target's catalog size, yellow (red in the Night theme), its long axis along the target's position angle, as it lies on the sky image. A target whose angle isn't known is a circle as wide as its long axis. For a planet or minor planet it can't be ticked: Annotate draws its track instead. |
 | Full moon | A circle the size of the full Moon (31′), for a sense of scale. The note "Full moon outlined" appears at the bottom of the image. |
 | Crosshair | A small cross at the center of the frame. |
-| Annotate | The objects from the target database in the view: a circle the size of each (a small one when its size isn't known) and its name, and each planet and minor planet's track through the night. The current target is in a brighter color. An object listed in several catalogs is one circle, named with all its designations, e.g. "C 55 / NGC 7009". In Wider, the whole wider view is annotated. |
+| Annotate | The objects from the target database in the view: a circle the size of each (a small one when its size isn't known), or an ellipse along its position angle where that's known, and its name, and each planet and minor planet's track through the night. The current target is in a brighter color. An object listed in several catalogs is one circle, named with all its designations, e.g. "C 55 / NGC 7009". In Wider, the whole wider view is annotated. |
 
 The first time you open the Viewfinder, **DSS image** is ticked and
 **Target size**, **Full moon** and **Crosshair** are unticked. After that,

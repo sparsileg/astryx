@@ -3,9 +3,11 @@
  * Viewfinder annotation: the catalog objects in the frame (Issue #465).
  *
  * Annotation is built from layers. A layer has one job: given a frame,
- * return the objects in it as { ra, dec, label, sizeArcmin, kind, mag,
- * names } (RA in hours, Dec in degrees, size and mag null when unknown,
- * names the designations it goes by). There are two layers: the target
+ * return the objects in it as { ra, dec, label, sizeArcmin, minArcmin,
+ * posAngle, kind, mag, names } (RA in hours, Dec in degrees, sizes, angle
+ * and mag null when unknown, names the designations it goes by). An object
+ * with a position angle is drawn as an ellipse along it, any other as a
+ * circle (Issue #467). There are two layers: the target
  * database's fixed targets, and its planets and minor planets, placed
  * where they are at the frame's time, each with its track through the
  * night (`track`, [{ ra, dec, label }]). External catalogues and the
@@ -50,20 +52,27 @@ const FOVAnnotation = {
          * listed in several catalogues (C 55 = NGC 7009) is one object:
          * entries that name each other in Other, within
          * FOV_ANNOTATION_DUPLICATE_ARCMIN, are merged, and the label joins
-         * their designations, the shortest first
+         * their designations, the shortest first. The largest entry gives
+         * the shape
          */
         objectsIn(frame) {
             const inFrame = DataManager.getTargets().filter(t =>
                 hasFixedPosition(t) && FOVAnnotation.placeInFrame(frame, t.ra, t.dec) !== null);
             return this.mergeDuplicates(inFrame).map(group => {
-                const sizes = group.map(t => parseFloat(t.size_max)).filter(size => size > 0);
+                const sized = group.filter(t => parseFloat(t.size_max) > 0);
+                const largest = sized.length
+                    ? sized.reduce((a, b) => parseFloat(b.size_max) > parseFloat(a.size_max) ? b : a)
+                    : null;
+                const minArcmin = parseFloat(largest?.size_min);
                 const mags = group.map(t => parseFloat(t.mag)).filter(Number.isFinite);
                 const names = group.map(t => t.object).sort((a, b) => a.length - b.length);
                 return {
                     ra: group[0].ra,
                     dec: group[0].dec,
                     label: names.join(' / '),
-                    sizeArcmin: sizes.length ? Math.max(...sizes) : null,
+                    sizeArcmin: largest ? parseFloat(largest.size_max) : null,
+                    minArcmin: minArcmin > 0 ? minArcmin : null,
+                    posAngle: largest?.pos_angle ?? null,
                     kind: group[0].type,
                     mag: mags.length ? Math.min(...mags) : null,
                     names
@@ -134,6 +143,8 @@ const FOVAnnotation = {
                     dec,
                     label: t.common ? `${t.common} (${t.object})` : t.object,
                     sizeArcmin: null,
+                    minArcmin: null,
+                    posAngle: null,
                     kind: t.type,
                     mag: Number.isFinite(mag) ? mag : null,
                     names: [t.object],
@@ -150,8 +161,10 @@ const FOVAnnotation = {
      * them are marked and named is the user's choice, made with choose()
      * @param {Object} frame
      * @param {string|null} currentName - the current target's designation
-     * @returns {Object[]} each layer object with frameX, frameY and current;
-     *     a track's points with frameX and frameY too, in the frame or not
+     * @returns {Object[]} each layer object with frameX, frameY and current,
+     *     and with a position angle and both sizes, axis: its major axis's
+     *     direction in the frame (radians from x toward y, Issue #467); a
+     *     track's points with frameX and frameY too, in the frame or not
      */
     annotate(frame, currentName) {
         const objects = this.layers()
@@ -160,6 +173,9 @@ const FOVAnnotation = {
                 ...obj,
                 ...this.placeInFrame(frame, obj.ra, obj.dec),
                 ...(obj.track && { track: obj.track.map(point => ({ ...point, ...this.offsetInFrame(frame, point.ra, point.dec) })) }),
+                axis: obj.posAngle !== null && obj.sizeArcmin !== null && obj.minArcmin !== null
+                    ? FOVCalculations.getAxisAngles(frame, obj, obj.posAngle, frame.angleDeg).frame
+                    : null,
                 current: obj.names.includes(currentName)
             }));
         const unknownLast = (a, b) => (a === null) - (b === null);
