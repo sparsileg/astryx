@@ -1588,6 +1588,72 @@ const CHECKS = [
             assert.strictEqual(await tip.isHidden(), true, 'still shown with its control gone');
         },
     },
+    {
+        issue: 473, name: 'Close Passes: a search reports passes, Save PDF downloads the report, and a row opens the Viewfinder on the pass',
+        run: async page => {
+            await addLocations(page, 'Test Site');
+            await selectLocation(page, 'Test Site');
+            await openView(page, 'utilities');
+            assert.strictEqual(await page.locator('#close-pass-location-name').textContent(), 'Test Site');
+            assert.strictEqual(await page.locator('#close-pass-pdf-btn').count(), 0, 'no Save PDF before a report');
+            await pickDropdown(page, 'close-pass-separation', '2°');
+            await pickDropdown(page, 'close-pass-look-ahead', 'One week');
+            await page.uncheck('#close-pass-visible-only');
+            await page.click('#close-pass-find-btn');
+            await page.locator('.close-pass-table tbody tr').first().waitFor({ timeout: ACTION_MS * 4 });
+            const summary = await page.locator('.close-pass-summary').allTextContents();
+            assert.ok(summary[0].includes('within 2°, one week from'), summary[0]);
+            assert.ok(summary.some(l => l.includes('Minor planets are left out')), 'the web app says minor planets are left out');
+            assert.strictEqual(await page.locator('#close-pass-find-btn').textContent(), 'Find close passes');
+
+            await page.click('#close-pass-pdf-btn');
+            await page.waitForTimeout(SETTLE_MS);
+            assert.ok(page.downloads.some(f => /^close-passes_\d{4}-\d{2}-\d{2}_120arcmin\.pdf$/.test(f)), page.downloads.join(', '));
+
+            const pass = await page.evaluate(() => {
+                const p = ClosePassView.report.passes[0];
+                return { object: p.a.object, date: p.date, jd: p.jd };
+            });
+            await page.locator('.close-pass-table tbody tr').first().locator('td').nth(1).click();
+            await page.waitForTimeout(SETTLE_MS);
+            const shown = await page.evaluate(() => ({
+                hash: location.hash, object: VisibilityTargets.currentTarget?.object, date: FOVView.nightDate, jd: FOVView.sky?.jd
+            }));
+            assert.deepStrictEqual(shown, { hash: '#fov', ...pass });
+
+            // Back in Utilities, the report and the choices are as they were
+            await openView(page, 'utilities');
+            assert.ok(await page.locator('.close-pass-table tbody tr').count() > 0, 'report kept');
+            assert.strictEqual(await page.locator('#close-pass-separation-label').textContent(), '2°');
+            assert.strictEqual(await page.isChecked('#close-pass-visible-only'), false);
+        },
+    },
+    {
+        issue: 473, name: 'Close Passes: Stop ends a search and says so',
+        run: async page => {
+            await addLocations(page, 'Test Site');
+            await selectLocation(page, 'Test Site');
+            await openView(page, 'utilities');
+            await pickDropdown(page, 'close-pass-look-ahead', 'Three years');
+            // The planets alone take under a second here: 10 ms a night
+            // longer, so there's time to stop it
+            await page.evaluate(() => {
+                const window = ClosePassCalculations.window.bind(ClosePassCalculations);
+                ClosePassCalculations.window = (...args) => {
+                    const until = Date.now() + 10;
+                    while (Date.now() < until) { /* wait */ }
+                    return window(...args);
+                };
+            });
+            await page.click('#close-pass-find-btn');
+            await page.locator('#close-pass-progress').waitFor({ state: 'visible' });
+            await page.click('#close-pass-find-btn');
+            await toast(page, 'info', 'Close pass search stopped');
+            assert.strictEqual(await page.locator('#close-pass-progress').isHidden(), true, 'progress hidden');
+            assert.strictEqual(await page.locator('#close-pass-find-btn').textContent(), 'Find close passes');
+            assert.strictEqual(await page.locator('.close-pass-table').count(), 0, 'no report');
+        },
+    },
 ];
 
 // ---------------------------------------------------------------------------

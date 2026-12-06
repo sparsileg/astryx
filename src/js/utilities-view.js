@@ -1,6 +1,7 @@
 /**
  * utilities-view.js
- * Utilities view for sky-condition links and other tools
+ * Utilities view for sky-condition links and other tools; the Close
+ * Passes card is close-pass-view.js
  */
 
 const UtilitiesView = {
@@ -22,6 +23,7 @@ const UtilitiesView = {
     init() {
         this.initSkyConditions();
         this.renderDustMoteCalculator();
+        ClosePassView.init();
 
         // Listen for location updates
         this._locationsHandler = () => this.renderSkyConditions();
@@ -223,6 +225,7 @@ const UtilitiesView = {
      * Cleanup when view is destroyed
      */
     destroy() {
+        ClosePassView.destroy();
         if (this._locationsHandler) {
             document.removeEventListener('locations-updated', this._locationsHandler);
             this._locationsHandler = null;

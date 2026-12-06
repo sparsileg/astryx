@@ -87,7 +87,8 @@ const MinorPlanetOrbits = {
     /**
      * The warning a view shows for a minor planet placed more than
      * APP_CONFIG.MINOR_PLANET_EPOCH_WARN_MONTHS from its saved orbit's
-     * epoch, or null (Issue #469)
+     * epoch, or null (Issue #469). After the epoch, it names the date of the
+     * MPC's next one, until that date (Issue #473)
      */
     epochNote(target, jd) {
         if (!this.needsOrbit(target)) return null;
@@ -95,7 +96,11 @@ const MinorPlanetOrbits = {
         if (!orbit) return null;
         const months = Math.abs(jd - orbit.epochJD) / APP_CONFIG.DAYS_PER_MONTH;
         if (months <= APP_CONFIG.MINOR_PLANET_EPOCH_WARN_MONTHS) return null;
-        return `Position approximate: ${Math.round(months)} months from the orbit's epoch.`;
+        const note = `Position approximate: ${Math.round(months)} months from the orbit's epoch`;
+        // After the epoch, name the MPC's next one while it's still to come (Issue #473)
+        const next = jdToDate(orbit.epochJD + APP_CONFIG.MPC_EPOCH_INTERVAL_DAYS);
+        if (jd < orbit.epochJD || next.getTime() <= Date.now()) return `${note}.`;
+        return `${note}; epoch scheduled to be updated ${TimeUtils.formatDisplayDate(next.toISOString().slice(0, 10))}.`;
     },
 
     /** What a view shows for a minor planet positionOf can't place */

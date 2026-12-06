@@ -17,7 +17,7 @@
 const APP_CONFIG = {
     APP_NAME: 'Astryx',
     APP_TITLE: 'Astryx - Astrophotography Planning Tool',
-    APP_VERSION: '1.111.0',
+    APP_VERSION: '1.112.0',
     DB_NAME: 'astryx-db',
     DB_VERSION: 8,
     TARGET_DATA_PATH: './data/',
@@ -112,6 +112,25 @@ const APP_CONFIG = {
     // year; astro-minor-planet.js). Issue #469
     MINOR_PLANET_EPOCH_WARN_MONTHS: 6,
     DAYS_PER_MONTH: 365.25 / 12,
+    // The MPC moves every orbit to a new epoch on a fixed grid, this many
+    // days apart (2026-06-09, 2026-12-26, ...). Issue #473
+    MPC_EPOCH_INTERVAL_DAYS: 200,
+    // Close passes (Issue #473): the Utilities card's choices, its first
+    // ones, and the search's steps (close-pass-calculations.js)
+    CLOSE_PASS_SEPARATIONS_ARCMIN: [1, 5, 15, 60, 120],
+    CLOSE_PASS_DEFAULT_SEPARATION_ARCMIN: 5,
+    CLOSE_PASS_LOOK_AHEADS: [
+        { label: 'One week', nights: 7 },
+        { label: 'One month', nights: 30 },
+        { label: 'One quarter', nights: 91 },
+        { label: 'One year', nights: 365 },
+        { label: 'Three years', nights: 1096 }
+    ],
+    CLOSE_PASS_DEFAULT_LOOK_AHEAD_NIGHTS: 30,
+    CLOSE_PASS_MAX_SEGMENT_DEG: 1,          // a mover's path is straight lines no longer than this
+    CLOSE_PASS_VISIBILITY_STEP_MIN: 15,     // the night's sampling for a moment both are visible
+    CLOSE_PASS_GAP_NIGHTS: 2,               // nights a pass can miss (not visible) and stay one pass
+    CLOSE_PASS_YIELD_MS: 50,                // the search lets the page redraw this often
     // Sky quality model (astro-sun.js), a heuristic ranking aid, not
     // photometry; magnitudes are mag/arcsec² (Issue #422)
     SKY_QUALITY_MODEL: {

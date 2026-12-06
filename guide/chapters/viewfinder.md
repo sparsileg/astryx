@@ -174,9 +174,12 @@ A minor planet's position is worked out from one saved orbit, and two
 cases make it approximate. When the night shown is more than 6 months from
 the date of the orbit, or the minor planet is very close to the Earth that
 night, a warning appears in the Field of View card's title bar, over the
-image, e.g. "⚠ Position approximate: 8 months from the orbit's epoch." It
-flashes three times as it appears, then stays. Point at it to read all of
-a long one. A close approach is worth checking against JPL Horizons.
+image, e.g. "⚠ Position approximate: 8 months from the orbit's epoch;
+epoch scheduled to be updated 12/26/2026." The Minor Planet Center moves
+every orbit to a new epoch every 200 days, and the warning names the next
+date while it's still to come; Astryx fetches the new orbit after it. The
+warning flashes three times as it appears, then stays. Point at it to read
+all of a long one. A close approach is worth checking against JPL Horizons.
 
 ### Following One Through the Nights
 

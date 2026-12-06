@@ -14,6 +14,9 @@ const FOVView = {
     // through a new target, an orbit and leaving the view, until the app
     // closes; tonight left as tonight follows the calendar (Issue #469)
     nightDate: null,
+    // A close pass's night and moment, { date, jd }, which planets and minor
+    // planets are placed at on that night, until another night (Issue #473)
+    _passTime: null,
     // The 15° field switch, kept until the app closes (Issue #469)
     wideField: false,
     // DSS image, Target size, Full moon and Crosshair: their first state,
@@ -594,10 +597,11 @@ const FOVView = {
     },
 
     /**
-     * When planets and minor planets are placed on a night: the time now,
-     * during tonight's darkness, or else the middle of the night's
-     * darkness, and its track times, dusk, each hour and dawn. With no
-     * darkness or no location, local midnight and no track (Issue #469)
+     * When planets and minor planets are placed on a night: a close pass's
+     * moment on its night (Issue #473), else the time now, during tonight's
+     * darkness, or else the middle of the night's darkness; and its track
+     * times, dusk, each hour and dawn. With no darkness or no location,
+     * local midnight and no track (Issue #469)
      * @param {Object|null} location
      * @param {string} date - the night, YYYY-MM-DD
      * @returns {{jd: number, location: Object|null, marks: Object[], date: string, tonight: boolean}}
@@ -605,12 +609,13 @@ const FOVView = {
     skyTime(location, date) {
         const nowJD = dateToJD(new Date());
         const tonight = date === TimeUtils.getTonightStringAt(location);
+        const passJD = this._passTime?.date === date ? this._passTime.jd : null;
         const night = location ? DailyVisibilityCalculations.calculateTwilightTimes(date, location) : null;
         if (!night?.duskJD) {
             const [year, month, day] = date.split('-').map(Number);
             const utcMidnight = Date.UTC(year, month - 1, day + 1);
             const offsetHours = location ? TimeUtils.locationOffsetHours(new Date(utcMidnight), location) : -new Date().getTimezoneOffset() / 60;
-            return { jd: dateToJD(new Date(utcMidnight - offsetHours * 3600000)), location, marks: [], date, tonight };
+            return { jd: passJD ?? dateToJD(new Date(utcMidnight - offsetHours * 3600000)), location, marks: [], date, tonight };
         }
         const inNight = nowJD >= night.duskJD && nowJD <= night.dawnJD;
         const step = APP_CONFIG.FOV_TRACK_STEP_HOURS / 24;
@@ -620,7 +625,7 @@ const FOVView = {
         }
         times.push(night.dawnJD);
         return {
-            jd: inNight ? nowJD : (night.duskJD + night.dawnJD) / 2,
+            jd: passJD ?? (inNight ? nowJD : (night.duskJD + night.dawnJD) / 2),
             location,
             marks: times.map(jd => ({ jd, label: TimeUtils.formatLocalTime(jdToDate(jd), location) })),
             date,
@@ -638,6 +643,7 @@ const FOVView = {
      */
     setNight(date) {
         this.nightDate = date;
+        this._passTime = null;
         this.updateTonightButton();
         const target = VisibilityTargets.currentTarget;
         if (!target) return;
@@ -650,6 +656,20 @@ const FOVView = {
         this.currentTarget = this.placeTarget(target);
         this.displayTargetInfo();
         if (this.lastFOVData) this.redrawView();
+    },
+
+    /**
+     * Open the Viewfinder on a close pass (Issue #473): the moving object as
+     * the current target, on the pass's night at its closest moment
+     * @param {Object} target - the planet or minor planet
+     * @param {string} date - the night, YYYY-MM-DD
+     * @param {number} jd - the closest moment
+     */
+    openOnPass(target, date, jd) {
+        this.nightDate = date;
+        this._passTime = { date, jd };
+        VisibilityTargets.setCurrentTarget(target);
+        window.location.hash = '#fov';
     },
 
     /**
@@ -1640,7 +1660,10 @@ const FOVView = {
         };
         // The night and the 15° field are kept for the next visit too; a
         // night left on tonight is tonight's on the next (Issue #469)
-        if (this.sky?.tonight && this.sky.date === this.nightDate) this.nightDate = null;
+        if (this.sky?.tonight && this.sky.date === this.nightDate) {
+            this.nightDate = null;
+            this._passTime = null;
+        }
         // A download still under way must not paint the next visit (Issue #391)
         this.dssRenderGeneration++;
         this._skyRequest?.abort();

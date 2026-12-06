@@ -2212,6 +2212,53 @@
             </div>
           </div>
 
+          <div class="card" id="utilities-close-passes">
+            <div class="card-header">
+              <h3>Close Passes <span class="tooltip-icon tooltip-host" data-tooltip-key="util_closePasses">?</span></h3>
+            </div>
+            <div class="card-body">
+              <div class="close-pass-choices">
+                <div class="close-pass-where">
+                  <span class="close-pass-location">Location: <span id="close-pass-location-name"></span> <span class="tooltip-icon tooltip-host" data-tooltip-key="util_closePassLocation">?</span></span>
+                  <label class="close-pass-visible">
+                    <input type="checkbox" id="close-pass-visible-only" checked>
+                    Visible only <span class="tooltip-icon tooltip-host" data-tooltip-key="util_closePassVisibleOnly">?</span>
+                  </label>
+                </div>
+                <div class="close-pass-controls">
+                  <div class="close-pass-control">
+                    <label>Separation <span class="tooltip-icon tooltip-host" data-tooltip-key="util_closePassSeparation">?</span></label>
+                    <div class="astryx-dropdown" id="close-pass-separation-dropdown">
+                      <div class="astryx-dropdown-trigger" id="close-pass-separation-trigger">
+                        <span id="close-pass-separation-label"></span>
+                        <span class="astryx-dropdown-arrow">▼</span>
+                      </div>
+                      <div class="astryx-dropdown-menu" id="close-pass-separation-menu"></div>
+                    </div>
+                  </div>
+                  <div class="close-pass-control">
+                    <label>Look ahead <span class="tooltip-icon tooltip-host" data-tooltip-key="util_closePassLookAhead">?</span></label>
+                    <div class="astryx-dropdown" id="close-pass-look-ahead-dropdown">
+                      <div class="astryx-dropdown-trigger" id="close-pass-look-ahead-trigger">
+                        <span id="close-pass-look-ahead-label"></span>
+                        <span class="astryx-dropdown-arrow">▼</span>
+                      </div>
+                      <div class="astryx-dropdown-menu" id="close-pass-look-ahead-menu"></div>
+                    </div>
+                  </div>
+                  <button type="button" class="btn btn-primary" id="close-pass-find-btn">Find close passes</button>
+                </div>
+              </div>
+              <div id="close-pass-progress" hidden>
+                <div class="close-pass-progress-track">
+                  <div id="close-pass-progress-bar"></div>
+                </div>
+                <p id="close-pass-progress-text"></p>
+              </div>
+              <div id="close-pass-report"></div>
+            </div>
+          </div>
+
         </div>
       </template>
       <!-- END OF Utilities Template -->
@@ -2708,6 +2755,9 @@
       <script src="js/session-recommendations.js"></script>
       <script src="js/session-report-pdf.js"></script>
       <script src="js/session-report-view.js"></script>
+      <script src="js/close-pass-calculations.js"></script>
+      <script src="js/close-pass-pdf.js"></script>
+      <script src="js/close-pass-view.js"></script>
       <script src="js/utilities-view.js"></script>
       <script src="js/log-analysis-manager.js"></script>
       <script src="js/log-analysis-view.js"></script>

@@ -27,6 +27,108 @@
     margin: 0 0.5rem;
 }
 
+/* Close Passes (Issue #473): the location with Visible only, then the
+   choices and Find on one row, wrapping when narrow; the progress as
+   Calculate Best Months has it */
+.close-pass-where {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 2rem;
+    margin-bottom: 1rem;
+}
+
+.close-pass-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem 1.25rem;
+}
+
+.close-pass-control label {
+    display: block;
+    margin-bottom: 0.25rem;
+}
+
+#close-pass-separation-dropdown {
+    min-width: 6rem;
+}
+
+#close-pass-look-ahead-dropdown {
+    min-width: 10rem;
+}
+
+.close-pass-visible {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    cursor: pointer;
+}
+
+#close-pass-progress {
+    margin-top: 1rem;
+}
+
+#close-pass-progress[hidden] {
+    display: none;
+}
+
+.close-pass-progress-track {
+    background: var(--input-bg);
+    border-radius: 8px;
+    height: 16px;
+    overflow: hidden;
+    margin-bottom: 0.5rem;
+}
+
+#close-pass-progress-bar {
+    background: var(--primary-color);
+    height: 100%;
+    width: 0%;
+}
+
+#close-pass-progress-text {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    text-align: center;
+}
+
+#close-pass-report {
+    margin-top: 1rem;
+}
+
+.close-pass-summary {
+    margin: 0 0 0.4rem;
+    color: var(--text-secondary);
+}
+
+/* The first summary line with Save PDF at its right */
+.close-pass-report-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.close-pass-report-head .btn {
+    flex-shrink: 0;
+}
+
+.close-pass-table td {
+    padding: 0.4rem 0.75rem;
+}
+
+/* The night's date on one line */
+.close-pass-table td:first-child {
+    white-space: nowrap;
+}
+
+/* A minor planet's position warning, its text on hover */
+.close-pass-note {
+    color: var(--warning-color);
+    cursor: help;
+}
+
 /* Block links: accent color, solid underline and, for links that leave the app, a ↗,
    so a link reads as one without hovering; dotted underlines are kept for
    tooltips */

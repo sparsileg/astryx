@@ -3,14 +3,16 @@
 ::: {.note title="At a glance"}
 Will the cloud clear tonight, and how dark is the sky at that new site?
 **Utilities** collects quick links and small tools: weather forecasts,
-satellite clouds, and a light pollution map for any of your locations, and
-a calculator that estimates how far a dust speck is from your sensor.
+satellite clouds, and a light pollution map for any of your locations, a
+calculator that estimates how far a dust speck is from your sensor, and a
+search for the nights a planet or minor planet passes close to another
+object.
 :::
 
 ## What You'll See
 
-Open **Utilities** in the sidebar. It has two cards: **Sky Conditions**
-and **Dust Mote Distance Estimator**. Hold the pointer over a card's **?**
+Open **Utilities** in the sidebar. It has three cards: **Sky Conditions**,
+**Dust Mote Distance Estimator** and **Close Passes**. Hold the pointer over a card's **?**
 for a reminder of what it does.
 
 ::: {.shot id="utilities-overview"}
@@ -66,9 +68,68 @@ means the sensor window, and farther away a filter or the rear lens of the
 flattener or reducer. Dust further up the train is too far out of focus to
 show as a spot.
 
+## Close Passes
+
+Planets and minor planets move against the stars. Now and then one passes
+close to a galaxy or nebula, or to another planet or minor planet: a chance
+to image the two in one frame. **Close Passes** finds those nights, from
+tonight on, at your current location (the sidebar's).
+
+The card's first line shows the **Location** it searches from: the
+sidebar's. To search from another location, choose it in the sidebar.
+
+1. Leave **Visible only** ticked to list only passes at a time both objects
+   are above your Min Altitude and your location's horizon profile, in
+   darkness. Untick it to list every pass, day or night, above the horizon
+   or not.
+2. Choose a **Separation**: 1′, 5′, 15′, 1° or 2°. A pass is listed when
+   the two objects come this close or closer. It starts at 5′.
+3. Choose how far to **Look ahead** from tonight: One week, One month, One
+   quarter, One year or Three years. It starts at one month.
+4. Click **Find close passes**. A bar shows the search's progress; a year
+   or more, or a wide separation, takes a while. **Stop** ends it.
+
+Every planet and minor planet is checked against every other, and against
+every target in the database. Each one's path through the night is checked
+whole, so a fast-moving one can't slip past a target between two times.
+
+::: {.shot id="utilities-close-passes"}
+The Close Passes card with a report: the planets' passes over the next
+quarter, within 15′.
+:::
+
+The report says what was searched and lists one row per pass:
+
+| Column | What it shows |
+|:---------------|:--------------------------------------------------------|
+| Night | The night the two are closest. |
+| Objects | The planet or minor planet, and the object it passes. A ⚠ marks a minor planet whose position is approximate: more than six months from its orbit's epoch, or close to the Earth. Hold the pointer over it for why. |
+| Closest | How close they come, in arcminutes, or degrees from 1° up. |
+| Time | The closest moment that night, local time; with Visible only, the closest moment both are visible. |
+| Nights | How many nights the two stay inside the separation, with the first and last; a pass that misses a night or two, not visible, stays one pass. |
+| Altitude | The planet or minor planet's altitude then. |
+| Moon | The Moon's illumination. |
+
+Click a row to see the pass in the Viewfinder: the planet or minor planet
+becomes the current target, on that night at its closest moment. Step the
+nights there to watch it come and go (see
+[Viewfinder](viewfinder.md#following-one-through-the-nights)).
+
+**Save PDF**, at the right of the report's first line, saves the report,
+with each ⚠'s note written out.
+
+A minor planet needs its orbit from the Minor Planet Center. The desktop
+app fetches any it hasn't got, or has had for a day, as the search starts,
+and leaves out one it can't get; the report names it. The web app can't
+fetch orbits, so it leaves the minor planets out, and the report says so.
+
+The report and your choices are kept while Astryx is open.
+
 ## Related
 
 - [Getting Started](getting-started.md): adding locations, telescopes, and
   sensors.
 - [Daily Visibility](daily-visibility.md): the forecast built into Astryx.
 - [Log Analysis](log-analysis.md): analyzing a night's logs.
+- [Viewfinder](viewfinder.md): framing a planet or minor planet on the
+  night of a pass.

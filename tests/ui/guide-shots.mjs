@@ -302,6 +302,16 @@ const SHOTS = {
         await page.fill('#dust-spot-pixels', '60');
         await page.waitForTimeout(SETTLE_MS);
     },
+    // The planets' passes over the next quarter, 15′ and visible; the web
+    // app leaves the minor planets out (Issue #473)
+    'utilities-close-passes': async page => {
+        await openView(page, 'sidebar-utilities');
+        await pickDropdown(page, 'close-pass-separation', '15′');
+        await pickDropdown(page, 'close-pass-look-ahead', 'One quarter');
+        await page.click('#close-pass-find-btn');
+        await page.waitForSelector('#close-pass-progress', { state: 'hidden', timeout: 120000 });
+        return page.locator('#utilities-close-passes');
+    },
     'backup-storage-dialog': async page => {
         await page.click('#backup-reminder-indicator');
         await page.waitForTimeout(SETTLE_MS);

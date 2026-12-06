@@ -1,8 +1,8 @@
 /**
  * tutorial-utilities.js
  * "Utilities" tutorial definition.
- * Covers: Sky Conditions and Dust Mote Distance
- * Estimator. Session Log Analysis has its own view and tutorial
+ * Covers: Sky Conditions, Dust Mote Distance
+ * Estimator and Close Passes. Session Log Analysis has its own view and tutorial
  * (tutorial-log-analysis.js).
  *
  * Modal  — use when there's no specific element to point at (introductions,
@@ -21,7 +21,7 @@ const TUTORIAL_UTILITIES = {
             id: 'welcome',
             type: 'modal',
             title: 'Utilities',
-            body: 'This tutorial walks you through the Utilities view — a collection of tools that support your planning and post-session analysis. It covers the Sky Conditions links and the Dust Mote Distance Estimator. It takes about 4 minutes.',
+            body: 'This tutorial walks you through the Utilities view — a collection of tools that support your planning and post-session analysis. It covers the Sky Conditions links, the Dust Mote Distance Estimator and Close Passes. It takes about 6 minutes.',
             target: null,
             position: 'center',
             waitFor: 'next',
@@ -106,12 +106,48 @@ const TUTORIAL_UTILITIES = {
             highlight: 'flash'
         },
 
+        // --- Close Passes (Issue #473) ---
+        {
+            id: 'close-passes-intro',
+            type: 'callout',
+            title: 'Close Passes',
+            body: 'Close Passes finds the nights a planet or minor planet passes close to another, or to a target in the database: a chance to image them together. It searches from tonight, at your current location.',
+            target: '#utilities-close-passes',
+            scrollTo: true,
+            position: 'top',
+            width: '420px',
+            waitFor: 'next',
+            highlight: 'flash'
+        },
+        {
+            id: 'close-passes-choices',
+            type: 'callout',
+            title: 'What to Look For',
+            body: 'The search uses the sidebar\'s <strong>Location</strong>; change it there to search from another.<br><strong>Visible only</strong>: only passes at a time both objects are above your Min Altitude and horizon profile, in darkness. Untick it to see every pass, day or night.<br><strong>Separation</strong>: how close the two objects must come, from 1′ to 2°.<br><strong>Look ahead</strong>: how far ahead to search, from a week to three years. A year or more takes a while; Stop ends a search.',
+            target: '.close-pass-choices',
+            position: 'bottom',
+            width: '440px',
+            waitFor: 'next',
+            highlight: true
+        },
+        {
+            id: 'close-passes-find',
+            type: 'callout',
+            title: 'Find Close Passes',
+            body: 'Click <strong>Find close passes</strong>. Each row is one pass: the night the objects are closest, how close, the time, the nights it lasts, the altitude and the Moon. A ⚠ marks a minor planet whose position is approximate; hover over it for why.<br><br>Click a row to see the pass in the Viewfinder, on that night at its closest moment. <strong>Save PDF</strong>, by the report\'s summary, saves the report.<br><br>In the web app, minor planets are left out: it can\'t fetch their orbits. The desktop app fetches them as it searches.',
+            target: '#close-pass-find-btn',
+            position: 'bottom',
+            width: '440px',
+            waitFor: 'next',
+            highlight: true
+        },
+
         // --- Complete ---
         {
             id: 'complete',
             type: 'modal',
             title: 'Utilities Complete',
-            body: 'You now know how to use the tools in the Utilities view. Use the forecast links before every session, the light pollution map to verify your Bortle rating, and the Dust Mote Estimator when cleaning your optical train.<br><br>Next, the Log Analysis tutorial covers reviewing your imaging and guiding sessions.',
+            body: 'You now know how to use the tools in the Utilities view. Use the forecast links before every session, the light pollution map to verify your Bortle rating, the Dust Mote Estimator when cleaning your optical train, and Close Passes to find nights when two objects share a field.<br><br>Next, the Log Analysis tutorial covers reviewing your imaging and guiding sessions.',
             target: null,
             position: 'center',
             waitFor: 'next',
