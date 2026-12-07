@@ -6,11 +6,13 @@
 const ToDoView = {
     showsTargetData: true,          // re-renders on targets-updated / best-months-updated
     container: null,
-    currentSort: 'rise', // 'type', 'month', or 'rise'
+    currentSort: 'rise', // 'type', 'month', 'year' (Year's Best, Issue #482), 'planets' (Planets' Year, Issue #483) or 'rise'
     riseTimeViewMode: 'chart',  // 'list' or 'chart'
     selectedDate: null,         // YYYY-MM-DD night every sort uses; tonight on each visit
     riseTimeData: null,         // the selected night's dusk, dawn and rise times
     nightMessage: null,         // why riseTimeData couldn't be worked out (HTML)
+    yearCache: null,            // Year's Best: { key, twilightCache, scores } for a location (Issue #482)
+    planetsCache: null,         // Planets' Year: { key, nights, scores } for a location and months (Issue #483)
 
     /**
      * Check if a target is pinned, under its name or a former one (Issue #477)
@@ -67,7 +69,7 @@ const ToDoView = {
         // it from the night already worked out (Issue #443)
         if (!this._appearanceHandler) {
             this._appearanceHandler = () => {
-                if (document.getElementById('todo-rise-chart')) this.renderCurrentSort();
+                if (document.getElementById('todo-rise-chart') || document.querySelector('.todo-year-chart')) this.renderCurrentSort();
             };
             document.addEventListener('appearance-changed', this._appearanceHandler);
         }
@@ -160,8 +162,9 @@ const ToDoView = {
      */
     async renderToDoList() {
         await this.loadImagingProjects();
-        // Rise Time and every chart need the selected night
-        if (this.currentSort === 'rise' || this.riseTimeViewMode === 'chart') {
+        // Rise Time and every chart but the year views need the selected night
+        const yearView = this.currentSort === 'year' || this.currentSort === 'planets';
+        if (this.currentSort === 'rise' || (this.riseTimeViewMode === 'chart' && !yearView)) {
             this.calculateNight();
         }
         this.renderCurrentSort();
@@ -173,6 +176,10 @@ const ToDoView = {
     renderCurrentSort() {
         if (this.currentSort === 'month') {
             this.renderByMonth();
+        } else if (this.currentSort === 'year') {
+            this.renderByYear();
+        } else if (this.currentSort === 'planets') {
+            this.renderByPlanets();
         } else if (this.currentSort === 'rise') {
             this.renderByRiseTime();
         } else {
@@ -335,6 +342,496 @@ const ToDoView = {
         this.attachEventListeners();
     },
 
+    // -------------------------------------------------------------------------
+    // Year's Best (Issue #482)
+    // -------------------------------------------------------------------------
+
+    /**
+     * The twelve months the year views show, starting one month before the
+     * selected night's, as Best Month does: [1-12, ...]
+     */
+    yearMonths() {
+        const selectedMonth = this.selectedNoon().getMonth() + 1;
+        const startMonth = selectedMonth === 1 ? 12 : selectedMonth - 1;
+        return Array.from({ length: 12 }, (_, i) => (startMonth + i - 1) % 12 + 1);
+    },
+
+    /** A month's short name, 1-12 */
+    shortMonthName(month) {
+        return new Date(2000, month - 1, 1).toLocaleDateString('en-US', { month: 'short' });
+    },
+
+    /**
+     * A target's year scored at a location, as BestMonths.scoreYear gives it.
+     * The location's nights are worked out once, and each target once until
+     * its position or type changes, while the view stays on that location.
+     */
+    yearScores(target, locationName, location) {
+        const key = `${locationName}|${location.latitude}|${location.longitude}|${new Date().getFullYear()}`;
+        if (this.yearCache?.key !== key) {
+            this.yearCache = { key, twilightCache: BestMonths.buildTwilightCache(location), scores: new Map() };
+        }
+        const targetKey = `${target.object}|${target.ra}|${target.dec}|${target.type}`;
+        if (!this.yearCache.scores.has(targetKey)) {
+            this.yearCache.scores.set(targetKey, BestMonths.scoreYear(target, location, this.yearCache.twilightCache));
+        }
+        return this.yearCache.scores.get(targetKey);
+    },
+
+    /**
+     * The months from start to end, a stored visibility window (end past 12
+     * when it wraps into the next year), hold the month
+     */
+    isInWindow(month, start, end) {
+        if (start === null || start === undefined || end === null || end === undefined) return false;
+        return (month >= start && month <= end) || (month + 12 >= start && month + 12 <= end);
+    },
+
+    /**
+     * Sort targets by best month, in the order the months are shown, then by
+     * the day of the month of the best night, so a month's targets follow the
+     * order they come into their best, then by the better best night, then
+     * by name; targets with none go last
+     * @param {Object[]} entries - { target, bestMonth, bestDay, score }
+     */
+    sortByYearMonth(entries, months) {
+        const position = month => (month ? months.indexOf(month) : months.length);
+        return entries.sort((a, b) =>
+            position(a.bestMonth) - position(b.bestMonth) ||
+            (a.bestDay ?? 0) - (b.bestDay ?? 0) ||
+            b.score - a.score ||
+            a.target.object.localeCompare(b.target.object));
+    },
+
+    /**
+     * Render the To Do list as Year's Best: a chart of each target's best
+     * night month by month, or a list of each one's best month, observable
+     * months and peak altitude
+     */
+    renderByYear() {
+        const todoContainer = document.getElementById('todo-container');
+        if (!todoContainer) return;
+
+        const toDoTargets = ToDoManager.getToDoTargets();
+        if (toDoTargets.length === 0) {
+            todoContainer.innerHTML = this.getEmptyMessage();
+            return;
+        }
+
+        const locationName = SettingsManager.getSelectedLocation();
+        const location = locationName ? DataManager.getLocation(locationName) : null;
+        if (!location) {
+            todoContainer.innerHTML = `
+                <div class="todo-empty-message">
+                    <p class="todo-empty-title">No location selected</p>
+                    <p>Select an observer location from the sidebar to see each target's year.</p>
+                </div>
+            `;
+            return;
+        }
+
+        if (this.riseTimeViewMode === 'chart') {
+            this.renderYearChart(toDoTargets, locationName, location);
+        } else {
+            this.renderYearList(toDoTargets, locationName, location);
+        }
+        this.updateToggleButtonText();
+    },
+
+    /**
+     * The name a year view shows for a target: status icon, pin, its first
+     * common name and then its designation, quieter, kept short so the
+     * months get the width; every common name is in its title
+     */
+    yearTargetLabel(target) {
+        const firstName = this.getCommonNames(target.common).split(',')[0].trim();
+        const pinIcon = this.isTargetPinned(target.object) ? '📌 ' : '';
+        const designation = HtmlUtils.escapeHtml(target.object);
+        const name = firstName
+            ? `${HtmlUtils.escapeHtml(firstName)} <span class="todo-year-designation">${designation}</span>`
+            : designation;
+        return `${this.IMAGING_STATUS_ICONS[this.getImagingStatus(target.object)]}${pinIcon}${name}`;
+    },
+
+    /** Every common name, for a year view's name title */
+    yearTargetTitle(target) {
+        return HtmlUtils.escapeHtml(target.common ? `${target.object} (${target.common})` : target.object);
+    },
+
+    /**
+     * The power a year chart raises a month's score to for its shading. A
+     * theme whose bar color shows faint shading plainly can ask for a
+     * steeper falloff in --todo-year-contrast (#482)
+     */
+    yearContrast() {
+        const themeContrast = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--todo-year-contrast'));
+        return Number.isFinite(themeContrast) ? themeContrast : APP_CONFIG.TODO_YEAR_SCORE_CONTRAST;
+    },
+
+    /** A year chart's month: shaded by its best night (0-1), the best month ringed */
+    yearCell(score, best, contrast) {
+        const opacity = score > 0 ? Math.pow(score, contrast) : 0;
+        const fill = opacity >= APP_CONFIG.TODO_YEAR_MIN_OPACITY
+            ? `<span class="todo-year-fill" style="opacity: ${opacity.toFixed(2)}"></span>`
+            : '';
+        return `<td class="todo-year-cell${best ? ' todo-year-best' : ''}">${fill}</td>`;
+    },
+
+    /**
+     * Year's Best chart: a row per target, a column per month, each cell
+     * shaded by the month's best night and the best month outlined. Targets
+     * with no fixed place among the stars, or never high enough here, are
+     * listed under it.
+     */
+    renderYearChart(toDoTargets, locationName, location) {
+        const months = this.yearMonths();
+        const selectedMonth = this.selectedNoon().getMonth() + 1;
+
+        const charted = [];
+        const moving = [];
+        const neverHigh = [];
+        toDoTargets.forEach(target => {
+            if (!hasFixedPosition(target)) {
+                moving.push(target);
+                return;
+            }
+            const result = this.yearScores(target, locationName, location);
+            if (result.bestMonth === null) {
+                neverHigh.push(target);
+            } else {
+                charted.push({ target, bestMonth: result.bestMonth, bestDay: result.bestDay, score: result.monthScores[result.bestMonth - 1], monthScores: result.monthScores });
+            }
+        });
+        this.sortByYearMonth(charted, months);
+
+        let html = '';
+        if (charted.length > 0) {
+            const contrast = this.yearContrast();
+            const header = months.map(month =>
+                `<th class="todo-year-month${month === selectedMonth ? ' todo-year-now' : ''}">${this.shortMonthName(month)}</th>`).join('');
+            const rows = charted.map(({ target, bestMonth, monthScores }) => {
+                const cells = months.map(month => this.yearCell(monthScores[month - 1], month === bestMonth, contrast)).join('');
+                const pinned = this.isTargetPinned(target.object) ? ' todo-target-pinned' : '';
+                return `
+                    <tr class="todo-year-row" data-target-id="${HtmlUtils.escapeHtml(target.object)}">
+                        <th class="todo-year-name" scope="row"><span class="todo-year-target${pinned}" title="${this.yearTargetTitle(target)}">${this.yearTargetLabel(target)}</span></th>
+                        ${cells}
+                    </tr>`;
+            }).join('');
+            html += `
+                <div class="todo-year-chart">
+                    <table class="todo-year-table">
+                        <thead>
+                            <tr>
+                                <th class="todo-year-name"><span class="tooltip-host has-tip" data-tooltip-key="todo_yearChart">Best night each month</span></th>
+                                ${header}
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>
+            `;
+        }
+        if (moving.length > 0) {
+            html += this.buildCard(`Planets and minor planets: they move, so have no best month here; Sort by Planets' Year shows theirs (${moving.length})`, moving, null, true);
+        }
+        if (neverHigh.length > 0) {
+            html += this.buildCard(`Never high enough at ${HtmlUtils.escapeHtml(locationName)} (${neverHigh.length})`, neverHigh, null, true);
+        }
+
+        const todoContainer = document.getElementById('todo-container');
+        todoContainer.innerHTML = html;
+        this.attachEventListeners();
+        todoContainer.querySelectorAll('.todo-year-row').forEach(row => {
+            row.addEventListener('click', () => this.selectTarget(row.dataset.targetId));
+        });
+    },
+
+    /**
+     * Year's Best list: each target's best month, the months it is
+     * observable, its peak altitude, and whether the selected night is in
+     * those months, from the location's Best Months results
+     */
+    renderYearList(toDoTargets, locationName, location) {
+        const months = this.yearMonths();
+        const selectedMonth = this.selectedNoon().getMonth() + 1;
+
+        // Ordered as the chart is, by the best night worked out here; a
+        // target with no fixed place keeps the location's stored result
+        const entries = toDoTargets.map(target => {
+            if (!hasFixedPosition(target)) {
+                return { target, bestMonth: target.bestMonth?.[locationName] ?? null, bestDay: null, score: 0 };
+            }
+            const result = this.yearScores(target, locationName, location);
+            return {
+                target,
+                bestMonth: result.bestMonth,
+                bestDay: result.bestDay,
+                score: result.bestMonth ? result.monthScores[result.bestMonth - 1] : 0
+            };
+        });
+        this.sortByYearMonth(entries, months);
+
+        const rows = entries.map(({ target, bestMonth }) => {
+            const start = target.visibilityStart?.[locationName] ?? null;
+            const end = target.visibilityEnd?.[locationName] ?? null;
+            const peak = target.peakAltitude?.[locationName] ?? null;
+            const observable = start !== null && end !== null
+                ? `${this.shortMonthName(start)} – ${this.shortMonthName((end - 1) % 12 + 1)}`
+                : '—';
+            const inSeason = this.isInWindow(selectedMonth, start, end)
+                ? '<span class="todo-year-in-season">✓</span>'
+                : '';
+            const id = HtmlUtils.escapeHtml(target.object);
+            const pinned = this.isTargetPinned(target.object) ? ' todo-target-pinned' : '';
+            return `
+                <tr>
+                    <td class="todo-year-name"><a href="#" class="todo-target-link${pinned}" data-target-id="${id}" title="${this.yearTargetTitle(target)}">${this.yearTargetLabel(target)}</a></td>
+                    <td>${bestMonth ? this.shortMonthName(bestMonth) : '—'}</td>
+                    <td>${observable}</td>
+                    <td>${peak !== null && hasFixedPosition(target) ? `${Math.round(peak)}°` : '—'}</td>
+                    <td class="todo-year-season-cell">${inSeason}</td>
+                    <td><button class="btn-remove-todo" data-target-id="${id}">Remove</button></td>
+                </tr>`;
+        }).join('');
+
+        document.getElementById('todo-container').innerHTML = `
+            <div class="todo-type-card">
+                <table class="todo-year-list">
+                    <thead>
+                        <tr>
+                            <th class="todo-year-name">Target</th>
+                            <th><span class="tooltip-host has-tip" data-tooltip-key="td_bestMonth">Best Month</span></th>
+                            <th><span class="tooltip-host has-tip" data-tooltip-key="td_observable">Observable</span></th>
+                            <th><span class="tooltip-host has-tip" data-tooltip-key="td_peakAlt">Peak Alt</span></th>
+                            <th><span class="tooltip-host has-tip" data-tooltip-key="todo_yearInSeason">In Season</span></th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            </div>
+        `;
+        this.attachEventListeners();
+    },
+
+    /**
+     * The first month Planets' Year shows, at noon on the 1st: the month
+     * before the selected night's, as the year views start (Issue #483)
+     */
+    planetsYearStart() {
+        const selected = this.selectedNoon();
+        return new Date(selected.getFullYear(), selected.getMonth() - 1, 1, 12);
+    },
+
+    /**
+     * A planet's or minor planet's year scored at a location, as
+     * BestMonths.scoreMovingYear gives it, or null for a minor planet with no
+     * orbit. The nights are worked out once for a location and months, and
+     * each object once (a minor planet again when a new orbit comes).
+     */
+    planetsYearScores(target, locationName, location) {
+        const start = this.planetsYearStart();
+        const key = `${locationName}|${location.latitude}|${location.longitude}|${start.getFullYear()}-${start.getMonth()}`;
+        if (this.planetsCache?.key !== key) {
+            this.planetsCache = { key, nights: BestMonths.buildWindowNights(location, start), scores: new Map() };
+        }
+        const { nights, scores } = this.planetsCache;
+        if (!scores.has(target.object)) {
+            const position = MinorPlanetOrbits.positionOf(target, location);
+            if (!position) return null;
+            scores.set(target.object, BestMonths.scoreMovingYear(target, location, position.ra, nights));
+        }
+        return scores.get(target.object);
+    },
+
+    /**
+     * Render Planets' Year: every planet and minor planet in the catalogue,
+     * on the To Do List or not, month by month over the twelve months the
+     * year views show, as a chart or a list (Issue #483)
+     */
+    renderByPlanets() {
+        const todoContainer = document.getElementById('todo-container');
+        if (!todoContainer) return;
+
+        const locationName = SettingsManager.getSelectedLocation();
+        const location = locationName ? DataManager.getLocation(locationName) : null;
+        if (!location) {
+            todoContainer.innerHTML = `
+                <div class="todo-empty-message">
+                    <p class="todo-empty-title">No location selected</p>
+                    <p>Select an observer location from the sidebar to see the planets' year.</p>
+                </div>
+            `;
+            return;
+        }
+
+        const moving = DataManager.getTargets().filter(target => !hasFixedPosition(target));
+        // A minor planet's orbit is fetched when missing or a week old, and
+        // its year worked out again with it
+        MinorPlanetOrbits.refresh(moving).then(fetched => {
+            if (!fetched) return;
+            moving.filter(target => !isMajorPlanet(target)).forEach(target => this.planetsCache?.scores.delete(target.object));
+            if (App.currentView === this && this.currentSort === 'planets') this.renderCurrentSort();
+        });
+
+        const months = this.yearMonths();
+        const start = this.planetsYearStart();
+        const entries = moving.map(target => {
+            const result = this.planetsYearScores(target, locationName, location);
+            const bestDate = result?.bestDate ?? null;
+            return {
+                target,
+                result,
+                bestMonth: bestDate ? bestDate.getMonth() + 1 : null,
+                bestDay: bestDate ? bestDate.getDate() : null,
+                score: 1
+            };
+        });
+        // Minor planets with no orbit go in one line for each reason, not a
+        // row each saying the same (the web app has none of them)
+        const group = (title, members) => {
+            const unplaced = new Map();
+            members.filter(e => !e.result).forEach(({ target }) => {
+                const text = MinorPlanetOrbits.noPositionText(target);
+                unplaced.set(text, [...(unplaced.get(text) ?? []), target]);
+            });
+            return { title, entries: this.sortByYearMonth(members.filter(e => e.result), months), unplaced };
+        };
+        const groups = [
+            group('Planets', entries.filter(e => isMajorPlanet(e.target))),
+            group('Minor planets', entries.filter(e => !isMajorPlanet(e.target)))
+        ].filter(g => g.entries.length > 0 || g.unplaced.size > 0);
+
+        const end = new Date(start.getFullYear(), start.getMonth() + 11, 1);
+        const span = `${this.shortMonthName(start.getMonth() + 1)} ${start.getFullYear()} – ${this.shortMonthName(end.getMonth() + 1)} ${end.getFullYear()}`;
+        const note = `<p class="todo-planets-note">Every planet and minor planet, on your To Do List or not, ${span}, at ${HtmlUtils.escapeHtml(locationName)}.</p>`;
+
+        todoContainer.innerHTML = note + (this.riseTimeViewMode === 'chart'
+            ? this.planetsYearChart(groups, months)
+            : this.planetsYearList(groups));
+        this.attachEventListeners();
+        todoContainer.querySelectorAll('.todo-year-row').forEach(row => {
+            row.addEventListener('click', () => this.selectTarget(row.dataset.targetId));
+        });
+        this.updateToggleButtonText();
+    },
+
+    /** Why Planets' Year has no best night for an object it could place */
+    planetsYearMissing(target, result) {
+        if (result.inner) return `Never ${APP_CONFIG.PLANETS_YEAR_INNER.minAltitude}° up at dusk or dawn in these months`;
+        return `Never above ${BestMonths.getTypeConfiguration(target.type).altitude}° in the dark in these months`;
+    },
+
+    /** A Planets' Year best night: its date, as the app writes dates */
+    planetsYearDate(date) {
+        const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        return TimeUtils.formatDisplayDate(iso);
+    },
+
+    /**
+     * A group's objects with no orbit, a row for each reason: the reason,
+     * then their names
+     */
+    planetsYearUnplaced(group, columns) {
+        return [...group.unplaced].map(([text, targets]) => {
+            const names = targets.map(target => HtmlUtils.escapeHtml(this.getCommonNames(target.common).split(',')[0].trim() || target.object));
+            return `<tr><td class="todo-year-missing" colspan="${columns}">${HtmlUtils.escapeHtml(text)}: ${names.join(', ')}</td></tr>`;
+        }).join('');
+    },
+
+    /** How a Planets' Year object is seen on its best night */
+    planetsYearSeen(result) {
+        if (result.inner) {
+            return result.evening
+                ? `Evening, ${Math.round(result.altitude)}° up at dusk`
+                : `Morning, ${Math.round(result.altitude)}° up at dawn`;
+        }
+        return `${result.darkHours.toFixed(1)} h up in the dark`;
+    },
+
+    /** Planets' Year chart: the year chart, grouped, each row selecting its object */
+    planetsYearChart(groups, months) {
+        const selectedMonth = this.selectedNoon().getMonth() + 1;
+        const contrast = this.yearContrast();
+        const header = months.map(month =>
+            `<th class="todo-year-month${month === selectedMonth ? ' todo-year-now' : ''}">${this.shortMonthName(month)}</th>`).join('');
+        const body = groups.map(group => {
+            const rows = group.entries.map(({ target, result, bestMonth }) => {
+                const cells = result.monthScores
+                    ? result.monthScores.map((score, i) => this.yearCell(score, months[i] === bestMonth, contrast)).join('')
+                    : `<td class="todo-year-missing" colspan="${months.length}">${HtmlUtils.escapeHtml(this.planetsYearMissing(target, result))}</td>`;
+                const pinned = this.isTargetPinned(target.object) ? ' todo-target-pinned' : '';
+                return `
+                    <tr class="todo-year-row" data-target-id="${HtmlUtils.escapeHtml(target.object)}">
+                        <th class="todo-year-name" scope="row"><span class="todo-year-target${pinned}" title="${this.yearTargetTitle(target)}">${this.yearTargetLabel(target)}</span></th>
+                        ${cells}
+                    </tr>`;
+            }).join('');
+            return `
+                <tbody>
+                    <tr><th class="todo-year-group" colspan="${months.length + 1}" scope="rowgroup">${group.title}</th></tr>
+                    ${rows}
+                    ${this.planetsYearUnplaced(group, months.length + 1)}
+                </tbody>`;
+        }).join('');
+        return `
+            <div class="todo-year-chart">
+                <table class="todo-year-table">
+                    <thead>
+                        <tr>
+                            <th class="todo-year-name"><span class="tooltip-host has-tip" data-tooltip-key="todo_planetsChart">Best night each month</span></th>
+                            ${header}
+                        </tr>
+                    </thead>
+                    ${body}
+                </table>
+            </div>
+        `;
+    },
+
+    /** Planets' Year list: each object's best night, how it's seen then, and how far */
+    planetsYearList(groups) {
+        const body = groups.map(group => {
+            const rows = group.entries.map(({ target, result }) => {
+                const id = HtmlUtils.escapeHtml(target.object);
+                const pinned = this.isTargetPinned(target.object) ? ' todo-target-pinned' : '';
+                const name = `<td class="todo-year-name"><a href="#" class="todo-target-link${pinned}" data-target-id="${id}" title="${this.yearTargetTitle(target)}">${this.yearTargetLabel(target)}</a></td>`;
+                if (!result.bestDate) {
+                    return `<tr>${name}<td class="todo-year-missing" colspan="3">${HtmlUtils.escapeHtml(this.planetsYearMissing(target, result))}</td></tr>`;
+                }
+                return `
+                    <tr>
+                        ${name}
+                        <td>${this.planetsYearDate(result.bestDate)}</td>
+                        <td>${this.planetsYearSeen(result)}</td>
+                        <td>${result.distance.toFixed(2)} AU</td>
+                    </tr>`;
+            }).join('');
+            return `
+                <tbody>
+                    <tr><th class="todo-year-group" colspan="4" scope="rowgroup">${group.title}</th></tr>
+                    ${rows}
+                    ${this.planetsYearUnplaced(group, 4)}
+                </tbody>`;
+        }).join('');
+        return `
+            <div class="todo-type-card">
+                <table class="todo-year-list">
+                    <thead>
+                        <tr>
+                            <th class="todo-year-name">Object</th>
+                            <th><span class="tooltip-host has-tip" data-tooltip-key="todo_planetsBestNight">Best Night</span></th>
+                            <th><span class="tooltip-host has-tip" data-tooltip-key="todo_planetsSeen">Seen</span></th>
+                            <th><span class="tooltip-host has-tip" data-tooltip-key="todo_planetsDistance">Distance</span></th>
+                        </tr>
+                    </thead>
+                    ${body}
+                </table>
+            </div>
+        `;
+    },
+
     /**
      * Work out the selected night's dusk, dawn, and each target's rise time
      * into riseTimeData, or say in nightMessage why it can't be done
@@ -391,7 +888,7 @@ const ToDoView = {
 
         const nightSamples = getNightSamples(duskJD, dawnJD, location.longitude);
 
-        // A minor planet's orbit is fetched when missing or a day old, and
+        // A minor planet's orbit is fetched when missing or a week old, and
         // the night worked out again with it (Issue #462 step 2)
         MinorPlanetOrbits.refresh(toDoTargets).then(fetched => {
             if (fetched && App.currentView === this) this.renderToDoList();

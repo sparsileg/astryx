@@ -179,6 +179,7 @@ tr:nth-child(even) {
     /* To Do chart, project status badges, restore age warnings (Issue #418) */
     --todo-bar: var(--primary-color);
     --todo-bar-pinned: #fbbf24;
+    --todo-year-contrast: 12;            /* Year's Best: amber on brown shows faint shading plainly, so it falls off faster (#482) */
     --todo-chart-text: #ffffff;
     --todo-chart-label-band: rgba(0, 0, 0, 0.5);
     --on-error-color: #ffffff;           /* text on an --error-color background */

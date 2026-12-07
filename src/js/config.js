@@ -17,7 +17,7 @@
 const APP_CONFIG = {
     APP_NAME: 'Astryx',
     APP_TITLE: 'Astryx - Astrophotography Planning Tool',
-    APP_VERSION: '1.116.0',
+    APP_VERSION: '1.117.0',
     DB_NAME: 'astryx-db',
     DB_VERSION: 8,
     TARGET_DATA_PATH: './data/',
@@ -71,8 +71,9 @@ const APP_CONFIG = {
     // date; locations calculated with an earlier one are recalculated at
     // startup (Issue #304: dark hours counted one sample too many; 3, Issue
     // #370: transit scored against solar midnight, not 00:00 on the clock;
-    // 4, Issue #374: minor planets get none, Stars score as single stars)
-    BEST_MONTHS_VERSION: 4,
+    // 4, Issue #374: minor planets get none, Stars score as single stars;
+    // 5, Issue #482: a night the target isn't up in the dark scores nothing)
+    BEST_MONTHS_VERSION: 5,
     // Best Months reports progress and lets the page repaint after this many targets (#318)
     BEST_MONTHS_PROGRESS_EVERY: 100,
     BEST_MONTHS_DAY_SAMPLING_STEP: 3,   // the best month is scored on every third night (#422)
@@ -92,8 +93,20 @@ const APP_CONFIG = {
         'PLNNB': { altitude: 30, transitWeight: 0.60, darkHoursWeight: 0.40 },
         'REFNB': { altitude: 40, transitWeight: 0.70, darkHoursWeight: 0.30 },
         'SNREM': { altitude: 30, transitWeight: 0.55, darkHoursWeight: 0.45 },
-        'STARS': { altitude: 40, transitWeight: 0.75, darkHoursWeight: 0.25 }   // the Exotic catalogue's Stars (Issue #374)
+        'STARS': { altitude: 40, transitWeight: 0.75, darkHoursWeight: 0.25 },  // the Exotic catalogue's Stars (Issue #374)
+        'PLNET': { altitude: 20, transitWeight: 0.60, darkHoursWeight: 0.40 },  // Planets' Year, Mars outward (Issue #483)
+        'MPLAN': { altitude: 30, transitWeight: 0.60, darkHoursWeight: 0.40 }   // Planets' Year (Issue #483)
     },
+    // Planets' Year (Issue #483): how much of a night's score is how close the
+    // object comes (the window's least distance over the night's), by name,
+    // then by type. Mars and the minor planets change most in distance
+    PLANETS_YEAR_DISTANCE_WEIGHT: {
+        'Mars': 0.40, 'Jupiter': 0.15, 'Saturn': 0.10, 'Uranus': 0.05, 'Neptune': 0.05,
+        'MPLAN': 0.40
+    },
+    // Planets' Year: Mercury and Venus score by their height with the Sun this
+    // far down at dusk or dawn, a night lower than minAltitude scoring nothing
+    PLANETS_YEAR_INNER: { planets: ['Mercury', 'Venus'], sunAltitude: -6, minAltitude: 5 },
     BEST_MONTHS_DEFAULT_SCORING: { altitude: 30, transitWeight: 0.60, darkHoursWeight: 0.40 },
     // Types whose catalogue RA/Dec is a placeholder (RA 0h, Dec 0°), not where
     // the object is: minor planets and the major planets move night to night.
@@ -103,7 +116,7 @@ const APP_CONFIG = {
     PLANET_TYPE: 'PLNET',   // the major planets, positioned by astro-planet.js (Issue #464)
     // Minor planet orbits from the Minor Planet Center (Issue #462): a saved
     // orbit is fetched again once it's this old; offline, it's used as it is
-    MINOR_PLANET_ORBIT_CACHE_MS: 24 * 60 * 60 * 1000,
+    MINOR_PLANET_ORBIT_CACHE_MS: 7 * 24 * 60 * 60 * 1000,
     MINOR_PLANET_ORBIT_KEY_PREFIX: 'mpcOrbit:',    // localStorage key, before the designation
     // A view asks again for an orbit whose fetch failed after this long (Issue #462)
     MINOR_PLANET_ORBIT_RETRY_MS: 5 * 60 * 1000,
@@ -161,6 +174,8 @@ const APP_CONFIG = {
     YEARLY_FULL_MOON_ILLUMINATION: 0.90, // Yearly circles a night's Moon this lit (0-1) at its peak (#425)
     YEARLY_MOON_SEPARATION_SCALE_DEG: 30, // Yearly's moon factor: 1 - exp(-separation / this) (#425)
     YEARLY_SCORE_CONTRAST: 0.7,     // Yearly's night score is raised to this power, to spread the shading (#425)
+    TODO_YEAR_SCORE_CONTRAST: 8,    // Year's Best: a month's best-night score is raised to this power for its shading, so the months either side of the best stand apart (#482). A theme can set its own in --todo-year-contrast
+    TODO_YEAR_MIN_OPACITY: 0.04,    // Year's Best: a month shaded fainter than this is left empty, so the background shows through (#482)
     YEARLY_GRAPH_HEIGHT_PX: 310,
     YEARLY_GRAPH_MIN_WIDTH_PX: 400,
     YEARLY_GRAPH_FALLBACK_WIDTH_PX: 1100, // the graph's width while its container has none (hidden) (#425)

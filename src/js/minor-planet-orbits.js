@@ -1,7 +1,7 @@
 /**
  * minor-planet-orbits.js
  * Minor planet orbits from the Minor Planet Center, fetched when a minor
- * planet is looked at and saved for a day (Issue #462). An orbit that can't
+ * planet is looked at and saved for a week (Issue #462). An orbit that can't
  * be refreshed is used as saved, with a note; with none saved, there's no
  * position. Saved in localStorage, which both the web app and the desktop
  * app's webview keep.
@@ -11,7 +11,7 @@
  * command and the web app can't ask at all yet.
  *
  * The views place a target with positionOf, at once from the saved orbit,
- * and call refresh to fetch a missing or day-old one, calculating again
+ * and call refresh to fetch a missing or week-old one, calculating again
  * when it brings a new orbit (Issue #462 step 2).
  */
 
@@ -43,7 +43,7 @@ const MinorPlanetOrbits = {
 
     /**
      * Fetch the orbit of each minor planet among targets that has none saved,
-     * or one a day old, unless its last fetch failed less than
+     * or one a week old, unless its last fetch failed less than
      * APP_CONFIG.MINOR_PLANET_ORBIT_RETRY_MS ago.
      * @param {Object[]} targets - catalogue records, any type
      * @returns {Promise<boolean>} whether a fetch was made, so a view

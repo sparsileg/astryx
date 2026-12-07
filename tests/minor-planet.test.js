@@ -2,7 +2,7 @@
  * minor-planet.test.js
  * Minor planet positions from Minor Planet Center orbits (Issue #462): the
  * Kepler solver, positions against JPL Horizons, the get-orb parser, the
- * one-day orbit cache, and Object Detail.
+ * one-week orbit cache, and Object Detail.
  *
  * fixtures/mpc/ holds get-orb responses, fetched 2026-12-03 with
  *   curl -X GET -H 'Content-Type: application/json' -d '{"desig":"Ceres"}' \
@@ -160,7 +160,7 @@ Object.assign(context, {
     },
 });
 const NOW_MS = Date.parse(NOW);
-const DAY_MS = get(context, 'APP_CONFIG.MINOR_PLANET_ORBIT_CACHE_MS');
+const CACHE_MS = get(context, 'APP_CONFIG.MINOR_PLANET_ORBIT_CACHE_MS');
 const VESTA = { object: 'MP 4', common: 'Vesta', type: 'MPLAN' };
 const KEY = get(context, 'APP_CONFIG.MINOR_PLANET_ORBIT_KEY_PREFIX') + '4';
 const reset = (saved = null) => {
@@ -169,16 +169,16 @@ const reset = (saved = null) => {
     if (saved) storage.set(KEY, JSON.stringify(saved));
 };
 
-test('An orbit saved less than a day ago is used without asking the MPC (Issue #462)', async () => {
-    reset({ orbit: ORBITS.Vesta, fetchedAt: NOW_MS - DAY_MS + 60000 });
+test('An orbit saved less than a week ago is used without asking the MPC (Issue #462)', async () => {
+    reset({ orbit: ORBITS.Vesta, fetchedAt: NOW_MS - CACHE_MS + 60000 });
     const result = await MinorPlanetOrbits.get(VESTA);
     assert.strictEqual(requests.length, 0);
     assert.strictEqual(result.orbit.name, 'Vesta');
     assert.strictEqual(result.note, null);
 });
 
-test('An orbit a day old is fetched again and saved (Issue #462)', async () => {
-    reset({ orbit: { ...ORBITS.Vesta, a: 1 }, fetchedAt: NOW_MS - DAY_MS });
+test('An orbit a week old is fetched again and saved (Issue #462)', async () => {
+    reset({ orbit: { ...ORBITS.Vesta, a: 1 }, fetchedAt: NOW_MS - CACHE_MS });
     answer = RESPONSES.Vesta;
     const result = await MinorPlanetOrbits.get(VESTA);
     assert.strictEqual(JSON.stringify(requests), '[["fetch_mpc_orbit",{"designation":"4"}]]');
@@ -189,14 +189,14 @@ test('An orbit a day old is fetched again and saved (Issue #462)', async () => {
 });
 
 test('Offline, a stale saved orbit is used with a note; with none saved there is no orbit (Issue #462)', async () => {
-    const saved = { orbit: ORBITS.Vesta, fetchedAt: NOW_MS - 3 * DAY_MS };
+    const saved = { orbit: ORBITS.Vesta, fetchedAt: Date.parse('2026-11-23T00:00:00Z') }; // stale: 10 days old
     reset(saved);
     answer = new Error('dns error');
     const stale = await MinorPlanetOrbits.get(VESTA);
     assert.strictEqual(stale.orbit.name, 'Vesta');
     assert.strictEqual(stale.fetchedAt, saved.fetchedAt);
     assert.strictEqual(stale.note,
-        'The Minor Planet Center couldn\'t be reached (dns error): using the orbit saved 2026-11-30 00:00 UTC');
+        'The Minor Planet Center couldn\'t be reached (dns error): using the orbit saved 2026-11-23 00:00 UTC');
 
     reset();
     const none = await MinorPlanetOrbits.get(VESTA);

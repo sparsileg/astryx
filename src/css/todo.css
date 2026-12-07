@@ -147,3 +147,148 @@
 }
 
 /* END OF highlighting pinned targets in the todo lists */
+
+/* Year's Best: each target's best night, month by month (Issue #482) */
+
+.todo-year-chart {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 1rem;
+    overflow-x: auto;
+}
+
+.todo-year-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 4px 3px;
+    color: var(--text-color);
+}
+
+.todo-year-table thead th {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    font-weight: normal;
+    padding-bottom: 0.25rem;
+}
+
+.todo-year-table th.todo-year-now {
+    color: var(--text-color);
+    font-weight: bold;
+}
+
+.todo-year-name {
+    width: 1%; /* as narrow as its names, so the months share the rest */
+    text-align: left;
+    white-space: nowrap;
+    font-weight: normal;
+    padding-right: 0.75rem;
+}
+
+.todo-year-table .todo-year-row {
+    cursor: pointer;
+    background: none; /* not the Flat theme's striped rows: they fill the gaps between months */
+}
+
+.todo-year-row:hover .todo-year-target {
+    text-decoration: underline;
+}
+
+.todo-year-cell {
+    position: relative;
+    min-width: 2rem;
+    height: 1.4rem;
+    box-sizing: border-box; /* the border grows into the cell, not out of it */
+    /* Only a hint of an empty month, not a box to notice; inside it the
+       background shows through */
+    border: 2px solid color-mix(in srgb, var(--border-color) 15%, transparent);
+    border-radius: 4px;
+}
+
+.todo-year-cell:not(.todo-year-best) .todo-year-fill {
+    filter: brightness(0.7);
+}
+
+/* Its opacity, set where it's drawn, is the month's best night */
+.todo-year-fill {
+    position: absolute;
+    inset: 0;
+    border-radius: 3px;
+    background: var(--todo-bar);
+}
+
+/* The best month's ring, drawn inside the cell over its fill, so it
+   never reaches the months either side */
+.todo-year-cell.todo-year-best::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border: 2px solid var(--text-color);
+    border-radius: 3px;
+    pointer-events: none;
+}
+
+/* The designation after a target's common name, quieter */
+.todo-year-designation {
+    color: var(--text-secondary);
+    margin-left: 0.25rem;
+}
+
+.todo-year-chart + .todo-type-card {
+    margin-top: 1rem;
+}
+
+.todo-year-list {
+    width: 100%;
+    border-collapse: collapse;
+    color: var(--text-color);
+}
+
+.todo-year-list th {
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    font-weight: normal;
+    text-align: left;
+    border-bottom: 1px solid var(--border-color);
+    padding: 0.25rem 0.5rem;
+}
+
+.todo-year-list td {
+    padding: 0.3rem 0.5rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.todo-year-season-cell {
+    text-align: center;
+}
+
+.todo-year-in-season {
+    color: var(--success-color);
+    font-weight: bold;
+}
+
+/* Planets' Year (Issue #483): what it shows, its groups, and why an
+   object has no row of months */
+.todo-planets-note {
+    color: var(--text-secondary);
+    margin: 0 0 0.75rem;
+}
+
+.todo-year-table .todo-year-group,
+.todo-year-list .todo-year-group {
+    text-align: left;
+    font-weight: bold;
+    color: var(--text-color);
+    padding-top: 0.75rem;
+}
+
+.todo-year-table tbody:first-of-type .todo-year-group {
+    padding-top: 0.25rem;
+}
+
+.todo-year-missing {
+    color: var(--text-secondary);
+    font-style: italic;
+}
+
+/* END OF Year's Best */

@@ -292,10 +292,144 @@ const BestMonths = {
     },
 
     /**
+     * The nights Planets' Year scores (Issue #483): one every
+     * BEST_MONTHS_DAY_SAMPLING_STEP days for twelve months from the 1st of
+     * startDate's month, real dates, as a planet's year doesn't repeat.
+     * Each has astronomical dusk and dawn, their samples, solar midnight,
+     * and dusk and dawn at PLANETS_YEAR_INNER.sunAltitude for Mercury and
+     * Venus.
+     * @param {Object} location
+     * @param {Date} startDate - any day in the first month
+     * @returns {Object[]} { date, duskJD, dawnJD, samples, midnightJD, eveningJD, morningJD }
+     */
+    buildWindowNights(location, startDate) {
+        const first = new Date(startDate.getFullYear(), startDate.getMonth(), 1, 12);
+        const end = new Date(first.getFullYear(), first.getMonth() + 12, 1, 12);
+        const sunAltitude = APP_CONFIG.PLANETS_YEAR_INNER.sunAltitude;
+        const { latitude, longitude, timezone } = location;
+        const nights = [];
+        for (let date = new Date(first); date < end; date.setDate(date.getDate() + APP_CONFIG.BEST_MONTHS_DAY_SAMPLING_STEP)) {
+            const night = new Date(date);
+            const isDST = SettingsManager.isDSTOnDate(night, location);
+            const duskJD = findAstronomicalDusk(night, latitude, longitude, timezone, isDST);
+            const dawnJD = findNextAstronomicalDawn(night, latitude, longitude, timezone, isDST);
+            nights.push({
+                date: night,
+                duskJD,
+                dawnJD,
+                samples: getNightSamples(duskJD, dawnJD, longitude),
+                midnightJD: findNightSolarMidnight(night, longitude),
+                eveningJD: findDusk(night, latitude, longitude, timezone, isDST, sunAltitude),
+                morningJD: findNextDawn(night, latitude, longitude, timezone, isDST, sunAltitude)
+            });
+        }
+        return nights;
+    },
+
+    /**
+     * A planet's or minor planet's year at a location, night by night on
+     * real dates (Issue #483). Mars outward and the minor planets score as
+     * Best Months scores a night, where the object is that night, with a
+     * term for how close it comes: the window's least distance over the
+     * night's. Mercury and Venus score by their height at dusk or dawn
+     * (PLANETS_YEAR_INNER), against the window's highest.
+     * @param {Object} target - a PLNET or MPLAN catalogue record
+     * @param {Object} location
+     * @param {Function} track - jd => { ra, dec, distance }, from MinorPlanetOrbits.positionOf
+     * @param {Object[]} nights - from buildWindowNights
+     * @returns {Object} { bestIndex, bestDate, distance, altitude, darkHours,
+     *   inner, evening, monthScores }: bestIndex the best night's index in
+     *   nights, null when the object is never up; monthScores the best
+     *   night of each of the twelve months (0-1, the best 1), the first
+     *   month first; altitude (inner) the best night's height at dusk or
+     *   dawn, evening whether it's dusk; darkHours (outer) its hours above
+     *   the altitude in the dark
+     */
+    scoreMovingYear(target, location, track, nights) {
+        const inner = APP_CONFIG.PLANETS_YEAR_INNER.planets.includes(target.object);
+        const firstMonth = nights[0].date.getFullYear() * 12 + nights[0].date.getMonth();
+        const { latitude, longitude } = location;
+
+        // Each night's score, and what the list says about it
+        let nightly;
+        if (inner) {
+            const minAltitude = APP_CONFIG.PLANETS_YEAR_INNER.minAltitude;
+            const heightAt = jd => jd === null ? -90 : getAltitude(jd, track, null, latitude, longitude);
+            const heights = nights.map(night => {
+                const evening = heightAt(night.eveningJD);
+                const morning = heightAt(night.morningJD);
+                return evening >= morning
+                    ? { altitude: evening, evening: true, jd: night.eveningJD }
+                    : { altitude: morning, evening: false, jd: night.morningJD };
+            });
+            const highest = Math.max(...heights.map(h => h.altitude));
+            nightly = heights.map(h => ({ ...h, score: h.altitude >= minAltitude ? h.altitude / highest : 0 }));
+        } else {
+            const typeConfig = this.getTypeConfiguration(target.type);
+            const weights = APP_CONFIG.PLANETS_YEAR_DISTANCE_WEIGHT;
+            const distanceWeight = weights[target.object] ?? weights[target.type] ?? 0;
+            // Placed where it is at solar midnight for the whole night: it
+            // moves too little in a night to change the month, and a fixed
+            // place is many times faster to score
+            const measured = nights.map(night => {
+                const { ra, dec, distance } = track(night.midnightJD);
+                return {
+                    jd: night.midnightJD, ra, dec, distance,
+                    darkHours: getHoursAboveAltitude(night.samples, ra, dec, latitude, typeConfig.altitude).totalHours
+                };
+            });
+            const maxDarkHours = Math.max(...measured.map(n => n.darkHours));
+            const leastDistance = Math.min(...measured.map(n => n.distance));
+            nightly = measured.map((n, i) => {
+                if (n.darkHours <= 0) return { ...n, score: 0 };
+                const transitHour = getTransitHour(nights[i].midnightJD, n.ra, longitude);
+                const timing = this.nightScore(transitHour, n.darkHours, maxDarkHours, typeConfig);
+                return { ...n, score: timing * (1 - distanceWeight) + leastDistance / n.distance * distanceWeight };
+            });
+        }
+
+        const bestScore = Math.max(...nightly.map(n => n.score));
+        if (!(bestScore > 0)) {
+            return { bestIndex: null, bestDate: null, distance: null, altitude: null, darkHours: null, inner, evening: null, monthScores: null };
+        }
+        const bestIndex = nightly.findIndex(n => n.score === bestScore);
+        const monthScores = new Array(12).fill(0);
+        nightly.forEach((n, i) => {
+            const month = nights[i].date.getFullYear() * 12 + nights[i].date.getMonth() - firstMonth;
+            monthScores[month] = Math.max(monthScores[month], n.score / bestScore);
+        });
+        const best = nightly[bestIndex];
+        return {
+            bestIndex,
+            bestDate: nights[bestIndex].date,
+            distance: best.distance ?? track(best.jd).distance,
+            altitude: inner ? best.altitude : null,
+            darkHours: inner ? null : best.darkHours,
+            inner,
+            evening: inner ? best.evening : null,
+            monthScores
+        };
+    },
+
+    /**
      * Calculate best observing month for a single target using weighted scoring
      * Returns: { bestMonth: number|null, peakAltitude: number }
      */
     calculateBestMonth(target, location, twilightCache) {
+        const { bestMonth, peakAltitude } = this.scoreYear(target, location, twilightCache);
+        return { bestMonth, peakAltitude };
+    },
+
+    /**
+     * A target's year at a location, scored night by night as Best Month
+     * scores it. Returns { bestMonth, bestDay, peakAltitude, monthScores }:
+     * bestMonth and bestDay the month and day of the best night (to the
+     * nights sampled), and monthScores each calendar month's best
+     * night (January first), 0 for a month with no night the target is up in
+     * the dark. bestDay and monthScores are null when bestMonth is.
+     * The To Do List's Year's Best draws monthScores (Issue #482).
+     */
+    scoreYear(target, location, twilightCache) {
         const today = new Date();
         const startDate = new Date(today.getFullYear(), 0, 1); // January 1
 
@@ -310,7 +444,9 @@ const BestMonths = {
         if (peakAltitude < altitudeThreshold) {
             return {
                 bestMonth: null,
-                peakAltitude: Math.round(peakAltitude * 10) / 10
+                bestDay: null,
+                peakAltitude: Math.round(peakAltitude * 10) / 10,
+                monthScores: null
             };
         }
 
@@ -327,13 +463,17 @@ const BestMonths = {
         if (maxDarkHours === 0) {
             return {
                 bestMonth: null,
-                peakAltitude: Math.round(peakAltitude * 10) / 10
+                bestDay: null,
+                peakAltitude: Math.round(peakAltitude * 10) / 10,
+                monthScores: null
             };
         }
 
         // Second pass: calculate weighted scores for each day
         let bestScore = -1;
         let bestMonth = null;
+        let bestDay = null;
+        const monthScores = new Array(12).fill(0);
 
         for (let dayOffset = 0; dayOffset < twilightCache.size; dayOffset += APP_CONFIG.BEST_MONTHS_DAY_SAMPLING_STEP) {
             const date = new Date(startDate);
@@ -341,17 +481,24 @@ const BestMonths = {
 
             const transitHour = getTransitHour(twilightCache.get(dayOffset).midnightJD, target.ra, location.longitude);
             const darkHours = this.hoursAboveAltitude(target, location, altitudeThreshold, twilightCache, dayOffset).totalHours;
-            const score = this.nightScore(transitHour, darkHours, maxDarkHours, typeConfig);
+            // A night it isn't up in the dark scores nothing, so the best
+            // month is never one without darkness, such as June in London
+            // (Issue #482)
+            const score = darkHours > 0 ? this.nightScore(transitHour, darkHours, maxDarkHours, typeConfig) : 0;
 
             if (score > bestScore) {
                 bestScore = score;
                 bestMonth = date.getMonth() + 1; // 1-12
+                bestDay = date.getDate();
             }
+            monthScores[date.getMonth()] = Math.max(monthScores[date.getMonth()], score);
         }
 
         return {
             bestMonth: bestMonth,
-            peakAltitude: Math.round(peakAltitude * 10) / 10
+            bestDay: bestDay,
+            peakAltitude: Math.round(peakAltitude * 10) / 10,
+            monthScores: monthScores
         };
     },
 

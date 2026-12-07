@@ -503,6 +503,60 @@ test('Best Months: best month, peak altitude, and visibility window', () => {
     matchSnapshot('best months', results);
 });
 
+test('Year\'s Best: each month\'s best night, with the Best Month the best of them (Issue #482)', () => {
+    for (const site of Object.keys(SITES)) {
+        const loc = location(site);
+        const cache = BestMonths.buildTwilightCache(loc);
+        for (const [name, target] of Object.entries(TARGETS)) {
+            const year = BestMonths.scoreYear(target, loc, cache);
+            assert.strictEqual(year.bestMonth, BestMonths.calculateBestMonth(target, loc, cache).bestMonth, `${site} ${name}`);
+            if (year.bestMonth === null) {
+                assert.strictEqual(year.monthScores, null, `${site} ${name}`);
+                assert.strictEqual(year.bestDay, null, `${site} ${name}`);
+                continue;
+            }
+            assert.ok(year.bestDay >= 1 && year.bestDay <= 31, `${site} ${name}: day ${year.bestDay}`);
+            assert.strictEqual(year.monthScores.length, 12);
+            assert.ok(year.monthScores.every(score => score >= 0 && score <= 1), `${site} ${name}: ${year.monthScores}`);
+            assert.strictEqual(year.monthScores[year.bestMonth - 1], Math.max(...year.monthScores), `${site} ${name}`);
+        }
+    }
+});
+
+test('Best Months: a month with no dark night is never the Best Month, nor scored (Issue #482)', () => {
+    // Helsinki has no astronomical darkness in June; IC 1396 is circumpolar there
+    const loc = location('helsinki');
+    const year = BestMonths.scoreYear(TARGETS.IC1396, loc, BestMonths.buildTwilightCache(loc));
+    assert.strictEqual(year.monthScores[5], 0);
+    assert.notStrictEqual(year.bestMonth, 6);
+});
+
+test('Year\'s Best: months start one before the selected night\'s; windows wrap at New Year (Issue #482)', () => {
+    const viewContext = loadApp(['js/config.js', 'js/todo-view.js'], [], { now: '2026-01-01T12:00:00Z' });
+    const view = get(viewContext, 'ToDoView');
+    view.selectedDate = '2026-12-07';
+    assert.deepStrictEqual(Array.from(view.yearMonths()), [11, 12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    view.selectedDate = '2026-01-15';
+    assert.deepStrictEqual(Array.from(view.yearMonths()), [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    // October to March is stored as 10 to 15
+    assert.strictEqual(view.isInWindow(1, 10, 15), true);
+    assert.strictEqual(view.isInWindow(12, 10, 15), true);
+    assert.strictEqual(view.isInWindow(4, 10, 15), false);
+    assert.strictEqual(view.isInWindow(5, 4, 7), true);
+    assert.strictEqual(view.isInWindow(5, null, null), false);
+    // By best month in the months' order, then the best night's day, then the
+    // better best night, then name; none last
+    const entries = [
+        { target: { object: 'B' }, bestMonth: 1, bestDay: 4, score: 0.5 },
+        { target: { object: 'A' }, bestMonth: null, bestDay: null, score: 0 },
+        { target: { object: 'C' }, bestMonth: 12, bestDay: 28, score: 0.4 },
+        { target: { object: 'D' }, bestMonth: 1, bestDay: 19, score: 0.9 },
+        { target: { object: 'E' }, bestMonth: 1, bestDay: 4, score: 0.8 },
+    ];
+    const order = view.sortByYearMonth(entries, [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]).map(e => e.target.object);
+    assert.deepStrictEqual(order, ['C', 'E', 'B', 'D', 'A']);
+});
+
 test('Best Month and the Yearly score don\'t depend on the time zone or DST: one site, three zones (Issue #370)', () => {
     // Home's coordinates on New York's clock with DST, on Chicago's, and on UTC with no DST
     const zones = [
@@ -715,4 +769,77 @@ test('Sequence Planner: shares adding up to more than 100% never plan past the s
     const planned = SeqPlan.calculateExposureCounts([target('M 31', 51), target('M 45', 69)], session);
     assert.strictEqual(planned[1].imagingEndJD, session.sessionEndJD);
     assert.ok(Math.abs(planned[1].allocatedMinutes - 0.49 * 600) < 1e-6, `${planned[1].allocatedMinutes} min`);
+});
+
+// Planets' Year (Issue #483): each planet's best night against where the
+// app's own positions put its opposition or greatest elongation
+const { getTargetPosition, getSunPosition } = get(context, '({ getTargetPosition, getSunPosition })');
+const PLANETS_YEAR_START = new Date(2026, 10, 1); // Nov 2026 - Oct 2027
+
+/** The angle between two { ra (hours), dec (degrees) }, in degrees */
+const separation = (a, b) => {
+    const rad = Math.PI / 180;
+    const cos = Math.sin(a.dec * rad) * Math.sin(b.dec * rad) +
+        Math.cos(a.dec * rad) * Math.cos(b.dec * rad) * Math.cos((a.ra - b.ra) * 15 * rad);
+    return Math.acos(Math.min(1, cos)) / rad;
+};
+
+/** A planet's elongation from the Sun each day of the nights' months, at solar midnight */
+function dailyElongations(track, nights) {
+    const first = nights[0].midnightJD;
+    const last = nights[nights.length - 1].midnightJD;
+    const days = [];
+    for (let jd = first; jd <= last; jd += 1) days.push({ jd, elongation: separation(track(jd), getSunPosition(jd)) });
+    return days;
+}
+
+const dateJD = date => date.getTime() / 86400000 + 2440587.5;
+
+for (const site of ['home', 'london', 'capeTown']) {
+    const loc = location(site);
+    const nights = BestMonths.buildWindowNights(loc, PLANETS_YEAR_START);
+
+    test(`Planets' Year at ${site}: Mars outward are best within 15 days of opposition (Issue #483)`, () => {
+        for (const name of ['Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune']) {
+            const target = { object: name, type: 'PLNET' };
+            const track = getTargetPosition(target, loc).ra;
+            const result = BestMonths.scoreMovingYear(target, loc, track, nights);
+            const opposition = dailyElongations(track, nights).reduce((a, b) => (b.elongation > a.elongation ? b : a));
+            assert.ok(opposition.elongation > 170, `${name}: an opposition in the window (${opposition.elongation.toFixed(0)}°)`);
+            const daysOff = Math.abs(dateJD(result.bestDate) - opposition.jd);
+            assert.ok(daysOff <= 15, `${name}: best ${result.bestDate.toDateString()}, ${daysOff.toFixed(0)} days from opposition`);
+            assert.strictEqual(Math.max(...result.monthScores), 1);
+        }
+    });
+
+    // Highest at dusk or dawn isn't always at greatest elongation: the
+    // ecliptic's angle to the horizon changes over the weeks, and Venus's
+    // elongation stays near its greatest for weeks, so it gets longer
+    test(`Planets' Year at ${site}: Mercury and Venus are best near a greatest elongation (Issue #483)`, () => {
+        for (const [name, tolerance] of [['Mercury', 20], ['Venus', 45]]) {
+            const target = { object: name, type: 'PLNET' };
+            const track = getTargetPosition(target, loc).ra;
+            const result = BestMonths.scoreMovingYear(target, loc, track, nights);
+            assert.strictEqual(result.inner, true);
+            const days = dailyElongations(track, nights);
+            const greatest = days.filter((d, i) => i > 0 && i < days.length - 1 &&
+                d.elongation >= days[i - 1].elongation && d.elongation >= days[i + 1].elongation);
+            assert.ok(greatest.length > 0, `${name}: a greatest elongation in the window`);
+            const daysOff = Math.min(...greatest.map(d => Math.abs(dateJD(result.bestDate) - d.jd)));
+            assert.ok(daysOff <= tolerance, `${name}: best ${result.bestDate.toDateString()}, ${daysOff.toFixed(0)} days from a greatest elongation`);
+            assert.ok(result.altitude >= APP_CONFIG.PLANETS_YEAR_INNER.minAltitude);
+        }
+    });
+}
+
+test('Planets\' Year scores twelve months of real dates, the next year\'s too (Issue #483)', () => {
+    const nights = BestMonths.buildWindowNights(location('home'), new Date(2026, 10, 20));
+    assert.strictEqual(nights[0].date.getMonth(), 10);
+    assert.strictEqual(nights[0].date.getDate(), 1);
+    const last = nights[nights.length - 1].date;
+    assert.deepStrictEqual([last.getFullYear(), last.getMonth()], [2027, 9]);
+    const target = { object: 'Jupiter', type: 'PLNET' };
+    const result = BestMonths.scoreMovingYear(target, location('home'), getTargetPosition(target, location('home')).ra, nights);
+    assert.strictEqual(result.monthScores.length, 12);
+    assert.strictEqual(result.bestDate.getFullYear(), 2027);
 });

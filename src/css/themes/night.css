@@ -103,6 +103,7 @@
        dark red bars so the dim red text on them reads */
     --todo-bar: #661a1a;
     --todo-bar-pinned: #883322;
+    --todo-year-contrast: 8;       /* Year's Best and Planets' Year shading falloff (#482) */
     --todo-chart-text: #cc5555;
     --todo-chart-label-band: rgba(0, 0, 0, 0.5);
     --on-error-color: #000000;           /* text on an --error-color background */

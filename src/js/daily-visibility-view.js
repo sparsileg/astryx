@@ -432,7 +432,7 @@ const DailyVisibilityView = {
     performAnalysis(data) {
         const messageDiv = document.getElementById('daily-visibility-message');
 
-        // A minor planet's orbit is fetched when missing or a day old, and
+        // A minor planet's orbit is fetched when missing or a week old, and
         // the night worked out again with it (Issue #462)
         if (data.target) {
             MinorPlanetOrbits.refresh([data.target]).then(changed => {

@@ -161,7 +161,7 @@ const YearlyObservabilityView = {
             return;
         }
 
-        // A minor planet's orbit is fetched when missing or a day old, and
+        // A minor planet's orbit is fetched when missing or a week old, and
         // the year worked out again with it; till then the graph says why
         // there's none (Issue #462)
         const target = this.currentTarget;
