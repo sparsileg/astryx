@@ -3,12 +3,14 @@
  * A target known by several names (Issue #424): the To Do-scope search
  * matches as the catalogue search does, and Object Detail's Pin and To Do
  * buttons see a pin or To Do entry made under any of the target's names,
- * as the result badges do.
+ * as the result badges do. A search lists the matches that pass the
+ * filters and counts the rest (Issue #478).
  */
 
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { loadApp, get } = require('./lib/app-context');
+const { catalogues } = require('./lib/catalogues');
 
 const context = loadApp([
     'js/config.js',
@@ -22,12 +24,13 @@ const context = loadApp([
 const { DataManager, ToDoManager, VisibilityTargets, TargetFilter, UIManager } =
     get(context, '({ DataManager, ToDoManager, VisibilityTargets, TargetFilter, UIManager })');
 
-const M31 = { object: 'M 31', common: 'Andromeda Galaxy', other: 'NGC 224', catalogue: 'Messier' };
-const M33 = { object: 'M 33', common: 'Triangulum Galaxy', other: 'NGC 598', catalogue: 'Messier' };
-const C9 = { object: 'C 9', common: 'Cave Nebula', other: 'Sh 2-155', catalogue: 'Caldwell', ra: 22.95, dec: 62.6 };
-const C60 = { object: 'C 60', common: 'The Antennae', other: 'NGC 4038, ESO 572-47', catalogue: 'Caldwell' };
-const NGC4038 = { object: 'NGC 4038', common: 'Antennae Galaxies', other: 'ESO 572-47, C 60', catalogue: 'NGC' };
+const M31 = { object: 'M 31', common: 'Andromeda Galaxy', other: 'NGC 224', catalogue: 'Messier', type: 'GALXY', size_max: 178, mag: 3.4 };
+const M33 = { object: 'M 33', common: 'Triangulum Galaxy', other: 'NGC 598', catalogue: 'Messier', type: 'GALXY', size_max: 62, mag: 5.7 };
+const C9 = { object: 'C 9', common: 'Cave Nebula', other: 'Sh 2-155', catalogue: 'Caldwell', type: 'BRTNB', ra: 22.95, dec: 62.6 };
+const C60 = { object: 'C 60', common: 'The Antennae', other: 'NGC 4038, ESO 572-47', catalogue: 'Caldwell', type: 'GALXY' };
+const NGC4038 = { object: 'NGC 4038', common: 'Antennae Galaxies', other: 'ESO 572-47, C 60', catalogue: 'NGC', type: 'GALXY' };
 DataManager.targetDatabase = [M31, M33, C9, C60, NGC4038];
+DataManager.setTargetMeta({ catalogues, renames: {} });
 
 // Every write the buttons make, in place of the database
 const writes = [];
@@ -44,8 +47,19 @@ Object.assign(UIManager, { showToast: () => {}, markDataChanged: () => {} });
 Object.assign(VisibilityTargets, { updatePinnedDisplay: () => {} });
 Object.assign(TargetFilter, { refreshResultBadges: () => {} });
 
+// Filters that let every target through: every catalogue and type, no limits
+function openFilters() {
+    const filters = TargetFilter.filters;
+    filters.catalog.values = new Set(DataManager.targetDatabase.map(t => t.catalogue));
+    filters.type.values = new Set(DataManager.targetDatabase.map(t => t.type));
+    filters.month.value = null;
+    filters.size.value = null;
+    filters.magnitude.value = null;
+}
+
 test('With To Do scope, a search matches as the catalogue search does, kept to the list (Issue #424)', () => {
     let shown;
+    openFilters();
     context.document = { querySelector: () => ({ value: 'todo' }) };
     TargetFilter.displayFilterResults = results => { shown = [...results].map(t => t.object); };
     ToDoManager.toDoList = [{ targetId: 'M 31' }];
@@ -57,6 +71,7 @@ test('With To Do scope, a search matches as the catalogue search does, kept to t
 
 test('With To Do scope, a target listed under one name is found under its others (Issue #424)', () => {
     let shown;
+    openFilters();
     context.document = { querySelector: () => ({ value: 'todo' }) };
     TargetFilter.displayFilterResults = results => { shown = [...results].map(t => t.object).sort(); };
     ToDoManager.toDoList = [{ targetId: 'C 60' }];
@@ -66,6 +81,36 @@ test('With To Do scope, a target listed under one name is found under its others
     assert.deepStrictEqual(shown, ['NGC 4038']);
     VisibilityTargets.search('antennae');
     assert.deepStrictEqual(shown, ['C 60', 'NGC 4038']);
+});
+
+test('A search lists the matches that pass the filters and counts those the limits leave out (Issue #478)', () => {
+    let shown, hidden;
+    openFilters();
+    context.document = { querySelector: () => ({ value: 'all' }) };
+    TargetFilter.displayFilterResults = (results, preserveOrder, hiddenMatches) => {
+        shown = [...results].map(t => t.object).sort();
+        hidden = hiddenMatches;
+    };
+    VisibilityTargets.search('galax');
+    assert.deepStrictEqual([shown, hidden], [['M 31', 'M 33', 'NGC 4038'], 0]);
+
+    TargetFilter.filters.catalog.values = new Set(['Messier']);
+    VisibilityTargets.search('galax');
+    assert.deepStrictEqual([shown, hidden], [['M 31', 'M 33'], 0], 'NGC 4038 is outside the catalogs, not counted');
+
+    TargetFilter.filters.magnitude.value = 5;
+    VisibilityTargets.search('galax');
+    assert.deepStrictEqual([shown, hidden], [['M 31'], 1], 'M 33 is fainter than the limit');
+
+    TargetFilter.filters.magnitude.value = null;
+    TargetFilter.filters.size.value = 100;
+    VisibilityTargets.search('galax');
+    assert.deepStrictEqual([shown, hidden], [['M 31'], 1], 'M 33 is smaller than the limit');
+
+    TargetFilter.filters.type.values = new Set(['BRTNB']);
+    VisibilityTargets.search('galax');
+    assert.deepStrictEqual([shown, hidden], [[], 0], 'outside the types, not counted');
+    openFilters();
 });
 
 test('Object Detail\'s Pin and To Do buttons find an entry made under another of the target\'s names (Issue #424)', async () => {

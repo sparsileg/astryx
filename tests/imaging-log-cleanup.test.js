@@ -9,6 +9,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { loadApp, get } = require('./lib/app-context');
+const { catalogueForPrefix } = require('./lib/catalogues');
 
 const context = loadApp(['js/config.js', 'js/imaging-log-manager.js', 'js/imaging-log-view.js']);
 const { ImagingLogManager, ImagingLogView } = get(context, '({ ImagingLogManager, ImagingLogView })');
@@ -21,7 +22,7 @@ const TARGETS = {
     'M 45': { object: 'M 45', catalogue: 'Messier', other: 'Mel 22, Cr 42' },
     'IC 1805': { object: 'IC 1805', catalogue: 'IC', other: 'Mel 15, Cr 26, Sh2-190' },
 };
-context.DataManager = { getTarget: name => TARGETS[name] };
+context.DataManager = { getTarget: name => TARGETS[name], catalogueForPrefix };
 
 const projects = designations => designations.map((d, i) => ({ id: i, status: 'Completed', targetDesignations: d }));
 

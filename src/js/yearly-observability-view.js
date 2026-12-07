@@ -35,7 +35,7 @@ const YearlyObservabilityView = {
                 VisibilityTargets.loadLastTarget();
             }
             if (typeof VisibilityTargets !== 'undefined' && !VisibilityTargets.currentTarget) {
-                const defaultTarget = DataManager.getTargets().find(t => t.object === APP_CONFIG.DEFAULT_TARGET);
+                const defaultTarget = DataManager.getTarget(APP_CONFIG.DEFAULT_TARGET);
                 // Through setCurrentTarget, so this view holds it too (Issue #333)
                 if (defaultTarget) VisibilityTargets.setCurrentTarget(defaultTarget);
             }

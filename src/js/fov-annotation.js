@@ -81,21 +81,25 @@ const FOVAnnotation = {
         },
 
         /**
-         * Group entries that are one object
+         * Group entries that are one object: twins in the target database
+         * (Issue #477) that are drawn at the same place
          * @param {Object[]} targets - catalogue records
          * @returns {Object[][]} groups, in the order their first entry came
          */
         mergeDuplicates(targets) {
-            const byName = new Map(targets.map(t => [t.object, t]));
             const root = new Map(targets.map(t => [t.object, t.object]));
             const find = name => {
                 while (root.get(name) !== name) name = root.get(name);
                 return name;
             };
+            const twins = new Map();
             for (const target of targets) {
-                for (const alias of (target.other ?? '').split(',')) {
-                    const twin = byName.get(alias.trim());
-                    if (!twin || twin === target) continue;
+                const key = DataManager.twinKey(target);
+                twins.set(key, [...(twins.get(key) ?? []), target]);
+            }
+            for (const target of targets) {
+                for (const twin of twins.get(DataManager.twinKey(target))) {
+                    if (twin === target) continue;
                     const apartArcmin = getAngularSeparation(target.ra, target.dec, twin.ra, twin.dec) * 60;
                     if (apartArcmin <= APP_CONFIG.FOV_ANNOTATION_DUPLICATE_ARCMIN) {
                         root.set(find(twin.object), find(target.object));

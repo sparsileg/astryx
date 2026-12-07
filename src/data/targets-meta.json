@@ -1,24 +1,131 @@
 {
-    "format": 2,
-    "filename": "astryx-targets-1796534818.csv",
-    "version": 1796534818,
-    "count": 14134,
-    "generated": "2026-12-06 05:26:58 UTC",
-    "catalogues": {
-        "NGC": 8221,
-        "IC": 4730,
-        "Sharpless": 313,
-        "Barnard": 169,
-        "vdB": 157,
-        "LDN": 127,
-        "Messier": 110,
-        "Caldwell": 109,
-        "Abell": 108,
-        "Extra": 44,
-        "Arp": 18,
-        "Minor Planet": 17,
-        "Planet": 7,
-        "Exotic": 4
+    "format": 3,
+    "filename": "astryx-targets-1796614669.csv",
+    "version": 1796614669,
+    "count": 14233,
+    "generated": "2026-12-07 03:37:49 UTC",
+    "catalogues": [
+        {
+            "name": "Messier",
+            "prefixes": [
+                "M"
+            ],
+            "rank": 1,
+            "count": 110
+        },
+        {
+            "name": "NGC",
+            "prefixes": [
+                "NGC"
+            ],
+            "rank": 2,
+            "count": 8221
+        },
+        {
+            "name": "IC",
+            "prefixes": [
+                "IC"
+            ],
+            "rank": 3,
+            "count": 4730
+        },
+        {
+            "name": "Sharpless",
+            "prefixes": [
+                "Sh"
+            ],
+            "rank": 4,
+            "count": 313
+        },
+        {
+            "name": "Caldwell",
+            "prefixes": [
+                "C"
+            ],
+            "rank": 5,
+            "count": 109
+        },
+        {
+            "name": "Barnard",
+            "prefixes": [
+                "B"
+            ],
+            "rank": 6,
+            "count": 169
+        },
+        {
+            "name": "Arp",
+            "prefixes": [
+                "Arp"
+            ],
+            "rank": 7,
+            "count": 18
+        },
+        {
+            "name": "Abell",
+            "prefixes": [
+                "Abell"
+            ],
+            "rank": 8,
+            "count": 108
+        },
+        {
+            "name": "vdB",
+            "prefixes": [
+                "vdB"
+            ],
+            "rank": 9,
+            "count": 157
+        },
+        {
+            "name": "LDN",
+            "prefixes": [
+                "LDN"
+            ],
+            "rank": null,
+            "count": 127
+        },
+        {
+            "name": "SNR",
+            "prefixes": [
+                "SNR"
+            ],
+            "rank": null,
+            "count": 96
+        },
+        {
+            "name": "Extra",
+            "prefixes": [
+                "Ou",
+                "Pal",
+                "RCW"
+            ],
+            "rank": null,
+            "count": 49
+        },
+        {
+            "name": "Minor Planet",
+            "prefixes": [
+                "MP"
+            ],
+            "rank": null,
+            "count": 17
+        },
+        {
+            "name": "Planet",
+            "prefixes": [],
+            "rank": null,
+            "count": 7
+        },
+        {
+            "name": "Exotic",
+            "prefixes": [],
+            "rank": null,
+            "count": 2
+        }
+    ],
+    "renames": {
+        "SNR G179.+02.6": "SNR G179.0+02.6"
     },
     "sources": {
         "openngc": "v20231203",
@@ -26,6 +133,7 @@
         "sac": "8.1 (2010-03-22)",
         "vdb": "VizieR 2022-11-13",
         "magakian": "VizieR 2006-02-20",
-        "constellation_bounds": "VizieR 2026-06-05"
+        "constellation_bounds": "VizieR 2026-06-05",
+        "green": "2024 October version"
     }
 }

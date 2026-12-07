@@ -95,6 +95,12 @@ CREATE TABLE IF NOT EXISTS targets (
 pub const ADD_TARGETS_POS_ANGLE: &str = "
 ALTER TABLE targets ADD COLUMN pos_angle REAL;";
 
+// The target's group of twins (the same object under several names), named
+// after one member; NULL or empty when it has none (Issue #477). GROUP is an
+// SQL keyword, hence the column's name.
+pub const ADD_TARGETS_OBJECT_GROUP: &str = "
+ALTER TABLE targets ADD COLUMN object_group TEXT;";
+
 pub const CREATE_TARGETS_IDX_CATALOGUE: &str = "
 CREATE INDEX IF NOT EXISTS idx_targets_catalogue ON targets(catalogue);";
 

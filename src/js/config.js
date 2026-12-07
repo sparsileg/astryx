@@ -17,7 +17,7 @@
 const APP_CONFIG = {
     APP_NAME: 'Astryx',
     APP_TITLE: 'Astryx - Astrophotography Planning Tool',
-    APP_VERSION: '1.113.0',
+    APP_VERSION: '1.116.0',
     DB_NAME: 'astryx-db',
     DB_VERSION: 8,
     TARGET_DATA_PATH: './data/',
@@ -27,8 +27,9 @@ const APP_CONFIG = {
     TARGET_DOWNLOAD_TIMEOUT_MS: 60000,
     TARGET_UPDATE_RELOAD_DELAY_MS: 1500, // time to read the "reloading" toast
     // The targets-meta.json "format" this version reads; files from before the field are format 1 (Issue #344).
-    // Format 2 adds Pos_angle, which desktop stores from schema 3 on (Issue #467)
-    TARGET_DATA_FORMAT: 2,
+    // Format 2 adds Pos_angle, which desktop stores from schema 3 on (Issue #467).
+    // Format 3 adds Group, each target's group of twins, stored from schema 4 on (Issue #477)
+    TARGET_DATA_FORMAT: 3,
     // Served from astryx.tools rather than bundled, so it updates without an app release (issue #278)
     USER_GUIDE_URL: 'https://astryx.tools/astryx_assets/astryx-guide.pdf',
     DEFAULT_THEME: 'dark',
@@ -303,6 +304,7 @@ const APP_CONFIG = {
     FILTER_MAX_TOTAL_RESULTS: 20000,
     FILTER_RANDOMIZE_RESULTS: true,
     FILTER_MAX_IMAGING_PROGRAM_TARGETS: 199,
+    TARGET_SEARCH_MIN_CHARS: 2, // Target Selection searches by name from this many characters (#478)
     SEARCH_DEBOUNCE_MS: 300, // wait after the last keystroke in a search box before searching (#314, #334)
     PROJECT_TARGET_SEARCH_LIMIT: 10, // matches listed under the project dialog's target search (#314)
     PROJECT_HIGHLIGHT_MS: 1500, // how long a project card stays highlighted after a report link opens it (#355)
@@ -465,10 +467,6 @@ const APP_CONFIG = {
             { name: 'China-VO', url: 'https://hips.china-vo.org/m/CDS_P_DSS2_color' }
         ]
     },
-
-    // Preferred catalog order for deduplication (Issue #54). A catalogue not
-    // listed ranks last, so a new catalogue in the data goes here to rank higher (#424)
-    CATALOG_PREFERENCE: ['Messier','NGC','IC','Sharpless','Caldwell','Barnard','Arp','Abell','vdB'],
 
     // To Do List chart altitude graph (Issue #147)
     TODO_ALTITUDE_SAMPLE_POINTS: 24,     // number of samples across dusk-dawn window
@@ -823,26 +821,6 @@ const OBJECT_TYPES = {
     'SNREM': 'Supernova remnant'
 };
 
-
-/**
- * Catalog abbreviation to full name
- */
-const CATALOG_MAP = {
-    'Abell': 'Abell',
-    'Arp': 'Arp',
-    'B': 'Barnard',
-    'C': 'Caldwell',
-    'IC': 'IC',
-    'LDN': 'LDN',
-    'M': 'Messier',
-    'MP': 'Minor Planet',
-    'NGC': 'NGC',
-    'Ou': 'Extra',
-    'Pal': 'Extra',
-    'RCW': 'Extra',
-    'Sh': 'Sharpless',
-    'vdB': 'vdB'
-};
 
 /**
  * Lightweight debug logger (Issue #177).

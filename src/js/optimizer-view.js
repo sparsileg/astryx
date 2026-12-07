@@ -747,7 +747,7 @@ const OptimizerView = {
         // Pin combo targets
         let pinnedCount = 0;
         for (const candidate of combo.targets) {
-            const target = DataManager.getTargets().find(t => t.object === candidate.id);
+            const target = DataManager.getTarget(candidate.id);
             if (!target) continue;
             await DataManager.pinTarget(DataManager.pinnedRecord(target));
             pinnedCount++;
@@ -775,7 +775,7 @@ const OptimizerView = {
         const candidate = this.currentResults[index];
         if (!candidate) return;
 
-        const target = DataManager.getTargets().find(t => t.object === candidate.id);
+        const target = DataManager.getTarget(candidate.id);
         if (!target) {
             UIManager.showToast('Target not found', 'error');
             return;
@@ -802,7 +802,7 @@ const OptimizerView = {
         if (!candidate) return;
 
         // Find full target object from DataManager
-        const target = DataManager.getTargets().find(t => t.object === candidate.id);
+        const target = DataManager.getTarget(candidate.id);
         if (!target) {
             UIManager.showToast('Target not found', 'error');
             return;

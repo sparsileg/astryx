@@ -266,7 +266,7 @@ async function openViewfinder(page, target) {
     await page.click('[data-tab="sensors"]');
     await saveSensor(page, 'Test Sensor', 4144);
     await page.click('#modal-close');
-    await page.evaluate(n => VisibilityTargets.changeCurrentTarget(DataManager.searchTargets(n)[0]), target);
+    await page.evaluate(n => VisibilityTargets.changeCurrentTarget(DataManager.getTarget(n)), target);
     await openView(page, 'fov');
     await pickDropdown(page, 'fov-telescope', 'Test Refractor');
     await pickDropdown(page, 'fov-sensor', 'Test Sensor');
@@ -287,7 +287,7 @@ async function serveRemoteTargets(page, { meta = {}, csv } = {}) {
     const bundled = JSON.parse(fs.readFileSync('src/data/targets-meta.json', 'utf8'));
     const lines = fs.readFileSync(`src/data/${bundled.filename}`, 'utf8').split(/\r?\n/);
     const body = csv ?? lines.slice(0, REMOTE_COUNT + 1).join('\n') + '\n';
-    const remote = { format: 1, filename: 'astryx-targets-test.csv', version: bundled.version + 1, count: REMOTE_COUNT, ...meta };
+    const remote = { format: bundled.format, filename: 'astryx-targets-test.csv', version: bundled.version + 1, count: REMOTE_COUNT, ...meta };
     page.remoteRequests = [];
     await page.route(`${REMOTE_DATA}**`, route => {
         const url = route.request().url();
@@ -673,6 +673,45 @@ const CHECKS = [
             assert.ok(await page.isHidden('#send-to-optimizer-btn'), 'Send to Optimizer hidden');
             assert.ok(await page.isHidden('#create-imaging-program-btn'), 'Create Imaging Program hidden');
             assert.strictEqual(await page.evaluate(() => TargetFilter.allResults.length), 0, 'previous results kept');
+        },
+    },
+    {
+        issue: 478, name: 'Target Selection: a name search keeps the filters and lists the matches within them; Show all lifts the limits and keeps the catalogs and types',
+        run: async page => {
+            const crab = ['M 1', 'NGC 1952', 'SNR G184.6-05.8', 'Sh 2-244'];
+            const shown = () => page.evaluate(() => TargetFilter.allResults.map(t => t.object).sort());
+            const settle = async () => page.waitForTimeout(await page.evaluate(() => APP_CONFIG.SEARCH_DEBOUNCE_MS) + SETTLE_MS);
+            await openView(page, 'target-select');
+            await page.click('#target-filter-catalog-trigger');
+            assert.ok(await page.$eval('#target-filter-catalog-menu', m => m.scrollHeight <= m.clientHeight),
+                'every catalog, vdB included, shows without scrolling');
+            await page.click('#catalog-select-none');
+            for (const catalogue of ['Messier', 'NGC', 'Sharpless', 'SNR']) await page.check(`#catalog-${catalogue}`);
+            await page.keyboard.press('Escape');
+            await page.click('#target-filter-type-trigger');
+            await page.click('#type-select-none');
+            await page.check('#type-SNREM');
+            await page.keyboard.press('Escape');
+
+            await page.fill('#target-name', 'crab');
+            await settle();
+            assert.deepStrictEqual(await shown(), crab, 'every Crab twin within the filters');
+            assert.ok(await page.isChecked('#catalog-Messier') && !(await page.isChecked('#catalog-Caldwell')), 'the filters kept');
+            assert.ok(await page.isHidden('#target-filter-hidden-matches'), 'nothing hidden');
+
+            await page.fill('#target-filter-magnitude', '8');
+            await settle();
+            assert.deepStrictEqual(await shown(), ['Sh 2-244'], 'the search ran again within the limit');
+            assert.strictEqual(await page.inputValue('#target-name'), 'crab', 'the search box kept');
+            assert.strictEqual(await page.textContent('#target-filter-hidden-count'), '3 more matches outside the limits');
+
+            await page.click('#target-filter-show-all-btn');
+            await settle();
+            assert.deepStrictEqual(await shown(), crab, 'Show all lists them');
+            assert.strictEqual(await page.inputValue('#target-filter-magnitude'), '', 'no magnitude limit');
+            assert.ok(await page.isChecked('#catalog-Messier') && !(await page.isChecked('#catalog-Caldwell')), 'the catalogs kept');
+            assert.ok(await page.isChecked('#type-SNREM') && !(await page.isChecked('#type-GALXY')), 'the types kept');
+            assert.ok(await page.isHidden('#target-filter-hidden-matches'));
         },
     },
     {
@@ -1086,7 +1125,8 @@ const CHECKS = [
             await serveRemoteTargets(page, { meta: { version: Number(before.version) } });
             assert.strictEqual(await offerRemoteUpdate(page), false, 'same version');
             await page.unroute(`${REMOTE_DATA}**`);
-            await serveRemoteTargets(page, { meta: { format: 2 } });
+            const { format } = JSON.parse(fs.readFileSync('src/data/targets-meta.json', 'utf8'));
+            await serveRemoteTargets(page, { meta: { format: format + 1 } });
             assert.strictEqual(await offerRemoteUpdate(page), false, 'unknown format');
             assert.deepStrictEqual(page.dialogs, [], 'no question asked');
             assert.deepStrictEqual(await targetState(page), before);
@@ -1171,10 +1211,14 @@ const CHECKS = [
                 sidebar: document.getElementById('app-version').textContent,
                 version: APP_CONFIG.APP_VERSION,
                 dbVersion: APP_CONFIG.DB_VERSION,
+                targets: DataManager.targetDatabase.length,
             }));
             assert.strictEqual(about.app, about.version);
             assert.strictEqual(about.schema, `${about.dbVersion} (web)`);
-            assert.strictEqual(about.sidebar, `v${about.app} d${about.dbVersion} t${about.target}`);
+            // About adds the number of targets loaded (v1.113.0)
+            const [target, count] = about.target.match(/^(\S+) \((.+) targets\)$/).slice(1);
+            assert.strictEqual(count, about.targets.toLocaleString('en-US'));
+            assert.strictEqual(about.sidebar, `v${about.app} d${about.dbVersion} t${target}`);
             assert.ok(!about.folderShown, 'database folder hidden on the web');
         },
     },

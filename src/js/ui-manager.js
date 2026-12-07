@@ -1637,7 +1637,7 @@ const UIManager = {
         });
 
         // Fetch fresh target from DataManager to ensure we have latest bestMonth data
-        const freshTarget = DataManager.getTargets().find(t => t.object === target.object);
+        const freshTarget = DataManager.getTarget(target.object);
 
         // Populate target details with fresh data
         this.populateObjectDetail(freshTarget || target, document.getElementById('modal-body'));
@@ -2075,7 +2075,7 @@ const UIManager = {
         }
         if (!VisibilityTargets.currentTarget) {
             // Fall back to default target
-            const defaultTarget = DataManager.getTargets().find(t => t.object === APP_CONFIG.DEFAULT_TARGET);
+            const defaultTarget = DataManager.getTarget(APP_CONFIG.DEFAULT_TARGET);
             // Through setCurrentTarget, so every view holds it (Issue #333)
             if (defaultTarget) VisibilityTargets.setCurrentTarget(defaultTarget);
         }
@@ -2119,7 +2119,7 @@ const UIManager = {
             VisibilityTargets.loadLastTarget();
         }
         if (!VisibilityTargets.currentTarget) {
-            const defaultTarget = DataManager.getTargets().find(t => t.object === APP_CONFIG.DEFAULT_TARGET);
+            const defaultTarget = DataManager.getTarget(APP_CONFIG.DEFAULT_TARGET);
             // Through setCurrentTarget, so every view holds it (Issue #333)
             if (defaultTarget) VisibilityTargets.setCurrentTarget(defaultTarget);
         }

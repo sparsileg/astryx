@@ -38,9 +38,19 @@ const ToDoManager = {
      * @returns {Array} Array of target objects
      */
     getToDoTargets() {
-        const targetIds = this.getToDoTargetIds();
-        const allTargets = DataManager.getTargets();
-        return allTargets.filter(target => targetIds.includes(target.object));
+        // An entry saved under a target's former name lists the target (Issue #477)
+        const names = new Set(this.getToDoTargetIds().map(id => DataManager.currentTargetName(id)));
+        return DataManager.getTargets().filter(target => names.has(target.object));
+    },
+
+    /**
+     * The To Do entry for a target, saved under this name or, for a target
+     * renamed since, under its former one (Issue #477)
+     * @param {string} targetId - Target identifier
+     */
+    toDoEntry(targetId) {
+        const name = DataManager.currentTargetName(targetId);
+        return this.toDoList.find(entry => DataManager.currentTargetName(entry.targetId) === name);
     },
 
     /**
@@ -49,7 +59,7 @@ const ToDoManager = {
      * @returns {boolean}
      */
     isInToDoList(targetId) {
-        return this.toDoList.some(entry => entry.targetId === targetId);
+        return this.toDoEntry(targetId) !== undefined;
     },
 
     /**
@@ -84,12 +94,13 @@ const ToDoManager = {
      * @param {string} targetId - Target identifier
      */
     async removeFromToDoList(targetId) {
-        if (!this.isInToDoList(targetId)) {
+        const saved = this.toDoEntry(targetId)?.targetId;
+        if (saved === undefined) {
             return;
         }
 
-        await DBManager.delete(APP_CONFIG.STORES.TODO_TARGETS, targetId);
-        this.toDoList = this.toDoList.filter(entry => entry.targetId !== targetId);
+        await DBManager.delete(APP_CONFIG.STORES.TODO_TARGETS, saved);
+        this.toDoList = this.toDoList.filter(entry => entry.targetId !== saved);
 
         // Dispatch event
         document.dispatchEvent(new CustomEvent('todo-list-updated'));

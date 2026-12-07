@@ -9,6 +9,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { loadApp, get } = require('./lib/app-context');
+const { catalogueForPrefix } = require('./lib/catalogues');
 
 const context = loadApp(['js/config.js', 'js/imaging-log-manager.js', 'js/imaging-log-view.js']);
 const { APP_CONFIG, ImagingLogManager, ImagingLogView } = get(context, '({ APP_CONFIG, ImagingLogManager, ImagingLogView })');
@@ -27,7 +28,7 @@ context.DBManager = {
     getAll: async store => [...(stores[store]?.values() ?? [])].map(r => structuredClone(r)),
     delete: async (store, id) => { stores[store]?.delete(id); },
 };
-context.DataManager = { getTarget: () => null, getTargets: () => [] };
+context.DataManager = { getTarget: () => null, getTargets: () => [], catalogueForPrefix };
 
 const PROJECTS = APP_CONFIG.STORES.IMAGING_PROJECTS;
 

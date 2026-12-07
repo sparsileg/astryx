@@ -8,6 +8,7 @@
  * altitude with azimuth in one call and a night's visibility in one pass
  * (Issue #315), and the sub gap of a night of thousands of short subs
  * (Issue #409), and a whole night of 6,000 subs parsed and fused (Issue #437).
+ * A designation search also lists its twins (Issue #478).
  * What needs a real page is in tests/ui/checks.mjs.
  */
 
@@ -45,15 +46,38 @@ function searchTargetsBefore(targets, query) {
     }).filter((target, index, arr) => arr.findIndex(t => t.object === target.object) === index);
 }
 
-// The issue's queries, the Target Search tutorial's, and some edge cases
-const QUERIES = ['n', 'ng', 'ngc', 'm', 'ic 1', 'orion', 'M31', 'm 31', 'ngc 70', 'sh2', 'Sh 2-2', 'M42', 'nebula',
-    '  Orion  ', 'NGC7000', 'zzz'];
+// The issue's queries, the Target Search tutorial's, and some edge cases;
+// designations list their twins as well since Issue #478
+const QUERIES = ['n', 'ng', 'ngc', 'm', 'orion', 'nebula', '  Orion  ', 'zzz'];
+const DESIGNATIONS = ['ic 1', 'M31', 'm 31', 'ngc 70', 'sh2', 'M42', 'NGC7000'];
+
+// The targets before Issue #478 and every twin of theirs, in catalogue order
+function withTwins(found) {
+    const groups = new Set(found.filter(t => t.group).map(t => t.group));
+    return DataManager.targetDatabase.filter(t => found.includes(t) || groups.has(t.group));
+}
 
 test('Target search finds the same targets in the same order (Issue #314)', () => {
     assert.strictEqual(DataManager.targetDatabase.length, meta.count, 'whole catalogue loaded');
     for (const query of QUERIES) {
         const expected = searchTargetsBefore(DataManager.targetDatabase, query).map(t => t.object);
         assert.deepStrictEqual(DataManager.searchTargets(query).map(t => t.object), expected, query);
+    }
+    for (const query of DESIGNATIONS) {
+        const expected = withTwins(searchTargetsBefore(DataManager.targetDatabase, query)).map(t => t.object);
+        assert.deepStrictEqual(DataManager.searchTargets(query).map(t => t.object), expected, query);
+    }
+});
+
+test('A designation lists its twins, whichever of their names it is (Issue #478)', () => {
+    const jellyfish = ['IC 443', 'SNR G189.1+03.0', 'Sh 2-248'];
+    for (const query of ['Sh 2-248', 'sh2-248']) {
+        assert.deepStrictEqual([...DataManager.searchTargets(query).map(t => t.object)].sort(), jellyfish, query);
+    }
+    // IC 443 also finds IC 4430 to IC 4439, and their twins
+    for (const query of ['IC 443', 'ic443']) {
+        const found = DataManager.searchTargets(query).map(t => t.object);
+        assert.ok(jellyfish.every(n => found.includes(n)), query);
     }
 });
 

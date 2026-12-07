@@ -41,7 +41,7 @@ compiled. Every command below uses `cargo tauri`
 directly rather than an `npm run tauri` wrapper, because there is no
 `npm` layer to wrap.
 
-**One version number, two places.** The version (currently `1.103.0`)
+**One version number, two places.** The version (currently `1.116.0`)
 lives in both of these, and every bump edits both (Issue #414):
 
 - `src-tauri/Cargo.toml`'s `[package] version` — the desktop app's
@@ -151,7 +151,7 @@ macOS on a Mac or a native-arch CI runner. Stan has no local Mac for
 Astryx, so macOS builds are CI-only in practice — see §4's reference
 matrix, with its `macos-latest` (Apple Silicon) / `macos-15-intel`
 (Intel) split. **Not yet enabled**: the live workflow
-(§4) currently only builds Linux `.deb` and Windows NSIS `.exe` — see
+(§4) currently only builds Linux `.deb` and `.AppImage` and Windows NSIS `.exe` — see
 the scope note there.
 
 ### No native C library dependency
@@ -330,12 +330,13 @@ GitHub release, and uploads all the platform installers automatically.
 ### Scope note (current, as implemented)
 
 The live workflow at `.github/workflows/release.yml` **only builds
-Linux `.deb` and Windows NSIS `.exe`**, decided 2026-09-27 as a
+Linux `.deb` and Windows NSIS `.exe`** (plus Linux `.AppImage` since
+v1.116.0), decided 2026-09-27 as a
 deliberately narrow first cut — nothing has ever actually been built
 via CI for Astryx, so start small and verified rather than shipping
-four untested platforms at once. It scopes each platform to one bundle
-target explicitly via `tauri build --bundles <deb|nsis>`, rather than
-building every target in `tauri.conf.json`'s `bundle.targets`. rpm, AppImage, and both macOS targets (matrix shown below
+four untested platforms at once. It scopes each platform to its bundle
+targets explicitly via `tauri build --bundles <deb,appimage|nsis>`, rather than
+building every target in `tauri.conf.json`'s `bundle.targets`. rpm and both macOS targets (matrix shown below
 for reference) can be added back to the matrix once the two enabled
 platforms are proven out over a few real releases.
 
@@ -357,7 +358,8 @@ commit with `gh api repos/OWNER/REPO/tags`, change the SHA and the comment.
 **Fixed-name copies** upload to the release `tauri-action` made, by its
 `releaseId` output (the step looks up the tag name from it), so a manual
 run works as well as a tag push. Each step copies this version's exact file
-(`Astryx_<version>_amd64.deb`, `Astryx_<version>_x64-setup.exe`, version
+(`Astryx_<version>_amd64.deb`, `Astryx_<version>_amd64.AppImage`,
+`Astryx_<version>_x64-setup.exe`, version
 read from `Cargo.toml`), never the newest `find` match, and fails if it
 isn't there.
 
@@ -638,8 +640,8 @@ bundlers bake the version into every artifact's filename, which changes
 every release. To get a genuinely fixed per-OS URL, publish a second
 copy of each artifact under a version-less filename.
 
-The live workflow's version of these steps (Linux `.deb` and Windows
-`.exe` only) copies this version's exact file name and uploads by
+The live workflow's version of these steps (Linux `.deb` and `.AppImage`,
+Windows `.exe`) copies this version's exact file name and uploads by
 `tauri-action`'s `releaseId` (§4); the `find` form below is the older
 reference, which can pick a stale file and uploads to `github.ref_name`.
 Add these as additional steps at the end of the `publish-tauri` job,

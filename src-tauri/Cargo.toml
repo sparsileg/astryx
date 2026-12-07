@@ -1,6 +1,6 @@
 [package]
 name = "astryx"
-version = "1.113.0"
+version = "1.116.0"
 description = "Astrophotography planning and imaging session analysis"
 authors = ["sparsile"]
 license = "MIT"

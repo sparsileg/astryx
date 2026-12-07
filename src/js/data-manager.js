@@ -6,6 +6,12 @@
 const DataManager = {
     locations: {},
     targetDatabase: [],
+    // From the target database's targets-meta.json (Issue #477): its
+    // catalogues' prefixes and ranks, and its targets' former names
+    _catalogueByPrefix: new Map(),
+    _catalogueRank: new Map(),
+    _renamedTo: new Map(),
+    _formerNames: new Map(),
     pinnedTargets: [],
     telescopes: {},
     sensors: {},
@@ -249,10 +255,89 @@ const DataManager = {
         // a userdata restore sets target-version but targets aren't in SQLite.
         if (typeof window.__TAURI__ !== 'undefined' && this.targetDatabase.length === 0) {
             const meta = await this.fetchTargetMeta();
-            if (meta) {
-                await this.fetchAndLoadTargets(meta);
-            }
+            // Loading reads the targets again, catalogue table included
+            if (meta && await this.fetchAndLoadTargets(meta)) return;
         }
+        await this.loadTargetMeta();
+    },
+
+    /**
+     * The catalogue table and renames saved with the stored targets (Issue
+     * #477). One saved for another version (targets restored from a backup),
+     * or none (targets loaded before they came with them), is replaced from
+     * the targets-meta.json of the stored version; when no source has that
+     * version, the bundled one's is used without saving it.
+     */
+    async loadTargetMeta() {
+        const version = await this.getTargetVersion();
+        const record = await DBManager.get(APP_CONFIG.STORES.SETTINGS, 'target-meta');
+        if (record && record.value.version === version) {
+            this.setTargetMeta(record.value);
+            return;
+        }
+        const metas = (await Promise.all(this.targetSources()
+            .map(source => this.fetchTargetMeta(source.base, source.remote))))
+            .map(meta => this.storedTargetMeta(meta))
+            .filter(Boolean);
+        const matching = metas.find(meta => meta.version === version);
+        if (matching) {
+            await DBManager.put(APP_CONFIG.STORES.SETTINGS, { id: 'target-meta', value: matching });
+        }
+        this.setTargetMeta(matching ?? metas[0] ?? { catalogues: [], renames: {} });
+    },
+
+    /**
+     * What is kept of a targets-meta.json with its targets; null for one
+     * from before the catalogue table, which has catalogue counts instead
+     */
+    storedTargetMeta(meta) {
+        if (!Array.isArray(meta?.catalogues)) return null;
+        return { version: String(meta.version), catalogues: meta.catalogues, renames: meta.renames ?? {} };
+    },
+
+    setTargetMeta({ catalogues, renames }) {
+        this._catalogueByPrefix = new Map(catalogues.flatMap(c => c.prefixes.map(prefix => [prefix, c.name])));
+        this._catalogueRank = new Map(catalogues.filter(c => c.rank !== null).map(c => [c.name, c.rank]));
+        this._renamedTo = new Map(Object.entries(renames));
+        this._formerNames = new Map();
+        for (const [old, name] of this._renamedTo) {
+            this._formerNames.set(name, [...(this._formerNames.get(name) ?? []), old]);
+        }
+    },
+
+    /**
+     * A target's name in this target database, for a name saved under an
+     * earlier one (Issue #477); any other name is returned as it is
+     */
+    currentTargetName(name) {
+        return this._renamedTo.get(name) ?? name;
+    },
+
+    /** Names the target had in earlier target databases (Issue #477) */
+    formerNames(target) {
+        return this._formerNames.get(target.object) ?? [];
+    },
+
+    /**
+     * The same for every target that is one object under several names (M 1,
+     * NGC 1952, Sh 2-244): its group from the target database, or its own
+     * name when it has no twin (Issue #477)
+     */
+    twinKey(target) {
+        return target.group ?? target.object;
+    },
+
+    /** The catalogue a designation prefix (M, Sh, NGC) belongs to, or '' */
+    catalogueForPrefix(prefix) {
+        return this._catalogueByPrefix.get(prefix) ?? '';
+    },
+
+    /**
+     * Which of several twins the filter shows: the lowest rank. A catalogue
+     * without one ranks last (Issues #54, #424)
+     */
+    catalogueRank(catalogue) {
+        return this._catalogueRank.get(catalogue) ?? Infinity;
     },
 
     /**
@@ -278,20 +363,30 @@ const DataManager = {
         const lowerQuery = query.toLowerCase().trim();
 
         // Catalogue + number without a space ("m31", "ngc7000") also matches the spaced form ("m 31")
-        const match = lowerQuery.match(/^([a-z]+)(\d+)$/);
+        const match = lowerQuery.match(/^([a-z]+)(\d+(?:[-.]\d+)*)$/);
         const spacedQuery = match ? `${match[1]} ${match[2]}` : null;
 
-        // For catalogue-style queries, skip the other field to avoid
-        // returning unrelated objects that merely reference this designation
-        const isCatalogueQuery = !!match || /^[a-z]+\s+\d+$/.test(lowerQuery);
+        // A designation (M 31, Sh 2-248) matches names only, skipping the
+        // other field, so it doesn't return unrelated objects that merely
+        // reference it; its twins come with it instead, so IC 443 and
+        // Sh 2-248 list the same targets (Issue #478)
+        const isCatalogueQuery = !!match || /^[a-z]+\s+\d+(?:[-.]\d+)*$/.test(lowerQuery);
         const matches = text => text.includes(lowerQuery) || (spacedQuery !== null && text.includes(spacedQuery));
+        const nameMatches = target => matches(target.object.toLowerCase()) ||
+            (target.common && matches(target.common.toLowerCase()));
+
+        let found;
+        if (isCatalogueQuery) {
+            const groups = new Set(this.targetDatabase.filter(t => t.group && nameMatches(t)).map(t => t.group));
+            found = target => nameMatches(target) || groups.has(target.group);
+        } else {
+            found = target => nameMatches(target) || (target.other && matches(target.other.toLowerCase()));
+        }
 
         // Issue #314: one pass, no de-duplication (object is the primary key in both backends)
         const results = [];
         for (const target of this.targetDatabase) {
-            if (matches(target.object.toLowerCase()) ||
-                (target.common && matches(target.common.toLowerCase())) ||
-                (!isCatalogueQuery && target.other && matches(target.other.toLowerCase()))) {
+            if (found(target)) {
                 results.push(target);
                 if (results.length >= limit) break;
             }
@@ -300,10 +395,13 @@ const DataManager = {
     },
 
     /**
-     * Get a specific target by object name
+     * Get a specific target by object name, or by a name it had in an
+     * earlier target database, so data saved under that name still finds it
+     * (Issue #477)
      */
     getTarget(objectName) {
-        return this.targetDatabase.find(t => t.object === objectName);
+        const name = this.currentTargetName(objectName);
+        return this.targetDatabase.find(t => t.object === name);
     },
 
     async getTargetVersion() {
@@ -404,7 +502,9 @@ const DataManager = {
                 return false;
             }
 
-            await DBManager.replaceTargets(parsed.targets, String(meta.version));
+            // A meta from before the catalogue table (Issue #477) leaves it
+            // to loadTargetMeta
+            await DBManager.replaceTargets(parsed.targets, String(meta.version), this.storedTargetMeta(meta));
             await this.loadTargets();
             Log.debug(`Target database loaded: ${parsed.targets.length} targets (version ${meta.version})`);
             return true;

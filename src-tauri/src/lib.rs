@@ -145,6 +145,8 @@ pub fn run() {
             commands::settings::save_settings,
             commands::settings::get_target_version,
             commands::settings::set_target_version,
+            commands::settings::get_target_meta,
+            commands::settings::set_target_meta,
             // Locations
             commands::locations::get_all_locations,
             commands::locations::save_location,

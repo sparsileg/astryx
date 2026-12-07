@@ -227,7 +227,7 @@ fn backup_entry_name<'a>(mut names: impl Iterator<Item = &'a str>) -> Option<&'a
 pub(crate) mod sql {
     use crate::commands::imaging_programs::sql::insert_program_targets;
     use crate::commands::imaging_projects::sql::insert_project_targets;
-    use crate::commands::settings::{APP_SETTINGS_ID, TARGET_VERSION_ID};
+    use crate::commands::settings::{APP_SETTINGS_ID, TARGET_META_ID, TARGET_VERSION_ID};
     use crate::commands::{
         filters, locations, pinned_targets, sensors, settings, targets, telescopes, todo_targets,
     };
@@ -242,6 +242,9 @@ pub(crate) mod sql {
         /// the target version, are kept.
         pub settings: Option<String>,
         pub target_version: Option<String>,
+        /// The catalogue table and renames that come with a new target
+        /// database, as JSON text, written with its targets (#477)
+        pub target_meta: Option<String>,
         pub locations: Option<Vec<Value>>,
         pub telescopes: Option<Vec<Value>>,
         pub sensors: Option<Vec<Value>>,
@@ -264,6 +267,9 @@ pub(crate) mod sql {
         }
         if let Some(version) = &restore.target_version {
             settings::sql::set(&tx, TARGET_VERSION_ID, version)?;
+        }
+        if let Some(data) = &restore.target_meta {
+            settings::sql::set(&tx, TARGET_META_ID, data)?;
         }
         if let Some(records) = &restore.locations {
             replace(
@@ -672,7 +678,7 @@ mod tests {
     use crate::commands::imaging_sessions::sql::{create_session, query_sessions};
     use crate::commands::locations::sql::{get_all_locations, save_location};
     use crate::commands::settings::sql as settings;
-    use crate::commands::settings::{APP_SETTINGS_ID, TARGET_VERSION_ID};
+    use crate::commands::settings::{APP_SETTINGS_ID, TARGET_META_ID, TARGET_VERSION_ID};
     use crate::commands::telescopes::sql::{get_all_telescopes, save_telescope};
     use crate::db::test_conn;
     use rusqlite::Connection;
@@ -911,6 +917,33 @@ mod tests {
         assert_eq!(
             settings::get(&conn, TARGET_VERSION_ID).unwrap().as_deref(),
             Some("7")
+        );
+    }
+
+    #[test]
+    fn a_new_target_database_writes_its_version_and_meta_with_its_targets() {
+        let mut conn = test_conn();
+        settings::set(&conn, APP_SETTINGS_ID, r#"{"theme":"dark"}"#).unwrap();
+        let meta =
+            r#"{"version":"8","catalogues":[{"name":"SNR","prefixes":["SNR"]}],"renames":{}}"#;
+        let restore = sql::Restore {
+            targets: Some(vec![]),
+            target_version: Some("8".to_string()),
+            target_meta: Some(meta.to_string()),
+            ..Default::default()
+        };
+        sql::restore_stores(&mut conn, &restore).unwrap();
+        assert_eq!(
+            settings::get(&conn, TARGET_VERSION_ID).unwrap().as_deref(),
+            Some("8")
+        );
+        assert_eq!(
+            settings::get(&conn, TARGET_META_ID).unwrap().as_deref(),
+            Some(meta)
+        );
+        assert_eq!(
+            settings::get(&conn, APP_SETTINGS_ID).unwrap().as_deref(),
+            Some(r#"{"theme":"dark"}"#)
         );
     }
 

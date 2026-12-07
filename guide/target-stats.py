@@ -71,9 +71,8 @@ def main():
         print(f"Database t{meta['version']}, generated on {generated:%B} {generated.day}, {generated.year}, "
               f"holds {total:,} targets (targets-meta.json says {meta['count']:,}).\n")
 
-    names = {r['Object'] for r in rows}
-    shared = sum(1 for r in rows
-                 if any(o.strip() in names and o.strip() != r['Object'] for o in r['Other'].split(',')))
+    # A target with a twin carries its group's name (Issue #477)
+    shared = sum(1 for r in rows if r['Group'])
     print(f'Targets that share an object with another entry: {shared:,}\n')
 
     table('Catalog', Counter(r['Catalogue'] for r in rows).most_common())

@@ -516,6 +516,9 @@ const ImagingLogManager = {
         };
         naming.forEach((named, designation) => {
             add(designation, named);
+            // A project named under a target's former name is the target's (Issue #477)
+            const object = DataManager.getTarget(designation)?.object;
+            if (object && object !== designation) add(object, named);
             this.otherDesignations(designation).forEach(other => add(other, named));
         });
         // One pass over the catalogue, not a lookup per target
@@ -568,22 +571,17 @@ const ImagingLogManager = {
 
     /**
      * The designations of target records, one per object, the first given:
-     * a later target that repeats an earlier one, is listed in its Other
-     * field, or lists it in its own is left out, so "M 31" and "NGC 224"
-     * make one program target (Issue #394)
-     * @param {Array<{object: string, other: string}>} targets
+     * a later target that repeats an earlier one or is its twin is left
+     * out, so "M 31" and "NGC 224" make one program target (Issues #394, #477)
+     * @param {Object[]} targets - target records
      */
     onePerObject(targets) {
-        const kept = new Set();
-        const keptOrListed = new Set();
-        targets.forEach(target => {
-            const others = target.other ? target.other.split(',').map(d => d.trim()).filter(d => d.length > 0) : [];
-            if (keptOrListed.has(target.object) || others.some(other => kept.has(other))) return;
-            kept.add(target.object);
-            keptOrListed.add(target.object);
-            others.forEach(other => keptOrListed.add(other));
-        });
-        return [...kept];
+        const kept = new Map();
+        for (const target of targets) {
+            const key = DataManager.twinKey(target);
+            if (!kept.has(key)) kept.set(key, target.object);
+        }
+        return [...kept.values()];
     },
 
     /**
@@ -608,8 +606,8 @@ const ImagingLogManager = {
     /**
      * Catalog Coverage: for each catalog, how many of the projects' targets
      * are in it, most first. A target counts once per catalog: its own, from
-     * the target database, and those of its other designations that
-     * CATALOG_MAP names. Designations in other catalogs aren't counted
+     * the target database, and those of its other designations whose prefix
+     * the target database's catalogue table names (Issue #477). Designations in other catalogs aren't counted
      * (Issue #355).
      * @returns {Array<[string, number]>}
      */
@@ -772,7 +770,7 @@ const ImagingLogManager = {
     getCatalogueFromDesignation(designation) {
         const prefix = designation.split(' ')[0].replace(/[0-9-]/g, '');
 
-        return CATALOG_MAP[prefix] ?? '';
+        return DataManager.catalogueForPrefix(prefix);
     },
 
     /**

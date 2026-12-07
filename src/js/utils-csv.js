@@ -39,6 +39,7 @@ const CSVUtils = {
      * Expected format: Header row with field names, then data rows
      * Required fields: Object, Type, RA, DEC, Const (or Constellation)
      * Optional Pos_angle becomes pos_angle, a number or null (Issue #467)
+     * Optional Group becomes group, the name heading the target's twins, or null (Issue #477)
      * Additional fields will be preserved as-is
      * Returns: { targets: [], errors: [] }
      */
@@ -161,6 +162,7 @@ const CSVUtils = {
             target.ra = raValue;
             target.dec = decValue;
             target.pos_angle = posAngle;
+            target.group = target.group ? target.group : null;
             
             // Add valid target (with all fields, including any additional ones)
             targets.push(target);

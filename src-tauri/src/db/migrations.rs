@@ -12,6 +12,7 @@ const MIGRATIONS: &[Migration] = &[
     migrate_v1, // version 0 → 1: create all tables
     migrate_v2, // version 1 → 2: location time zones
     migrate_v3, // version 2 → 3: target position angles (Issue #467)
+    migrate_v4, // version 3 → 4: target twin groups (Issue #477)
 ];
 
 pub const CURRENT_SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;
@@ -83,6 +84,10 @@ fn migrate_v2(conn: &Connection) -> Result<()> {
 
 fn migrate_v3(conn: &Connection) -> Result<()> {
     conn.execute_batch(schema::ADD_TARGETS_POS_ANGLE)
+}
+
+fn migrate_v4(conn: &Connection) -> Result<()> {
+    conn.execute_batch(schema::ADD_TARGETS_OBJECT_GROUP)
 }
 
 #[cfg(test)]
@@ -181,6 +186,25 @@ mod tests {
             .query_row("SELECT pos_angle FROM targets", [], |row| row.get(0))
             .unwrap();
         assert_eq!(pos_angle, None);
+    }
+
+    #[test]
+    fn v4_keeps_existing_targets_without_a_group() {
+        let conn = Connection::open_in_memory().unwrap();
+        apply(&conn, &[migrate_v1, migrate_v2, migrate_v3]).unwrap();
+        conn.execute(
+            "INSERT INTO targets (object, catalogue, type, ra, dec, constellation, pos_angle)
+             VALUES ('M 31', 'Messier', 'GALXY', 0.712, 41.269, 'AND', 35)",
+            [],
+        )
+        .unwrap();
+        run_migrations(&conn).unwrap();
+        let (pos_angle, group): (Option<f64>, Option<String>) = conn
+            .query_row("SELECT pos_angle, object_group FROM targets", [], |row| {
+                Ok((row.get(0)?, row.get(1)?))
+            })
+            .unwrap();
+        assert_eq!((pos_angle, group), (Some(35.0), None));
     }
 
     #[test]

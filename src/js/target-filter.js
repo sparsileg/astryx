@@ -81,9 +81,17 @@ const TargetFilter = {
     },
 
     /**
-     * Apply current filters to targets
+     * Apply current filters to targets, one target per object
      */
     applyFilters(targets) {
+        return this.deduplicateTwins(this.matchLimits(this.matchChoices(targets)));
+    },
+
+    /**
+     * The targets in the ticked catalogs and types, twins and all: a name
+     * search lists every twin whose name matches (Issues #314, #478)
+     */
+    matchChoices(targets) {
         let filtered = targets;
 
         // Catalog filter
@@ -105,6 +113,16 @@ const TargetFilter = {
             // No types selected = show no results
             filtered = [];
         }
+
+        return filtered;
+    },
+
+    /**
+     * The targets within the Visibility, Min Size and Limiting Mag limits,
+     * which Show all lifts from a name search (Issue #478)
+     */
+    matchLimits(targets) {
+        let filtered = targets;
 
         // Month filter
         if (this.filters.month.value !== null) {
@@ -130,48 +148,24 @@ const TargetFilter = {
             );
         }
 
-        return this.deduplicateByOther(filtered);
+        return filtered;
     },
 
     /**
-     * Deduplicate filter results by cross-reference (Other field).
-     * When two targets refer to each other, keep only the one from the
-     * preferred catalog. Unlisted catalogs are treated as lowest priority.
+     * One target per object: of twins in the results (one group in the
+     * target database), the one from the best-ranked catalogue, the first
+     * of equals (Issue #477)
      */
-    deduplicateByOther(targets) {
-        const pref = APP_CONFIG.CATALOG_PREFERENCE;
-        const rank = (t) => {
-            const i = pref.indexOf(t.catalogue);
-            return i === -1 ? pref.length : i;
-        };
-
-        // Build a set of object names in the result set
-        const inResults = new Set(targets.map(t => t.object));
-
-        // Build map of object → target for quick lookup
-        const byObject = new Map(targets.map(t => [t.object, t]));
-
-        // Track which objects to drop
-        const drop = new Set();
-
+    deduplicateTwins(targets) {
+        const rank = t => DataManager.catalogueRank(t.catalogue);
+        const best = new Map();
         for (const target of targets) {
-            if (drop.has(target.object)) continue;
-
-            const others = (target.other || '').split(',').map(s => s.trim()).filter(Boolean);
-            for (const other of others) {
-                if (inResults.has(other) && !drop.has(other)) {
-                    const rival = byObject.get(other);
-                    if (rank(target) <= rank(rival)) {
-                        drop.add(rival.object);
-                    } else {
-                        drop.add(target.object);
-                        break;
-                    }
-                }
-            }
+            const key = DataManager.twinKey(target);
+            const shown = best.get(key);
+            if (!shown || rank(target) < rank(shown)) best.set(key, target);
         }
-
-        return targets.filter(t => !drop.has(t.object));
+        const kept = new Set(best.values());
+        return targets.filter(t => kept.has(t));
     },
 
     /**
@@ -587,6 +581,12 @@ const TargetFilter = {
             });
         }
 
+        // Show all: the matches the filters hide from a name search (Issue #478)
+        const showAllBtn = document.getElementById('target-filter-show-all-btn');
+        if (showAllBtn) {
+            showAllBtn.addEventListener('click', () => this.showAllMatches());
+        }
+
         // Reset button
         const resetBtn = document.getElementById('target-filter-reset-btn');
         if (resetBtn) {
@@ -618,18 +618,34 @@ const TargetFilter = {
     },
 
     /**
-     * Apply filters to entire database and display results
+     * Show the results for the changed filters: the search in the search
+     * box, within them, or the filter results when there is none (Issue #478)
      */
     applyFiltersToSearch() {
-        // Clear search text (filters work on entire DB, not search), and the
-        // saved search, so returning to the view shows these filter results
-        const searchInput = document.getElementById('target-name');
-        if (searchInput) {
-            searchInput.value = '';
+        const query = document.getElementById('target-name')?.value ?? '';
+        if (query.length >= APP_CONFIG.TARGET_SEARCH_MIN_CHARS) {
+            VisibilityTargets.search(query);
+        } else {
+            this.runFilters();
         }
-        localStorage.setItem('lastSearchQuery', '');
+    },
 
-        this.runFilters();
+    /**
+     * Lift the limits (any month, no size or magnitude limit), so the
+     * search lists the matches they hid; the ticked catalogs and types
+     * stay (Issue #478)
+     */
+    showAllMatches() {
+        this.filters.month.value = null;
+        const monthLabel = document.getElementById('target-filter-month-label');
+        if (monthLabel) monthLabel.textContent = 'Any month';
+        this.filters.size.value = null;
+        this.filters.magnitude.value = null;
+        for (const id of ['target-filter-size', 'target-filter-magnitude']) {
+            const input = document.getElementById(id);
+            if (input) input.value = '';
+        }
+        this.applyFiltersToSearch();
     },
 
     /**
@@ -673,9 +689,10 @@ const TargetFilter = {
      * The same physical object exists as separate catalog rows in the database,
      * and pins/To-Do entries/imaging projects may be recorded under any one of
      * its names — badge checks need to consider all of them, not just this row's.
+     * Names the target had in earlier target databases count too (Issue #477).
      */
     getTargetDesignators(target) {
-        const designators = [target.object];
+        const designators = [target.object, ...DataManager.formerNames(target)];
         if (target.other) {
             target.other.split(',').forEach(alias => {
                 const trimmed = alias.trim();
@@ -753,11 +770,20 @@ const TargetFilter = {
     /**
      * Display filtered results with lazy loading
      */
-    displayFilterResults(results, preserveOrder = false) {
+    displayFilterResults(results, preserveOrder = false, hiddenMatches = 0) {
         const resultsDiv = document.getElementById('target-filter-results');
         const countDiv = document.getElementById('target-filter-results-count');
 
         if (!resultsDiv || !countDiv) return;
+
+        // A name search's matches in the ticked catalogs and types that the
+        // limits leave out (Issue #478)
+        const hiddenDiv = document.getElementById('target-filter-hidden-matches');
+        if (hiddenDiv) {
+            hiddenDiv.hidden = hiddenMatches === 0;
+            document.getElementById('target-filter-hidden-count').textContent =
+                `${hiddenMatches} more ${hiddenMatches === 1 ? 'match' : 'matches'} outside the limits`;
+        }
 
         // Update count
         if (results.length === 0) {
@@ -1028,28 +1054,10 @@ const TargetFilter = {
     },
 
     /**
-     * Reset all filters and UI, with confirmation toast (explicit Reset button)
+     * Reset all filters and UI (the Reset button). A search in the search
+     * box stays and runs again within the defaults (Issue #478)
      */
     resetFiltersUI() {
-        this._doResetFiltersUI(false);
-        UIManager.showToast('Filters reset', 'success');
-    },
-
-    /**
-     * Reset all filters and UI, no toast, preserving search text
-     * (triggered by free-text search taking over)
-     */
-    resetFiltersUISilent() {
-        this._doResetFiltersUI(true);
-    },
-
-    /**
-     * Shared reset logic used by both resetFiltersUI() and resetFiltersUISilent()
-     */
-    _doResetFiltersUI(preserveSearchText) {
-        const searchInput = document.getElementById('target-name');
-        const savedSearchText = (preserveSearchText && searchInput) ? searchInput.value : null;
-
         this.resetFilters();
 
         // Clear checkboxes
@@ -1087,12 +1095,6 @@ const TargetFilter = {
         // Default to all catalogs and types selected
         this.selectAllCatalogs();
         this.selectAllTypes();
-
-        // Restore search text — the selectAll calls above clear it as a
-        // side effect of applyFiltersToSearch(), which is correct when
-        // filters are changed directly but not when search itself is active
-        if (preserveSearchText && searchInput) {
-            searchInput.value = savedSearchText;
-        }
+        UIManager.showToast('Filters reset', 'success');
     }
 };

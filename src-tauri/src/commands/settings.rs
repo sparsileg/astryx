@@ -6,6 +6,9 @@ use tauri::State;
 
 pub(crate) const APP_SETTINGS_ID: &str = "app-settings";
 pub(crate) const TARGET_VERSION_ID: &str = "target-version";
+/// What the target database's targets-meta.json says about it (catalogue
+/// table, renames), JSON text, saved with its targets (#477)
+pub(crate) const TARGET_META_ID: &str = "target-meta";
 
 /// Get the app-settings JSON blob. Returns null if not yet saved.
 #[tauri::command]
@@ -29,6 +32,18 @@ pub fn get_target_version(state: State<Arc<AstryxState>>) -> Result<Option<Strin
 #[tauri::command]
 pub fn set_target_version(version: String, state: State<Arc<AstryxState>>) -> Result<(), String> {
     sql::set(&*state.conn()?, TARGET_VERSION_ID, &version)
+}
+
+/// Get the target database's catalogue table and renames as JSON text. Returns null if not yet set.
+#[tauri::command]
+pub fn get_target_meta(state: State<Arc<AstryxState>>) -> Result<Option<String>, String> {
+    sql::get(&*state.conn()?, TARGET_META_ID)
+}
+
+/// Save the target database's catalogue table and renames (JSON text).
+#[tauri::command]
+pub fn set_target_meta(data: String, state: State<Arc<AstryxState>>) -> Result<(), String> {
+    sql::set(&*state.conn()?, TARGET_META_ID, &data)
 }
 
 // ── Database ──────────────────────────────────────────────────────────────────

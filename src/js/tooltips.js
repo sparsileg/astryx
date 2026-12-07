@@ -132,7 +132,7 @@ const TOOLTIPS = {
     ts_minSize:     'Include targets at least this large,\nby their larger dimension.\nBlank includes every size',
     ts_month:       'Include targets with two unbroken\ndark hours above your Min Altitude\non nights in this month,\nfrom your location',
     ts_sendOpt:     'Rank every target in\nthe results for a night\nin the Target Optimizer;\nchoose Filter Targets\nas its source',
-    ts_tgtName:     'A designation, such as M 31 or\nNGC 7000, or part of a name.\nSearching resets the filters',
+    ts_tgtName:     'A designation, such as M 31 or\nNGC 7000, or part of a name.\nLists the matches that pass the filters',
     ts_type:        'Include targets of the types\nyou tick. None ticked\nmatches nothing',
     util_skyConditions: 'Opens forecast, satellite cloud and\nlight pollution pages for the location\nyou choose. Starts on your current\nlocation. Requires internet access',
     log_analysis:   'Astryx tells the two logs apart\nby their contents and combines\nthem into one report, with\nPDF and CSV output',

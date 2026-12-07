@@ -270,13 +270,17 @@ const DBManagerWeb = {
     },
 
     /**
-     * Replace the whole target catalogue and its version in one transaction,
-     * so a failed write leaves the previous catalogue (Issue #339)
+     * Replace the whole target catalogue, its version and its meta
+     * ({version, catalogues, renames}, or null to leave the stored one, Issue
+     * #477) in one transaction, so a failed write leaves the previous
+     * catalogue (Issue #339)
      */
-    async replaceTargets(targets, version) {
+    async replaceTargets(targets, version, meta) {
+        const settings = [{ id: 'target-version', value: version }];
+        if (meta) settings.push({ id: 'target-meta', value: meta });
         return this.writeStores([
             { storeName: APP_CONFIG.STORES.TARGETS, clear: true, records: targets },
-            { storeName: APP_CONFIG.STORES.SETTINGS, clear: false, records: [{ id: 'target-version', value: version }] },
+            { storeName: APP_CONFIG.STORES.SETTINGS, clear: false, records: settings },
         ]);
     },
 

@@ -188,8 +188,8 @@ test('A card\'s Daily Visibility opens the night it was ranked for (Issue #382)'
     const calls = [];
     context.DailyVisibilityCalculations = { assembleSkyglowData: (...args) => { calls.push(args); return null; } };
     context.VisibilityTargets = { setCurrentTarget() {} };
-    const savedTargets = DataManager.getTargets;
-    DataManager.getTargets = () => [{ object: 'M 31' }];
+    const savedTargets = DataManager.targetDatabase;
+    DataManager.targetDatabase = [{ object: 'M 31' }];
     OptimizerView.currentResults = [{ id: 'M 31' }];
     OptimizerView.currentSession = { date: '2026-10-17', locationName: 'Home', minAltitude: 30 };
     SettingsManager.settings.selectedLocation = 'Dark Site';
@@ -198,7 +198,7 @@ test('A card\'s Daily Visibility opens the night it was ranked for (Issue #382)'
         OptimizerView.viewDailyVisibility(0);
         assert.deepStrictEqual(calls[0].slice(1), ['2026-10-17', 'Home', 30, true]);
     } finally {
-        DataManager.getTargets = savedTargets;
+        DataManager.targetDatabase = savedTargets;
         SettingsManager.settings.selectedLocation = 'Home';
         SettingsManager.settings.globalMinAltitude = 30;
     }

@@ -406,7 +406,7 @@ const DailyVisibilityView = {
             VisibilityTargets.loadLastTarget();
         }
         if (typeof VisibilityTargets !== 'undefined' && !VisibilityTargets.currentTarget) {
-            const defaultTarget = DataManager.getTargets().find(t => t.object === APP_CONFIG.DEFAULT_TARGET);
+            const defaultTarget = DataManager.getTarget(APP_CONFIG.DEFAULT_TARGET);
             // Through setCurrentTarget, so every view is told (Issue #425)
             if (defaultTarget) VisibilityTargets.setCurrentTarget(defaultTarget);
         }

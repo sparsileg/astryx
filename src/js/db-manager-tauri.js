@@ -78,12 +78,15 @@ const DBManagerTauri = {
     },
 
     /**
-     * Replace the whole target catalogue and its version in one SQLite
-     * transaction, the same replace a restore uses, so a failed write leaves
-     * the previous catalogue (Issue #339)
+     * Replace the whole target catalogue, its version and its meta (null
+     * leaves the stored one, Issue #477) in one SQLite transaction, the same
+     * replace a restore uses, so a failed write leaves the previous
+     * catalogue (Issue #339)
      */
-    async replaceTargets(targets, version) {
-        await invoke('restore_stores', { restore: { targets, targetVersion: version } });
+    async replaceTargets(targets, version, meta) {
+        const restore = { targets, targetVersion: version };
+        if (meta) restore.targetMeta = JSON.stringify(meta);
+        await invoke('restore_stores', { restore });
     },
 
     /**
@@ -125,7 +128,8 @@ const DBManagerTauri = {
 
     // ── Settings ──────────────────────────────────────────────────────────────
     // Settings are stored as {id, data} objects matching the IndexedDB pattern.
-    // 'app-settings' stores data as a JSON blob; 'target-version' stores a string.
+    // 'app-settings' stores data as a JSON blob; 'target-version' stores a string;
+    // 'target-meta' stores the catalogue table and renames as JSON text (Issue #477).
 
     _settingsHandler: {
         async get(key) {
@@ -138,6 +142,11 @@ const DBManagerTauri = {
                 const val = await invoke('get_target_version');
                 if (!val) return undefined;
                 return { id: 'target-version', value: val };
+            }
+            if (key === 'target-meta') {
+                const json = await invoke('get_target_meta');
+                if (!json) return undefined;
+                return { id: 'target-meta', value: JSON.parse(json) };
             }
             return undefined;
         },
@@ -160,6 +169,10 @@ const DBManagerTauri = {
                 // No version is stored as nothing, which get reads as no
                 // record, as IndexedDB's null does; never the text "null" (Issue #373)
                 await invoke('set_target_version', { version: String(data.value ?? '') });
+                return data.id;
+            }
+            if (data.id === 'target-meta') {
+                await invoke('set_target_meta', { data: JSON.stringify(data.value) });
                 return data.id;
             }
             DBManagerTauri.unsupported(`saving the settings record "${data.id}"`);

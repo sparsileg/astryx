@@ -38,16 +38,27 @@ Astryx looks for what you type in each target's designation, its common
 names, and its other designations, so all of these work:
 
 - A designation: **M 31**, **NGC 7000**, **Sh 2-155**. You can leave out the
-  space: **M31** finds M 31.
+  space: **M31** finds M 31. A designation also lists the target's other
+  entries for the same object: **IC 443** and **Sh 2-248** both find IC 443,
+  Sh 2-248 and SNR G189.1+03.0.
 - A common name or part of one: **Rosette**, **Veil**, **Horsehead**.
 - A word: **nebula** finds every target with "nebula" in a name.
 
 An exact match comes first, then names that start with what you typed, then
 the rest.
 
-Starting a search puts the filters back to their defaults, so the search
-covers every target. Changing a filter clears the search box. Searching and
-filtering are two ways of filling the same Results list.
+A search lists only the matches that pass the filters below, so you can
+tick a few catalogs and types and then search within them. Changing a filter
+runs the search again; clearing the search box shows the filter results.
+Twins are all listed when their names match: **crab** finds M 1, NGC 1952,
+Sh 2-244 and SNR G184.6-05.8.
+
+When Visibility, Min Size or Limiting Mag leave matches out, the Results
+card says how many, such as **3 more matches outside the limits**. The
+default Min Size and Limiting Mag hide small and faint targets, so this is
+often why a search finds less than you expect. **Show all** sets Visibility
+to Any month, blanks Min Size and Limiting Mag, and lists them; the catalogs
+and types you ticked stay as they are.
 
 ::: tip
 **Data to search** above the search box chooses between **All Targets** and
@@ -69,7 +80,7 @@ updates each time you change one. There's no Apply button.
 | Min Size (′) | Targets at least this large, in arcminutes. It starts at the Min Target Size in Settings. Leave it blank to include every size. |
 | Limiting Mag | Targets at least this bright. Lower numbers are brighter. It starts at the Limiting Magnitude in Settings. Leave it blank to include every magnitude. |
 
-**Reset**, below the filters, puts every filter back to its default.
+**Reset**, below the filters, puts every filter back to its default; a search in the search box stays and runs again.
 
 A few things about the filters aren't obvious:
 

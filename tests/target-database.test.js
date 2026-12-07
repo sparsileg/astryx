@@ -23,9 +23,9 @@ const csv = fs.readFileSync(path.join(dataDir, fs.readdirSync(dataDir).find(f =>
 const { targets, errors } = CSVUtils.parseTargetCSV(csv);
 const byObject = new Map(targets.map(t => [t.object, t]));
 
-test('Every row parses, with Pos_angle the last column (Issue #468)', () => {
+test('Every row parses, with Pos_angle and Group the last columns (Issues #468, #477)', () => {
     assert.deepStrictEqual([...errors], []);
-    assert.ok(csv.split('\n', 1)[0].trim().endsWith(',"Pos_angle"'));
+    assert.ok(csv.split('\n', 1)[0].trim().endsWith(',"Pos_angle","Group"'));
 });
 
 test('Known position angles, the Messier and Caldwell twins alike (Issue #468)', () => {

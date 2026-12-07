@@ -13,11 +13,11 @@ const ToDoView = {
     nightMessage: null,         // why riseTimeData couldn't be worked out (HTML)
 
     /**
-     * Check if a target is pinned
+     * Check if a target is pinned, under its name or a former one (Issue #477)
      */
     isTargetPinned(targetObject) {
         const pinnedTargets = DataManager.getPinnedTargets();
-        return pinnedTargets.some(pinned => pinned.name === targetObject);
+        return pinnedTargets.some(pinned => DataManager.currentTargetName(pinned.name) === targetObject);
     },
 
     /**
@@ -1027,7 +1027,7 @@ const ToDoView = {
      * @param {string} targetId
      */
     selectTarget(targetId) {
-        const target = DataManager.getTargets().find(t => t.object === targetId);
+        const target = DataManager.getTarget(targetId);
         if (target) {
             VisibilityTargets.select(target);
         }

@@ -1,8 +1,8 @@
 name: 'release'
 
-# Scope note: only Linux .deb and Windows NSIS .exe are built for now
-# (matches docs/astryx-build-release.md's trimmed platform decision).
-# rpm/AppImage/macOS can be added back to the matrix later — see §4/§5b
+# Scope note: Linux .deb and .AppImage and Windows NSIS .exe are built
+# (docs/astryx-build-release.md's trimmed platform decision; AppImage added
+# in v1.116.0). rpm/macOS can be added to the matrix later — see §4/§5b
 # of that doc for the full 4-platform version this was derived from.
 
 on:
@@ -84,7 +84,7 @@ jobs:
       matrix:
         include:
           - platform: 'ubuntu-22.04'
-            bundles: 'deb'
+            bundles: 'deb,appimage'
           - platform: 'windows-latest'
             bundles: 'nsis'
 
@@ -134,13 +134,14 @@ jobs:
       # releaseId output), whatever the ref: a tag push or a manual run. The
       # file is this version's exact name, so an older .deb/.exe left in the
       # cached target folder can't be picked; a missing file fails the step.
-      - name: publish fixed-name "latest" asset (Linux)
+      - name: publish fixed-name "latest" assets (Linux)
         if: matrix.platform == 'ubuntu-22.04'
         run: |
           version=$(sed -n 's/^version = "\(.*\)"$/\1/p' src-tauri/Cargo.toml | head -n 1)
           cp "src-tauri/target/release/bundle/deb/Astryx_${version}_amd64.deb" astryx-linux-x86_64.deb
+          cp "src-tauri/target/release/bundle/appimage/Astryx_${version}_amd64.AppImage" astryx-linux-x86_64.AppImage
           tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq .tag_name)
-          gh release upload "$tag" astryx-linux-x86_64.deb --clobber
+          gh release upload "$tag" astryx-linux-x86_64.deb astryx-linux-x86_64.AppImage --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_ID: ${{ steps.tauri.outputs.releaseId }}

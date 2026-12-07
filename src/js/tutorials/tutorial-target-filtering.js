@@ -39,7 +39,7 @@ const TUTORIAL_TARGET_FILTERING = {
             id: 'filter-targets-overview',
             type: 'callout',
             title: 'Filter Targets Overview',
-            body: 'The filters sit below the search bar in the <strong>Target Search &amp; Filter</strong> card and are grouped by Catalog, Type, Visibility, Size, and Magnitude. You can set any combination and the <strong>Results</strong> card on the right updates each time you make a change — there is no Apply button.<br><br>Changing a filter clears the search bar, since filtering and name searching are two ways of building the same results list. Click <strong>Next</strong> to advance.',
+            body: 'The filters sit below the search bar in the <strong>Target Search &amp; Filter</strong> card and are grouped by Catalog, Type, Visibility, Size, and Magnitude. You can set any combination and the <strong>Results</strong> card on the right updates each time you make a change — there is no Apply button.<br><br>When the search bar holds a name, changing a filter runs that search again within the new filters. Click <strong>Next</strong> to advance.',
             target: '#target-search-filter-panel',
             position: 'right',
             waitFor: 'next',

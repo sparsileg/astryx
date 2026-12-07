@@ -5,7 +5,6 @@
 
 const VisibilityTargets = {
     searchTimeout: null,
-    searchActive: false,
     currentTarget: null, // Track the selected target
     LAST_TARGET_KEY: 'lastSelectedTargetRef',       // { name, ra, dec, common } (Issue #333)
     OLD_LAST_TARGET_KEY: 'lastSelectedTarget',      // the whole record, read once to migrate
@@ -15,7 +14,6 @@ const VisibilityTargets = {
      */
     init() {
         this.attachEventHandlers();
-        this.attachFilterToggleHandler();
         this.updatePinnedDisplay();
     },
 
@@ -31,39 +29,16 @@ const VisibilityTargets = {
     },
 
     /**
-     * Attach filter toggle handler
-     */
-    attachFilterToggleHandler() {
-        const filterRadios = document.querySelectorAll('input[name="target-filter-scope"]');
-        filterRadios.forEach(radio => {
-            radio.addEventListener('change', () => {
-                // Re-run search if there's a query
-                const targetInput = document.getElementById('target-name');
-                if (targetInput && targetInput.value.length >= 2) {
-                    this.search(targetInput.value);
-                }
-            });
-        });
-    },
-
-    /**
      * Handle target search
      */
     handleSearch(query) {
         clearTimeout(this.searchTimeout);
 
-        if (query.length < 2) {
+        // A search keeps the filters and lists the matches within them (Issue #478)
+        if (query.length < APP_CONFIG.TARGET_SEARCH_MIN_CHARS) {
             localStorage.setItem('lastSearchQuery', '');
-            this.restoreDefaultResults();
-            this.searchActive = false;
+            TargetFilter.runFilters();
             return;
-        }
-
-        if (!this.searchActive) {
-            this.searchActive = true;
-            if (typeof TargetFilter !== 'undefined') {
-                TargetFilter.resetFiltersUISilent();
-            }
         }
 
         localStorage.setItem('lastSearchQuery', query);
@@ -91,6 +66,13 @@ const VisibilityTargets = {
             results = DataManager.searchTargets(query);
         }
 
+        // Only the matches that pass the filters. The Results card counts
+        // those in the ticked catalogs and types that the limits leave
+        // out, which Show all lists (Issue #478)
+        results = TargetFilter.matchChoices(results);
+        const allMatches = results.length;
+        results = TargetFilter.matchLimits(results);
+
         // Sort: exact matches first, then starts-with, then contains
         const lowerQuery = query.toLowerCase();
         results.sort((a, b) => {
@@ -105,32 +87,9 @@ const VisibilityTargets = {
             // Both match same way, maintain order
             return 0;
         });
-        if (typeof TargetFilter !== 'undefined') {
-            TargetFilter.displayFilterResults(results, true);
-        }
+        TargetFilter.displayFilterResults(results, true, allMatches - results.length);
     },
 
-
-    /**
-     * Restore the right-hand results card to its default filtered view
-     * (used when the search box is cleared back below the minimum length).
-     * Preserves the search input's text — applyFiltersToSearch() clears it
-     * as a side effect, which is correct for direct filter interactions but
-     * wrong here (this fires on every single first keystroke, since 1 char
-     * is below the 2-char search minimum).
-     */
-    restoreDefaultResults() {
-        if (typeof TargetFilter !== 'undefined') {
-            const searchInput = document.getElementById('target-name');
-            const savedValue = searchInput ? searchInput.value : null;
-
-            TargetFilter.applyFiltersToSearch();
-
-            if (searchInput && savedValue !== null) {
-                searchInput.value = savedValue;
-            }
-        }
-    },
 
     /**
      * Make a target the Current Target and open its detail modal

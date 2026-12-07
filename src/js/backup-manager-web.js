@@ -1013,11 +1013,14 @@ const BackupManagerWeb = {
                 continue;
             }
             if (key === 'settings') {
-                // The SETTINGS store also holds the separate target-version record.
-                // Clearing it for a settings-only restore must not lose that value.
-                const targetVersionRecord = await DBManager.get(settingsStore, 'target-version');
+                // The SETTINGS store also holds the target-version and
+                // target-meta records (Issue #477). Clearing it for a
+                // settings-only restore must not lose them.
                 const records = [{ ...data, data: this.restoredSettingsData(data) }];
-                if (targetVersionRecord) records.push(targetVersionRecord);
+                for (const id of ['target-version', 'target-meta']) {
+                    const record = await DBManager.get(settingsStore, id);
+                    if (record) records.push(record);
+                }
                 writes.push({ storeName: settingsStore, clear: true, records });
             } else {
                 // Each record's key was checked before the restore dialog (backupFileProblem)

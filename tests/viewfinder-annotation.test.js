@@ -20,7 +20,9 @@ const rad = Math.PI / 180;
 // A catalogue record as the CSV parser leaves it: RA and Dec numbers, the rest strings
 const target = (object, ra, dec, extra = {}) =>
     ({ object, ra, dec, type: 'GALXY', mag: '', size_max: '', size_min: '', other: '', ...extra });
-const withTargets = targets => { context.DataManager = { getTargets: () => targets }; };
+const withTargets = targets => {
+    context.DataManager = { getTargets: () => targets, twinKey: t => t.group ?? t.object };
+};
 // A point on the frame's tangent plane, in arcminutes east and north of its center, as RA hours and Dec
 const FOVHips = get(context, 'FOVHips');
 const at = (frame, east, north) => {
@@ -60,14 +62,17 @@ test('the objects whose position is in the frame, to its edge, across RA 0h and 
 test('an object in several catalogues is one marker, labeled with its designations, the shortest first', () => {
     const frame = { raDeg: 21.07 * 15, decDeg: -11.363, tanWidthArcmin: 60, tanHeightArcmin: 40, angleDeg: 0 };
     withTargets([
-        target('C 55', 21.07, -11.363, { other: 'NGC 7009, PK 37-34.1', mag: '8.0', size_max: '0.7', size_min: '0.4', pos_angle: 80 }),
-        target('NGC 7009', 21.07, -11.363, { other: 'PK 37-34.1, C 55', mag: '8.0', size_max: '0.7', size_min: '0.4', pos_angle: 80 }),
-        // Aliases of each other but 4′ apart: two objects
-        target('NGC 7010', 21.07, -11.30, { other: 'NGC 7011' }),
-        target('NGC 7011', 21.074, -11.25, { other: 'NGC 7010' }),
+        target('C 55', 21.07, -11.363, { group: 'NGC 7009', mag: '8.0', size_max: '0.7', size_min: '0.4', pos_angle: 80 }),
+        target('NGC 7009', 21.07, -11.363, { group: 'NGC 7009', mag: '8.0', size_max: '0.7', size_min: '0.4', pos_angle: 80 }),
+        // Twins (Issue #477) but 4′ apart: two objects
+        target('NGC 7010', 21.07, -11.30, { group: 'NGC 7010' }),
+        target('NGC 7011', 21.074, -11.25, { group: 'NGC 7010' }),
+        // Named in each other's Other but not twins: two objects
+        target('NGC 7012', 21.07, -11.2, { other: 'NGC 7013' }),
+        target('NGC 7013', 21.07, -11.2, { other: 'NGC 7012' }),
     ]);
     const objects = FOVAnnotation.targetDatabaseLayer.objectsIn(frame);
-    assert.deepStrictEqual(plain(objects.map(o => o.label).sort()), ['C 55 / NGC 7009', 'NGC 7010', 'NGC 7011']);
+    assert.deepStrictEqual(plain(objects.map(o => o.label).sort()), ['C 55 / NGC 7009', 'NGC 7010', 'NGC 7011', 'NGC 7012', 'NGC 7013']);
     const saturn = objects.find(o => o.label === 'C 55 / NGC 7009');
     assert.deepStrictEqual(plain(saturn),
         { ra: 21.07, dec: -11.363, label: 'C 55 / NGC 7009', sizeArcmin: 0.7, minArcmin: 0.4, posAngle: 80, kind: 'GALXY', mag: 8, names: ['C 55', 'NGC 7009'] });

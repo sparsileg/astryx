@@ -49,3 +49,11 @@ test('Pos_angle is read as a number, null when empty or absent, and must be a nu
     assert.ok(withAngle.errors[0].startsWith('Line 4: Invalid Pos_angle'), withAngle.errors.join('\n'));
     assert.strictEqual(parse(['M 42,BRTNB,5.588,-5.39,Ori']).targets[0].pos_angle, null);
 });
+
+test('Group is read as a name, null when empty or absent (Issue #477)', () => {
+    const withGroup = CSVUtils.parseTargetCSV([`${HEADER},Group`, 'M 1,SNREM,5.575,22.01,Tau,NGC 1952',
+        'M 42,BRTNB,5.588,-5.39,Ori,'].join('\n'));
+    assert.deepStrictEqual([...withGroup.errors], []);
+    assert.deepStrictEqual([...withGroup.targets].map(t => t.group), ['NGC 1952', null]);
+    assert.strictEqual(parse(['M 42,BRTNB,5.588,-5.39,Ori']).targets[0].group, null);
+});

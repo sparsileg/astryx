@@ -42,7 +42,7 @@ Builds, installers, and the GitHub Actions release workflow:
   An Astryx older than the database's schema refuses to open it (#348).
 - `APP_CONFIG.DB_VERSION` is the IndexedDB version (web). The SQLite schema
   version is separate (`PRAGMA user_version`, see below). Each platform
-  shows its own, through `DBManager.databaseInfo()`: `d8` on the web, `s3`
+  shows its own, through `DBManager.databaseInfo()`: `d8` on the web, `s4`
   on desktop, in the sidebar, About, backup file names, and a backup's
   `dbVersion` and `platform` fields (#363).
 

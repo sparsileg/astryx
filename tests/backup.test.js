@@ -141,9 +141,11 @@ test('Restored settings keep this machine\'s backup folder and backup time, even
 test('A web restore writes each chosen store whole, keeping the target version with settings (Issue #423)', async () => {
     loadFixture();
     db.settings['target-version'] = { id: 'target-version', value: 'this machine\'s' };
+    db.settings['target-meta'] = { id: 'target-meta', value: { version: 'this machine\'s', catalogues: [] } };
     await BackupManagerWeb.restoreStores(['settings', 'imagingSessions', 'targets'], backup());
     const settingsWrite = written.find(w => w.storeName === 'settings' && w.clear);
-    assert.deepStrictEqual([...settingsWrite.records.map(r => r.id)], ['app-settings', 'target-version']);
+    // ...and its catalogue table (Issue #477)
+    assert.deepStrictEqual([...settingsWrite.records.map(r => r.id)], ['app-settings', 'target-version', 'target-meta']);
     assert.strictEqual(settingsWrite.records[1].value, 'this machine\'s', 'settings alone leave the target version');
     assert.deepStrictEqual(written.find(w => w.storeName === 'imagingSessions').records, WEB_BACKUP.imagingSessions);
     // Targets bring back their own target version, written after the settings

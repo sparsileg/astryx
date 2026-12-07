@@ -59,7 +59,7 @@ const TUTORIAL_TARGET_SEARCH = {
             id: 'search-bar',
             type: 'callout',
             title: 'The Search Bar',
-            body: 'Type any part of an object name, catalog designation, or common name here — for example <em>Orion</em>, <em>M42</em>, or <em>nebula</em>. Searching begins once you have typed two characters, and the results update as you type. Exact and best matches are listed first.<br><br>Note that starting a name search resets the filters below, so the search covers the whole target source.',
+            body: 'Type any part of an object name, catalog designation, or common name here — for example <em>Orion</em>, <em>M42</em>, or <em>nebula</em>. Searching begins once you have typed two characters, and the results update as you type. Exact and best matches are listed first.<br><br>The search lists only matches that pass the filters below. When the visibility, size or magnitude limits leave some out, the Results card says how many, and <strong>Show all</strong> lifts those limits to list them.',
             target: '#target-name',
             position: 'right',
             waitFor: 'next',
