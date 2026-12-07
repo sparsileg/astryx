@@ -116,8 +116,9 @@
 #show heading.where(level: 4): set text(size: 10.5pt, fill: ink)
 #show heading.where(level: 4): set block(above: 1.3em, below: 0.7em)
 
-// Title page
-#page(margin: (x: 2.5cm, y: 3cm))[
+// Title page, Letter like the rest: it comes before the set page below,
+// so it would otherwise be typst's default A4 (Issue #481)
+#page(paper: "us-letter", margin: (x: 2.5cm, y: 3cm))[
   #v(1fr)
   #align(center)[
     #image("/logo-wo-ring.png", width: 4.5cm)
