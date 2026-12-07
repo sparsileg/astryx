@@ -4,8 +4,9 @@
 Every imager collects targets for someday: the galaxy from someone else's
 image, the nebula that's behind the house all spring. The **To Do List** is
 that shortlist. It shows which of them you can image on a night and when each one is up,
-or sorts them by type or by the month they're best placed. Click a target to
-make it the Current Target.
+sorts them by type or by the month they're best placed, or charts each
+one's year month by month. It charts the planets' and minor planets' year
+too. Click a target to make it the Current Target.
 :::
 
 ## What You'll See
@@ -15,13 +16,15 @@ controls:
 
 - **Date:** the night the list is worked out for. It starts at tonight
   each time you open the view. Every sort uses it: Rise Time and the charts
-  show this night, and Best Month starts at the month before this date.
+  show this night, and Best Month, Year's Best and Planets' Year start at
+  the month before this date.
   Type a date, click the calendar icon to pick one from a calendar, or use the arrows:
   ◀ and ▶ move one day, ◀◀ and ▶▶ move a week. Hold an arrow down to
   keep moving. The ← and → keys move a day too, and with Shift a week,
   unless you're typing in a box.
 - **Sort by:** chooses how the list is arranged: **Rise Time**, **Type**,
-  or **Best Month**. It starts at Rise Time.
+  **Best Month**, **Year's Best**, or **Planets' Year**. It starts at Rise
+  Time.
 - The button next to it switches between a chart and a plain list. It's
   labeled with the view it switches *to*: **List** while you're looking at
   the chart, **Chart** while you're looking at the list. The view starts as
@@ -154,9 +157,149 @@ To Do List sorted by Best Month, list view: cards for last month, this
 month, and the next two months, with Remove buttons.
 :::
 
+## Year's Best
+
+**Year's Best** shows the whole year for every target on your list, at the
+location chosen in the sidebar. It needs a location: with none chosen, it
+asks you to choose one.
+
+### The Chart
+
+The chart has a row for each target and a column for each month, starting
+with the month before the one in the **Date** box. That month's name is in
+bold. Each month is shaded by the target's best night in it: the fuller the
+color, the better placed the target is that night. The outlined month is
+the target's Best Month. A blank month is one in which the target is
+poorly placed, or never above its type's altitude in darkness at all.
+
+The nights are scored as the Best Month is (see [Best Month
+Calculation](appendix-best-months.md)): how close to the middle of the
+night the target crosses the meridian, and how long it's high in
+darkness. Your horizon profile and the Moon aren't taken into account.
+
+Targets are in the order of their best night, from the month before the
+**Date** onward. Read down the chart and the outlined months step through
+the year: what's ending, what's best now, and what's coming into season.
+
+Two cards under the chart list the targets it can't place:
+
+- **Planets and minor planets** move against the stars, so they have no
+  Best Month. Sort by Planets' Year to see theirs.
+- **Never high enough** at your location: targets that never climb above
+  their type's altitude in darkness, the same targets that have no Best
+  Month.
+
+Click a row to make that target the Current Target.
+
+::: {.shot id="todo-list-year"}
+To Do List sorted by Year's Best, chart view: a row for each target and a
+column for each month, each month shaded by the target's best night in it,
+the Best Month outlined, the outlines stepping down through the year.
+:::
+
+### The List
+
+The list has a row for every target on your To Do List, in the same order:
+
+- **Best Month:** the month of the target's best night.
+- **Observable:** the run of months the target is observable, as in
+  Target Selection and Yearly Observability.
+- **Peak Alt:** the highest the target gets from the location.
+- **In Season:** a ✓ when the month in the **Date** box falls in the
+  Observable months.
+- **Remove** takes the target off the To Do List.
+
+Unlike the Best Month sort, the chart and the list both show every target,
+whether it's Observable on the night in the **Date** box or not.
+
+## Planets' Year
+
+**Planets' Year** shows the next twelve months for every planet and minor
+planet in the target database, whether it's on your To Do List or not. A
+line at the top gives the months and the location, for example "Every
+planet and minor planet, on your To Do List or not, Nov 2026 – Oct 2027, at
+Home." It needs a location chosen in the sidebar.
+
+Planets and minor planets move, so their best time isn't the same every
+year. Planets' Year works out where each one is on every third night,
+on the real dates, from the 1st of the month before the one in the
+**Date** box.
+
+The objects are in two groups, **Planets** and **Minor planets**, each in
+the order of its best night.
+
+### How Each Night Is Scored
+
+- **Mars and the planets beyond it, and the minor planets,** are scored as
+  a target's Best Month is, where the object is that night: how close to
+  the middle of the night it crosses the meridian, and how long it's above
+  the altitude in darkness, 20° for a planet and 30° for a minor planet. To
+  that is added how close it comes to the Earth: a planet is bigger and a
+  minor planet brighter when it's closer. Closeness counts for most with
+  Mars and the minor planets, and hardly at all with Uranus and Neptune.
+  Their best nights fall near opposition, when they're opposite the Sun in
+  the sky.
+- **Mercury and Venus** never get far from the Sun, so they're never up in
+  a dark sky. They're scored by how high they are in twilight, when the Sun
+  is 6° below the horizon, in the evening or the morning, whichever is
+  higher. A night when they're under 5° up scores nothing. Their best
+  nights fall near their greatest elongations, when they're farthest from
+  the Sun.
+
+See [Best Month Calculation](appendix-best-months.md) for the numbers.
+
+### The Chart
+
+The chart has a row for each object and a column for each month, as Year's
+Best has. Each month is shaded by the object's best night in it, and the
+outlined month holds its best night of the twelve months. Click a row to
+make that object the Current Target.
+
+An object that's never placed well enough says so in place of its months:
+"Never above 30° in the dark in these months" (Pluto from a mid-northern
+location, for example), or for Mercury and Venus "Never 5° up at dusk or
+dawn in these months."
+
+::: {.shot id="todo-list-planets"}
+To Do List sorted by Planets' Year, chart view: the line naming the months
+and the location, then the Planets group, each planet's months shaded and
+its best month outlined, and the Minor planets group, which in the web app
+is one line naming the minor planets with no orbit.
+:::
+
+### The List
+
+The list gives each object's:
+
+- **Best Night:** its best night in the twelve months.
+- **Seen:** for Mars outward and the minor planets, the hours it's above
+  the altitude in darkness that night, such as "6.4 h up in the dark". For
+  Mercury and Venus, whether it's an evening or a morning object and how
+  high it is, such as "Evening, 13° up at dusk".
+- **Distance:** how far it is from the Earth that night, in astronomical
+  units (AU). One AU is the distance from the Earth to the Sun.
+
+### Minor Planets Without an Orbit
+
+A minor planet's position comes from its orbit, from the Minor Planet
+Center. The desktop app fetches an orbit when it has none or the one it has
+is a week old, then works the year out again with it. Minor planets with
+no orbit yet are listed in one line under their group, with the reason and
+their names, such as "Fetching the orbit…" while the app fetches them. The
+web app can't fetch orbits yet, so it lists every minor planet that way and
+charts only the planets.
+
+::: tip
+Planets' Year doesn't need the planets on your To Do List. Use it to see
+when Mars, Jupiter, or a bright minor planet is worth planning for, then
+click its row and open Yearly Observability or Daily Visibility for the
+nights around it.
+:::
+
 ## Clicking a Target
 
-Click a target's name in the list, or its bar in the chart, and Astryx:
+Click a target's name in the list, or its bar or row in a chart, and
+Astryx:
 
 - makes it the Current Target, so Daily Visibility, Yearly Observability,
   and the Viewfinder show it, and
@@ -196,4 +339,4 @@ from your pinned targets only.
 - [Target Optimizer](target-optimizer.md): ranking your list for a night.
 - [Getting Started](getting-started.md): the Min Altitude setting.
 - [Best Month Calculation](appendix-best-months.md): how each target's Best Month is
-  worked out.
+  worked out, and how Planets' Year scores the planets.

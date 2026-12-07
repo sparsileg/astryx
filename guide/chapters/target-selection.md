@@ -204,7 +204,8 @@ A minor planet needs its orbit for that: in the desktop app it's fetched
 when a view needs it ("Fetching the orbit…" meanwhile); in the web app, and
 with no orbit, those views say so in place of its times. Close to the
 Earth a minor planet's position is approximate, and the views say so.
-Best Months and the Target Optimizer still leave them out.
+Best Months and the Target Optimizer still leave them out; the To Do
+List's Planets' Year shows their best nights over the next twelve months.
 
 Close the window with **Close** or the Esc key. The results list is still
 underneath.

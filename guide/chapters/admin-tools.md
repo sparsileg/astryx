@@ -27,7 +27,7 @@ Open the system menu (≡) and point to **Admin Tools**. It has six items:
 Each target's **Best Month**, **Peak Altitude**, and **Observable** months
 depend on where you are, so Astryx works them out for each of your
 locations and stores them with the targets. The Visibility filter in
-Target Selection, the To Do List's grouping by Best Month, and the summary
+Target Selection, the To Do List's Best Month and Year's Best, and the summary
 line in Yearly Observability all use them.
 
 You rarely need to start this yourself. Astryx calculates Best Months on

@@ -183,6 +183,20 @@ const SHOTS = {
         if ((await toggle.textContent()).includes('List')) await toggle.click();
         await page.waitForTimeout(SETTLE_MS);
     },
+    'todo-list-year': async page => {
+        await openView(page, 'sidebar-to-do-list');
+        await pickDropdown(page, 'todo-sort', "Year's Best");
+        const toggle = page.locator('#toggle-rise-chart');
+        if ((await toggle.textContent()).includes('Chart')) await toggle.click();
+        await page.waitForTimeout(SETTLE_MS);
+    },
+    'todo-list-planets': async page => {
+        await openView(page, 'sidebar-to-do-list');
+        await pickDropdown(page, 'todo-sort', "Planets' Year");
+        const toggle = page.locator('#toggle-rise-chart');
+        if ((await toggle.textContent()).includes('Chart')) await toggle.click();
+        await page.waitForTimeout(SETTLE_MS);
+    },
     'yearly-observability-overview': async page => {
         await chooseTarget(page, 'M 42');
         await openView(page, 'sidebar-yearly-observability');

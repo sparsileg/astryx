@@ -66,6 +66,7 @@ Start from your question and go to the view that answers it.
 | Find targets that are well placed in a given month | [Target Selection](target-selection.md), Visibility filter |
 | Keep a shortlist of targets I want to image | [To Do List](todo-list.md) |
 | See when during the year a target is well placed | [Yearly Observability](yearly-observability.md) |
+| See the year ahead for all my targets, or for the planets | [To Do List](todo-list.md), Year's Best and Planets' Year |
 | See a target's altitude through one night, with the Moon and weather | [Daily Visibility](daily-visibility.md) |
 | See how a target fits my camera's field of view | [Viewfinder](viewfinder.md) |
 | Find out what is best to image on a given night | [Target Optimizer](target-optimizer.md) |

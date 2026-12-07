@@ -68,7 +68,8 @@
 }
 
 #todo-sort-dropdown {
-    width: 10rem;
+    width: 11rem;
+    white-space: nowrap;
 }
 
 .todo-empty-message {

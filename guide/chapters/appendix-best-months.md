@@ -72,7 +72,12 @@ They're combined:
 score = transit score × transit weight + dark-hours score × dark-hours weight
 ```
 
-The month of the night with the highest score is the Best Month.
+A night on which the target is never above its type's altitude in
+astronomical darkness scores 0, so the Best Month is never a month without
+darkness, such as June in London.
+
+The month of the night with the highest score is the Best Month. The To Do
+List's Year's Best chart shades each month by its best night's score.
 
 For example, for a galaxy (0.70 and 0.30): a December night with the
 target crossing an hour before solar midnight (transit score 0.92) and 8.5 dark hours out of a
@@ -122,9 +127,58 @@ The calculation's results count these as **Not meeting criteria**. They
 still appear in Target Selection, but never pass the Visibility filter.
 
 The minor planets and the planets have no Best Month either. They move
-from night to night, and Best Months doesn't work out where they are yet,
-so it leaves them out: they count as neither visible nor not meeting criteria,
-and they never pass the Visibility filter.
+from night to night, so their best time changes from year to year, and
+Best Months leaves them out: they count as neither visible nor not meeting
+criteria, and they never pass the Visibility filter. The To Do List's
+Planets' Year works out their best nights instead (see below).
+
+## Planets' Year
+
+The To Do List's **Planets' Year** scores the planets and minor planets
+over the twelve months from the 1st of the month before the date chosen,
+on every third night, on the real dates, at the location in the sidebar.
+Each night it finds astronomical dusk and dawn, and the evening and morning
+times when the Sun is 6° below the horizon.
+
+**Mars and beyond, and the minor planets.** The object is placed where it
+is at the middle of the night, and stays there through the night: it moves
+too little in one night to matter. The night gets the score above, with
+these altitudes and weights:
+
+| Types | Altitude | Transit weight | Dark-hours weight |
+|:--------------------------------|------:|------:|------:|
+| Planets | 20° | 0.60 | 0.40 |
+| Minor planets | 30° | 0.60 | 0.40 |
+
+and then how close the object comes is added in:
+
+```
+score = night score × (1 − w) + (closest distance ÷ distance) × w
+```
+
+The closest distance is the nearest the object comes in the twelve months,
+so its closest night gets the full closeness score. A night it isn't above
+the altitude in darkness scores 0. The weight w is:
+
+| Object | Closeness weight w |
+|:---|---:|
+| Mars | 0.40 |
+| Jupiter | 0.15 |
+| Saturn | 0.10 |
+| Uranus, Neptune | 0.05 |
+| Minor planets | 0.40 |
+
+Mars's size in the telescope changes the most with distance, so closeness
+counts for the most there. Uranus and Neptune hardly change size, so it
+counts for little.
+
+**Mercury and Venus.** Each night they're placed at the evening and the
+morning times, with the Sun 6° down, and the higher of the two is the
+night's altitude. A night under 5° up scores 0. The score is the altitude
+divided by the highest of the twelve months.
+
+For every object, the month scores are scaled so that the best night of
+the twelve months scores 1. The month of that night is the one outlined.
 
 ## Using the Best Month
 
