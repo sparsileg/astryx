@@ -261,7 +261,7 @@ The User Guide PDF isn't part of the app, and isn't committed anywhere
 (`worker.js`) answers that address with the `astryx-guide.pdf` attached to
 this repo's standing **`user-guide`** release (a prerelease, so it never
 becomes "Latest"), sent as a PDF to view rather than a download, cached
-for an hour. Every other astryx.tools path is a static file.
+for 10 minutes. Every other astryx.tools path is a static file.
 
 - **At each release** the workflow's `guide` job (§4) builds the Guide
   with pinned pandoc and typst and replaces the PDF on `user-guide`.
