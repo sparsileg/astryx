@@ -65,6 +65,11 @@ build-exe:
 guide:
     guide/build-guide.sh
 
+# Build the User Guide and replace the one astryx.tools serves (the user-guide
+# release); the release workflow does this at each release (Issue #480)
+guide-publish: guide
+    gh release upload user-guide guide/build/astryx-guide.pdf --clobber
+
 # Print the Target Database appendix's figures from the shipped database (Issue #417);
 # paste them into guide/chapters/appendix-target-database.md after each database update
 guide-stats:

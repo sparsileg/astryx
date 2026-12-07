@@ -255,13 +255,24 @@ Keep the tag and the version in agreement — bump `src-tauri/Cargo.toml`
 and `APP_CONFIG.APP_VERSION` in `src/js/config.js` together (§0), commit,
 *then* tag.
 
-The User Guide PDF isn't part of the app. Help → User Guide opens
-`APP_CONFIG.USER_GUIDE_URL` on astryx.tools, served from the astryx-home
-repo (issue #278). `just guide` builds it to `guide/build/astryx-guide.pdf`
-(git-ignored); copy that to `~/github/astryx-home/astryx_assets/` and push
-astryx-home. Its pages show the version, so do this before tagging a
-release, and between releases only when the Guide changes: each push adds
-the whole ~10 MB file to astryx-home's history.
+The User Guide PDF isn't part of the app, and isn't committed anywhere
+(issue #480). Help → User Guide opens `APP_CONFIG.USER_GUIDE_URL`,
+`astryx.tools/astryx_assets/astryx-guide.pdf`. astryx-home's Worker
+(`worker.js`) answers that address with the `astryx-guide.pdf` attached to
+this repo's standing **`user-guide`** release (a prerelease, so it never
+becomes "Latest"), sent as a PDF to view rather than a download, cached
+for an hour. Every other astryx.tools path is a static file.
+
+- **At each release** the workflow's `guide` job (§4) builds the Guide
+  with pinned pandoc and typst and replaces the PDF on `user-guide`.
+- **Between releases**, after a Guide-only change: `just guide-publish`
+  builds it locally (`guide/build/astryx-guide.pdf`, git-ignored) and
+  uploads it the same way.
+
+The Guide follows `main`, not the last published desktop release: the web
+app deploys on every push to `main`, and its users read the same Guide.
+The Guide's source stays here, in `guide/`, because its chapters change in
+the same commits as the features they describe.
 
 ### Creating a release manually
 
@@ -348,6 +359,13 @@ version (a manual run has a branch for its ref, so only the two files are
 compared). It then runs what `just check` runs, written out because `just`
 isn't on the runner: the Node tests in the four time zones, `cargo fmt
 --check`, clippy with `-D warnings`, and `cargo test --lib`.
+
+**The User Guide (#480).** A `guide` job, also after `check`, installs
+pandoc and typst at pinned versions, verified by SHA-256 (the
+`PANDOC_*`/`TYPST_*` values in the job), runs `guide/build-guide.sh` and
+uploads the PDF to the `user-guide` release (§3). To move to a newer
+pandoc or typst, change the version and its checksum together, and build
+the Guide locally with the same versions first.
 
 **Pinned actions.** `checkout`, `rust-toolchain`, `rust-cache` and
 `tauri-action` are referenced by commit SHA with the tag in a comment, not
