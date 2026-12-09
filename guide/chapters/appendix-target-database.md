@@ -1,8 +1,8 @@
 # The Target Database {.appendix}
 
 This appendix describes where Astryx's targets come from and what the
-database holds. The statistics are based on target database t1796614669,
-generated on December 7, 2026, which holds 14,233 targets.
+database holds. The statistics are based on target database t1796794040,
+generated on December 9, 2026, which holds 14,233 targets.
 
 ## Sources
 
