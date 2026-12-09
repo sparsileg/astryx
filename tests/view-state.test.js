@@ -231,6 +231,43 @@ test('A failed plan leaves the Sequence Planner responsive and clears the old pl
     }
 });
 
+test('The Sequence Planner shows its last plan again only while the pinned targets and location still fit it', () => {
+    const home = { latitude: 38.99, longitude: -77.97, timeZone: 'America/New_York' };
+    const savedPinned = DataManager.pinnedTargets;
+    const savedLocations = DataManager.locations;
+    const saved = ['currentSession', 'calculatedResults', '_planPinnedKey'].map(k => [k, SeqPlanView[k]]);
+    try {
+        DataManager.pinnedTargets = [{ name: 'M 31', ra: 0.71, dec: 41.27 }, { name: 'M 42', ra: 5.59, dec: -5.39 }];
+        DataManager.locations = { Home: home };
+        SeqPlanView.currentSession = { locationName: 'Home', location: { ...home } };
+        SeqPlanView.calculatedResults = [{ targetId: 'M 42' }, { targetId: 'M 31' }];
+        SeqPlanView._planPinnedKey = SeqPlanView._pinnedKey();
+        assert.strictEqual(SeqPlanView._planIsCurrent(), true, 'nothing changed');
+
+        DataManager.pinnedTargets = [DataManager.pinnedTargets[1], DataManager.pinnedTargets[0]];
+        assert.strictEqual(SeqPlanView._planIsCurrent(), true, 'pin order is not a change');
+
+        DataManager.pinnedTargets = [...DataManager.pinnedTargets, { name: 'M 45', ra: 3.79, dec: 24.1 }];
+        assert.strictEqual(SeqPlanView._planIsCurrent(), false, 'a target pinned');
+        DataManager.pinnedTargets = DataManager.pinnedTargets.slice(0, 1);
+        assert.strictEqual(SeqPlanView._planIsCurrent(), false, 'targets unpinned');
+
+        DataManager.pinnedTargets = [{ name: 'M 31', ra: 0.71, dec: 41.27 }, { name: 'M 42', ra: 5.59, dec: -5.39 }];
+        DataManager.locations = { Home: { ...home, longitude: -78 } };
+        assert.strictEqual(SeqPlanView._planIsCurrent(), false, 'location edited');
+        DataManager.locations = {};
+        assert.strictEqual(SeqPlanView._planIsCurrent(), false, 'location deleted');
+
+        DataManager.locations = { Home: home };
+        SeqPlanView.calculatedResults = [];
+        assert.strictEqual(SeqPlanView._planIsCurrent(), false, 'no plan to show');
+    } finally {
+        DataManager.pinnedTargets = savedPinned;
+        DataManager.locations = savedLocations;
+        saved.forEach(([k, v]) => { SeqPlanView[k] = v; });
+    }
+});
+
 test('Sequence Planner sliders keep the targets before the one moved and never add up to more than 100% (Issue #387)', () => {
     const savedRecalculate = SeqPlanView.recalculateAndUpdate;
     const savedResults = SeqPlanView.calculatedResults;

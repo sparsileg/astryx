@@ -12,6 +12,7 @@ const SeqPlanView = {
     recalculateTimer: null,     // its own timer, so it can't cancel a pending regenerate (Issue #330)
     _exposureTimers: {},        // one per target row (Issue #330)
     isInitializing: false,
+    _planPinnedKey: null,       // the pinned targets calculatedResults was planned for
     _resizeObserver: null,
 
     /**
@@ -61,9 +62,67 @@ const SeqPlanView = {
             this._resizeObserver.observe(canvasParent);
         }
 
-        // Auto-generate plan
-        this.debouncedGenerate();
+        // A plan made earlier this session comes back as it was left;
+        // otherwise a plan is made from the inputs
+        if (!this._restorePlan()) this.debouncedGenerate();
         Log.debug('Sequence Planner initialized');
+    },
+
+    /**
+     * The pinned targets as they were planned: names and positions
+     */
+    _pinnedKey() {
+        return DataManager.getPinnedTargets().map(t => `${t.name}|${t.ra}|${t.dec}`).sort().join(';');
+    },
+
+    /**
+     * Whether the plan kept from the last visit still fits: the same pinned
+     * targets, and its location still there, unchanged
+     */
+    _planIsCurrent() {
+        const session = this.currentSession;
+        if (!session || this.calculatedResults.length === 0) return false;
+        const location = DataManager.getLocations()[session.locationName];
+        return this._planPinnedKey === this._pinnedKey()
+            && JSON.stringify(location) === JSON.stringify(session.location);
+    },
+
+    /**
+     * Show the plan kept from the last visit, with its inputs, order and
+     * shares, instead of making one. Reset & Optimize makes it afresh.
+     * Not done when the pinned targets or its location have changed since:
+     * the plan is then made again from the inputs.
+     * @returns {boolean} true if the plan was restored
+     */
+    _restorePlan() {
+        if (!this._planIsCurrent()) return false;
+        const session = this.currentSession;
+
+        DateInput.set(document.getElementById('seq-plan-date'), session.date);
+        this._setDropdownValue('seq-plan-location-menu', 'seq-plan-location-label', session.locationName);
+        this._setDropdownValue('seq-plan-start-time-menu', 'seq-plan-start-time-label', session.startTimeMode);
+        const customTime = document.getElementById('seq-plan-custom-time');
+        customTime.value = session.customStartTime;
+        customTime.classList.toggle('concealed', session.startTimeMode !== 'custom');
+        this._setDropdownValue('seq-plan-min-altitude-menu', 'seq-plan-min-altitude-label', session.minAltitude);
+        this._markAltitudeOverride(session.minAltitude);
+
+        this.isInitializing = true;
+        this.displayResults();
+        this.renderTargetAllocation();
+        requestAnimationFrame(() => {
+            const current = this.currentSession;   // replaced if the overheads changed
+            const events = SeqPlanCalculations.generateTimelineEvents(this.calculatedResults, current);
+            SeqPlanTimeline.render(events, current.sessionStartJD, current.sessionEndJD, current);
+            this.isInitializing = false;
+        });
+
+        // Overheads that changed since, the learned sub gap and dither for one
+        // (a log analysis), are applied to the plan as it is
+        const now = this.buildSessionConfig();
+        const fields = ['autofocusEnabled', 'interExposureTime', ...this._overheadDropdowns().map(d => d.field)];
+        if (fields.some(field => now[field] !== session[field])) this.recalculateWithoutOptimization();
+        return true;
     },
 
     /**
@@ -322,14 +381,8 @@ const SeqPlanView = {
         }
 
         // Min altitude dropdown — triggers full regeneration + override styling
-        const globalMinAlt = SettingsManager.getGlobalMinAltitude();
         this._wireDropdown('seq-plan-min-altitude', (value) => {
-            const trigger = document.getElementById('seq-plan-min-altitude-trigger');
-            const isOverride = parseInt(value) !== globalMinAlt;
-            if (trigger) {
-                trigger.classList.toggle('altitude-override-active', isOverride);
-                trigger.title = isOverride ? `Override active (global default: ${globalMinAlt}°)` : '';
-            }
+            this._markAltitudeOverride(value);
             this.debouncedGenerate();
         });
 
@@ -358,6 +411,19 @@ const SeqPlanView = {
         const resetBtn = document.getElementById('seq-plan-reset-btn');
         if (resetBtn) {
             resetBtn.addEventListener('click', () => this.resetAndOptimize());
+        }
+    },
+
+    /**
+     * Style the minimum altitude as an override when it isn't the global one
+     */
+    _markAltitudeOverride(value) {
+        const globalMinAlt = SettingsManager.getGlobalMinAltitude();
+        const trigger = document.getElementById('seq-plan-min-altitude-trigger');
+        const isOverride = parseInt(value) !== globalMinAlt;
+        if (trigger) {
+            trigger.classList.toggle('altitude-override-active', isOverride);
+            trigger.title = isOverride ? `Override active (global default: ${globalMinAlt}°)` : '';
         }
     },
 
@@ -435,6 +501,7 @@ const SeqPlanView = {
         }
         this.calculatedResults = plan.results;
         this.skippedTargets = plan.skipped;
+        this._planPinnedKey = this._pinnedKey();
         const events = plan.events;
 
         const session = this.currentSession;
@@ -1150,6 +1217,9 @@ const SeqPlanView = {
         }
         Object.values(this._exposureTimers).forEach(clearTimeout);
         this._exposureTimers = {};
+        // A plan made after leaving would replace the one kept for the next visit
+        clearTimeout(this.debounceTimer);
+        this.debounceTimer = null;
         clearTimeout(this.recalculateTimer);
         this.recalculateTimer = null;
     }

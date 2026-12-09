@@ -759,6 +759,53 @@ const CHECKS = [
         },
     },
     {
+        issue: 485, name: 'Sequence Planner: the plan is as left after visiting another view; a pin change or Reset & Optimize makes a new one',
+        run: async page => {
+            await addLocations(page, 'Test Site');
+            await selectLocation(page, 'Test Site');
+            await pinTargets(page, 'M 31', 'M 45');
+            await openView(page, 'seqplan');
+            await page.waitForSelector('[id="slider-M 45"]');
+            const settle = async () => page.waitForTimeout(await page.evaluate(() => APP_CONFIG.SEQ_PLAN_REGENERATE_DELAY_MS) + SETTLE_MS);
+            const plan = () => page.evaluate(() => ({
+                order: SeqPlanView.calculatedResults.map(t => t.targetId),
+                shares: SeqPlanView.calculatedResults.map(t => Math.round(t.allocatedPercent)),
+                shown: [...document.querySelectorAll('.seq-plan-slider')].map(s => Number(s.value)),
+                minAltitude: document.getElementById('seq-plan-min-altitude-label').textContent,
+            }));
+
+            // A share and the minimum altitude moved off their defaults
+            await page.evaluate(() => SeqPlanView.handleSliderChange(SeqPlanView.calculatedResults[0].targetId, 70));
+            await pickDropdown(page, 'seq-plan-min-altitude', '20°');
+            await settle();
+            await page.evaluate(() => SeqPlanView.handleSliderChange(SeqPlanView.calculatedResults[0].targetId, 70));
+            const before = await plan();
+            assert.strictEqual(before.shares[0], 70, 'share set');
+
+            await openView(page, 'target-select');
+            await openView(page, 'seqplan');
+            await page.waitForSelector('[id="slider-M 45"]');
+            await settle();
+            assert.deepStrictEqual(await plan(), before, 'plan changed by leaving and coming back');
+            assert.strictEqual(await page.locator('#seq-plan-min-altitude-trigger.altitude-override-active').count(), 1, 'override styling');
+
+            // Reset & Optimize starts again
+            await page.click('#seq-plan-reset-btn');
+            await page.waitForTimeout(SETTLE_MS);
+            assert.notDeepStrictEqual((await plan()).shares, before.shares, 'Reset & Optimize kept the shares');
+
+            // A pin change makes a new plan, whatever was kept
+            await page.evaluate(() => SeqPlanView.handleSliderChange(SeqPlanView.calculatedResults[0].targetId, 70));
+            await openView(page, 'target-select');
+            await pinTargets(page, 'M 42');
+            await openView(page, 'seqplan');
+            await page.waitForSelector('[id="slider-M 42"]');
+            await settle();
+            assert.strictEqual((await plan()).order.length, 3, 'the new pin is planned');
+            assert.ok((await plan()).shares.every(p => p > 20), 'shares not made afresh');
+        },
+    },
+    {
         issue: 333, name: 'Yearly Observability: a reload uses the catalogue\'s record and Settings\' Min Altitude',
         run: async page => {
             await addLocations(page, 'Test Site');
