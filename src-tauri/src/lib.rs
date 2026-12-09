@@ -100,7 +100,25 @@ pub fn run() {
         data_dir: app_data_dir,
     });
 
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // A second copy would open the same database and overwrite what this one
+    // saved, so it focuses this window and exits instead (Issue #486). First
+    // among the plugins. Release builds only: a debug build has its own
+    // database but the same identifier, and would otherwise be refused while
+    // the installed app runs.
+    #[cfg(not(debug_assertions))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        // A command-line run's window stays hidden; leave it that way
+        if app.state::<CliCommand>().0.is_some() {
+            return;
+        }
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.unminimize();
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+    }));
+    builder
         .setup(|app| {
             if cfg!(debug_assertions) {
                 app.handle().plugin(

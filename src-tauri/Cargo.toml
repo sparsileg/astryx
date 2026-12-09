@@ -1,6 +1,6 @@
 [package]
 name = "astryx"
-version = "1.118.0"
+version = "1.119.0"
 description = "Astrophotography planning and imaging session analysis"
 authors = ["sparsile"]
 license = "MIT"
@@ -30,6 +30,8 @@ tauri-plugin-dialog = "2"
 tauri-plugin-fs = "2"
 tauri-plugin-log = "2"
 tauri-plugin-opener = "2"
+# Issue #486: a second copy focuses the running window instead of opening
+tauri-plugin-single-instance = "2"
 tauri-plugin-window-state = "2"
 # Issue #301: the can't-start dialog, shown before Tauri runs; the same
 # backend tauri-plugin-dialog uses
