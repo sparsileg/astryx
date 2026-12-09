@@ -275,6 +275,7 @@
 }
 
 .program-report-card {
+    max-width: max(50%, 22rem);
     margin-bottom: 1rem;
     padding: 1rem;
 }

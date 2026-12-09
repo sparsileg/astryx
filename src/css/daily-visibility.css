@@ -162,6 +162,10 @@
     border-radius: 8px;
     padding: 1rem;
     position: relative;
+}
+
+/* Sized here only: other views use .info-card at full width */
+.info-cards-grid .info-card {
     flex: 1 1 250px;
     max-width: 300px;
 }
