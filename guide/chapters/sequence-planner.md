@@ -134,9 +134,10 @@ also move a slider with the arrow keys once it has the focus.
 and builds the best plan again. Your exposure lengths stay.
 
 ::: note
-Changing your Pinned Targets, or leaving the Sequence Planner and coming
-back, builds a new plan. Astryx remembers the exposure length you last
-typed for each target, so the new plan starts with those.
+Leaving the Sequence Planner and coming back shows the plan as you left
+it, until Astryx is closed. Changing your Pinned Targets, or editing the
+plan's location, builds a new plan. Astryx remembers the exposure length
+you last typed for each target, so a new plan starts with those.
 :::
 
 ### When the Plan Changes
