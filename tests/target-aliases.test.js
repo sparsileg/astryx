@@ -4,8 +4,10 @@
  * matches as the catalogue search does, and Object Detail's Pin and To Do
  * buttons see a pin or To Do entry made under any of the target's names,
  * as the result badges do. A search lists the matches that pass the
- * filters and counts the rest (Issue #478). Result rows show a target's
- * other designations, the searched one highlighted (Issue #488).
+ * filters and counts the rest (Issue #478), one row per object, naming
+ * the unticked catalogs and types that leave matches out (Issue #491).
+ * Result rows show a target's other designations, the searched one
+ * highlighted (Issue #488).
  */
 
 const { test } = require('node:test');
@@ -91,7 +93,7 @@ test('A search lists the matches that pass the filters and counts those the limi
     context.document = { querySelector: () => ({ value: 'all' }) };
     TargetFilter.displayFilterResults = (results, preserveOrder, hiddenMatches) => {
         shown = [...results].map(t => t.object).sort();
-        hidden = hiddenMatches;
+        hidden = hiddenMatches.outsideLimits;
     };
     VisibilityTargets.search('galax');
     assert.deepStrictEqual([shown, hidden], [['M 31', 'M 33', 'NGC 4038'], 0]);
@@ -113,6 +115,54 @@ test('A search lists the matches that pass the filters and counts those the limi
     VisibilityTargets.search('galax');
     assert.deepStrictEqual([shown, hidden], [[], 0], 'outside the types, not counted');
     openFilters();
+});
+
+test('A search lists one row per object and names the unticked catalogs and types that leave matches out (Issue #491)', () => {
+    const cluster = { catalogue: 'Messier', type: 'OPNCL', group: 'NGC 2422', mag: 4.4 };
+    const M47 = { ...cluster, object: 'M 47', other: 'NGC 2422, NGC 2478', size_max: 19.8 };
+    const NGC2422 = { ...cluster, object: 'NGC 2422', other: 'M 47, NGC 2478', catalogue: 'NGC', size_max: 19.8 };
+    const NGC2478 = { ...cluster, object: 'NGC 2478', other: 'NGC 2422, M 47', catalogue: 'NGC', size_max: 30 };
+    const SH2240 = { object: 'Sh 2-240', common: 'Spaghetti Nebula', catalogue: 'Sharpless', type: 'SNREM', size_max: 180 };
+    const saved = DataManager.targetDatabase;
+    DataManager.targetDatabase = [M47, NGC2422, NGC2478, SH2240];
+    let shown, hidden;
+    openFilters();
+    context.document = { querySelector: () => ({ value: 'all' }) };
+    TargetFilter.displayFilterResults = (results, preserveOrder, hiddenMatches) => {
+        shown = [...results].map(t => t.object);
+        hidden = hiddenMatches;
+    };
+    const search = query => { VisibilityTargets.search(query); return [shown, hidden.outsideLimits, hidden.unticked]; };
+    try {
+        assert.deepStrictEqual(search('M 47'), [['M 47'], 0, ''], 'the twins as one row, the best-ranked catalog\'s');
+        assert.deepStrictEqual(search('ngc2422'), [['NGC 2422'], 0, ''], 'the twin named as typed');
+        assert.deepStrictEqual(search('NGC 2478'), [['NGC 2478'], 0, '']);
+
+        TargetFilter.filters.catalog.values = new Set(['NGC', 'Sharpless']);
+        assert.deepStrictEqual(search('M 47'), [['NGC 2422'], 0, ''], 'a twin in a ticked catalog stands in');
+
+        TargetFilter.filters.catalog.values = new Set(['IC']);
+        assert.deepStrictEqual(search('M 47'), [[], 0, 'M 47 is in Messier and NGC, which aren\'t ticked']);
+        assert.deepStrictEqual(search('NGC 2422'), [[], 0, 'NGC 2422 is in Messier and NGC, which aren\'t ticked']);
+        assert.deepStrictEqual(search('Sh 2-240'), [[], 0, 'Sh 2-240 is in Sharpless, which isn\'t ticked']);
+
+        openFilters();
+        TargetFilter.filters.type.values = new Set(['OPNCL']);
+        assert.deepStrictEqual(search('n'), [['M 47'], 0, 'Sh 2-240 is in Supernova remnant, which isn\'t ticked'], 'a type left out');
+
+        openFilters();
+        TargetFilter.filters.catalog.values = new Set(['IC']);
+        assert.deepStrictEqual(search('n'), [[], 0, '2 more matches in Messier, NGC and Sharpless, which aren\'t ticked'], 'objects counted, not rows');
+
+        openFilters();
+        TargetFilter.filters.size.value = 25;
+        assert.deepStrictEqual(search('M 47'), [['NGC 2478'], 0, ''], 'one twin within the limits shows the object');
+        TargetFilter.filters.size.value = 200;
+        assert.deepStrictEqual(search('M 47'), [[], 1, ''], 'the limits leave out one object, not three rows');
+    } finally {
+        DataManager.targetDatabase = saved;
+        openFilters();
+    }
 });
 
 test('Object Detail\'s Pin and To Do buttons find an entry made under another of the target\'s names (Issue #424)', async () => {

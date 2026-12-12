@@ -678,7 +678,7 @@ const CHECKS = [
     {
         issue: 478, name: 'Target Selection: a name search keeps the filters and lists the matches within them; Show all lifts the limits and keeps the catalogs and types',
         run: async page => {
-            const crab = ['M 1', 'NGC 1952', 'SNR G184.6-05.8', 'Sh 2-244'];
+            const crab = ['M 1']; // its twins NGC 1952, Sh 2-244 and SNR G184.6-05.8 as one row (#491)
             const shown = () => page.evaluate(() => TargetFilter.allResults.map(t => t.object).sort());
             const settle = async () => page.waitForTimeout(await page.evaluate(() => APP_CONFIG.SEARCH_DEBOUNCE_MS) + SETTLE_MS);
             await openView(page, 'target-select');
@@ -695,20 +695,20 @@ const CHECKS = [
 
             await page.fill('#target-name', 'crab');
             await settle();
-            assert.deepStrictEqual(await shown(), crab, 'every Crab twin within the filters');
+            assert.deepStrictEqual(await shown(), crab, 'the Crab within the filters');
             assert.ok(await page.isChecked('#catalog-Messier') && !(await page.isChecked('#catalog-Caldwell')), 'the filters kept');
             assert.ok(await page.isHidden('#target-filter-hidden-matches'), 'nothing hidden');
 
-            await page.fill('#target-filter-magnitude', '8');
+            await page.fill('#target-filter-size', '10');
             await settle();
-            assert.deepStrictEqual(await shown(), ['Sh 2-244'], 'the search ran again within the limit');
+            assert.deepStrictEqual(await shown(), [], 'the search ran again within the limit');
             assert.strictEqual(await page.inputValue('#target-name'), 'crab', 'the search box kept');
-            assert.strictEqual(await page.textContent('#target-filter-hidden-count'), '3 more matches outside the limits');
+            assert.strictEqual(await page.textContent('#target-filter-hidden-count'), '1 more match outside the limits');
 
             await page.click('#target-filter-show-all-btn');
             await settle();
             assert.deepStrictEqual(await shown(), crab, 'Show all lists them');
-            assert.strictEqual(await page.inputValue('#target-filter-magnitude'), '', 'no magnitude limit');
+            assert.strictEqual(await page.inputValue('#target-filter-size'), '', 'no size limit');
             assert.ok(await page.isChecked('#catalog-Messier') && !(await page.isChecked('#catalog-Caldwell')), 'the catalogs kept');
             assert.ok(await page.isChecked('#type-SNREM') && !(await page.isChecked('#type-GALXY')), 'the types kept');
             assert.ok(await page.isHidden('#target-filter-hidden-matches'));

@@ -55,23 +55,27 @@ const VisibilityTargets = {
         // Check filter scope first
         const filterScope = document.querySelector('input[name="target-filter-scope"]:checked')?.value;
 
-        let results;
+        let matches = DataManager.searchTargets(query);
         if (filterScope === 'todo') {
             // The catalogue search, kept to targets on the To Do List under
             // any of their names, as the To Do badge counts them: "m31"
             // finds "M 31", and "NGC 4038" finds it when C 60 is listed (Issue #424)
-            results = DataManager.searchTargets(query).filter(target => TargetFilter.toDoDesignator(target) !== undefined);
-        } else {
-            // Search entire database
-            results = DataManager.searchTargets(query);
+            matches = matches.filter(target => TargetFilter.toDoDesignator(target) !== undefined);
         }
 
-        // Only the matches that pass the filters. The Results card counts
-        // those in the ticked catalogs and types that the limits leave
-        // out, which Show all lists (Issue #478)
-        results = TargetFilter.matchChoices(results);
-        const allMatches = results.length;
-        results = TargetFilter.matchLimits(results);
+        // Only the matches that pass the filters, one row per object: the
+        // twin named exactly as typed, else the best-ranked catalog's. The
+        // Results card counts the objects the limits leave out, which Show
+        // all lists (Issue #478), and names the unticked catalogs and types
+        // that leave others out (Issue #491)
+        const { matchesWhole } = DataManager.queryMatcher(query);
+        const rank = target => matchesWhole(target.object.toLowerCase()) ? -Infinity : DataManager.catalogueRank(target.catalogue);
+        const chosen = TargetFilter.matchChoices(matches);
+        const results = TargetFilter.deduplicateTwins(TargetFilter.matchLimits(chosen), rank);
+        const hidden = {
+            outsideLimits: new Set(chosen.map(target => DataManager.twinKey(target))).size - results.length,
+            unticked: TargetFilter.untickedMatchesText(matches, chosen, rank)
+        };
 
         // Sort: exact matches first, then starts-with, then contains
         const lowerQuery = query.toLowerCase();
@@ -87,7 +91,7 @@ const VisibilityTargets = {
             // Both match same way, maintain order
             return 0;
         });
-        TargetFilter.displayFilterResults(results, true, allMatches - results.length, query);
+        TargetFilter.displayFilterResults(results, true, hidden, query);
     },
 
 

@@ -38,9 +38,9 @@ Astryx looks for what you type in each target's designation, its common
 names, and its other designations, so all of these work:
 
 - A designation: **M 31**, **NGC 7000**, **Sh 2-155**. You can leave out the
-  space: **M31** finds M 31. A designation also lists the target's other
-  entries for the same object: **IC 443** and **Sh 2-248** both find IC 443,
-  Sh 2-248 and SNR G189.1+03.0.
+  space: **M31** finds M 31. A designation also finds the object under its
+  other entries: **IC 443** and **Sh 2-248** both find the Jellyfish Nebula,
+  which is also SNR G189.1+03.0.
 - A common name or part of one: **Rosette**, **Veil**, **Horsehead**.
 - A word: **nebula** finds every target with "nebula" in a name.
 
@@ -50,8 +50,10 @@ the rest.
 A search lists only the matches that pass the filters below, so you can
 tick a few catalogs and types and then search within them. Changing a filter
 runs the search again; clearing the search box shows the filter results.
-Twins are all listed when their names match: **crab** finds M 1, NGC 1952,
-Sh 2-244 and SNR G184.6-05.8.
+An object in several catalogs is listed once, under the name you typed when
+you typed one of its designations (**NGC 1952** lists NGC 1952), otherwise
+under its first catalog in the order given below (**crab** lists M 1). Its
+other names follow in brackets.
 
 When Visibility, Min Size or Limiting Mag leave matches out, the Results
 card says how many, such as **3 more matches outside the limits**. The
@@ -59,6 +61,10 @@ default Min Size and Limiting Mag hide small and faint targets, so this is
 often why a search finds less than you expect. **Show all** sets Visibility
 to Any month, blanks Min Size and Limiting Mag, and lists them; the catalogs
 and types you ticked stay as they are.
+
+When matches are only in catalogs or types you haven't ticked, the Results
+card names them, such as **M 47 is in Messier and NGC, which aren't ticked**,
+so an empty result doesn't mean the object isn't in the database.
 
 ::: tip
 **Data to search** above the search box chooses between **All Targets** and
@@ -140,8 +146,8 @@ Many objects are in more than one catalog: M 42 is also NGC 1976, and the
 Cave Nebula is both Sh 2-155 and C 9. When the database links two entries
 like this, filter results show the object once, under the first catalog in
 this order: Messier, NGC, IC, Sharpless, Caldwell, Barnard, Arp, Abell,
-vdB. A name search shows every match, so you can find an object under
-whichever name you know.
+vdB. A name search finds an object under whichever name you know, and lists
+it under that name.
 :::
 
 Filter results come in a random order, and the order changes each time the

@@ -321,6 +321,7 @@ const APP_CONFIG = {
     FILTER_MAX_IMAGING_PROGRAM_TARGETS: 199,
     TARGET_SEARCH_MIN_CHARS: 2, // Target Selection searches by name from this many characters (#478)
     SEARCH_DEBOUNCE_MS: 300, // wait after the last keystroke in a search box before searching (#314, #334)
+    SEARCH_UNTICKED_NAMES_SHOWN: 4, // the Results card names up to this many unticked catalogs and types hiding search matches (#491)
     PROJECT_TARGET_SEARCH_LIMIT: 10, // matches listed under the project dialog's target search (#314)
     PROJECT_HIGHLIGHT_MS: 1500, // how long a project card stays highlighted after a report link opens it (#355)
     DEFAULT_MIN_SIZE: 4.0,   // target filter arc minutes

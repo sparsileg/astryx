@@ -153,11 +153,10 @@ const TargetFilter = {
 
     /**
      * One target per object: of twins in the results (one group in the
-     * target database), the one from the best-ranked catalogue, the first
-     * of equals (Issue #477)
+     * target database), the one from the best-ranked catalogue, or the
+     * lowest `rank`, the first of equals (Issues #477, #491)
      */
-    deduplicateTwins(targets) {
-        const rank = t => DataManager.catalogueRank(t.catalogue);
+    deduplicateTwins(targets, rank = t => DataManager.catalogueRank(t.catalogue)) {
         const best = new Map();
         for (const target of targets) {
             const key = DataManager.twinKey(target);
@@ -166,6 +165,37 @@ const TargetFilter = {
         }
         const kept = new Set(best.values());
         return targets.filter(t => kept.has(t));
+    },
+
+    /**
+     * What the Results card says about a search's matches that only the
+     * unticked catalogs and types leave out, or '' when there are none: the
+     * object (its twin of lowest `rank`) when there is one, else how many,
+     * and those catalogs and types (Issue #491)
+     */
+    untickedMatchesText(matches, chosen, rank) {
+        const twinKey = target => DataManager.twinKey(target);
+        const listed = new Set(chosen.map(twinKey));
+        const left = matches.filter(t => !listed.has(twinKey(t)));
+        if (left.length === 0) return '';
+
+        const names = new Set();
+        for (const target of left) {
+            if (!this.filters.catalog.values.has(target.catalogue)) names.add(target.catalogue);
+            if (!this.filters.type.values.has(target.type)) names.add(OBJECT_TYPES[target.type] ?? target.type);
+        }
+        const objects = this.deduplicateTwins(left, rank);
+        const where = names.size > APP_CONFIG.SEARCH_UNTICKED_NAMES_SHOWN
+            ? 'catalogs and types that aren\'t ticked'
+            : `${this.joinNames([...names])}, which ${names.size === 1 ? 'isn\'t' : 'aren\'t'} ticked`;
+        return objects.length === 1
+            ? `${objects[0].object} is in ${where}`
+            : `${objects.length} more matches in ${where}`;
+    },
+
+    /** Names joined for a sentence: "A", "A and B", "A, B and C" */
+    joinNames(names) {
+        return names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`;
     },
 
     /**
@@ -356,7 +386,7 @@ const TargetFilter = {
         // applyFiltersToSearch pass) so an active free-text search isn't clobbered.
         if (typeof ToDoView !== 'undefined' && ToDoView.loadImagingProjects) {
             ToDoView.loadImagingProjects().then(() => {
-                this.displayFilterResults(this.allResults, this._lastPreserveOrder, 0, this._searchQuery);
+                this.displayFilterResults(this.allResults, this._lastPreserveOrder, this._hidden, this._searchQuery);
             });
         }
     },
@@ -769,19 +799,27 @@ const TargetFilter = {
      * query, whose matches among each row's other designations are
      * highlighted (Issue #488)
      */
-    displayFilterResults(results, preserveOrder = false, hiddenMatches = 0, query = '') {
+    displayFilterResults(results, preserveOrder = false, hidden = { outsideLimits: 0, unticked: '' }, query = '') {
         const resultsDiv = document.getElementById('target-filter-results');
         const countDiv = document.getElementById('target-filter-results-count');
 
         if (!resultsDiv || !countDiv) return;
 
         // A name search's matches in the ticked catalogs and types that the
-        // limits leave out (Issue #478)
+        // limits leave out (Issue #478), and those the unticked catalogs and
+        // types leave out (Issue #491). Kept for the imaging-badge re-render
+        this._hidden = hidden;
+        const outside = hidden.outsideLimits;
         const hiddenDiv = document.getElementById('target-filter-hidden-matches');
         if (hiddenDiv) {
-            hiddenDiv.hidden = hiddenMatches === 0;
+            hiddenDiv.hidden = outside === 0;
             document.getElementById('target-filter-hidden-count').textContent =
-                `${hiddenMatches} more ${hiddenMatches === 1 ? 'match' : 'matches'} outside the limits`;
+                `${outside} more ${outside === 1 ? 'match' : 'matches'} outside the limits`;
+        }
+        const untickedDiv = document.getElementById('target-filter-unticked-matches');
+        if (untickedDiv) {
+            untickedDiv.hidden = hidden.unticked === '';
+            untickedDiv.textContent = hidden.unticked;
         }
 
         // Update count
