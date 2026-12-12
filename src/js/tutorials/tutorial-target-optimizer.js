@@ -86,7 +86,7 @@ const TUTORIAL_TARGET_OPTIMIZER = {
             id: 'filter-pool',
             type: 'modal',
             title: 'Using Filtered Targets as a Source',
-            body: 'The filters in the Target Selection view let you narrow the full 14,000+ object database using criteria like catalog, object type, size, magnitude, and visibility. When you have a filtered result set you want to evaluate, click <strong>Send to Optimizer</strong> in the Results card.<br><br>The Optimizer\'s Source dropdown will update to show the count of loaded targets and enable the Filter Targets option. This is useful when your To Do List is small or when you want to explore what is available in a specific category on a given night.',
+            body: 'The filters in the Target Selection view let you narrow the full 15,000+ object database using criteria like catalog, object type, size, magnitude, and visibility. When you have a filtered result set you want to evaluate, click <strong>Send to Optimizer</strong> in the Results card.<br><br>The Optimizer\'s Source dropdown will update to show the count of loaded targets and enable the Filter Targets option. This is useful when your To Do List is small or when you want to explore what is available in a specific category on a given night.',
             target: null,
             position: 'center',
             waitFor: 'next',

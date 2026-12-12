@@ -63,7 +63,7 @@ are chosen.
 ::: why
 Best Months take time to calculate: every target, for every night of the
 year. Working them out once and storing them is what lets the Visibility
-filter search all of the over 14,000 targets instantly.
+filter search all of the over 15,000 targets instantly.
 :::
 
 ## Reload Target Database

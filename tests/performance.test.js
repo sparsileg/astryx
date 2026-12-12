@@ -70,7 +70,7 @@ test('Target search finds the same targets in the same order (Issue #314)', () =
 });
 
 test('A designation lists its twins, whichever of their names it is (Issue #478)', () => {
-    const jellyfish = ['IC 443', 'SNR G189.1+03.0', 'Sh 2-248'];
+    const jellyfish = ['IC 443', 'LBN 844', 'SNR G189.1+03.0', 'Sh 2-248'];
     for (const query of ['Sh 2-248', 'sh2-248']) {
         assert.deepStrictEqual([...DataManager.searchTargets(query).map(t => t.object)].sort(), jellyfish, query);
     }

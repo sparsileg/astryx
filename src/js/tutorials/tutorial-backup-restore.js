@@ -32,7 +32,7 @@ const TUTORIAL_BACKUP_RESTORE = {
             id: 'two-types',
             type: 'modal',
             title: 'Two Types of Backup',
-            body: 'Astryx uses two separate backup types:<br><br><strong>User Data</strong> — everything you have personally entered: settings, locations, equipment, pinned targets, To Do List, imaging projects, sessions, and programs. Back this up regularly — after every imaging session or at least weekly. Store copies in cloud storage or on a separate device.<br><br><strong>Target Database</strong> — the 14,000+ object astronomical catalog. This changes rarely and is large. Back it up once during your first use, and again after you calculate Best Months for a new location or the database is updated. The target database version is shown at the bottom of the left sidebar and starts with a \'t\'.',
+            body: 'Astryx uses two separate backup types:<br><br><strong>User Data</strong> — everything you have personally entered: settings, locations, equipment, pinned targets, To Do List, imaging projects, sessions, and programs. Back this up regularly — after every imaging session or at least weekly. Store copies in cloud storage or on a separate device.<br><br><strong>Target Database</strong> — the 15,000+ object astronomical catalog. This changes rarely and is large. Back it up once during your first use, and again after you calculate Best Months for a new location or the database is updated. The target database version is shown at the bottom of the left sidebar and starts with a \'t\'.',
             target: null,
             position: 'center',
             waitFor: 'next',

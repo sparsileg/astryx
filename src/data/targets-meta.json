@@ -1,9 +1,9 @@
 {
     "format": 3,
-    "filename": "astryx-targets-1796794040.csv",
-    "version": 1796794040,
-    "count": 14233,
-    "generated": "2026-12-09 05:27:20 UTC",
+    "filename": "astryx-targets-1797055062.csv",
+    "version": 1797055062,
+    "count": 15390,
+    "generated": "2026-12-12 05:57:42 UTC",
     "catalogues": [
         {
             "name": "Messier",
@@ -27,7 +27,7 @@
                 "IC"
             ],
             "rank": 3,
-            "count": 4730
+            "count": 4732
         },
         {
             "name": "Sharpless",
@@ -83,7 +83,15 @@
                 "LDN"
             ],
             "rank": null,
-            "count": 127
+            "count": 659
+        },
+        {
+            "name": "LBN",
+            "prefixes": [
+                "LBN"
+            ],
+            "rank": null,
+            "count": 623
         },
         {
             "name": "SNR",
@@ -134,6 +142,11 @@
         "vdb": "VizieR 2022-11-13",
         "magakian": "VizieR 2006-02-20",
         "constellation_bounds": "VizieR 2026-06-05",
-        "green": "2024 October version"
+        "green": "2024 October version",
+        "ldn": "VizieR 2013-02-26",
+        "simbad_ldn": "SIMBAD 2026-12-11",
+        "lbn": "VizieR 2026-12-06",
+        "simbad_lbn_positions": "SIMBAD 2026-12-12",
+        "simbad_lbn_names": "SIMBAD 2026-12-12"
     }
 }

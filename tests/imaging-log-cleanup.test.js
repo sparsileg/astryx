@@ -29,7 +29,7 @@ const projects = designations => designations.map((d, i) => ({ id: i, status: 'C
 test('Catalog Coverage counts each target once per catalog Astryx knows, with no "Other" (Issue #355)', () => {
     const coverage = Object.fromEntries(ImagingLogManager.catalogCoverage(
         projects([['NGC 1976'], ['C 9'], ['M 31'], ['M 45'], ['IC 1805']])));
-    assert.deepStrictEqual(coverage, { Messier: 3, NGC: 2, Sharpless: 2, Caldwell: 1, IC: 1 });
+    assert.deepStrictEqual(coverage, { Messier: 3, NGC: 2, Sharpless: 2, LBN: 2, Caldwell: 1, IC: 1 });
 });
 
 test('A target in two projects, or under two designations, counts once (Issue #355)', () => {

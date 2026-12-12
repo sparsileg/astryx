@@ -6,7 +6,7 @@ Clear nights are rare, and much of the work happens before you go outside:
 choosing a target worth the night, knowing when it clears the trees,
 seeing what the Moon will do, and guessing how many subs you'll get before
 dawn. Astryx helps you decide what to image, when to image it, and how long
-to image it. It searches a database of over 14,000 deep-sky objects, works out
+to image it. It searches a database of over 15,000 deep-sky objects, works out
 when each one is well placed from your location, builds an imaging plan for
 the night, keeps a log of your imaging projects, and analyzes the ASIAir and
 PHD2 logs from your sessions.
