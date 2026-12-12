@@ -5,7 +5,9 @@
  * buttons see a pin or To Do entry made under any of the target's names,
  * as the result badges do. A search lists the matches that pass the
  * filters and counts the rest (Issue #478), one row per object, naming
- * the unticked catalogs and types that leave matches out (Issue #491).
+ * the unticked catalogs and types that leave matches out (Issue #491),
+ * and finds a designation held only in other fields, heading the row with
+ * it (Issue #490).
  * Result rows show a target's other designations, the searched one
  * highlighted (Issue #488).
  */
@@ -160,6 +162,46 @@ test('A search lists one row per object and names the unticked catalogs and type
         TargetFilter.filters.size.value = 200;
         assert.deepStrictEqual(search('M 47'), [[], 1, ''], 'the limits leave out one object, not three rows');
     } finally {
+        DataManager.targetDatabase = saved;
+        openFilters();
+    }
+});
+
+test('A designation held only in other fields finds its target, and heads the row (Issue #490)', () => {
+    const C7 = { object: 'C 7', other: 'NGC 2403, UGC 3918', catalogue: 'Caldwell', type: 'GALXY', group: 'NGC 2403' };
+    const NGC2403 = { object: 'NGC 2403', other: 'C 7', catalogue: 'NGC', type: 'GALXY', group: 'NGC 2403' };
+    const NGC2404 = { object: 'NGC 2404', other: 'UGC 39180', catalogue: 'NGC', type: 'GALXY' };
+    const M1 = { object: 'M 1', other: 'NGC 1952', catalogue: 'Messier', type: 'SNREM', group: 'M 1' };
+    const NGC1952 = { object: 'NGC 1952', other: 'M 1', catalogue: 'NGC', type: 'SNREM', group: 'M 1' };
+    const nearby = { object: 'NGC 1', other: 'M 1, UGC 57', catalogue: 'NGC', type: 'GALXY' };
+    const saved = DataManager.targetDatabase;
+    DataManager.targetDatabase = [C7, NGC2403, NGC2404, M1, NGC1952, nearby];
+    let shown, hidden;
+    openFilters();
+    context.document = { querySelector: () => ({ value: 'all' }) };
+    TargetFilter.displayFilterResults = (results, preserveOrder, hiddenMatches) => {
+        shown = [...results].map(t => [DataManager.otherOnlyName(t, query) ?? t.object, t.object]);
+        hidden = hiddenMatches;
+    };
+    let query;
+    const search = q => { query = q; VisibilityTargets.search(q); return shown; };
+    try {
+        for (const q of ['UGC 3918', 'ugc3918']) {
+            assert.deepStrictEqual(search(q), [['UGC 3918', 'C 7']], `${q}: the row headed by the name, for the twin holding it`);
+        }
+        assert.deepStrictEqual([...DataManager.searchTargets('UGC 3918').map(t => t.object)], ['C 7', 'NGC 2403'], 'with its twins');
+        assert.deepStrictEqual(search('UGC 391'), [], 'whole names only');
+        assert.deepStrictEqual(search('M 1'), [['M 1', 'M 1']], 'a name with a target of its own: not the targets that mention it');
+        assert.deepStrictEqual(search('ugc'), [['C 7', 'C 7'], ['NGC 2404', 'NGC 2404'], ['NGC 1', 'NGC 1']], 'a word lists targets under their own names');
+
+        TargetFilter.filters.catalog.values = new Set(['IC']);
+        search('UGC 3918');
+        assert.strictEqual(hidden.unticked, 'UGC 3918 is in Caldwell and NGC, which aren\'t ticked');
+
+        TargetFilter._searchQuery = 'UGC 3918';
+        assert.strictEqual(TargetFilter.resultNamesHtml(C7, '', 'UGC 3918'), 'C 7, NGC 2403', 'its own name in the brackets, the heading not repeated');
+    } finally {
+        TargetFilter._searchQuery = '';
         DataManager.targetDatabase = saved;
         openFilters();
     }

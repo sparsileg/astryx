@@ -10,6 +10,7 @@ const DataManager = {
     // catalogues' prefixes and ranks, and its targets' former names
     _catalogueByPrefix: new Map(),
     _catalogueRank: new Map(),
+    _targetNames: { database: null, names: null },
     _renamedTo: new Map(),
     _formerNames: new Map(),
     pinnedTargets: [],
@@ -395,17 +396,42 @@ const DataManager = {
     },
 
     /**
+     * The name a designation search found only in the target's other
+     * field, one no target has as its own (UGC 3918, in C 7's), or
+     * undefined: the result row is headed by it (Issue #490)
+     */
+    otherOnlyName(target, query) {
+        const { isCatalogueQuery, matchesWhole } = this.queryMatcher(query);
+        return isCatalogueQuery ? this.otherOnlyMatch(target, matchesWhole) : undefined;
+    },
+
+    otherOnlyMatch(target, matchesWhole) {
+        return this.otherNames(target).find(name => matchesWhole(name.toLowerCase()) && !this.isTargetName(name));
+    },
+
+    /** Whether a target has this name as its own, any case (Issue #490) */
+    isTargetName(name) {
+        if (this._targetNames.database !== this.targetDatabase) {
+            this._targetNames = { database: this.targetDatabase, names: new Set(this.targetDatabase.map(t => t.object.toLowerCase())) };
+        }
+        return this._targetNames.names.has(name.toLowerCase());
+    },
+
+    /**
      * Search targets by query, in catalogue order, stopping at `limit` matches
      */
     searchTargets(query, limit = Infinity) {
-        const { isCatalogueQuery, matches } = this.queryMatcher(query);
+        const { isCatalogueQuery, matches, matchesWhole } = this.queryMatcher(query);
         const nameMatches = target => matches(target.object.toLowerCase()) ||
             (target.common && matches(target.common.toLowerCase()));
 
         let found;
         if (isCatalogueQuery) {
-            const groups = new Set(this.targetDatabase.filter(t => t.group && nameMatches(t)).map(t => t.group));
-            found = target => nameMatches(target) || groups.has(target.group);
+            // A designation matches names, and whole names in other fields
+            // that no target has as its own (Issue #490), with their twins
+            const direct = target => nameMatches(target) || this.otherOnlyMatch(target, matchesWhole) !== undefined;
+            const groups = new Set(this.targetDatabase.filter(t => t.group && direct(t)).map(t => t.group));
+            found = target => direct(target) || groups.has(target.group);
         } else {
             found = target => nameMatches(target) || (target.other && matches(target.other.toLowerCase()));
         }

@@ -170,10 +170,11 @@ const TargetFilter = {
     /**
      * What the Results card says about a search's matches that only the
      * unticked catalogs and types leave out, or '' when there are none: the
-     * object (its twin of lowest `rank`) when there is one, else how many,
+     * object (its twin of lowest `rank`, as `rowName` heads its row) when
+     * there is one, else how many,
      * and those catalogs and types (Issue #491)
      */
-    untickedMatchesText(matches, chosen, rank) {
+    untickedMatchesText(matches, chosen, rank, rowName) {
         const twinKey = target => DataManager.twinKey(target);
         const listed = new Set(chosen.map(twinKey));
         const left = matches.filter(t => !listed.has(twinKey(t)));
@@ -189,7 +190,7 @@ const TargetFilter = {
             ? 'catalogs and types that aren\'t ticked'
             : `${this.joinNames([...names])}, which ${names.size === 1 ? 'isn\'t' : 'aren\'t'} ticked`;
         return objects.length === 1
-            ? `${objects[0].object} is in ${where}`
+            ? `${rowName(objects[0])} is in ${where}`
             : `${objects.length} more matches in ${where}`;
     },
 
@@ -892,8 +893,12 @@ const TargetFilter = {
      * parentheses, or the designations alone when it has no common name;
      * those the search query matches are highlighted (Issue #488)
      */
-    resultNamesHtml(target, commonName) {
-        const others = DataManager.otherNames(target);
+    resultNamesHtml(target, commonName, heading) {
+        // A row headed by one of the other names lists the target's own
+        // name in its place (Issue #490)
+        const others = heading === undefined
+            ? DataManager.otherNames(target)
+            : [target.object, ...DataManager.otherNames(target).filter(name => name !== heading)];
         if (others.length === 0) return HtmlUtils.escapeHtml(commonName);
 
         const matched = this._searchQuery ? DataManager.matchingOtherNames(target, this._searchQuery) : new Set();
@@ -934,17 +939,20 @@ const TargetFilter = {
             const constellation = target.constellation ? (CONSTELLATIONS[target.constellation] || target.constellation) : '';
             const typeDisplay = target.type ? (OBJECT_TYPES[target.type] || target.type) : 'Unknown type';
             const badgesHtml = this.buildBadgesHtml(target);
+            // A search for a name held only in other fields heads the row
+            // with that name (Issue #490)
+            const heading = this._searchQuery ? DataManager.otherOnlyName(target, this._searchQuery) : undefined;
 
             resultDiv.innerHTML = `
             <div class="target-result-row">
                 <div class="target-result-left">
-                    <span class="target-name">${HtmlUtils.escapeHtml(target.object)}</span>
+                    <span class="target-name">${HtmlUtils.escapeHtml(heading ?? target.object)}</span>
                     <span class="target-result-badges">${badgesHtml}</span>
                 </div>
                 <div class="target-result-secondary">${HtmlUtils.escapeHtml(typeDisplay)}</div>
             </div>
             <div class="target-result-row">
-                <div class="target-result-secondary target-result-names">${this.resultNamesHtml(target, commonName)}</div>
+                <div class="target-result-secondary target-result-names">${this.resultNamesHtml(target, commonName, heading)}</div>
                 <div class="target-result-secondary target-result-constellation">${HtmlUtils.escapeHtml(constellation)}</div>
             </div>
            `;

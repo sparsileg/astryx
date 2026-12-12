@@ -64,17 +64,22 @@ const VisibilityTargets = {
         }
 
         // Only the matches that pass the filters, one row per object: the
-        // twin named exactly as typed, else the best-ranked catalog's. The
+        // twin named exactly as typed, else one with the name in its other
+        // field only (Issue #490), else the best-ranked catalog's. The
         // Results card counts the objects the limits leave out, which Show
         // all lists (Issue #478), and names the unticked catalogs and types
         // that leave others out (Issue #491)
         const { matchesWhole } = DataManager.queryMatcher(query);
-        const rank = target => matchesWhole(target.object.toLowerCase()) ? -Infinity : DataManager.catalogueRank(target.catalogue);
+        const rowName = target => DataManager.otherOnlyName(target, query) ?? target.object;
+        const rank = target => {
+            if (matchesWhole(target.object.toLowerCase())) return -Infinity;
+            return rowName(target) !== target.object ? -Number.MAX_VALUE : DataManager.catalogueRank(target.catalogue);
+        };
         const chosen = TargetFilter.matchChoices(matches);
         const results = TargetFilter.deduplicateTwins(TargetFilter.matchLimits(chosen), rank);
         const hidden = {
             outsideLimits: new Set(chosen.map(target => DataManager.twinKey(target))).size - results.length,
-            unticked: TargetFilter.untickedMatchesText(matches, chosen, rank)
+            unticked: TargetFilter.untickedMatchesText(matches, chosen, rank, rowName)
         };
 
         // Sort: exact matches first, then starts-with, then contains

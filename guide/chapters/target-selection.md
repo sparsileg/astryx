@@ -40,7 +40,10 @@ names, and its other designations, so all of these work:
 - A designation: **M 31**, **NGC 7000**, **Sh 2-155**. You can leave out the
   space: **M31** finds M 31. A designation also finds the object under its
   other entries: **IC 443** and **Sh 2-248** both find the Jellyfish Nebula,
-  which is also SNR G189.1+03.0.
+  which is also SNR G189.1+03.0. A designation that's only one of a
+  target's other names, from a catalog Astryx doesn't keep as its own, finds
+  the target too, listed under the name you typed: **UGC 3918** lists
+  UGC 3918, which is C 7 and NGC 2403.
 - A common name or part of one: **Rosette**, **Veil**, **Horsehead**.
 - A word: **nebula** finds every target with "nebula" in a name.
 
