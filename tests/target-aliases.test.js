@@ -4,7 +4,8 @@
  * matches as the catalogue search does, and Object Detail's Pin and To Do
  * buttons see a pin or To Do entry made under any of the target's names,
  * as the result badges do. A search lists the matches that pass the
- * filters and counts the rest (Issue #478).
+ * filters and counts the rest (Issue #478). Result rows show a target's
+ * other designations, the searched one highlighted (Issue #488).
  */
 
 const { test } = require('node:test');
@@ -14,6 +15,7 @@ const { catalogues } = require('./lib/catalogues');
 
 const context = loadApp([
     'js/config.js',
+    'js/utils-html.js',
     'js/data-manager.js',
     'js/todo-manager.js',
     'js/astro-target.js',
@@ -165,4 +167,22 @@ test('Min Size and Limiting Mag keep planets and minor planets, whatever their s
         filters.size.value = saved.size;
         filters.magnitude.value = saved.magnitude;
     }
+});
+
+test('A result row shows the other designations, highlighting those the search matched (Issue #488)', () => {
+    const crab = { object: 'M 1', common: 'Crab Nebula, Taurus A', other: 'NGC 1952, Sh 2-244, SN 1054' };
+    const dark = { object: 'B 33', other: 'LBN 953, LDN 1630' };
+    const lone = { object: 'NGC 7', common: 'A galaxy' };
+    const names = (target, query) => {
+        TargetFilter._searchQuery = query;
+        return TargetFilter.resultNamesHtml(target, (target.common ?? '').split(',')[0].trim());
+    };
+    const hit = name => `<span class="target-result-match">${name}</span>`;
+
+    assert.strictEqual(names(crab, ''), 'Crab Nebula (NGC 1952, Sh 2-244, SN 1054)', 'no search, no highlight');
+    assert.strictEqual(names(dark, 'lbn'), `${hit('LBN 953')}, LDN 1630`, 'part of a name for a word, no parentheses without a common name');
+    assert.strictEqual(names(crab, 'ngc1952'), `Crab Nebula (${hit('NGC 1952')}, Sh 2-244, SN 1054)`, 'a designation, spaced or not');
+    assert.strictEqual(names({ object: 'NGC 5457', other: 'M 101' }, 'M 1'), 'M 101', 'a designation matches whole names only');
+    assert.strictEqual(names(lone, 'galaxy'), 'A galaxy');
+    TargetFilter._searchQuery = '';
 });

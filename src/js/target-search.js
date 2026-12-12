@@ -87,7 +87,7 @@ const VisibilityTargets = {
             // Both match same way, maintain order
             return 0;
         });
-        TargetFilter.displayFilterResults(results, true, allMatches - results.length);
+        TargetFilter.displayFilterResults(results, true, allMatches - results.length, query);
     },
 
 

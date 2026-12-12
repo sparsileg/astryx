@@ -356,7 +356,7 @@ const TargetFilter = {
         // applyFiltersToSearch pass) so an active free-text search isn't clobbered.
         if (typeof ToDoView !== 'undefined' && ToDoView.loadImagingProjects) {
             ToDoView.loadImagingProjects().then(() => {
-                this.displayFilterResults(this.allResults, this._lastPreserveOrder);
+                this.displayFilterResults(this.allResults, this._lastPreserveOrder, 0, this._searchQuery);
             });
         }
     },
@@ -693,14 +693,11 @@ const TargetFilter = {
      */
     getTargetDesignators(target) {
         const designators = [target.object, ...DataManager.formerNames(target)];
-        if (target.other) {
-            target.other.split(',').forEach(alias => {
-                const trimmed = alias.trim();
-                if (trimmed && !designators.includes(trimmed)) {
-                    designators.push(trimmed);
-                }
-            });
-        }
+        DataManager.otherNames(target).forEach(alias => {
+            if (!designators.includes(alias)) {
+                designators.push(alias);
+            }
+        });
         return designators;
     },
 
@@ -768,9 +765,11 @@ const TargetFilter = {
     },
 
     /**
-     * Display filtered results with lazy loading
+     * Display filtered results with lazy loading. A name search passes its
+     * query, whose matches among each row's other designations are
+     * highlighted (Issue #488)
      */
-    displayFilterResults(results, preserveOrder = false, hiddenMatches = 0) {
+    displayFilterResults(results, preserveOrder = false, hiddenMatches = 0, query = '') {
         const resultsDiv = document.getElementById('target-filter-results');
         const countDiv = document.getElementById('target-filter-results-count');
 
@@ -795,6 +794,8 @@ const TargetFilter = {
             this.updateImagingProgramButton();
             return;
         }
+
+        this._searchQuery = query;
 
         // Remember the mode used for this.allResults, so an async re-render
         // (e.g. the imaging-badge refresh above) can replay the same mode
@@ -849,6 +850,22 @@ const TargetFilter = {
     },
 
     /**
+     * A result row's common name with its other designations in
+     * parentheses, or the designations alone when it has no common name;
+     * those the search query matches are highlighted (Issue #488)
+     */
+    resultNamesHtml(target, commonName) {
+        const others = DataManager.otherNames(target);
+        if (others.length === 0) return HtmlUtils.escapeHtml(commonName);
+
+        const matched = this._searchQuery ? DataManager.matchingOtherNames(target, this._searchQuery) : new Set();
+        const othersHtml = others.map(name => matched.has(name)
+            ? `<span class="target-result-match">${HtmlUtils.escapeHtml(name)}</span>`
+            : HtmlUtils.escapeHtml(name)).join(', ');
+        return commonName ? `${HtmlUtils.escapeHtml(commonName)} (${othersHtml})` : othersHtml;
+    },
+
+    /**
      * Load and display next batch of results
      */
     loadMoreResults() {
@@ -877,7 +894,6 @@ const TargetFilter = {
 
             const commonName = target.common ? target.common.split(',')[0].trim() : '';
             const constellation = target.constellation ? (CONSTELLATIONS[target.constellation] || target.constellation) : '';
-            const commonNameDisplay = commonName || '';
             const typeDisplay = target.type ? (OBJECT_TYPES[target.type] || target.type) : 'Unknown type';
             const badgesHtml = this.buildBadgesHtml(target);
 
@@ -890,8 +906,8 @@ const TargetFilter = {
                 <div class="target-result-secondary">${HtmlUtils.escapeHtml(typeDisplay)}</div>
             </div>
             <div class="target-result-row">
-                <div class="target-result-secondary">${HtmlUtils.escapeHtml(commonNameDisplay)}</div>
-                <div class="target-result-secondary">${HtmlUtils.escapeHtml(constellation)}</div>
+                <div class="target-result-secondary target-result-names">${this.resultNamesHtml(target, commonName)}</div>
+                <div class="target-result-secondary target-result-constellation">${HtmlUtils.escapeHtml(constellation)}</div>
             </div>
            `;
 

@@ -357,21 +357,48 @@ const DataManager = {
     },
 
     /**
-     * Search targets by query, in catalogue order, stopping at `limit` matches
+     * How a search query matches: `matches(text)` for lower-case text
+     * containing it, and `isCatalogueQuery` when it is a designation
+     * (M 31, Sh 2-248), which matches names only, skipping the other field,
+     * so it doesn't return unrelated objects that merely reference it; its
+     * twins come with it instead, so IC 443 and Sh 2-248 list the same
+     * targets (Issue #478)
      */
-    searchTargets(query, limit = Infinity) {
+    queryMatcher(query) {
         const lowerQuery = query.toLowerCase().trim();
 
         // Catalogue + number without a space ("m31", "ngc7000") also matches the spaced form ("m 31")
         const match = lowerQuery.match(/^([a-z]+)(\d+(?:[-.]\d+)*)$/);
         const spacedQuery = match ? `${match[1]} ${match[2]}` : null;
 
-        // A designation (M 31, Sh 2-248) matches names only, skipping the
-        // other field, so it doesn't return unrelated objects that merely
-        // reference it; its twins come with it instead, so IC 443 and
-        // Sh 2-248 list the same targets (Issue #478)
-        const isCatalogueQuery = !!match || /^[a-z]+\s+\d+(?:[-.]\d+)*$/.test(lowerQuery);
-        const matches = text => text.includes(lowerQuery) || (spacedQuery !== null && text.includes(spacedQuery));
+        return {
+            isCatalogueQuery: !!match || /^[a-z]+\s+\d+(?:[-.]\d+)*$/.test(lowerQuery),
+            matches: text => text.includes(lowerQuery) || (spacedQuery !== null && text.includes(spacedQuery)),
+            matchesWhole: text => text === lowerQuery || text === spacedQuery
+        };
+    },
+
+    /**
+     * The search query's matches among a target's other designations: part
+     * of a name for a word ("lbn"), the whole name for a designation
+     * ("IC 443"), so "M 1" doesn't pick out M 101 (Issue #488)
+     */
+    matchingOtherNames(target, query) {
+        const { isCatalogueQuery, matches, matchesWhole } = this.queryMatcher(query);
+        const test = isCatalogueQuery ? matchesWhole : matches;
+        return new Set(this.otherNames(target).filter(name => test(name.toLowerCase())));
+    },
+
+    /** A target's other designations, from its other field, in order */
+    otherNames(target) {
+        return (target.other ?? '').split(',').map(name => name.trim()).filter(Boolean);
+    },
+
+    /**
+     * Search targets by query, in catalogue order, stopping at `limit` matches
+     */
+    searchTargets(query, limit = Infinity) {
+        const { isCatalogueQuery, matches } = this.queryMatcher(query);
         const nameMatches = target => matches(target.object.toLowerCase()) ||
             (target.common && matches(target.common.toLowerCase()));
 

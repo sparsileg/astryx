@@ -121,7 +121,10 @@ The line above the list says how many targets matched, for example
 "Showing 15 of 412 unique results". The list loads more as you scroll.
 
 Each row shows the target's designation, its type, its common name if it has
-one, and its constellation. Three small badges sit next to the name:
+one, its other designations in brackets after the common name, and its
+constellation. After a name search, the other designations it matched are
+highlighted, so a search for **LBN** shows each target's LBN number. Three
+small badges sit next to the name:
 
 | Badge | Meaning |
 |:-----|:----------------------|

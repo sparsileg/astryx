@@ -55,6 +55,24 @@
     color: var(--text-secondary);
 }
 
+/* Common name and other designations wrap; the constellation keeps its place (#488) */
+.target-result-names {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.target-result-constellation {
+    flex-shrink: 0;
+    margin-left: 0.5rem;
+}
+
+/* The designation a name search matched */
+.target-result-match {
+    color: var(--primary-color);
+    font-weight: 600;
+}
+
 .target-name {
     color: var(--primary-color);
     font-weight: 500;
