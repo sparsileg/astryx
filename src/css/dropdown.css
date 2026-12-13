@@ -70,6 +70,24 @@
     display: block;
 }
 
+/* A long list of short options (the Target Filter's Catalog and Type, the
+   Imaging Log's Catalog Prefix): two columns with no height of their own,
+   so every option shows whatever the count or font size. DropdownPosition
+   measures the menu on opening and shortens it only to fit the window or
+   dialog. A row that isn't an option (Select All / Select None), or a
+   --wide option, spans both columns (Issue #478) */
+.astryx-dropdown.open .astryx-dropdown-menu--columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: start;
+    max-height: none;
+}
+
+.astryx-dropdown-menu--columns > :not(.astryx-dropdown-item),
+.astryx-dropdown-menu--columns > .astryx-dropdown-item--wide {
+    grid-column: 1 / -1;
+}
+
 /* Opened upward when there's no room below (dropdown-position.js) */
 .astryx-dropdown.open-up .astryx-dropdown-menu {
     top: auto;

@@ -1295,7 +1295,7 @@ const ImagingLogView = {
         if (catalogPrefixMenu) {
             catalogPrefixMenu.innerHTML = '';
             const placeholder = document.createElement('div');
-            placeholder.className = 'astryx-dropdown-item';
+            placeholder.className = 'astryx-dropdown-item astryx-dropdown-item--wide';
             placeholder.dataset.value = '';
             placeholder.textContent = 'Select catalog...';
             catalogPrefixMenu.appendChild(placeholder);

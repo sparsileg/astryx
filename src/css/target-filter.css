@@ -1,11 +1,8 @@
 /* target-filter.css - for target filter */
 
-/* Catalog, Type and Month: 15 options without scrolling (the 15
-   catalogs, down to vdB). A row is 2.6rem (0.5rem padding top and bottom,
-   1.6 line height); 16 rows include the Select All / Select None row,
-   plus room for the borders */
-#target-filter-catalog-menu,
-#target-filter-type-menu,
+/* Month: Any month and the twelve months without scrolling. A row is
+   2.6rem (0.5rem padding top and bottom, 1.6 line height); room for 16
+   rows, plus the borders */
 #target-filter-month-menu {
     max-height: calc(16 * 2.6rem + 0.5rem);
 }

@@ -462,7 +462,7 @@ const TargetFilter = {
                 `).join('');
 
             catalogMenu.innerHTML = `
-                <div style="display: flex; gap: 0.5rem; padding: 0.5rem; border-bottom: 1px solid var(--border-color);">
+                <div class="filter-dropdown-actions">
                     <button type="button" class="btn-secondary btn-sm" id="catalog-select-all">Select All</button>
                     <button type="button" class="btn-secondary btn-sm" id="catalog-select-none">Select None</button>
                 </div>
@@ -485,7 +485,7 @@ const TargetFilter = {
                 }).join('');
 
             typeMenu.innerHTML = `
-                <div style="display: flex; gap: 0.5rem; padding: 0.5rem; border-bottom: 1px solid var(--border-color);">
+                <div class="filter-dropdown-actions">
                     <button type="button" class="btn-secondary btn-sm" id="type-select-all">Select All</button>
                     <button type="button" class="btn-secondary btn-sm" id="type-select-none">Select None</button>
                 </div>

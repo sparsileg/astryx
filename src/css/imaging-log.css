@@ -689,3 +689,10 @@
 .modal .settings-section .session-conditions-header h4 {
     margin: 0;
 }
+
+/* Program dialog's Catalog Prefix: as many columns as the dialog's width
+   holds, so every prefix shows without scrolling in the room the short
+   dialog leaves (Issue #478) */
+.astryx-dropdown.open #program-catalog-prefix-menu {
+    grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+}

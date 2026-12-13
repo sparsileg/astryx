@@ -44,7 +44,7 @@
     "consoleLog": 1
   },
   "js/target-filter.js": {
-    "staticStyleAttr": 7,
+    "staticStyleAttr": 5,
     "styleLiteral": 3
   },
   "js/todo-view.js": {
