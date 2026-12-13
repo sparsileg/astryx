@@ -49,7 +49,7 @@ Builds, installers, and the GitHub Actions release workflow:
 ## Architecture
 
 - **No framework, no modules.** Every file defines globals as object
-  literals (`const DataManager = { ... }`), loaded by ~80 `<script>` tags in
+  literals (`const DataManager = { ... }`), loaded by `<script>` tags in
   `src/index.html`. **Load order matters**; a new file goes in the right
   place in that list.
 - **Views** use `<template id="...-view-template">` blocks in `index.html`,
@@ -92,9 +92,9 @@ Builds, installers, and the GitHub Actions release workflow:
 
 ### Astronomy calculations
 
-- **All astronomy math lives in `astro-*.js`** (`astro-core`, `astro-sun`,
-  `astro-moon`, `astro-target`). Views and feature modules call these and
-  never re-implement them. Copy-pasted, diverging twilight code once caused
+- **All astronomy math lives in `astro-*.js`.** Views and feature modules
+  call these and never re-implement them.
+  Copy-pasted, diverging twilight code once caused
   six of ten wrong-result bugs found in a review.
 - When several views show the same quantity for the same night (moon
   illumination, moon separation, dusk/dawn), they must sample it the same way.
@@ -168,10 +168,10 @@ Builds, installers, and the GitHub Actions release workflow:
 - Be concise and direct. "proceed" = continue, "tested" / "done" = confirmed
   working.
 - **"Commit" means commit and push**, and a push to `main` deploys.
-- Past mistakes to avoid: wrong container IDs that made UI silently
-  disappear; capping a slider with its `max` attribute (rescales the track;
-  clamp in the handler instead); reporting an audit before reading every
-  file in scope.
+- Check container IDs: a wrong one makes UI silently disappear.
+- Cap a slider by clamping in the handler, not with its `max` attribute,
+  which rescales the track.
+- Read every file in an audit's scope before reporting on it.
 
 ## Docs
 
