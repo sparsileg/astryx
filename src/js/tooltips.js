@@ -66,6 +66,8 @@ const TOOLTIPS = {
     ml_bortle:      'Level of light pollution. See Utilities for determining.',
     ml_horizProf:   'Horizon profile of the new location. One point\nper line in Azimuth Elevation order, both\nin integer degrees.',
     ml_timeZone:    'Time zone of the location, such as\nAmerica/New_York or Europe/Madrid.\nSets its UTC offset and daylight saving.',
+    sb_setupMenu:   'Settings, locations, equipment,\nbackup and restore, and\nmaintenance',
+    sb_helpMenu:    'Tutorials, the User Guide,\nand About Astryx',
     sb_theme:       'Select the style and theme of\nthe interface',
     sb_fontSize:    'Text size for the whole app,\nin pixels (16 is the default)',
     sb_windowSize:  'Resize and centre the window\nto a preset size',
@@ -125,7 +127,7 @@ const TOOLTIPS = {
     to_startTime:   'Start of the imaging session',
     to_scores:      'Window: hours above your Min Altitude, 1 h = 0 up to 8 h or more = 100\nAltitude: peak altitude, your Min Altitude = 0 up to overhead (90°) = 100\nCentering: crossing the meridian at mid-session = 100, at either end = 0\nMoon: how far the target is from the Moon, against how far the Moon\'s haze reaches (90° at full, less as it fades); Moon down or out of reach = 100',
     td_bestMonth:   'When the target is best placed:\nhigh in the middle of the night, on long\ndark nights',
-    td_calculated:  'When these were last calculated.\nTo recalculate: ≡ → Admin Tools →\nCalculate Best Months',
+    td_calculated:  'When these were last calculated.\nTo recalculate: ⚙ → Maintenance →\nRecalculate Best Months',
     td_criteria:    'The Min Altitude and dark hours\nthese results were calculated with',
     td_observable:  'The months with at least two\nunbroken dark hours above\nyour Min Altitude',
     td_other:       'Other designations for\nthis target',
@@ -244,6 +246,10 @@ document.addEventListener('mousemove', (e) => {
     }
     positionTooltip();
 });
+
+// A click puts the tooltip away, so it doesn't cover the menu the click
+// opened, ⚙'s or a dropdown's (Issue #493)
+document.addEventListener('mousedown', hideTooltip);
 
 document.addEventListener('mouseout', (e) => {
     const host = e.target.closest('[data-tooltip]');

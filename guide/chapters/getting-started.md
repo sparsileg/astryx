@@ -3,7 +3,7 @@
 ::: {.note title="At a glance"}
 Before Astryx can tell you anything about tonight, it needs two things from
 you: where you observe from, and what you image with. Add a location and your equipment, and every view is ready to use.
-**Start Tutorial** in the system menu (≡) walks you through both in about
+**Getting Started tutorial** in the **?** menu walks you through both in about
 ten minutes.
 :::
 
@@ -13,8 +13,9 @@ Almost everything Astryx calculates, including dusk and dawn, rise and set
 times, and how high a target climbs, depends on where you are. Add each place
 you image from: your backyard, a dark site, a star party field.
 
-1. Open the system menu (≡) and choose **Admin Tools**, then **Manage
-   Observer Locations**.
+1. Click **⚙** at the top of the sidebar, then **Locations**. Later you
+   can also choose **Manage locations…** at the foot of the sidebar's
+   location list.
 2. Make sure **Location** at the top reads **+ New location**, then fill in
    the form (the fields are described below).
 3. Click **Save Location**. The form clears, ready for another location;
@@ -119,8 +120,8 @@ can't be deleted.
 ## Add Your Equipment
 
 Astryx uses your telescope and camera to show how a target fits your field of
-view. Open the system menu (≡) and choose **Admin Tools**, then **Manage
-Equipment**. The dialog has three tabs.
+view. Click **⚙**, then **Equipment**, or choose **Manage equipment…** at
+the foot of a telescope or sensor list. The dialog has three tabs.
 
 ::: {.shot id="manage-equipment-telescopes"}
 The Manage Equipment dialog, Telescopes tab, with one saved telescope.
@@ -178,7 +179,7 @@ Log use your equipment. Every other view needs nothing but a location.
 ## Settings
 
 Everything in Settings has a sensible default, so you can leave it alone
-until you have a reason to change it. Open the system menu (≡), choose
+until you have a reason to change it. Click **⚙**, choose
 **Settings**, make your changes, and click **Save Settings**.
 
 Settings are in three groups: **General**, **Targets**, and **Backups**.

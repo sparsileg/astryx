@@ -41,6 +41,14 @@
         <button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle sidebar">
           <span class="toggle-icon">⇐</span>
         </button>
+        <!-- Setup and data, and learning: the system menus (Issue #493). Outside
+             the header, so they stay on show in the collapsed sidebar -->
+        <div class="system-buttons">
+          <button id="setup-menu-btn" class="system-btn tooltip-host" data-tooltip-key="sb_setupMenu"
+                  aria-label="Setup and data" aria-haspopup="true" aria-expanded="false" aria-controls="setup-menu">⚙</button>
+          <button id="help-menu-btn" class="system-btn tooltip-host" data-tooltip-key="sb_helpMenu"
+                  aria-label="Tutorials and help" aria-haspopup="true" aria-expanded="false" aria-controls="help-menu">?</button>
+        </div>
         <!-- Drag to set the sidebar width, double-click for the default (Issue #285) -->
         <div class="sidebar-resizer" aria-hidden="true"></div>
         <div class="sidebar-header">
@@ -49,7 +57,6 @@
           </div>
           <div class="header-top">
             <h1 id="app-name"></h1>
-            <button id="system-menu-btn" class="system-btn" aria-haspopup="true" aria-expanded="false">≡</button>
           </div>
           <div class="theme-selector">
             <div class="astryx-dropdown" id="theme-dropdown">
@@ -162,36 +169,21 @@
       </main>
       </div>
 
-      <!-- System Menu Dropdown -->
-      <div id="system-menu" class="system-menu">
+      <!-- System menus (Issue #493): ⚙ setup and data, ? tutorials and help -->
+      <div id="setup-menu" class="system-menu" aria-label="Setup and data">
         <div class="menu-item" data-action="settings">
           <span class="menu-icon">⚙️</span>
           Settings
         </div>
-        <div class="menu-item menu-parent" data-action="admin-tools">
-          <span class="menu-icon">🔧</span>
-          Admin Tools
-          <span class="menu-arrow">›</span>
+        <div class="menu-item" data-action="manage-locations">
+          <span class="menu-icon">📍</span>
+          Locations
         </div>
-        <div class="menu-submenu" id="admin-tools-submenu">
-          <div class="menu-item submenu-item" data-action="calculate-best-months">
-            Calculate Best Months
-          </div>
-          <div class="menu-item submenu-item" id="manage-equipment" data-action="manage-equipment">
-            Manage Equipment
-          </div>
-          <div class="menu-item submenu-item" data-action="manage-locations">
-            Manage Observer Locations
-          </div>
-          <div class="menu-item submenu-item" data-action="reload-target-database">
-            Reload Target Database
-          </div>
-          <div class="menu-item submenu-item" data-action="check-target-updates">
-            Check for Target Updates
-          </div>
+        <div class="menu-item" data-action="manage-equipment">
+          <span class="menu-icon">🔭</span>
+          Equipment
         </div>
-
-        <div class="menu-item" data-action="new-backup">
+        <div class="menu-item menu-group-start" data-action="new-backup">
           <span class="menu-icon">💾</span>
           Backup
         </div>
@@ -199,33 +191,50 @@
           <span class="menu-icon">📥</span>
           Restore
         </div>
-
-        <div class="menu-item" data-action="start-tutorial">
-          <span class="menu-icon">🎓</span>
-          Start Tutorial
+        <div class="menu-item menu-parent menu-group-start" data-action="maintenance" data-submenu="maintenance-submenu">
+          <span class="menu-icon">🔧</span>
+          Maintenance
+          <span class="menu-arrow">›</span>
         </div>
+        <div class="menu-submenu" id="maintenance-submenu">
+          <div class="menu-item submenu-item" data-action="calculate-best-months">
+            Recalculate Best Months
+          </div>
+          <div class="menu-item submenu-item" data-action="check-target-updates">
+            Check for Target Updates
+          </div>
+          <div class="menu-item submenu-item" data-action="reload-target-database">
+            Reload Target Database
+          </div>
+        </div>
+      </div>
+
+      <div id="help-menu" class="system-menu" aria-label="Tutorials and help">
         <div class="menu-item" data-action="resume-tutorial" id="resume-tutorial-item" hidden>
           <span class="menu-icon">▶️</span>
-          Resume Tutorial
+          <span id="resume-tutorial-label">Resume tutorial</span>
         </div>
-        <div class="menu-item menu-parent" data-action="tutorials">
+        <div class="menu-item" data-action="start-tutorial">
+          <span class="menu-icon">🎓</span>
+          Getting Started tutorial
+        </div>
+        <div class="menu-item menu-parent" data-action="tutorials" data-submenu="tutorials-submenu">
           <span class="menu-icon">📚</span>
           Tutorials
           <span class="menu-arrow">›</span>
         </div>
         <div class="menu-submenu" id="tutorials-submenu">
         </div>
-        <div class="menu-item" data-action="help">
-          <span class="menu-icon">❓</span>
-          Help
+        <div class="menu-item menu-group-start" data-action="help">
+          <span class="menu-icon">📖</span>
+          User Guide
         </div>
-
-        <div class="menu-item" data-action="about">
+        <div class="menu-item menu-group-start" data-action="about">
           <span class="menu-icon">ℹ️</span>
-          About
+          About Astryx
         </div>
       </div>
-      <!-- END OF System Menu Dropdown -->
+      <!-- END OF System menus -->
 
       <!-- Modal for dialogs -->
       <div id="modal" class="modal">
@@ -2149,7 +2158,7 @@
               <h3>Sky Conditions <span class="tooltip-icon tooltip-host" data-tooltip-key="util_skyConditions">?</span></h3>
             </div>
             <div class="card-body">
-              <p class="empty-message" id="sky-conditions-empty" hidden>No locations configured. Add locations in Admin Tools → Manage Locations.</p>
+              <p class="empty-message" id="sky-conditions-empty" hidden>No locations configured. Add locations in ⚙ → Locations.</p>
               <div class="sky-conditions-row" id="sky-conditions-row">
                 <label>Location:</label>
                 <div class="astryx-dropdown" id="sky-location-dropdown">
@@ -2353,7 +2362,7 @@
             <span data-storage="desktop">the Backup Folder from Settings, including your Downloads folder.</span>
           </p>
           <p>
-            Copy your backups to a cloud drive, a USB stick or another computer. To restore one, choose <strong>Restore</strong> in the system menu (≡).
+            Copy your backups to a cloud drive, a USB stick or another computer. To restore one, choose <strong>Restore</strong> in the ⚙ menu.
           </p>
           <p class="storage-info-note">
             <span data-storage="web">Note that the desktop version of Astryx stores its data in the computer's local storage rather than in browser storage.</span>

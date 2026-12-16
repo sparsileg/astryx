@@ -43,7 +43,7 @@ const TUTORIAL_UTILITIES = {
             id: 'sky-conditions',
             type: 'callout',
             title: 'Sky Conditions',
-            body: 'Choose one of your saved locations; it starts on your current location. Each link opens in a new browser tab at that location\'s coordinates:<br><br><strong>Astrospheric</strong> and <strong>Clear Outside</strong>: forecasts to supplement the one in the Daily Visibility timeline. Check them the day of a planned session.<br><strong>Clouds</strong>: near-real-time satellite cloud imagery.<br><strong>Light Pollution</strong>: the Light Pollution Map, the recommended way to find a location\'s Bortle value. Once you know it, update it in Admin Tools → Manage Observer Locations.',
+            body: 'Choose one of your saved locations; it starts on your current location. Each link opens in a new browser tab at that location\'s coordinates:<br><br><strong>Astrospheric</strong> and <strong>Clear Outside</strong>: forecasts to supplement the one in the Daily Visibility timeline. Check them the day of a planned session.<br><strong>Clouds</strong>: near-real-time satellite cloud imagery.<br><strong>Light Pollution</strong>: the Light Pollution Map, the recommended way to find a location\'s Bortle value. Once you know it, update it in ⚙ → Locations.',
             target: '#utilities-sky-conditions',
             position: 'bottom',
             width: '420px',

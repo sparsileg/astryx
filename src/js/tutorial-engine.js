@@ -109,7 +109,7 @@ const TutorialEngine = {
 
     /** A click that gets the user to a view or the system menu from anywhere in the app. */
     _isWayIn(step) {
-        return step.waitFor === 'click' && (step.target === '#system-menu-btn' || (step.target ?? '').startsWith('#sidebar-'));
+        return step.waitFor === 'click' && (['#setup-menu-btn', '#help-menu-btn'].includes(step.target) || (step.target ?? '').startsWith('#sidebar-'));
     },
 
     /** The step's control is on screen, or it has none to need. */

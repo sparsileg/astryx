@@ -130,7 +130,7 @@ in the morning.
 | Acquisition | **Sub Length (seconds)**, **Original Exposures**, **Used**, and **Integration Time**, which Astryx works out. |
 | Notes | Anything about the night. Notes are kept as plain text; if you write them in Markdown, they render when you paste them into a Markdown document. |
 
-The equipment lists hold what you saved in Admin Tools (see [Getting
+The equipment lists hold what you saved under ⚙ (see [Getting
 Started](getting-started.md)). The condition lists start at **Unknown**:
 
 | List | Choices |

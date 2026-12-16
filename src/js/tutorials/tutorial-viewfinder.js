@@ -62,7 +62,7 @@ const TUTORIAL_VIEWFINDER = {
             id: 'equipment',
             type: 'callout',
             title: 'Equipment Selection',
-            body: 'Select the telescope and sensor you plan to use. Astryx calculates field of view from the telescope\'s focal length and multiplier (reducer or Barlow) combined with the sensor\'s pixel size and resolution — all drawn from the equipment you entered in Admin Tools.<br><br>Your last used combination is saved and restored between sessions.',
+            body: 'Select the telescope and sensor you plan to use. Astryx calculates field of view from the telescope\'s focal length and multiplier (reducer or Barlow) combined with the sensor\'s pixel size and resolution — all drawn from the equipment you entered under ⚙ → Equipment. <strong>Manage equipment…</strong> at the foot of either dropdown opens it from here.<br><br>Your last used combination is saved and restored between sessions.',
             target: '#fov-telescope-sensor',
             // Left, so the box doesn't cover the dropdowns' lists
             position: 'left',

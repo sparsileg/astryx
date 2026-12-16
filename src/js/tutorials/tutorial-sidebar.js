@@ -1,7 +1,7 @@
 /**
  * tutorial-sidebar.js
  * "The Sidebar" tutorial definition.
- * Covers: system menu, location, theme, current target, and all nav items.
+ * Covers: the system menus (⚙ and ?), location, theme, current target, and all nav items.
  *
  * Modal — use when there's no specific element to point at (introductions,
  * transitions, instructions to navigate somewhere)
@@ -46,10 +46,21 @@ const TUTORIAL_SIDEBAR = {
         {
             id: 'system',
             type: 'callout',
-            title: 'System Menu',
-            body: 'The system menu (≡) provides access to settings, administrative operations, and information about Astryx. Click it now to see the options.',
-            target: '#system-menu-btn',
-            position: 'left',
+            title: 'Setup and Data',
+            body: 'The <strong>⚙</strong> menu holds Settings, your locations and equipment, Backup and Restore, and maintenance tools.',
+            target: '#setup-menu-btn',
+            position: 'right',
+            width: '170px',
+            waitFor: 'next',
+            highlight: true
+        },
+        {
+            id: 'help-menu',
+            type: 'callout',
+            title: 'Tutorials and Help',
+            body: 'The <strong>?</strong> menu holds the tutorials, the User Guide, and About Astryx. A tutorial you left part way through can be resumed from here.',
+            target: '#help-menu-btn',
+            position: 'right',
             width: '170px',
             waitFor: 'next',
             highlight: true
@@ -68,7 +79,7 @@ const TUTORIAL_SIDEBAR = {
             id: 'location',
             type: 'callout',
             title: 'Observer Location',
-            body: 'Select the location from which your imaging will take place. All visibility and observability calculations use this location. You can manage locations from the system menu → Admin Tools → Manage Observer Locations.<br><br>If you add a new location, the first time you select it here, the <em>Best Month</em> calculation will automagically execute.',
+            body: 'Select the location from which your imaging will take place. All visibility and observability calculations use this location. You can manage locations from <strong>Manage locations…</strong> at the foot of this dropdown, or from ⚙ → Locations.<br><br>If you add a new location, the first time you select it here, the <em>Best Month</em> calculation will automagically execute.',
             target: '#location-dropdown',
             position: 'right',
             waitFor: 'next',

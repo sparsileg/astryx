@@ -27,7 +27,7 @@ Settings replaces them with the backup's.
 
 ## Making a Backup
 
-1. Open the system menu (≡) and click **Backup**.
+1. Click **⚙** at the top of the sidebar, then **Backup**.
 2. Click **Select User Data** or **Select Targets**. User data is selected
    when the dialog opens.
 3. Untick anything you want to leave out. The number after each item is how
@@ -129,7 +129,7 @@ the bottom of the sidebar.
 
 ## Restoring a Backup
 
-1. Open the system menu (≡) and click **Restore**.
+1. Click **⚙** at the top of the sidebar, then **Restore**.
 2. Choose the backup file. On the web version, click **Browse Files**, then
    **Continue**.
 3. Read the **Restore Backup?** dialog (below).
@@ -183,7 +183,7 @@ saying what's wrong with it.
   - Linux: `~/.local/share/Astryx`
   - Windows: `%APPDATA%\Astryx`
 
-  **About**, in the system menu (≡), shows this folder.
+  **About Astryx**, in the **?** menu, shows this folder.
 
   Before an update changes the database, Astryx saves a copy of it beside
   the database, named like `astryx.db.pre-v3.bak`, and keeps the three

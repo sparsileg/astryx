@@ -167,7 +167,7 @@ const TUTORIAL_IMAGING_PROJECTS = {
             id: 'session-equipment-1',
             type: 'callout',
             title: 'Equipment Section',
-            body: 'Records the setup used for this session: date, location, telescope, sensor, filter, camera rotation, sensor cooling temperature, binning, gain, and offset.<br><br>Location, telescope, sensor, and filter are all required, and their options come from what you have saved in Admin Tools. A filter you have not added yet will not be in the list: add it first under Admin Tools → Manage Equipment → Filters.<br><br>Rotation, gain, and offset are for reference — they help you match sessions when stacking frames across multiple nights.',
+            body: 'Records the setup used for this session: date, location, telescope, sensor, filter, camera rotation, sensor cooling temperature, binning, gain, and offset.<br><br>Location, telescope, sensor, and filter are all required, and their options come from what you have saved under ⚙ → Locations and ⚙ → Equipment. A filter you have not added yet will not be in the list: add it first under ⚙ → Equipment → Filters.<br><br>Rotation, gain, and offset are for reference — they help you match sessions when stacking frames across multiple nights.',
             target: '#new-session-equipment',
             position: 'bottom',
             width: '450px',

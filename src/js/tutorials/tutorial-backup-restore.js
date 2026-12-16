@@ -44,8 +44,8 @@ const TUTORIAL_BACKUP_RESTORE = {
             id: 'open-backup-userdata',
             type: 'callout',
             title: 'Open Backup',
-            body: 'Click the <strong>≡</strong> system menu button to open the system menu.',
-            target: '#system-menu-btn',
+            body: 'Click <strong>⚙</strong> to open the setup and data menu.',
+            target: '#setup-menu-btn',
             position: 'right',
             waitFor: 'click',
             highlight: true
@@ -116,8 +116,8 @@ const TUTORIAL_BACKUP_RESTORE = {
             id: 'open-backup-targets',
             type: 'callout',
             title: 'Open Backup Again',
-            body: 'Click the <strong>≡</strong> system menu button.',
-            target: '#system-menu-btn',
+            body: 'Click <strong>⚙</strong>.',
+            target: '#setup-menu-btn',
             position: 'right',
             waitFor: 'click',
             highlight: true
@@ -168,8 +168,8 @@ const TUTORIAL_BACKUP_RESTORE = {
             id: 'open-restore',
             type: 'callout',
             title: 'Open Restore',
-            body: 'Now open the <strong>≡</strong> system menu and click <strong>Restore</strong> to begin the restore process.',
-            target: '#system-menu-btn',
+            body: 'Now open the <strong>⚙</strong> menu and click <strong>Restore</strong> to begin the restore process.',
+            target: '#setup-menu-btn',
             position: 'right',
             waitFor: 'click',
             highlight: true

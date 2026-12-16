@@ -119,7 +119,7 @@ const ClosePassView = {
         const locationName = SettingsManager.getSelectedLocation();
         const location = DataManager.getLocation(locationName);
         if (!location) {
-            UIManager.showToast('Choose a location first: Admin Tools → Manage Locations', 'warning');
+            UIManager.showToast('Choose a location first: ⚙ → Locations', 'warning');
             return;
         }
         const search = new AbortController();

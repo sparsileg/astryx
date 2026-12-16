@@ -27,10 +27,10 @@ const TUTORIAL_SETTINGS = {
         {
             id: 'open-system-menu',
             type: 'callout',
-            title: 'Open System Menu',
-            body: 'Open the system menu (≡) in the top right of the sidebar header.',
-            target: '#system-menu-btn',
-            position: 'left',
+            title: 'Open the ⚙ Menu',
+            body: 'Open the setup and data menu (⚙) in the top right of the sidebar.',
+            target: '#setup-menu-btn',
+            position: 'right',
             width: '175px',
             waitFor: 'click',
             highlight: true
@@ -41,7 +41,7 @@ const TUTORIAL_SETTINGS = {
             title: 'Open Settings',
             body: 'Click <strong>Settings</strong>.',
             target: '[data-action="settings"]',
-            position: 'left',
+            position: 'right',
             width: '175px',
             waitFor: 'click',
             highlight: true

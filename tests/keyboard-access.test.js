@@ -1,8 +1,8 @@
 /**
  * keyboard-access.test.js
  * Keyboard access to the app shell (Issue #444 item 8): the sidebar's
- * views open on Enter or Space, the system menu (≡) opens, moves and closes
- * from the keyboard, and the dialog is marked as one, takes the focus when
+ * views open on Enter or Space, the system menus (⚙ and ?, Issue #493) open,
+ * move and close from the keyboard, and the dialog is marked as one, takes the focus when
  * it opens and gives it back to what opened it when it closes. The page is
  * a small stand-in DOM: elements with an id, classes, a parent, listeners
  * that bubble, and a document that tracks the focused element.
@@ -137,9 +137,10 @@ const nav = ['target-select', 'todo', 'daily-visibility'].map(view => {
     return item;
 });
 
-// ≡ and its menu: two items, a hidden one, a submenu with one item
-const systemBtn = new El({ id: 'system-menu-btn', className: 'system-btn', parent: body });
-const systemMenu = new El({ id: 'system-menu', className: 'system-menu', parent: body });
+// ⚙ and its menu: two items, a hidden one, a submenu with one item; ? and
+// its menu with one item (Issue #493)
+const systemBtn = new El({ id: 'setup-menu-btn', className: 'system-btn', parent: body });
+const systemMenu = new El({ id: 'setup-menu', className: 'system-menu', parent: body });
 const menuItem = (action, parent = systemMenu, className = 'menu-item') => {
     const item = new El({ className, parent });
     item.dataset.action = action;
@@ -148,10 +149,14 @@ const menuItem = (action, parent = systemMenu, className = 'menu-item') => {
 const settingsItem = menuItem('settings');
 const hiddenItem = menuItem('resume-tutorial');
 hiddenItem.hidden = true;
-const adminItem = menuItem('admin-tools', systemMenu, 'menu-item menu-parent');
-const adminSubmenu = new El({ id: 'admin-tools-submenu', className: 'menu-submenu', parent: systemMenu });
+const adminItem = menuItem('maintenance', systemMenu, 'menu-item menu-parent');
+adminItem.dataset.submenu = 'maintenance-submenu';
+const adminSubmenu = new El({ id: 'maintenance-submenu', className: 'menu-submenu', parent: systemMenu });
 const bestMonthsItem = menuItem('calculate-best-months', adminSubmenu, 'menu-item submenu-item');
-const aboutItem = menuItem('about');
+const backupItem = menuItem('new-backup');
+const helpBtn = new El({ id: 'help-menu-btn', className: 'system-btn', parent: body });
+const helpMenu = new El({ id: 'help-menu', className: 'system-menu', parent: body });
+const guideItem = menuItem('help', helpMenu);
 
 // The dialog, as index.html has it
 const modal = new El({ id: 'modal', className: 'modal', parent: body });
@@ -162,7 +167,7 @@ const closeButton = new El({ id: 'modal-close', tag: 'button', parent: headerBut
 const modalBody = new El({ id: 'modal-body', parent: modalContent });
 
 App.setupNavigation();
-UIManager.setupSystemMenu();
+UIManager.setupSystemMenus();
 UIManager.setupModalCloseHandlers();
 const opened = [];
 UIManager.handleSystemAction = action => {
@@ -195,7 +200,7 @@ test('A sidebar view opens on Enter or Space, and no other key (Issue #444)', ()
     assert.strictEqual(window.location.hash, '');
 });
 
-test('≡ opens its menu with Enter; the arrows skip hidden and folded items; Escape closes it back to ≡ (Issue #444)', () => {
+test('⚙ opens its menu with Enter; the arrows skip hidden and folded items; Escape closes it back to ⚙ (Issues #444, #493)', () => {
     systemBtn.focus();
     systemBtn.click();  // Enter on a button
     assert.ok(systemMenu.classList.contains('active'));
@@ -203,20 +208,37 @@ test('≡ opens its menu with Enter; the arrows skip hidden and folded items; Es
     press(settingsItem, 'ArrowDown');
     assert.strictEqual(page.activeElement, adminItem, 'the hidden Resume item is skipped');
     press(adminItem, 'ArrowDown');
-    assert.strictEqual(page.activeElement, aboutItem, 'the folded submenu is skipped');
-    press(aboutItem, 'ArrowUp');
+    assert.strictEqual(page.activeElement, backupItem, 'the folded submenu is skipped');
+    press(backupItem, 'ArrowUp');
     press(adminItem, 'Enter');
-    assert.ok(adminSubmenu.classList.contains('expanded'), 'Enter unfolds Admin Tools');
+    assert.ok(adminSubmenu.classList.contains('expanded'), 'Enter unfolds Maintenance');
     press(adminItem, 'ArrowDown');
     assert.strictEqual(page.activeElement, bestMonthsItem);
     press(bestMonthsItem, 'Home');
     assert.strictEqual(page.activeElement, settingsItem);
     press(settingsItem, 'End');
-    assert.strictEqual(page.activeElement, aboutItem);
-    assert.ok(press(aboutItem, 'Escape').stopped, 'Escape goes no further, so a dialog under it stays');
+    assert.strictEqual(page.activeElement, backupItem);
+    assert.ok(press(backupItem, 'Escape').stopped, 'Escape goes no further, so a dialog under it stays');
     assert.ok(!systemMenu.classList.contains('active'));
     assert.ok(!adminSubmenu.classList.contains('expanded'));
     assert.strictEqual(page.activeElement, systemBtn);
+});
+
+test('Opening one system menu closes the other, and a dialog from ? gives the focus back to ? (Issue #493)', () => {
+    systemBtn.focus();
+    press(systemBtn, 'ArrowDown');
+    assert.ok(systemMenu.classList.contains('active'));
+    helpBtn.focus();
+    press(helpBtn, 'ArrowDown');
+    assert.ok(helpMenu.classList.contains('active'));
+    assert.ok(!systemMenu.classList.contains('active'), 'opening ? closes ⚙');
+    assert.strictEqual(systemBtn.attributes['aria-expanded'], 'false');
+    assert.strictEqual(page.activeElement, guideItem);
+    press(guideItem, 'Enter');
+    assert.deepStrictEqual(opened.splice(0), ['help']);
+    assert.ok(!helpMenu.classList.contains('active'));
+    UIManager.closeModal();
+    assert.strictEqual(page.activeElement, helpBtn);
 });
 
 test('The dialog takes the focus and gives it back to what opened it (Issue #444)', () => {
@@ -232,7 +254,7 @@ test('The dialog takes the focus and gives it back to what opened it (Issue #444
     assert.strictEqual(page.activeElement, opener);
 });
 
-test('A dialog opened from the system menu gives the focus back to ≡ (Issue #444)', () => {
+test('A dialog opened from the system menu gives the focus back to its button (Issues #444, #493)', () => {
     systemBtn.focus();
     press(systemBtn, 'ArrowDown');
     assert.strictEqual(page.activeElement, settingsItem, 'Down opens it too');
@@ -244,7 +266,7 @@ test('A dialog opened from the system menu gives the focus back to ≡ (Issue #4
     assert.strictEqual(page.activeElement, systemBtn);
 });
 
-test('≡ says whether its menu is open (Issue #444)', () => {
+test('⚙ says whether its menu is open (Issue #444)', () => {
     systemBtn.focus();
     press(systemBtn, 'ArrowDown');
     assert.strictEqual(systemBtn.attributes['aria-expanded'], 'true');

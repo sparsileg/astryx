@@ -88,8 +88,8 @@ textarea {
     border-color: var(--primary-color);
 }
 
-/* Keyboard focus (Issue #444): the sidebar's views and ≡ outside, the
-   system menu's items inside (the menu clips its overflow) */
+/* Keyboard focus (Issue #444): the sidebar's views and ⚙ and ? outside, the
+   system menus' items inside (the menu clips its overflow) */
 .nav-item:focus-visible,
 .system-btn:focus-visible {
     outline: 2px solid var(--focus-outline);
@@ -768,7 +768,7 @@ input[type="number"] {
   color: var(--text-secondary);
 }
 
-/* Cascading System Menu Styles - ADD TO base.css */
+/* Cascading System Menu Styles */
 
 /* Menu parent with arrow */
 .menu-parent {
@@ -808,7 +808,7 @@ input[type="number"] {
     border-radius: 4px;
 }
 
-#admin-tools-submenu.expanded {
+#maintenance-submenu.expanded {
     border: 2px solid var(--primary-color);
     border-radius: 4px;
 }
@@ -820,6 +820,13 @@ input[type="number"] {
 
 .submenu-item:hover {
     background: var(--hover-bg);
+}
+
+/* The first item of a group in a system menu, a gap above it (Issue #493);
+   the item before has its own border-bottom */
+.menu-item.menu-group-start {
+    margin-top: 0.4rem;
+    border-top: 1px solid var(--border-color);
 }
 
 /* Small buttons for inline actions */

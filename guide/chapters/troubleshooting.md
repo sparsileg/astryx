@@ -10,15 +10,15 @@ seeing below.
 
 **The Visibility filter finds nothing, or Best Month is blank.**
 Best Months haven't been calculated for the location chosen in the
-sidebar, or the calculation was cancelled. Run **Calculate Best Months**
-from **Admin Tools** (see [Admin Tools](admin-tools.md)).
+sidebar, or the calculation was cancelled. Run **Recalculate Best Months**
+from ⚙ → **Maintenance** (see [Setup and Maintenance](admin-tools.md)).
 
 **A target passes the Visibility filter, but the To Do List says it isn't
 observable tonight.** The Visibility filter looks at the whole month; the
 To Do List looks at tonight only. See the note in [To Do
 List](todo-list.md). If you've changed **Min Altitude** since Best Months
 were calculated, Target Details says so under **Criteria**; recalculate
-them (see [Admin Tools](admin-tools.md)).
+them (see [Setup and Maintenance](admin-tools.md)).
 
 **A target I know is missing from the results.** Check **Min Size (′)** and
 **Limiting Mag**: they start at your Settings, and can hide small or faint
@@ -176,6 +176,6 @@ prevents it. To turn that off, start Astryx with
 
 Describe what you see, and what you expected, in an issue at
 [github.com/sparsileg/astryx/issues](https://github.com/sparsileg/astryx/issues).
-Include the versions from **About**, in the system menu (≡): the Astryx,
+Include the versions from **About Astryx**, in the **?** menu: the Astryx,
 database schema and target database versions, and the number of targets
 loaded.

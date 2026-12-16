@@ -122,7 +122,7 @@ equipment. The sub gap and dither time take care of themselves.
 A new laptop, and years of projects and logs on the old one. Everything
 comes with you in two backup files.
 
-1. On the old computer, open the system menu (≡), click **Backup**, and
+1. On the old computer, click **⚙**, then **Backup**, and
    save a **User Data** backup and a **Targets** backup.
 2. Copy both files to the new computer.
 3. Install Astryx there, or open the web version.

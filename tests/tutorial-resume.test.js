@@ -42,7 +42,7 @@ test('A saved step inside a dialog goes on through the steps that open it', () =
     showing = new Set();
     const steps = tutorial('backup-restore').steps;
     const saved = steps.findIndex(s => s.target === '#backup-select-userdata');
-    const menu = steps.slice(0, saved).findLastIndex(s => s.target === '#system-menu-btn');
+    const menu = steps.slice(0, saved).findLastIndex(s => s.target === '#setup-menu-btn');
     assert.deepStrictEqual(plan('backup-restore', saved), { index: menu, resumeTo: saved });
 
     // The menu opened, the dialog didn't: on to the next step, not the saved one
@@ -75,22 +75,27 @@ test('With no way-in step, a saved step whose control is missing restarts the tu
     assert.deepStrictEqual({ ...TutorialEngine._resumePlan(made, 2) }, { index: 2, resumeTo: null });
 });
 
-test('Admin Tools: a step saved inside any of its dialogs resumes at the click on the system menu before it (Issue #448)', () => {
+test('Locations, Equipment & Maintenance: a step saved inside any of its dialogs resumes at the click on ⚙ before it (Issues #448, #493)', () => {
     showing = new Set();
     const steps = tutorial('admin-tools').steps;
     const dialogSteps = ['best-months-execute', 'telescope-save', 'location-timezone'];
     dialogSteps.forEach(id => {
         const saved = stepIndex('admin-tools', id);
-        const menu = steps.slice(0, saved).findLastIndex(s => s.target === '#system-menu-btn');
-        assert.ok(menu > 0, `${id}: a click on the system menu comes before it`);
+        const menu = steps.slice(0, saved).findLastIndex(s => s.target === '#setup-menu-btn');
+        assert.ok(menu > 0, `${id}: a click on ⚙ comes before it`);
         assert.deepStrictEqual(plan('admin-tools', saved), { index: menu, resumeTo: saved }, id);
     });
-    // Each dialog is opened by clicks: menu, Admin Tools, the item
-    ['best-months-intro', 'manage-equipment-intro', 'manage-locations-intro'].forEach(id => {
+    // Each dialog is opened by clicks: ⚙, then the item, or for Best Months
+    // ⚙, Maintenance, the item
+    ['manage-equipment-intro', 'manage-locations-intro'].forEach(id => {
         const i = stepIndex('admin-tools', id);
-        assert.ok(steps.slice(i - 2, i + 1).every(s => s.waitFor === 'click'), id);
-        assert.strictEqual(steps[i - 1].target, '[data-action="admin-tools"]', id);
+        assert.ok(steps.slice(i - 1, i + 1).every(s => s.waitFor === 'click'), id);
+        assert.strictEqual(steps[i - 1].target, '#setup-menu-btn', id);
     });
+    const i = stepIndex('admin-tools', 'best-months-intro');
+    assert.ok(steps.slice(i - 2, i + 1).every(s => s.waitFor === 'click'));
+    assert.strictEqual(steps[i - 1].target, '[data-action="maintenance"]');
+    assert.strictEqual(steps[i - 2].target, '#setup-menu-btn');
 });
 
 test('After the restore\'s reload, Backup & Restore carries on at Restore Complete, not at the menu (Issue #415)', async () => {
@@ -124,13 +129,13 @@ test('After the restore\'s reload, Backup & Restore carries on at Restore Comple
 
         // Resume from the menu still goes through the way-in step (#327)
         await TutorialEngine.start('backup-restore');
-        assert.strictEqual(steps[TutorialEngine._currentStepIndex].target, '#system-menu-btn');
+        assert.strictEqual(steps[TutorialEngine._currentStepIndex].target, '#setup-menu-btn');
         assert.strictEqual(TutorialEngine._resumeTo, complete);
 
         // A saved step whose control isn't showing falls back to the way-in step
         progress['backup-restore'] = { currentStep: stepIndex('backup-restore', 'restore-targets'), completed: false };
         await TutorialEngine.start('backup-restore', { atSavedStep: true });
-        assert.strictEqual(steps[TutorialEngine._currentStepIndex].target, '#system-menu-btn');
+        assert.strictEqual(steps[TutorialEngine._currentStepIndex].target, '#setup-menu-btn');
     } finally {
         Object.assign(TutorialEngine, saved);
         TutorialEngine._currentTutorial = null;

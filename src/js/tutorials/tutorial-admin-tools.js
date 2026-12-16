@@ -1,8 +1,11 @@
 /**
  * tutorial-admin-tools.js
- * "Admin Tools" tutorial definition.
- * Covers: Calculate Best Months, Manage Equipment (telescopes as example),
- * Manage Observer Locations, Reload Target Database, Check for Target Updates.
+ * "Locations, Equipment & Maintenance" tutorial definition: the ⚙ menu's
+ * setup items (Issue #493). The id stays 'admin-tools', so saved progress
+ * carries over.
+ * Covers: Manage Observer Locations, Manage Equipment (telescopes as
+ * example), Recalculate Best Months, Reload Target Database, Check for
+ * Target Updates.
  *
  * Modal — use when there's no specific element to point at (introductions,
  * transitions, instructions to navigate somewhere)
@@ -11,240 +14,27 @@
 
 const TUTORIAL_ADMIN_TOOLS = {
     id: 'admin-tools',
-    title: 'Admin Tools',
+    title: 'Locations, Equipment & Maintenance',
     nextTutorial: 'backup-restore',
     steps: [
         {
             id: 'welcome',
             type: 'modal',
-            title: 'Admin Tools',
-            body: 'This tutorial covers the Admin Tools menu — the utilities for managing your equipment, locations, target database, and best month calculations. It takes about 5 minutes.',
+            title: 'Locations, Equipment & Maintenance',
+            body: 'This tutorial covers the setup and data menu (⚙): your observing locations and equipment, and the maintenance tools for Best Months and the target database. It takes about 5 minutes.',
             target: null,
             position: 'center',
             waitFor: 'next',
             highlight: false
         },
+        // --- Manage Observer Locations ---
         {
             id: 'open-system-menu',
             type: 'callout',
-            title: 'Open the System Menu',
-            body: 'Open the system menu (≡) in the top right.',
-            target: '#system-menu-btn',
-            position: 'left',
-            width: '175px',
-            waitFor: 'click',
-            highlight: true
-        },
-        {
-            id: 'admin-submenu',
-            type: 'callout',
-            title: 'Admin Tools Menu',
-            body: 'Click <strong>Admin Tools</strong>. Its submenu contains several utilities for managing your data and equipment. We will walk through each one.',
-            target: '[data-action="admin-tools"]',
-            position: 'left',
-            width: '175px',
-            waitFor: 'click',
-            highlight: true
-        },
-
-        // --- Calculate Best Months ---
-        {
-            id: 'best-months-intro',
-            type: 'callout',
-            title: 'Calculate Best Months',
-            body: 'The <strong>Calculate Best Months</strong> operation is normally executed when you select a location for the first time. The option is kept in Admin Tools "just in case" or if you just want to calculate for all your current locations.<br><br>Click <strong>Calculate Best Months</strong>.',
-            target: '[data-action="calculate-best-months"]',
-            position: 'left',
-            width: '250px',
-            waitFor: 'click',
-            highlight: true
-        },
-        {
-            id: 'best-months-location',
-            type: 'callout',
-            title: 'Select Location',
-            body: 'Choose the observing location for which you want to compute best months. Astryx will calculate, for each target, which calendar months offer the most favorable visibility from that location.<br><br>Best Months analysis scores every target across the year based on visibility windows, darkness hours, and minimum altitude. Results are stored per location so you can run this for each site you image from.',
-            target: '#best-months-location-dropdown',
+            title: 'Open the ⚙ Menu',
+            body: 'Open the setup and data menu (⚙) in the top right.',
+            target: '#setup-menu-btn',
             position: 'right',
-            width: '500px',
-            waitFor: 'next',
-            highlight: true
-        },
-        {
-            id: 'best-months-execute',
-            type: 'callout',
-            title: 'Calculate for One Location',
-            body: 'Once a location is selected, click the <strong>Calculate</strong> button to find the best month and visible months for every target in the database from this location.',
-            target: '#best-months-calculate',
-            position: 'left',
-            waitFor: 'click',
-            highlight: true
-        },
-        {
-            id: 'best-months-results',
-            type: 'callout',
-            title: 'Calculating ...',
-            body: 'The calculation usually takes less than a minute. When it is completed, click <strong>Next</strong>.',
-            target: '#best-months-location-dropdown',
-            position: 'top',
-            waitFor: 'next',
-            highlight: true
-        },
-        {
-            id: 'best-months-close',
-            type: 'callout',
-            title: 'Close Best Months Dialog',
-            body: 'Once the calculation is done, close the <strong>Calculate Best Observing Months</strong> dialog.',
-            target: '#modal-close',
-            position: 'left',
-            waitFor: 'click',
-            highlight: true
-        },
-
-        // --- Manage Equipment ---
-        {
-            id: 'manage-equipment-menu',
-            type: 'callout',
-            title: 'Open the System Menu',
-            body: 'Open the system menu (≡) in the top right.',
-            target: '#system-menu-btn',
-            position: 'left',
-            width: '175px',
-            waitFor: 'click',
-            highlight: true
-        },
-        {
-            id: 'manage-equipment-admin',
-            type: 'callout',
-            title: 'Open Admin Tools',
-            body: 'Click <strong>Admin Tools</strong>.',
-            target: '[data-action="admin-tools"]',
-            position: 'left',
-            width: '175px',
-            waitFor: 'click',
-            highlight: true
-        },
-        {
-            id: 'manage-equipment-intro',
-            type: 'callout',
-            title: 'Manage Equipment',
-            body: 'Click <strong>Manage Equipment</strong>.',
-            target: '[data-action="manage-equipment"]',
-            position: 'left',
-            width: '175px',
-            waitFor: 'click',
-            highlight: true
-        },
-        {
-            id: 'manage-equipment-tabs',
-            type: 'modal',
-            title: 'Equipment Tabs',
-            body: 'Equipment is organized into three tabs: <strong>Telescopes</strong>, <strong>Sensors</strong>, and <strong>Filters</strong>. Click the <strong>Telescopes</strong> tab at the top of the dialog to follow along. Click Next when you are on the Telescopes tab.',
-            target: null,
-            position: 'center',
-            waitFor: 'next',
-            highlight: false
-        },
-        {
-            id: 'telescope-name',
-            type: 'callout',
-            title: 'Telescope Name',
-            body: 'Give the telescope a recognizable name — this is how it will appear throughout Astryx in equipment selectors and the field of view planner.',
-            target: '#telescope-name',
-            position: 'bottom',
-            waitFor: 'next',
-            highlight: true
-        },
-        {
-            id: 'telescope-fl',
-            type: 'callout',
-            title: 'Focal Length',
-            body: 'Enter the native focal length in millimeters. This is the optical focal length of the telescope before any reducer or barlow.',
-            target: '#telescope-focal-length',
-            position: 'right',
-            waitFor: 'next',
-            highlight: true
-        },
-        {
-            id: 'telescope-aperture',
-            type: 'callout',
-            title: 'Aperture',
-            body: 'Enter the aperture in millimeters. Aperture determines light gathering ability and is used in imaging calculations.',
-            target: '#telescope-aperture',
-            position: 'left',
-            waitFor: 'next',
-            highlight: true
-        },
-        {
-            id: 'telescope-multiplier',
-            type: 'callout',
-            title: 'Focal Multiplier',
-            body: 'The power of any flattener, reducer, or barlow in the optical train. Use <strong>1.0</strong> if none. A 0.8× reducer would be entered as <strong>0.8</strong>; a 2× barlow as <strong>2.0</strong>.',
-            target: '#telescope-multiplier',
-            position: 'bottom',
-            waitFor: 'next',
-            highlight: true
-        },
-        {
-            id: 'telescope-save',
-            type: 'callout',
-            title: 'Save Telescope',
-            body: 'Click <strong>Save Telescope</strong> to save your entry. The telescope will appear in the Saved Telescopes list below.',
-            target: '#equipment-save-telescope-btn',
-            position: 'bottom',
-            waitFor: 'next',
-            highlight: true
-        },
-        {
-            id: 'telescope-list',
-            type: 'callout',
-            title: 'Saved Telescopes',
-            body: 'Your saved telescopes appear here. You can delete any entry.',
-            target: '#telescope-list',
-            position: 'top',
-            waitFor: 'next',
-            highlight: 'flash'
-        },
-        {
-            id: 'do-the-rest',
-            type: 'callout',
-            title: 'Sensors and Filters',
-            body: 'Switch to the <strong>Sensors</strong> and <strong>Filters</strong> tabs to manage those equipment types — no need to close and reopen the dialog. Adding and deleting sensors and filters works the same way. If you need to change any of the information, simply delete the equipment and add a new item with the updated information.',
-            target: '#telescope-list',
-            position: 'top',
-            waitFor: 'next',
-            highlight: 'flash'
-        },
-        {
-            id: 'equipment-close',
-            type: 'callout',
-            title: 'Close Manage Equipment',
-            body: 'Close the <strong>Manage Equipment</strong> dialog.',
-            target: '#modal-close',
-            position: 'left',
-            waitFor: 'click',
-            highlight: true
-        },
-
-        // --- Manage Observer Locations ---
-        {
-            id: 'manage-locations-menu',
-            type: 'callout',
-            title: 'Open the System Menu',
-            body: 'Open the system menu (≡) in the top right.',
-            target: '#system-menu-btn',
-            position: 'left',
-            width: '175px',
-            waitFor: 'click',
-            highlight: true
-        },
-        {
-            id: 'manage-locations-admin',
-            type: 'callout',
-            title: 'Open Admin Tools',
-            body: 'Click <strong>Admin Tools</strong>.',
-            target: '[data-action="admin-tools"]',
-            position: 'left',
             width: '175px',
             waitFor: 'click',
             highlight: true
@@ -252,11 +42,11 @@ const TUTORIAL_ADMIN_TOOLS = {
         {
             id: 'manage-locations-intro',
             type: 'callout',
-            title: 'Manage Observer Locations',
-            body: 'Click <strong>Manage Observer Locations</strong>.',
+            title: 'Locations',
+            body: 'Click <strong>Locations</strong>. The same dialog opens from <strong>Manage locations…</strong> at the foot of the location dropdown in the sidebar.',
             target: '[data-action="manage-locations"]',
-            position: 'left',
-            width: '175px',
+            position: 'right',
+            width: '250px',
             waitFor: 'click',
             highlight: true
         },
@@ -351,22 +141,212 @@ const TUTORIAL_ADMIN_TOOLS = {
             highlight: true
         },
 
-        // --- Database Operations ---
+        // --- Manage Equipment ---
         {
-            id: 'database-ops-intro',
+            id: 'manage-equipment-menu',
+            type: 'callout',
+            title: 'Open the ⚙ Menu',
+            body: 'Open the setup and data menu (⚙) in the top right.',
+            target: '#setup-menu-btn',
+            position: 'right',
+            width: '175px',
+            waitFor: 'click',
+            highlight: true
+        },
+        {
+            id: 'manage-equipment-intro',
+            type: 'callout',
+            title: 'Equipment',
+            body: 'Click <strong>Equipment</strong>. The same dialog opens from <strong>Manage equipment…</strong> at the foot of the telescope and sensor dropdowns in the Viewfinder and the dust mote calculator.',
+            target: '[data-action="manage-equipment"]',
+            position: 'right',
+            width: '250px',
+            waitFor: 'click',
+            highlight: true
+        },
+        {
+            id: 'manage-equipment-tabs',
             type: 'modal',
-            title: 'Target Database Operations',
-            body: 'The remaining three Admin Tools manage the target database itself: importing new data, checking for updates, and clearing targets when needed.',
+            title: 'Equipment Tabs',
+            body: 'Equipment is organized into three tabs: <strong>Telescopes</strong>, <strong>Sensors</strong>, and <strong>Filters</strong>. Click the <strong>Telescopes</strong> tab at the top of the dialog to follow along. Click Next when you are on the Telescopes tab.',
             target: null,
             position: 'center',
             waitFor: 'next',
             highlight: false
         },
         {
-            id: 'admin-submenu-2',
+            id: 'telescope-name',
+            type: 'callout',
+            title: 'Telescope Name',
+            body: 'Give the telescope a recognizable name — this is how it will appear throughout Astryx in equipment selectors and the field of view planner.',
+            target: '#telescope-name',
+            position: 'bottom',
+            waitFor: 'next',
+            highlight: true
+        },
+        {
+            id: 'telescope-fl',
+            type: 'callout',
+            title: 'Focal Length',
+            body: 'Enter the native focal length in millimeters. This is the optical focal length of the telescope before any reducer or barlow.',
+            target: '#telescope-focal-length',
+            position: 'right',
+            waitFor: 'next',
+            highlight: true
+        },
+        {
+            id: 'telescope-aperture',
+            type: 'callout',
+            title: 'Aperture',
+            body: 'Enter the aperture in millimeters. Aperture determines light gathering ability and is used in imaging calculations.',
+            target: '#telescope-aperture',
+            position: 'left',
+            waitFor: 'next',
+            highlight: true
+        },
+        {
+            id: 'telescope-multiplier',
+            type: 'callout',
+            title: 'Focal Multiplier',
+            body: 'The power of any flattener, reducer, or barlow in the optical train. Use <strong>1.0</strong> if none. A 0.8× reducer would be entered as <strong>0.8</strong>; a 2× barlow as <strong>2.0</strong>.',
+            target: '#telescope-multiplier',
+            position: 'bottom',
+            waitFor: 'next',
+            highlight: true
+        },
+        {
+            id: 'telescope-save',
+            type: 'callout',
+            title: 'Save Telescope',
+            body: 'Click <strong>Save Telescope</strong> to save your entry. The telescope will appear in the Saved Telescopes list below.',
+            target: '#equipment-save-telescope-btn',
+            position: 'bottom',
+            waitFor: 'next',
+            highlight: true
+        },
+        {
+            id: 'telescope-list',
+            type: 'callout',
+            title: 'Saved Telescopes',
+            body: 'Your saved telescopes appear here. You can delete any entry.',
+            target: '#telescope-list',
+            position: 'top',
+            waitFor: 'next',
+            highlight: 'flash'
+        },
+        {
+            id: 'do-the-rest',
+            type: 'callout',
+            title: 'Sensors and Filters',
+            body: 'Switch to the <strong>Sensors</strong> and <strong>Filters</strong> tabs to manage those equipment types — no need to close and reopen the dialog. Adding and deleting sensors and filters works the same way. If you need to change any of the information, simply delete the equipment and add a new item with the updated information.',
+            target: '#telescope-list',
+            position: 'top',
+            waitFor: 'next',
+            highlight: 'flash'
+        },
+        {
+            id: 'equipment-close',
+            type: 'callout',
+            title: 'Close Manage Equipment',
+            body: 'Close the <strong>Manage Equipment</strong> dialog.',
+            target: '#modal-close',
+            position: 'left',
+            waitFor: 'click',
+            highlight: true
+        },
+
+        // --- Recalculate Best Months ---
+        {
+            id: 'best-months-menu',
+            type: 'callout',
+            title: 'Open the ⚙ Menu',
+            body: 'Open the setup and data menu (⚙) in the top right.',
+            target: '#setup-menu-btn',
+            position: 'right',
+            width: '175px',
+            waitFor: 'click',
+            highlight: true
+        },
+        {
+            id: 'maintenance-submenu',
+            type: 'callout',
+            title: 'Maintenance',
+            body: 'Click <strong>Maintenance</strong>. Its submenu holds the tools you will seldom need: Best Months and the target database.',
+            target: '[data-action="maintenance"]',
+            position: 'right',
+            width: '175px',
+            waitFor: 'click',
+            highlight: true
+        },
+        {
+            id: 'best-months-intro',
+            type: 'callout',
+            title: 'Recalculate Best Months',
+            body: 'Astryx calculates Best Months on its own: when you first select a location, and for every location when you change the Minimum Altitude in Settings. <strong>Recalculate Best Months</strong> is here "just in case".<br><br>Click <strong>Recalculate Best Months</strong>.',
+            target: '[data-action="calculate-best-months"]',
+            position: 'right',
+            width: '250px',
+            waitFor: 'click',
+            highlight: true
+        },
+        {
+            id: 'best-months-location',
+            type: 'callout',
+            title: 'Select Location',
+            body: 'Choose the observing location for which you want to compute best months. Astryx will calculate, for each target, which calendar months offer the most favorable visibility from that location.<br><br>Best Months analysis scores every target across the year based on visibility windows, darkness hours, and minimum altitude. Results are stored per location so you can run this for each site you image from.',
+            target: '#best-months-location-dropdown',
+            position: 'right',
+            width: '500px',
+            waitFor: 'next',
+            highlight: true
+        },
+        {
+            id: 'best-months-execute',
+            type: 'callout',
+            title: 'Calculate for One Location',
+            body: 'Once a location is selected, click the <strong>Calculate</strong> button to find the best month and visible months for every target in the database from this location.',
+            target: '#best-months-calculate',
+            position: 'left',
+            waitFor: 'click',
+            highlight: true
+        },
+        {
+            id: 'best-months-results',
+            type: 'callout',
+            title: 'Calculating ...',
+            body: 'The calculation usually takes less than a minute. When it is completed, click <strong>Next</strong>.',
+            target: '#best-months-location-dropdown',
+            position: 'top',
+            waitFor: 'next',
+            highlight: true
+        },
+        {
+            id: 'best-months-close',
+            type: 'callout',
+            title: 'Close Best Months Dialog',
+            body: 'Once the calculation is done, close the <strong>Calculate Best Observing Months</strong> dialog.',
+            target: '#modal-close',
+            position: 'left',
+            waitFor: 'click',
+            highlight: true
+        },
+
+        // --- Database Operations ---
+        {
+            id: 'database-ops-intro',
+            type: 'modal',
+            title: 'Target Database Operations',
+            body: 'The other two Maintenance items manage the target database itself: reloading it, and checking for updates.',
+            target: null,
+            position: 'center',
+            waitFor: 'next',
+            highlight: false
+        },
+        {
+            id: 'maintenance-submenu-2',
             type: 'callout',
             title: 'Database Operations',
-            body: 'Open the system menu (≡) and expand <strong>Admin Tools</strong> again. The bottom two items — <strong>Reload Target Database</strong> and <strong>Check for Target Updates</strong> — manage the target database.',
+            body: 'Open the ⚙ menu and expand <strong>Maintenance</strong> again. Below Recalculate Best Months are <strong>Check for Target Updates</strong> and <strong>Reload Target Database</strong>.',
             target: null,
             position: 'center',
             width: '450px',
@@ -397,7 +377,7 @@ const TUTORIAL_ADMIN_TOOLS = {
         {
             id: 'complete',
             type: 'modal',
-            title: 'Admin Tools Complete',
+            title: 'Tutorial Complete',
             body: 'You now know how to configure your equipment and locations, compute best months for your observing sites, and keep your target database up to date. Next comes Backup & Restore, so none of it is lost.',
             target: null,
             position: 'center',

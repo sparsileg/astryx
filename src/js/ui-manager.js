@@ -14,7 +14,7 @@ const UIManager = {
         this.setupThemeSelector();
         this.setupFontSizeSelector();
         this.setupWindowSizeSelector();
-        this.setupSystemMenu();
+        this.setupSystemMenus();
         this.setupModalCloseHandlers();
         this.initializeSidebarLocationDropdown();
     },
@@ -136,124 +136,112 @@ const UIManager = {
     },
 
     /**
-     * Setup system menu
+     * The system menus (Issue #493): ⚙ for setup and data, ? for the
+     * tutorials and help, where ≡ was. Each button with the menu it opens.
      */
-    setupSystemMenu() {
-        const systemBtn = document.getElementById('system-menu-btn');
-        const systemMenu = document.getElementById('system-menu');
+    SYSTEM_MENUS: [
+        { button: 'setup-menu-btn', menu: 'setup-menu' },
+        { button: 'help-menu-btn', menu: 'help-menu' }
+    ],
 
-        if (systemBtn && systemMenu) {
-            systemBtn.addEventListener('click', (e) => {
+    /**
+     * Wire the system menus, and close an open one on a click outside it
+     */
+    setupSystemMenus() {
+        // Populate tutorials submenu dynamically
+        const tutorialsSubmenu = document.getElementById('tutorials-submenu');
+        if (tutorialsSubmenu) {
+            // Numbered, so the order they're meant to be taken in reads
+            // the same in either column (Issue #448)
+            TutorialManager.tutorialsInOrder().forEach((tutorial, index) => {
+                const item = document.createElement('div');
+                item.className = 'menu-item submenu-item';
+                item.dataset.action = `tutorial-${tutorial.id}`;
+                item.textContent = `${index + 1}. ${tutorial.title}`;
+                tutorialsSubmenu.appendChild(item);
+            });
+        }
+
+        this.SYSTEM_MENUS.forEach(({ button, menu }) =>
+            this.setupSystemMenu(document.getElementById(button), document.getElementById(menu)));
+
+        // Close when clicking outside
+        document.addEventListener('click', (e) => {
+            this.SYSTEM_MENUS.forEach(({ button, menu }) => {
+                const systemBtn = document.getElementById(button);
+                const systemMenu = document.getElementById(menu);
+                if (systemMenu?.classList.contains('active') && !systemMenu.contains(e.target) && !systemBtn.contains(e.target)) {
+                    this.closeSystemMenu(systemMenu);
+                }
+            });
+        });
+    },
+
+    /**
+     * Wire one system menu and the button that opens it
+     */
+    setupSystemMenu(systemBtn, systemMenu) {
+        if (!systemBtn || !systemMenu) return;
+
+        systemBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (systemMenu.classList.contains('active')) {
+                this.closeSystemMenu(systemMenu);
+            } else {
+                this.openSystemMenu(systemMenu);
+                // Issue #444: opened with Enter or Space (a click with no
+                // mouse press), the focus goes to the first item
+                if (e.detail === 0) Dropdown.focusItem(this.systemMenuItems(systemMenu)[0]);
+            }
+        });
+
+        // Keyboard (Issue #444): Down on the button opens the menu too; the
+        // menu's keys are the dropdowns', and Escape closes it, back to
+        // the button
+        systemBtn.addEventListener('keydown', (e) => {
+            if (e.key !== 'ArrowDown') return;
+            e.preventDefault();
+            if (!systemMenu.classList.contains('active')) this.openSystemMenu(systemMenu);
+            Dropdown.focusItem(this.systemMenuItems(systemMenu)[0]);
+        });
+        systemMenu.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
                 e.stopPropagation();
-                const isActive = systemMenu.classList.contains('active');
+                this.closeSystemMenu(systemMenu);
+                return;
+            }
+            Dropdown.menuKeydown(e, this.systemMenuItems(systemMenu));
+        });
 
-                if (isActive) {
-                    this.closeSystemMenu();
-                } else {
-                    this.openSystemMenu();
-                    // Issue #444: opened with Enter or Space (a click with no
-                    // mouse press), the focus goes to the first item
-                    if (e.detail === 0) Dropdown.focusItem(this.systemMenuItems()[0]);
-                }
-            });
-
-            // Close when clicking outside
-            document.addEventListener('click', (e) => {
-                if (!systemMenu.contains(e.target) && !systemBtn.contains(e.target)) {
-                    this.closeSystemMenu();
-                }
-            });
-
-            // Keyboard (Issue #444): Down on ≡ opens the menu too; the menu's
-            // keys are the dropdowns', and Escape closes it, back to ≡
-            systemBtn.addEventListener('keydown', (e) => {
-                if (e.key !== 'ArrowDown') return;
-                e.preventDefault();
-                if (!systemMenu.classList.contains('active')) this.openSystemMenu();
-                Dropdown.focusItem(this.systemMenuItems()[0]);
-            });
-            systemMenu.addEventListener('keydown', (e) => {
-                if (e.key === 'Escape') {
+        // Handle menu item clicks
+        systemMenu.querySelectorAll('.menu-item').forEach(item => {
+            item.addEventListener('click', (e) => {
+                const action = item.dataset.action;
+                // A parent unfolds its submenu; the menu stays open
+                if (item.dataset.submenu) {
                     e.stopPropagation();
-                    this.closeSystemMenu();
+                    this.toggleSubmenu(item);
                     return;
                 }
-                Dropdown.menuKeydown(e, this.systemMenuItems());
-            });
-
-            // Populate tutorials submenu dynamically
-            const tutorialsSubmenu = document.getElementById('tutorials-submenu');
-            if (tutorialsSubmenu) {
-                // Numbered, so the order they're meant to be taken in reads
-                // the same in either column (Issue #448)
-                TutorialManager.tutorialsInOrder().forEach((tutorial, index) => {
-                    const item = document.createElement('div');
-                    item.className = 'menu-item submenu-item';
-                    item.dataset.action = `tutorial-${tutorial.id}`;
-                    item.textContent = `${index + 1}. ${tutorial.title}`;
-                    tutorialsSubmenu.appendChild(item);
-                });
-            }
-
-            // Handle menu item clicks
-            systemMenu.querySelectorAll('.menu-item').forEach(item => {
-                item.addEventListener('click', (e) => {
-                    const action = item.dataset.action;
-                    // Handle cascading menus
-                    if (action === 'admin-tools') {
-                        e.stopPropagation();
-                        this.toggleAdminToolsSubmenu();
-                        return;
-                    }
-                    // Handle tutorials submenu toggle
-                    if (action === 'tutorials') {
-                        e.stopPropagation();
-                        this.toggleTutorialsSubmenu();
-                        return;
-                    }
-                    // Handle tutorial launches
-                    if (action.startsWith('tutorial-')) {
-                        const tutorialId = action.replace('tutorial-', '');
-                        TutorialEngine.start(tutorialId);
-                        this.closeSystemMenu();
-                        return;
-                    }
-                    // Handle submenu items - don't close menu yet
-                    if (item.classList.contains('submenu-item')) {
-                        this.handleSystemAction(action);
-                        this.closeSystemMenu();
-                        return;
-                    }
-                    // Handle regular menu items
+                // Handle tutorial launches
+                if (action.startsWith('tutorial-')) {
+                    TutorialEngine.start(action.replace('tutorial-', ''));
+                } else {
                     this.handleSystemAction(action);
-                    this.closeSystemMenu();
-                });
+                }
+                this.closeSystemMenu(systemMenu);
             });
-        }
+        });
     },
 
     /**
-     * Toggle Admin Tools submenu
+     * Unfold or fold a menu parent's submenu (Maintenance, Tutorials)
      */
-    toggleAdminToolsSubmenu() {
-        const parent = document.querySelector('[data-action="admin-tools"]');
-        const submenu = document.getElementById('admin-tools-submenu');
-        if (parent && submenu) {
-            parent.classList.toggle('expanded');
-            submenu.classList.toggle('expanded');
-        }
-    },
-
-    /**
-     * Toggle Tutorials submenu
-     */
-    toggleTutorialsSubmenu() {
-        const parent = document.querySelector('[data-action="tutorials"]');
-        const submenu = document.getElementById('tutorials-submenu');
-        if (parent && submenu) {
-            parent.classList.toggle('expanded');
-            submenu.classList.toggle('expanded');
-        }
+    toggleSubmenu(parent) {
+        const submenu = document.getElementById(parent.dataset.submenu);
+        if (!submenu) return;
+        parent.classList.toggle('expanded');
+        submenu.classList.toggle('expanded');
     },
 
     /**
@@ -273,47 +261,53 @@ const UIManager = {
         }
     },
 
-    /**
-     * Open system menu
-     */
-    openSystemMenu() {
-        const systemBtn = document.getElementById('system-menu-btn');
-        const systemMenu = document.getElementById('system-menu');
-
-        if (systemBtn && systemMenu) {
-            systemBtn.classList.add('active');
-            systemBtn.setAttribute('aria-expanded', 'true');
-            systemMenu.classList.add('active');
-
-            // Position menu below button
-            const rect = systemBtn.getBoundingClientRect();
-            systemMenu.style.top = `${rect.bottom + APP_CONFIG.SYSTEM_MENU_OFFSET_PX}px`;
-            systemMenu.style.left = `${rect.left}px`;
-        }
+    /** The button that opens a system menu */
+    systemMenuButton(systemMenu) {
+        const entry = this.SYSTEM_MENUS.find(({ menu }) => menu === systemMenu.id);
+        return entry ? document.getElementById(entry.button) : null;
     },
 
-    /** The system menu's items on show: not hidden, and in an open submenu */
-    systemMenuItems() {
-        return [...document.querySelectorAll('#system-menu .menu-item')].filter(item => !item.hidden
+    /**
+     * Open a system menu below its button, closing the other
+     */
+    openSystemMenu(systemMenu) {
+        const systemBtn = this.systemMenuButton(systemMenu);
+        if (!systemBtn) return;
+        this.closeSystemMenu();
+        systemBtn.classList.add('active');
+        systemBtn.setAttribute('aria-expanded', 'true');
+        systemMenu.classList.add('active');
+
+        // Position menu below button
+        const rect = systemBtn.getBoundingClientRect();
+        systemMenu.style.top = `${rect.bottom + APP_CONFIG.SYSTEM_MENU_OFFSET_PX}px`;
+        systemMenu.style.left = `${rect.left}px`;
+    },
+
+    /** A system menu's items on show: not hidden, and in an open submenu */
+    systemMenuItems(systemMenu) {
+        return [...systemMenu.querySelectorAll('.menu-item')].filter(item => !item.hidden
             && (!item.classList.contains('submenu-item') || item.parentElement.classList.contains('expanded')));
     },
 
     /**
-     * Close system menu. The focus, if it was in the menu, goes back to ≡
-     * (Issue #444)
+     * Close a system menu, or both when none is given. The focus, if it was
+     * in the menu, goes back to its button (Issue #444)
      */
-    closeSystemMenu() {
-        const systemBtn = document.getElementById('system-menu-btn');
-        const systemMenu = document.getElementById('system-menu');
-        if (systemBtn && systemMenu) {
-            if (systemMenu.contains(document.activeElement)) systemBtn.focus();
+    closeSystemMenu(systemMenu = null) {
+        const menus = systemMenu ? [systemMenu]
+            : this.SYSTEM_MENUS.map(({ menu }) => document.getElementById(menu)).filter(Boolean);
+        menus.forEach(menu => {
+            const systemBtn = this.systemMenuButton(menu);
+            if (!systemBtn) return;
+            if (menu.contains(document.activeElement)) systemBtn.focus();
             systemBtn.classList.remove('active');
             systemBtn.setAttribute('aria-expanded', 'false');
-            systemMenu.classList.remove('active');
+            menu.classList.remove('active');
             // Collapse all submenus
-            systemMenu.querySelectorAll('.menu-submenu.expanded').forEach(el => el.classList.remove('expanded'));
-            systemMenu.querySelectorAll('.menu-parent.expanded').forEach(el => el.classList.remove('expanded'));
-        }
+            menu.querySelectorAll('.menu-submenu.expanded').forEach(el => el.classList.remove('expanded'));
+            menu.querySelectorAll('.menu-parent.expanded').forEach(el => el.classList.remove('expanded'));
+        });
     },
 
     /**
@@ -324,10 +318,10 @@ const UIManager = {
     updateTutorialMenuItems(inProgressTutorial) {
         this._inProgressTutorial = inProgressTutorial;
         const resumeItem = document.getElementById('resume-tutorial-item');
-        if (resumeItem) {
-            resumeItem.hidden = !inProgressTutorial;
-            resumeItem.title = inProgressTutorial ? `Resume: ${inProgressTutorial.title}` : '';
-        }
+        if (resumeItem) resumeItem.hidden = !inProgressTutorial;
+        // Named, so it says which one it resumes (Issue #493)
+        const resumeLabel = document.getElementById('resume-tutorial-label');
+        if (resumeLabel && inProgressTutorial) resumeLabel.textContent = `Resume ${inProgressTutorial.title}`;
     },
 
     /**
@@ -362,9 +356,6 @@ const UIManager = {
             break;
         case 'reload-target-database':
             this.reloadTargetDatabase();
-            break;
-        case 'tutorials':
-            // Submenu is populated dynamically — no action needed here
             break;
         case 'start-tutorial':
             TutorialEngine.start('getting-started');
@@ -410,7 +401,7 @@ const UIManager = {
      * the caller's { label, action, disabled } button beside Close
      * (#modal-save-btn), which calls onAction(action) (Issue #444).
      * The dialog takes the focus; closeModal gives it back to what had it
-     * (for a system menu item, ≡), kept from the first of dialogs opened
+     * (for a system menu item, its ⚙ or ? button), kept from the first of dialogs opened
      * one over another (Issue #444)
      */
     openModal(templateId, title, onAction, headerButton) {
@@ -459,7 +450,8 @@ const UIManager = {
         // Show modal
         if (!this.currentModal) {
             const opener = document.activeElement;
-            this._modalOpener = opener?.closest('#system-menu') ? document.getElementById('system-menu-btn') : opener;
+            const systemMenu = opener?.closest('.system-menu');
+            this._modalOpener = systemMenu ? this.systemMenuButton(systemMenu) : opener;
         }
         modal.classList.add('active');
         this.currentModal = templateId;
@@ -1398,7 +1390,7 @@ const UIManager = {
     },
 
     /**
-     * Admin Tools → Reload Target Database: every target replaced with a
+     * ⚙ → Maintenance → Reload Target Database: every target replaced with a
      * fresh copy of the newest target database, the way an update does it,
      * then a restart, which recalculates Best Months for every location
      * that had them (Issue #373)
@@ -1500,7 +1492,7 @@ const UIManager = {
     },
 
     /**
-     * Admin Tools → Check for Target Updates: the newest of the bundled
+     * ⚙ → Maintenance → Check for Target Updates: the newest of the bundled
      * database and, on desktop, the one on astryx.tools (Issue #344)
      */
     async checkForTargetUpdates() {

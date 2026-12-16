@@ -279,8 +279,7 @@ const SHOTS = {
         await page.locator('#seq-plan-timeline').scrollIntoViewIfNeeded();
     },
     'manage-locations': async page => {
-        await page.click('#system-menu-btn');
-        await page.click('[data-action="admin-tools"]');
+        await page.click('#setup-menu-btn');
         await page.click('[data-action="manage-locations"]');
         await page.click('#manage-location-clear-btn');
         await page.fill('#manage-location-name', 'Backyard');
@@ -293,8 +292,7 @@ const SHOTS = {
         return page.locator('.modal-content');
     },
     'manage-equipment-telescopes': async page => {
-        await page.click('#system-menu-btn');
-        await page.click('[data-action="admin-tools"]');
+        await page.click('#setup-menu-btn');
         await page.click('[data-action="manage-equipment"]');
         await page.waitForTimeout(SETTLE_MS);
         return page.locator('.modal-content');

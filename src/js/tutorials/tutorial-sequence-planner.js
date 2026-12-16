@@ -84,7 +84,7 @@ const TUTORIAL_SEQUENCE_PLANNER = {
             id: 'location',
             type: 'callout',
             title: 'Location',
-            body: 'Select the observation site you will be imaging from. The planner uses your location\'s latitude, longitude, elevation, and horizon profile for all calculations. Locations are managed in Admin Tools.',
+            body: 'Select the observation site you will be imaging from. The planner uses your location\'s latitude, longitude, elevation, and horizon profile for all calculations. Locations are managed under ⚙ → Locations.',
             target: '#seq-plan-location-dropdown',
             position: 'bottom',
             waitFor: 'next',

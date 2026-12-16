@@ -83,10 +83,16 @@ const toast = (page, type, text) => page.locator(`.toast-${type}`, { hasText: te
 const modalOpen = page => page.locator('#modal').evaluate(m => m.classList.contains('active'));
 const modalClosed = page => page.waitForFunction(() => !document.getElementById('modal').classList.contains('active'));
 
-async function openAdminItem(page, action) {
-    await page.click('#system-menu-btn');
-    await page.click('[data-action="admin-tools"]');
-    await page.click(`[data-action="${action}"]`);
+// An item of the ⚙ or ? menu, through its submenu when it's in one (Issue #493)
+async function openMenuItem(page, action) {
+    const { button, submenu } = await page.evaluate(a => {
+        const item = document.querySelector(`.system-menu [data-action="${a}"]`);
+        const menu = item.closest('.system-menu');
+        return { button: document.querySelector(`[aria-controls="${menu.id}"]`).id, submenu: item.closest('.menu-submenu')?.id ?? null };
+    }, action);
+    await page.click(`#${button}`);
+    if (submenu) await page.click(`.system-menu [data-submenu="${submenu}"]`);
+    await page.click(`.system-menu [data-action="${action}"]`);
 }
 
 async function pickDropdown(page, idPrefix, text) {
@@ -123,7 +129,7 @@ async function closeModal(page) {
 }
 
 async function addLocations(page, ...names) {
-    await openAdminItem(page, 'manage-locations');
+    await openMenuItem(page, 'manage-locations');
     for (const name of names) {
         await fillLocation(page, name, name);
         await toast(page, 'success', name);
@@ -174,7 +180,7 @@ function forecastJson() {
 }
 
 async function openEquipmentTab(page, tab) {
-    await openAdminItem(page, 'manage-equipment');
+    await openMenuItem(page, 'manage-equipment');
     if (tab) await page.click(`[data-tab="${tab}"]`);
 }
 
@@ -204,8 +210,7 @@ const savedSettings = page => page.evaluate(() => ({
 }));
 
 async function openSettings(page) {
-    await page.click('#system-menu-btn');
-    await page.click('#system-menu [data-action="settings"]');
+    await openMenuItem(page, 'settings');
     // Settings shows one group at a time (Issue #365)
     await page.waitForSelector('#modal.active #settings-group-heading');
 }
@@ -359,7 +364,7 @@ const CHECKS = [
         issue: 326, name: 'Locations: adding a name that exists (any case or spaces) is refused; editing still saves',
         run: async page => {
             await addLocations(page, 'Test Site');
-            await openAdminItem(page, 'manage-locations');
+            await openMenuItem(page, 'manage-locations');
             await fillLocation(page, ' test SITE ', 'Dark Site');
             await toast(page, 'error', 'Location "Test Site" already exists');
             const locations = await page.evaluate(() => DataManager.getLocations());
@@ -450,7 +455,7 @@ const CHECKS = [
                 };
             });
             page.answers.push(true);
-            await openAdminItem(page, 'manage-locations');
+            await openMenuItem(page, 'manage-locations');
             await pickLocation(page, 'Test Site');
             await page.click('#manage-location-delete-btn');
             await toast(page, 'success', 'Location "Test Site" deleted');
@@ -635,11 +640,11 @@ const CHECKS = [
                 window.__started = [];
                 TutorialEngine.start = id => window.__started.push(id);
             });
-            await page.click('#system-menu-btn');
+            await page.click('#help-menu-btn');
+            assert.strictEqual(await page.locator('#resume-tutorial-label').textContent(), 'Resume Daily Visibility', 'it names the tutorial (Issue #493)');
             await page.click('#resume-tutorial-item');
             assert.deepStrictEqual(await page.evaluate(() => [...window.__started]), ['daily-visibility']);
-            await page.click('#system-menu-btn');
-            await page.click('[data-action="start-tutorial"]');
+            await openMenuItem(page, 'start-tutorial');
             assert.deepStrictEqual(await page.evaluate(() => [...window.__started]), ['daily-visibility', 'getting-started']);
         },
     },
@@ -653,7 +658,7 @@ const CHECKS = [
                 UIManager.updateTutorialMenuItems(await TutorialManager.findInProgressTutorial());
             });
             await page.waitForTimeout(SETTLE_MS);
-            await page.click('#system-menu-btn');
+            await page.click('#help-menu-btn');
             await page.click('#resume-tutorial-item');
             await page.waitForSelector('.tutorial-callout-title:text-is("Open Sequence Planner")');
             await page.click('#sidebar-sequence-planner');
@@ -846,7 +851,7 @@ const CHECKS = [
         issue: 337, name: 'A location named with quotes and HTML characters shows literally and can be edited and deleted',
         run: async page => {
             const name = 'A "q" & <b>';
-            await openAdminItem(page, 'manage-locations');
+            await openMenuItem(page, 'manage-locations');
             await fillLocation(page, name, 'Test Site');
             await toast(page, 'success', name);
             await pickLocation(page, name);
@@ -931,7 +936,7 @@ const CHECKS = [
         issue: 318, name: 'Best Months: All Locations progress shows a name with & and < literally, with the time remaining, and a full bar reading Saving results while it saves',
         run: async page => {
             const name = 'A&B <test>';
-            await openAdminItem(page, 'manage-locations');
+            await openMenuItem(page, 'manage-locations');
             await fillLocation(page, name, 'Test Site');
             await toast(page, 'success', name);
             await closeModal(page);
@@ -947,7 +952,7 @@ const CHECKS = [
                     return write(targets);
                 };
             });
-            await openAdminItem(page, 'calculate-best-months');
+            await openMenuItem(page, 'calculate-best-months');
             await pickDropdown(page, 'best-months-location', 'All Locations');
             await page.click('#best-months-calculate');
             const detail = page.locator('#best-months-progress-text .best-months-progress-detail');
@@ -1199,7 +1204,7 @@ const CHECKS = [
         run: async page => {
             const remote = await serveRemoteTargets(page);
             await page.evaluate(() => { DataManager.remoteTargetsEnabled = () => true; });
-            await untilReady(page, () => openAdminItem(page, 'check-target-updates'));
+            await untilReady(page, () => openMenuItem(page, 'check-target-updates'));
             assert.deepStrictEqual(await targetState(page), { count: REMOTE_COUNT, version: String(remote.version) });
         },
     },
@@ -1220,8 +1225,7 @@ const CHECKS = [
                 TutorialEngine._teardown();
                 TutorialEngine._currentStepIndex = steps.findIndex(s => s.id === 'browse-file');
             });
-            await page.click('#system-menu-btn');
-            await page.click('[data-action="new-restore"]');
+            await openMenuItem(page, 'new-restore');
             await page.evaluate(() => TutorialEngine._showStep(TutorialEngine._currentStepIndex));
             await page.waitForTimeout(SETTLE_MS); // the picker wires its file input after it opens
             await page.setInputFiles('#restore-file-input', { name: 'backup.zip', mimeType: 'application/zip', buffer: Buffer.from(base64, 'base64') });
@@ -1247,8 +1251,7 @@ const CHECKS = [
     {
         issue: 363, name: 'About shows the same versions as the sidebar, and no database folder on the web',
         run: async page => {
-            await page.click('#system-menu-btn');
-            await page.click('#system-menu [data-action="about"]');
+            await openMenuItem(page, 'about');
             await page.waitForFunction(() => document.getElementById('about-app-version')?.textContent !== '');
             const about = await page.evaluate(() => ({
                 app: document.getElementById('about-app-version').textContent,
@@ -1270,7 +1273,7 @@ const CHECKS = [
         },
     },
     {
-        issue: 444, name: 'Keyboard: a sidebar view opens on Enter; a dropdown opens, moves, picks and closes back to its trigger; ≡ and a dialog take and give back the focus',
+        issue: 444, name: 'Keyboard: a sidebar view opens on Enter; a dropdown opens, moves, picks and closes back to its trigger; ⚙/? and a dialog take and give back the focus',
         run: async page => {
             const focused = () => page.evaluate(() => document.activeElement?.id || document.activeElement?.className);
             await page.focus('#sidebar-to-do-list');
@@ -1294,9 +1297,14 @@ const CHECKS = [
             assert.strictEqual(await page.locator('#theme-dropdown-label').textContent(), 'Light');
             assert.strictEqual(await focused(), 'theme-dropdown-trigger');
 
-            await page.focus('#system-menu-btn');
+            await page.focus('#setup-menu-btn');
             await page.keyboard.press('Enter');
             assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.action), 'settings');
+            await page.keyboard.press('Escape');
+            assert.strictEqual(await focused(), 'setup-menu-btn');
+            await page.focus('#help-menu-btn');
+            await page.keyboard.press('Enter');
+            assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.action), 'start-tutorial', 'the hidden Resume item is skipped');
             await page.keyboard.press('End');
             assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.action), 'about');
             await page.keyboard.press('Enter');
@@ -1308,7 +1316,7 @@ const CHECKS = [
             assert.deepStrictEqual(dialog, { role: 'dialog', label: 'About' }, 'the dialog has the focus');
             await page.keyboard.press('Escape');
             await modalClosed(page);
-            assert.strictEqual(await focused(), 'system-menu-btn', 'the focus is back on ≡');
+            assert.strictEqual(await focused(), 'help-menu-btn', 'the focus is back on ?');
         },
     },
     {
@@ -1329,9 +1337,9 @@ const CHECKS = [
                 try { App.loadView('todo'); } catch { /* the router lets it through */ }
             });
             assert.strictEqual(await page.locator('.init-error-title').count(), 0, 'no Initialization Error page');
-            await page.click('#system-menu-btn');
-            assert.ok(await page.locator('#system-menu.active').count(), 'the system menu opens');
-            await page.click('#system-menu-btn');
+            await page.click('#setup-menu-btn');
+            assert.ok(await page.locator('#setup-menu.active').count(), 'the ⚙ menu opens');
+            await page.click('#setup-menu-btn');
             await page.evaluate(() => { ToDoView.render = window.realToDoRender; });
             await openView(page, 'todo');
             assert.ok((await view()).todo, 'the view that failed opens once fixed');
@@ -1473,11 +1481,7 @@ const CHECKS = [
             let where = 'start';
             page.on('pageerror', e => problems.push(`page error during ${where}: ${e.message}`));
             const openDialog = async dialog => {
-                if (['manage-locations', 'manage-equipment'].includes(dialog)) await openAdminItem(page, dialog);
-                else {
-                    await page.click('#system-menu-btn');
-                    await page.click(`#system-menu [data-action="${dialog}"]`);
-                }
+                await openMenuItem(page, dialog);
                 await page.waitForTimeout(SETTLE_MS);
             };
             const check = (where) => duplicateIds().then(ids => { if (ids.length) problems.push(`${where}: duplicate IDs ${ids}`); });
@@ -1575,11 +1579,7 @@ const CHECKS = [
                 const tabs = dialog === 'manage-equipment' ? ['telescopes', 'sensors', 'filters'] : [null];
                 for (const tab of tabs) {
                     if (dialog === 'manage-equipment') await openEquipmentTab(page, tab);
-                    else if (dialog === 'manage-locations') await openAdminItem(page, dialog);
-                    else {
-                        await page.click('#system-menu-btn');
-                        await page.click(`#system-menu [data-action="${dialog}"]`);
-                    }
+                    else await openMenuItem(page, dialog);
                     await page.waitForTimeout(SETTLE_MS);
                     await look(`${dialog} ${tab ?? ''}`);
                     await page.keyboard.press('Escape');
@@ -1799,6 +1799,36 @@ const CHECKS = [
             await page.waitForTimeout(SETTLE_MS);
             assert.strictEqual(await page.locator('#equipment-panel-telescopes').isVisible(), true, 'Telescopes tab');
             await closeModal(page);
+        },
+    },
+    {
+        issue: 493, name: 'The ⚙ and ? menus: one closes the other, Maintenance unfolds, and both buttons work in the collapsed sidebar',
+        run: async page => {
+            const active = id => page.locator(`#${id}`).evaluate(m => m.classList.contains('active'));
+            await page.click('#setup-menu-btn');
+            assert.ok(await active('setup-menu'), '⚙ opens its menu');
+            await page.click('#help-menu-btn');
+            assert.ok(await active('help-menu') && !await active('setup-menu'), '? opens its menu and closes ⚙');
+            assert.strictEqual(await page.locator('#setup-menu-btn').getAttribute('aria-expanded'), 'false');
+            await page.click('#help-menu-btn');
+            await page.click('#setup-menu-btn');
+            await page.click('#setup-menu [data-action="maintenance"]');
+            assert.ok(await page.locator('#setup-menu [data-action="reload-target-database"]').isVisible(), 'Maintenance unfolds');
+            assert.ok(await active('setup-menu'), 'unfolding leaves the menu open');
+            await page.locator('.main-content').dispatchEvent('click');
+            assert.ok(!await active('setup-menu'), 'a click outside closes it');
+
+            await page.click('#sidebar-toggle');
+            await page.waitForTimeout(SETTLE_MS * 3);
+            for (const [button, menu, action] of [['setup-menu-btn', 'setup-menu', 'settings'], ['help-menu-btn', 'help-menu', 'about']]) {
+                const box = await page.locator(`#${button}`).boundingBox();
+                assert.ok(box && box.x >= 0 && box.x + box.width <= 31, `${button} inside the collapsed strip`);
+                await page.click(`#${button}`);
+                await page.click(`#${menu} [data-action="${action}"]`);
+                await page.waitForTimeout(SETTLE_MS);
+                assert.ok(await modalOpen(page), `${action} opens from the collapsed sidebar`);
+                await closeModal(page);
+            }
         },
     },
 ];

@@ -27,19 +27,20 @@ Add your observing location and your equipment, and Astryx is ready to use.
 You don't need to read anything else first. [Getting
 Started](getting-started.md) has the details.
 
-Open the system menu (≡), choose **Start Tutorial**, and follow along. It
+Click **?** at the top of the sidebar, choose **Getting Started
+tutorial**, and follow along. It
 walks you through both steps and takes about ten minutes.
 :::
 
 ## Getting Help as You Go
 
 Most people learn Astryx by using it, and the app is built to help with
-that. Every tutorial is listed under **Tutorials** in the system menu,
+that. Every tutorial is listed under **Tutorials** in the **?** menu,
 numbered in the order they're meant to be taken, starting with Getting
 Started. Each one walks you through a single view in a few minutes, and
 when it finishes it offers to start the next. If you take them in order, you'll have seen
-everything Astryx does. If you leave a tutorial partway through, **Resume
-Tutorial** in the system menu picks up where you stopped. It first asks
+everything Astryx does. If you leave a tutorial partway through, **Resume**
+with its name, at the top of the **?** menu, picks up where you stopped. It first asks
 you to open the tutorial's view, or the menu or dialog you were in, so you
 can resume from anywhere in Astryx. If an update has since removed the
 step you stopped at, the tutorial starts again from the beginning.
@@ -95,7 +96,7 @@ computer and nowhere else. No account is needed, and your targets, plans,
 and logs are never sent to a remote server.
 
 That also means nobody else can recover your data if it's lost. Use
-**Backup** in the system menu regularly, or turn on automatic backups in
+**Backup** in the **⚙** menu regularly, or turn on automatic backups in
 **Settings**.
 
 ::: why
@@ -146,7 +147,8 @@ In Daily Visibility, Yearly Observability, and the Viewfinder, clicking a
 pinned target doesn't open Target Details; the view switches to it at once.
 Click between your Pinned Targets to compare them.
 
-The system menu (≡) at the top of the sidebar holds **Settings**, [Admin
-Tools](admin-tools.md) (locations, equipment, and target database
-maintenance), [Backup and Restore](backup-restore.md), the tutorials, and
-**Help**, which opens this guide from astryx.tools.
+Two buttons at the top of the sidebar open the menus ([Setup and
+Maintenance](admin-tools.md) has both). **⚙** holds **Settings**, your
+locations and equipment, [Backup and Restore](backup-restore.md), and
+target database maintenance. **?** holds the tutorials, **User Guide**,
+which opens this guide from astryx.tools, and **About Astryx**.

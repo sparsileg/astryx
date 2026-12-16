@@ -22,30 +22,19 @@ const TUTORIAL_GETTING_STARTED = {
             id: 'data-security',
             type: 'modal',
             title: 'Data Security & Privacy',
-            body: 'Astryx does not store your data on any server: everything stays on this computer, in your browser\'s storage on the web version and in a database on the desktop app. Your data is completely private to you.<br><br>On the web version, most browsers keep stored data until you clear the browser cache. However, we have heard that the Apple browser Safari will delete your data after you don\'t use it for one week, so we strongly suggest that you use a different browser. We like Vivaldi which is based on Chrome, but without all the features that track and target you.<br><br>It is very important to understand that you are fully responsible for preserving your own data. We strongly recommend that as soon as the target database is loaded, use the <strong>Backup</strong> function in the system menu to save the target database to your local computer for an easy restore, if necessary.<br><br>Likewise, we recommend that you keep regular backups anytime you add, delete, or change any other form of data in Astryx. There is an automatic backup capability - see the system menu >> <strong>Settings</strong> page to define how the automatic backup works. You can also do a <strong>Backup</strong> of some or all of your data at any time from the system menu. Once you have a target database backup, you only need to back it up again after you calculate Best Months for a new location or the target database is updated. Focus on backing up the data you have created or updated.<br><br><strong>Remember</strong> that you are completely responsible for your data. Since it is not stored offsite, it cannot be recovered unless you have made backups yourself.',
+            body: 'Astryx does not store your data on any server: everything stays on this computer, in your browser\'s storage on the web version and in a database on the desktop app. Your data is completely private to you.<br><br>On the web version, most browsers keep stored data until you clear the browser cache. However, we have heard that the Apple browser Safari will delete your data after you don\'t use it for one week, so we strongly suggest that you use a different browser. We like Vivaldi which is based on Chrome, but without all the features that track and target you.<br><br>It is very important to understand that you are fully responsible for preserving your own data. We strongly recommend that as soon as the target database is loaded, use <strong>Backup</strong> in the setup and data menu (⚙) to save the target database to your local computer for an easy restore, if necessary.<br><br>Likewise, we recommend that you keep regular backups anytime you add, delete, or change any other form of data in Astryx. There is an automatic backup capability - see ⚙ → <strong>Settings</strong> to define how the automatic backup works. You can also do a <strong>Backup</strong> of some or all of your data at any time from the ⚙ menu. Once you have a target database backup, you only need to back it up again after you calculate Best Months for a new location or the target database is updated. Focus on backing up the data you have created or updated.<br><br><strong>Remember</strong> that you are completely responsible for your data. Since it is not stored offsite, it cannot be recovered unless you have made backups yourself.',
             target: null,
             position: 'top',
             waitFor: 'next',
             highlight: false
         },
         {
-            id: 'open-admin-tools',
+            id: 'open-setup-menu',
             type: 'callout',
-            title: 'Open the System Menu',
-            body: 'Open the system menu (≡) in the top right of the sidebar header',
-            target: '#system-menu-btn',
-            position: 'left',
-            width: '175px',
-            waitFor: 'click',
-            highlight: true
-        },
-        {
-            id: 'open-submenu',
-            type: 'callout',
-            title: 'Open Manage Locations',
-            body: 'Click <strong>Admin Tools</strong>.',
-            target: '[data-action="admin-tools"]',
-            position: 'left',
+            title: 'Open the ⚙ Menu',
+            body: 'Open the setup and data menu (⚙) in the top right of the sidebar.',
+            target: '#setup-menu-btn',
+            position: 'right',
             width: '175px',
             waitFor: 'click',
             highlight: true
@@ -53,10 +42,10 @@ const TUTORIAL_GETTING_STARTED = {
         {
             id: 'open-locations',
             type: 'callout',
-            title: 'Open Manage Locations',
-            body: 'Click <strong>Manage Observer Locations</strong>.',
+            title: 'Open Locations',
+            body: 'Click <strong>Locations</strong>. Later you can also reach it from <strong>Manage locations…</strong> at the foot of the sidebar\'s location dropdown.',
             target: '[data-action="manage-locations"]',
-            position: 'left',
+            position: 'right',
             width: '175px',
             waitFor: 'click',
             highlight: true
@@ -113,23 +102,12 @@ const TUTORIAL_GETTING_STARTED = {
             highlight: false
         },
         {
-            id: 'open-system-equipment',
+            id: 'open-setup-equipment',
             type: 'callout',
-            title: 'Open the System Menu',
-            body: 'Open the system menu (≡) in the top right.',
-            target: '#system-menu-btn',
-            position: 'left',
-            width: '175px',
-            waitFor: 'click',
-            highlight: true
-        },
-        {
-            id: 'open-admin-equipment',
-            type: 'callout',
-            title: 'Open Admin Tools',
-            body: 'Click <strong>Admin Tools</strong>.',
-            target: '[data-action="admin-tools"]',
-            position: 'left',
+            title: 'Open the ⚙ Menu',
+            body: 'Open the setup and data menu (⚙) in the top right.',
+            target: '#setup-menu-btn',
+            position: 'right',
             width: '175px',
             waitFor: 'click',
             highlight: true
@@ -137,10 +115,10 @@ const TUTORIAL_GETTING_STARTED = {
         {
             id: 'open-equipment',
             type: 'callout',
-            title: 'Open Manage Equipment',
-            body: 'Click <strong>Manage Equipment</strong>.',
+            title: 'Open Equipment',
+            body: 'Click <strong>Equipment</strong>.',
             target: '[data-action="manage-equipment"]',
-            position: 'left',
+            position: 'right',
             width: '175px',
             waitFor: 'click',
             highlight: true

@@ -1,28 +1,36 @@
-# Admin Tools
+# Setup and Maintenance
 
 ::: {.note title="At a glance"}
-Most nights you won't need these. **Admin Tools**, in the system menu,
-holds the jobs you do now and then:
-setting up locations and equipment, calculating Best Months, and keeping
-the target database up to date.
+The **⚙** button at the top of the sidebar opens the setup and data menu:
+your settings, locations and equipment, backups, and the maintenance jobs
+you do now and then. The **?** button beside it opens the tutorials and
+this guide.
 :::
 
 ## What You'll See
 
-Open the system menu (≡) and point to **Admin Tools**. It has six items:
+Click **⚙** at the top of the sidebar. The menu has three groups:
 
 | Item | What it does |
 |:------------------------------|:----------------------------------------------------|
-| Calculate Best Months | Works out each target's Best Month and Observable months for a location. |
-| Manage Equipment | Adds, changes, and removes telescopes, sensors, and filters. |
-| Manage Observer Locations | Adds, changes, and removes your locations and their horizon profiles. |
-| Reload Target Database | Replaces the targets with a fresh copy of the target database. |
-| Check for Target Updates | Downloads a newer target database, if there is one. |
+| Settings | Defaults used across Astryx; see [Getting Started](getting-started.md). |
+| Locations | Adds, changes, and removes your locations and their horizon profiles. |
+| Equipment | Adds, changes, and removes telescopes, sensors, and filters. |
+| Backup | Saves some or all of your data to a file; see [Backup and Restore](backup-restore.md). |
+| Restore | Loads a backup file. |
+| Maintenance | A submenu: **Recalculate Best Months**, **Check for Target Updates**, and **Reload Target Database**. |
 
-[Getting Started](getting-started.md) covers **Manage Equipment** and
-**Manage Observer Locations**.
+You can also open Locations from **Manage locations…** at the foot of the
+location list in the sidebar, and Equipment from **Manage equipment…** at
+the foot of the telescope and sensor lists in the Viewfinder and the dust
+mote calculator. [Getting Started](getting-started.md) covers both dialogs.
 
-## Calculate Best Months
+Click **?** for the tutorials: **Getting Started tutorial**, every tutorial
+under **Tutorials**, and, when you left one partway through, **Resume**
+with its name. **User Guide** opens this guide, and **About Astryx** shows
+the versions and where your data is kept.
+
+## Recalculate Best Months
 
 Each target's **Best Month**, **Peak Altitude**, and **Observable** months
 depend on where you are, so Astryx works them out for each of your
@@ -44,8 +52,7 @@ on its own for every location that had them, one location after another.
 
 Calculate them again yourself after you move a location's coordinates:
 
-1. Open the system menu (≡), point to **Admin Tools**, and click
-   **Calculate Best Months**.
+1. Click **⚙**, then **Maintenance**, then **Recalculate Best Months**.
 2. Under **Location:**, choose a location, or **All Locations**.
 3. Click **Calculate**.
 

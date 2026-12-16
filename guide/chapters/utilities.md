@@ -25,7 +25,7 @@ the Dust Mote Distance Estimator with a result.
 Choose a **Location**; it starts on your current location. The four links
 beside it open at that location's coordinates, in your web browser, and
 need an internet connection. With no locations saved, the card says "No
-locations configured. Add locations in Admin Tools → Manage Locations."
+locations configured. Add locations in ⚙ → Locations."
 
 | Link | What it opens |
 |:---------------|:--------------------------------------------------------|

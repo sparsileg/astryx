@@ -1,8 +1,8 @@
 # Best Month Calculation
 
 This appendix describes how Astryx works out each target's Best Month,
-Peak Altitude, and Observable months for a location. See [Admin
-Tools](admin-tools.md) for running the calculation.
+Peak Altitude, and Observable months for a location. See [Setup and
+Maintenance](admin-tools.md) for running the calculation.
 
 ## The Year
 
