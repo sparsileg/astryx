@@ -128,9 +128,17 @@
 }
 
 /* "Manage locations…", "Manage equipment…" at a menu's foot (Issue #493):
-   set apart from the choices above it */
+   set apart from the choices above it, and pinned to the bottom so a long
+   list that scrolls doesn't hide it */
 .dropdown-manage-item {
+    position: sticky;
+    bottom: 0;
+    background: var(--card-bg);
     border-top: 1px solid var(--border-color);
     color: var(--text-secondary);
     font-style: italic;
+}
+
+.dropdown-manage-item:hover {
+    background: var(--card-hover);
 }

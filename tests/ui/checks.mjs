@@ -1834,6 +1834,26 @@ const CHECKS = [
         },
     },
     {
+        issue: 493, name: 'A long equipment list scrolls under "Manage equipment…", which stays in sight',
+        run: async page => {
+            await page.evaluate(async () => {
+                for (let i = 1; i <= 20; i++) await DataManager.saveTelescope(`Scope ${i}`, { focalLength: 400 + i, aperture: 80 });
+                document.dispatchEvent(new CustomEvent('telescopes-updated'));
+            });
+            for (const [view, id] of [['fov', 'fov-telescope'], ['utilities', 'dust-telescope']]) {
+                await openView(page, view);
+                await page.click(`#${id}-trigger`);
+                const inSight = await page.locator(`#${id}-menu`).evaluate(menu => {
+                    const row = menu.querySelector('.dropdown-manage-item').getBoundingClientRect();
+                    const box = menu.getBoundingClientRect();
+                    return menu.scrollHeight > menu.clientHeight && row.top >= box.top && row.bottom <= box.bottom;
+                });
+                assert.ok(inSight, `${id}: the menu scrolls and the row is in sight`);
+                await page.keyboard.press('Escape');
+            }
+        },
+    },
+    {
         issue: 493, name: 'Best Months after a Min Altitude change: the toast\'s Cancel stops the remaining locations, and the next start finishes them',
         run: async page => {
             await addLocations(page, 'Test Site', 'Dark Site');
