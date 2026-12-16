@@ -248,8 +248,12 @@ const UIManager = {
      * Open the User Guide PDF on astryx.tools: in a new browser tab on the
      * web, in the system browser on desktop (the webview can't show PDFs)
      */
-    async openUserGuide() {
-        const url = APP_CONFIG.USER_GUIDE_URL;
+    openUserGuide() {
+        return this.openExternal(APP_CONFIG.USER_GUIDE_URL, 'the User Guide');
+    },
+
+    /** A web page in the browser: a new tab on the web, the system's browser on desktop */
+    async openExternal(url, what) {
         if (!window.__TAURI__) {
             window.open(url, '_blank');
             return;
@@ -257,7 +261,7 @@ const UIManager = {
         try {
             await window.__TAURI__.opener.openUrl(url);
         } catch (error) {
-            this.showToast(`Could not open the User Guide: ${error.message ?? error}`, 'error');
+            this.showToast(`Could not open ${what}: ${error.message ?? error}`, 'error');
         }
     },
 
@@ -319,9 +323,9 @@ const UIManager = {
         this._inProgressTutorial = inProgressTutorial;
         const resumeItem = document.getElementById('resume-tutorial-item');
         if (resumeItem) resumeItem.hidden = !inProgressTutorial;
-        // Named, so it says which one it resumes (Issue #493)
+        // "Resume tutorial" over the tutorial's name, so it says what it resumes (Issue #493)
         const resumeLabel = document.getElementById('resume-tutorial-label');
-        if (resumeLabel && inProgressTutorial) resumeLabel.textContent = `Resume ${inProgressTutorial.title}`;
+        if (resumeLabel && inProgressTutorial) resumeLabel.textContent = inProgressTutorial.title;
     },
 
     /**
@@ -364,7 +368,13 @@ const UIManager = {
             // Read when clicked, so it's always the current in-progress one (Issue #327)
             if (this._inProgressTutorial) TutorialEngine.start(this._inProgressTutorial.id);
             break;
-        case 'help':
+        case 'guide':
+            window.location.hash = '#guide';
+            break;
+        case 'help-here':
+            HelpPopup.openForHere();
+            break;
+        case 'guide-pdf':
             this.openUserGuide();
             break;
         case 'about':

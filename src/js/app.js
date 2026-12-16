@@ -6,6 +6,7 @@
 const App = {
     container: null,
     currentView: null,
+    currentViewName: null,
     _focusTargetSearch: false,  // the sidebar asked for Target Selection: focus its search box
 
     /**
@@ -40,6 +41,7 @@ const App = {
             // Initialize UI
             UIManager.init();
             DropdownPosition.init();
+            HelpPopup.init();  // F1 (Issue #496)
 
             // Populate sidebar pinned targets strip (persistent across all views)
             VisibilityTargets.updatePinnedDisplay();
@@ -399,17 +401,26 @@ const App = {
      * Route to appropriate view based on hash
      */
     route() {
-        // Anything after a ? is ignored: no view takes parameters, and
-        // decoding a stray % stopped start-up (Issue #356)
+        // Only the User Guide reads what follows a ?, with URLSearchParams,
+        // which doesn't throw on a stray % (Issues #356, #496)
         const hash = window.location.hash.slice(1) || 'target-select';
-        this.loadView(hash.split('?')[0]);
+        const [viewName, query] = hash.split('?');
+        // Moving within the guide keeps the guide as it is: its contents,
+        // its search box, and where its contents list is scrolled to
+        if (viewName === 'guide' && this.currentView === GuideView) {
+            GuideView.show(new URLSearchParams(query ?? ''));
+            return;
+        }
+        this.loadView(viewName, new URLSearchParams(query ?? ''));
     },
 
     /**
      * Load a view
      */
-    loadView(viewName) {
+    loadView(viewName, params = new URLSearchParams()) {
         Log.debug('LOAD VIEW:', viewName);
+        // The view showing, for F1's help (Issue #496)
+        this.currentViewName = viewName;
         const focusTargetSearch = this._focusTargetSearch;
         this._focusTargetSearch = false;
 
@@ -507,6 +518,12 @@ const App = {
             document.getElementById('app').appendChild(optimizerContent);
             this.currentView = OptimizerView;
             OptimizerView.init();
+            break;
+
+        /* the User Guide (Issue #496) */
+        case 'guide':
+            this.currentView = GuideView;
+            GuideView.render(container, params);
             break;
 
         default:

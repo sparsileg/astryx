@@ -842,6 +842,26 @@ input[type="number"] {
     font-size: 0.8em;
 }
 
+/* A menu item's keyboard shortcut, at its right (Issue #496) */
+.menu-shortcut {
+    margin-left: auto;
+    padding-left: 1rem;
+    font-family: inherit;
+    font-size: 0.85em;
+    color: var(--text-secondary);
+}
+
+/* "Resume tutorial" over the tutorial's name, smaller (Issue #493) */
+.menu-two-line {
+    display: flex;
+    flex-direction: column;
+}
+
+.menu-subline {
+    font-size: 0.85em;
+    color: var(--text-secondary);
+}
+
 .submenu-item:hover {
     background: var(--hover-bg);
 }

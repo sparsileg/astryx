@@ -65,9 +65,13 @@ Builds, installers, and the GitHub Actions release workflow:
   - Both sides of each pair expose the same interface. A data change touches
     both, plus the Rust command and the schema.
 - **Targets are held in memory** (all ~14K). That's deliberate; keep it.
-- **User Guide** source is `guide/` (chapters in `guide/chapters/`, built with
-  `just guide`). Help opens the Guide PDF on astryx.tools
-  (`APP_CONFIG.USER_GUIDE_URL`).
+- **User Guide** source is `guide/` (chapters in `guide/chapters/`, in the
+  order `guide/chapters.txt` gives; screenshots in `src/help/images/`). The app
+  shows it as HTML from `src/help/astryx-guide.json` (#496): after changing a
+  chapter run `just guide-html` and commit the JSON with it (a test checks it
+  matches). `just guide` builds the JSON and the PDF, which ? → User Guide
+  (PDF) opens on astryx.tools (`APP_CONFIG.USER_GUIDE_URL`). F1's section for
+  each view and dialog is in `GuideManager`.
 - **Target database** (`src/data/astryx-targets-*.csv`, `targets-meta.json`)
   is built in the `astryx-data` repo (`build.sh`, then `deploy.sh` copies it
   here). Don't hand-edit it here.

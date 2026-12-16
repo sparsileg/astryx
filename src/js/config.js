@@ -17,7 +17,7 @@
 const APP_CONFIG = {
     APP_NAME: 'Astryx',
     APP_TITLE: 'Astryx - Astrophotography Planning Tool',
-    APP_VERSION: '1.122.0',
+    APP_VERSION: '1.123.0',
     DB_NAME: 'astryx-db',
     DB_VERSION: 8,
     TARGET_DATA_PATH: './data/',
@@ -32,6 +32,25 @@ const APP_CONFIG = {
     TARGET_DATA_FORMAT: 3,
     // Served from astryx.tools rather than bundled, so it updates without an app release (issue #278)
     USER_GUIDE_URL: 'https://astryx.tools/astryx_assets/astryx-guide.pdf',
+    // The in-app User Guide, built from the same chapters by guide/build-guide.sh (Issue #496)
+    USER_GUIDE_JSON: 'help/astryx-guide.json',
+    GUIDE_READING_LINE_PX: 16,     // a section is being read once its heading is this far up the guide's page
+    GUIDE_SEARCH: {
+        MAX_HITS: 50,
+        HEADING_SCORE: 1000,       // a section whose heading holds every word ranks above any other
+        NEAR_SCORE: 60,            // most a section gains for its words side by side...
+        NEAR_CHARS_PER_POINT: 10,  // ...one point less for each this many characters between them
+        MAX_COUNTED: 20,           // occurrences of a word counted in one section's score
+        MAX_PLACES: 200,           // occurrences of a word looked at to find where the words sit closest
+        TYPO_MIN_LETTERS: 3,       // shorter words are never read as typos
+        TYPO_EDITS: 1,             // a typo is this many edits from a guide word...
+        LONG_WORD_LETTERS: 8,      // ...or, for words this long,
+        LONG_WORD_EDITS: 2,        // this many
+        SNIPPET_BEFORE: 60,        // characters of a result's snippet before the match
+        SNIPPET_AFTER: 100,        // and after it
+        SNIPPET_WHOLE: 80,         // several words this close are marked as one stretch
+        SNIPPET_PLAIN: 140,        // a snippet with no match in the text: its first characters
+    },
     DEFAULT_THEME: 'dark',
     // The files in css/themes/, as the sidebar's Theme dropdown lists them. A
     // start-up copy naming another theme is ignored (Issue #411)

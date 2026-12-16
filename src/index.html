@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="css/dropdown.css">
     <link rel="stylesheet" href="css/date-input.css">
     <link rel="stylesheet" href="css/fov.css">
+    <link rel="stylesheet" href="css/guide.css">
     <link rel="stylesheet" href="css/imaging-log.css">
     <link rel="stylesheet" href="css/misc.css">
     <link rel="stylesheet" href="css/optimizer.css">
@@ -212,7 +213,10 @@
       <div id="help-menu" class="system-menu" aria-label="Tutorials and help">
         <div class="menu-item" data-action="resume-tutorial" id="resume-tutorial-item" hidden>
           <span class="menu-icon">▶️</span>
-          <span id="resume-tutorial-label">Resume tutorial</span>
+          <span class="menu-two-line">
+            Resume tutorial
+            <span class="menu-subline" id="resume-tutorial-label"></span>
+          </span>
         </div>
         <div class="menu-item" data-action="start-tutorial">
           <span class="menu-icon">🎓</span>
@@ -225,9 +229,18 @@
         </div>
         <div class="menu-submenu" id="tutorials-submenu">
         </div>
-        <div class="menu-item menu-group-start" data-action="help">
+        <div class="menu-item menu-group-start" data-action="guide">
           <span class="menu-icon">📖</span>
           User Guide
+        </div>
+        <div class="menu-item" data-action="help-here">
+          <span class="menu-icon">❔</span>
+          Help for this screen
+          <kbd class="menu-shortcut">F1</kbd>
+        </div>
+        <div class="menu-item" data-action="guide-pdf">
+          <span class="menu-icon">📄</span>
+          User Guide (PDF)
         </div>
         <div class="menu-item menu-group-start" data-action="about">
           <span class="menu-icon">ℹ️</span>
@@ -235,6 +248,21 @@
         </div>
       </div>
       <!-- END OF System menus -->
+
+      <!-- F1's help, over everything a dialog included (Issue #496) -->
+      <div id="help-popup" class="help-popup" hidden>
+        <div id="help-popup-content" class="help-popup-content" role="dialog" aria-modal="true" aria-labelledby="help-popup-title" tabindex="-1">
+          <div class="help-popup-header">
+            <h3 id="help-popup-title">User Guide</h3>
+            <div class="help-popup-buttons">
+              <button type="button" id="help-popup-back" class="btn-secondary btn-small">‹ Back</button>
+              <button type="button" id="help-popup-open" class="btn-secondary btn-small">Open in the User Guide</button>
+              <button type="button" id="help-popup-close" class="btn-secondary btn-small">Close</button>
+            </div>
+          </div>
+          <div id="help-popup-body" class="help-popup-body guide-doc"></div>
+        </div>
+      </div>
 
       <!-- Modal for dialogs -->
       <div id="modal" class="modal">
@@ -2377,6 +2405,57 @@
       <!-- END OF Backup Reminder Modal Template -->
 
       <!-- Target Optimizer View Template -->
+      <template id="guide-view-template">
+        <!-- The User Guide inside the app (Issue #496) -->
+        <section class="guide-view">
+          <aside class="guide-side">
+            <div class="guide-history">
+              <button type="button" id="guide-back" class="btn-secondary btn-small">‹ Back</button>
+              <button type="button" id="guide-forward" class="btn-secondary btn-small">Forward ›</button>
+            </div>
+            <form id="guide-search-form" class="guide-search-form" role="search">
+              <input type="search" id="guide-search" class="guide-search" placeholder="Search the guide"
+                     aria-label="Search the guide" autocomplete="off" spellcheck="false">
+            </form>
+            <div id="guide-steps" class="guide-steps" hidden>
+              <span id="guide-step-count" aria-live="polite"></span>
+              <button type="button" id="guide-prev-match" class="btn-secondary btn-small" aria-label="Previous match" title="Previous match (Shift+Enter)">▲</button>
+              <button type="button" id="guide-next-match" class="btn-secondary btn-small" aria-label="Next match" title="Next match (Enter)">▼</button>
+            </div>
+            <div id="guide-results" hidden>
+              <div class="guide-results-head">
+                <span id="guide-results-count"></span>
+                <button type="button" id="guide-show-contents" class="guide-link-button">Contents</button>
+              </div>
+              <p id="guide-corrected" class="guide-corrected" hidden>Showing results for <b id="guide-corrected-query"></b></p>
+              <ol id="guide-hits" class="guide-hits" aria-label="Search results"></ol>
+            </div>
+            <nav id="guide-contents" aria-label="Contents">
+              <ol id="guide-toc" class="guide-toc"></ol>
+            </nav>
+          </aside>
+          <article id="guide-page" class="guide-page" tabindex="-1">
+            <div id="guide-message" class="guide-message" hidden>
+              <p id="guide-message-text"></p>
+              <button type="button" id="guide-message-pdf" class="btn-secondary">Open the PDF</button>
+            </div>
+            <div id="guide-doc" class="guide-doc"></div>
+            <nav class="guide-chapters" aria-label="Chapters">
+              <button type="button" id="guide-prev-chapter" class="btn-secondary" hidden></button>
+              <span class="guide-spacer"></span>
+              <button type="button" id="guide-next-chapter" class="btn-secondary" hidden></button>
+            </nav>
+          </article>
+          <div id="guide-zoom" class="guide-zoom" hidden>
+            <figure class="guide-zoom-figure" role="dialog" aria-modal="true" aria-labelledby="guide-zoom-caption">
+              <button type="button" id="guide-zoom-close" class="btn-secondary btn-small guide-zoom-close">Close</button>
+              <img id="guide-zoom-img" alt="">
+              <figcaption id="guide-zoom-caption"></figcaption>
+            </figure>
+          </div>
+        </section>
+      </template>
+
       <template id="optimizer-view-template">
         <div class="view-container">
           <!-- Title and settings stay put while the results scroll (Issue #286) -->
@@ -2783,6 +2862,10 @@
       <script src="js/log-analysis-view.js"></script>
       <script src="js/optimizer-calculations.js"></script>
       <script src="js/optimizer-view.js"></script>
+      <script src="js/guide-search.js"></script>
+      <script src="js/guide-manager.js"></script>
+      <script src="js/guide-view.js"></script>
+      <script src="js/help-popup.js"></script>
       <script src="js/tutorials/tutorial-admin-tools.js"></script>
       <script src="js/tutorials/tutorial-backup-restore.js"></script>
       <script src="js/tutorials/tutorial-daily-visibility.js"></script>

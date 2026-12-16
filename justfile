@@ -61,9 +61,14 @@ dev:
 build-exe:
     cargo tauri build --no-bundle
 
-# Build the User Guide PDF into guide/build/astryx-guide.pdf (needs pandoc and typst)
+# Build the User Guide: the app's src/help/astryx-guide.json and the PDF,
+# guide/build/astryx-guide.pdf (needs pandoc and typst)
 guide:
     guide/build-guide.sh
+
+# Build only the app's copy of the User Guide, src/help/astryx-guide.json (needs pandoc)
+guide-html:
+    guide/build-guide.sh --html-only
 
 # Build the User Guide and replace the one astryx.tools serves (the user-guide
 # release); the release workflow does this at each release (Issue #480)
@@ -87,6 +92,6 @@ ui-checks issue="":
 ui-tutorials id="":
     PLAYWRIGHT_DIR=$HOME/.local/share/astryx-playwright node tests/ui/tutorials.mjs {{id}}
 
-# Capture the Guide's screenshots into guide/images (optionally some: just ui-guide-shots todo-list-chart)
+# Capture the Guide's screenshots into src/help/images (optionally some: just ui-guide-shots todo-list-chart)
 ui-guide-shots *ids:
     PLAYWRIGHT_DIR=$HOME/.local/share/astryx-playwright node tests/ui/guide-shots.mjs {{ids}}

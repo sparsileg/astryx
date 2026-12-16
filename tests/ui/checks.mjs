@@ -156,6 +156,10 @@ const hasBestMonths = (page, name) => page.evaluate(n => UIManager.locationHasBe
 const holdsAnyBestMonths = (page, name) => page.evaluate(async n => (await DBManager.getAll(APP_CONFIG.STORES.TARGETS))
     .some(t => DataManager.PER_LOCATION_FIELDS.some(f => t[f]?.[n] !== undefined)), name);
 
+// F1's help open on the section titled `title` (Issue #496)
+const helpTitled = (page, title) => page.waitForFunction(t => !document.getElementById('help-popup').hidden
+    && document.getElementById('help-popup-title').textContent === t, title);
+
 const openView = async (page, view) => {
     await page.click(`.nav-item[data-view="${view}"]`);
     await page.waitForTimeout(SETTLE_MS);
@@ -643,7 +647,8 @@ const CHECKS = [
                 TutorialEngine.start = id => window.__started.push(id);
             });
             await page.click('#help-menu-btn');
-            assert.strictEqual(await page.locator('#resume-tutorial-label').textContent(), 'Resume Daily Visibility', 'it names the tutorial (Issue #493)');
+            assert.strictEqual(await page.locator('#resume-tutorial-label').textContent(), 'Daily Visibility', 'it names the tutorial (Issue #493)');
+            assert.match(await page.locator('#resume-tutorial-item').innerText(), /Resume tutorial\s*\n\s*Daily Visibility$/, 'on two lines (Issue #493)');
             await page.click('#resume-tutorial-item');
             assert.deepStrictEqual(await page.evaluate(() => [...window.__started]), ['daily-visibility']);
             await openMenuItem(page, 'start-tutorial');
@@ -1870,6 +1875,181 @@ const CHECKS = [
             await reload(page);
             await page.waitForFunction(() => !BestMonths.isCalculating, null, { timeout: BEST_MONTHS_MS * 2 });
             assert.deepStrictEqual(await altitudes(), [20, 20], 'both recalculated at the next start');
+        },
+    },
+    {
+        issue: 496, name: 'User Guide: the menu opens it; contents, links, Back and Forward, and the chapter buttons move through it',
+        run: async page => {
+            const hash = () => page.evaluate(() => decodeURIComponent(location.hash));
+            const heading = () => page.locator('#guide-doc h1').first().textContent();
+            await openMenuItem(page, 'guide');
+            await page.waitForSelector('#guide-doc h1');
+            assert.strictEqual(await heading(), 'Introduction');
+            assert.ok(await page.isDisabled('#guide-back') && await page.isDisabled('#guide-forward'), 'nothing to go back or forward to');
+
+            await page.click('#guide-toc button[data-section="getting-started"]');
+            await page.click('#guide-toc button[data-section="getting-started/settings"]');
+            await page.waitForTimeout(SETTLE_MS);
+            assert.strictEqual(await hash(), '#guide?s=getting-started/settings');
+            assert.strictEqual(await heading(), 'Getting Started');
+            assert.ok(await page.locator('#getting-started\\/settings').isVisible(), 'the section is in sight');
+            assert.strictEqual(await page.locator('#guide-toc li li button.cur').getAttribute('data-section'), 'getting-started/settings', 'the contents mark it');
+
+            // A link in the text to another chapter
+            const link = page.locator('#guide-doc a[href^="#"]').filter({ hasNotText: 'Getting Started' }).first();
+            const to = (await link.getAttribute('href')).slice(1);
+            await link.click();
+            await page.waitForTimeout(SETTLE_MS);
+            assert.strictEqual(await hash(), `#guide?s=${to}`);
+            await page.click('#guide-back');
+            await page.waitForTimeout(SETTLE_MS);
+            assert.strictEqual(await hash(), '#guide?s=getting-started/settings', 'Back');
+            assert.ok(await page.isEnabled('#guide-forward'));
+            await page.click('#guide-forward');
+            await page.waitForTimeout(SETTLE_MS);
+            assert.strictEqual(await hash(), `#guide?s=${to}`, 'Forward');
+
+            await page.evaluate(() => { location.hash = '#guide?s=getting-started'; });
+            await page.waitForTimeout(SETTLE_MS);
+            assert.match(await page.textContent('#guide-next-chapter'), /3\. Your First Night/);
+            await page.click('#guide-next-chapter');
+            await page.waitForTimeout(SETTLE_MS);
+            assert.strictEqual(await heading(), 'Your First Night');
+            await page.click('#guide-prev-chapter');
+            await page.waitForTimeout(SETTLE_MS);
+            assert.strictEqual(await heading(), 'Getting Started');
+            await openView(page, 'todo');
+            assert.ok(!await page.locator('#app').evaluate(a => a.classList.contains('guide-open')), 'leaving the guide gives the main area back');
+        },
+    },
+    {
+        issue: 496, name: 'User Guide: search reads a typo as a guide word, steps through the matches, and opens a result',
+        run: async page => {
+            await page.evaluate(() => { location.hash = '#guide'; });
+            await page.waitForSelector('#guide-doc h1');
+            await page.keyboard.press('Control+f');
+            assert.strictEqual(await page.evaluate(() => document.activeElement.id), 'guide-search', 'Ctrl+F finds in the guide');
+            await page.keyboard.type('horizn profile');
+            await page.keyboard.press('Enter');
+            await page.waitForSelector('#guide-results:not([hidden])');
+            assert.strictEqual(await page.textContent('#guide-corrected-query'), 'horizon profile');
+            assert.ok(!await page.isVisible('#guide-contents'), 'the results take the contents\' place');
+            assert.strictEqual(await page.evaluate(() => decodeURIComponent(location.hash)), '#guide?s=introduction&q=horizn+profile', 'the reader stays where they were');
+            const first = page.locator('#guide-hits button').first();
+            const firstId = await first.getAttribute('data-section');
+            await first.click();
+            await page.waitForTimeout(SETTLE_MS);
+            assert.strictEqual(await page.evaluate(() => decodeURIComponent(location.hash)), `#guide?s=${firstId}&q=horizn+profile`, 'a result opens');
+            await page.focus('#guide-search');
+            const step = () => page.textContent('#guide-step-count');
+            assert.match(await step(), /^Match 1 of \d+/);
+            await page.keyboard.press('Enter');
+            assert.match(await step(), /^Match 2 of/, 'Enter: the next match');
+            await page.keyboard.press('Shift+Enter');
+            assert.match(await step(), /^Match 1 of/, 'Shift+Enter: the one before');
+            await page.click('#guide-next-match');
+            assert.match(await step(), /^Match 2 of/);
+            assert.strictEqual(await page.locator('#guide-doc mark.now').count(), 1, 'one match is the current one');
+            assert.match((await page.locator('#guide-doc mark.now').textContent()).toLowerCase(), /^(horizon|profile)/, 'a word searched for');
+
+            const other = page.locator('#guide-hits button').nth(1);
+            const id = await other.getAttribute('data-section');
+            await other.click();
+            await page.waitForTimeout(SETTLE_MS);
+            assert.strictEqual(await page.locator('#guide-hits button.cur').getAttribute('data-section'), id, 'the result opened is marked');
+            await page.click('#guide-show-contents');
+            await page.waitForTimeout(SETTLE_MS);
+            assert.ok(await page.isVisible('#guide-contents') && !await page.isVisible('#guide-results'), 'Contents goes back to the contents');
+            assert.strictEqual(await page.locator('#guide-doc mark').count(), 0, 'and the marks go');
+        },
+    },
+    {
+        issue: 496, name: 'F1: help for the view, and over a dialog its help, which Escape closes leaving the dialog as it was',
+        run: async page => {
+            await openView(page, 'todo');
+            await page.keyboard.press('F1');
+            await helpTitled(page, 'To Do List');
+            assert.ok(await page.isVisible('#help-popup-open'), 'it offers the whole guide');
+            await page.click('#help-popup-open');
+            await page.waitForTimeout(SETTLE_MS);
+            assert.ok(await page.isHidden('#help-popup'));
+            assert.strictEqual(await page.evaluate(() => decodeURIComponent(location.hash)), '#guide?s=todo-list');
+
+            await openMenuItem(page, 'help-here');
+            await helpTitled(page, 'Getting Help as You Go');
+            await page.click('#help-popup-close');
+
+            await openSettings(page);
+            await showSettingsGroup(page, 'targets');
+            await page.fill('#filter-min-size', '7');
+            await page.keyboard.press('F1');
+            await helpTitled(page, 'Settings');
+            assert.ok(await page.isHidden('#help-popup-open'), 'nothing leaves the dialog');
+            const onTop = await page.evaluate(() => document.elementFromPoint(innerWidth / 2, innerHeight / 2).closest('#help-popup') !== null);
+            assert.ok(onTop, 'over the dialog');
+            // A link inside goes to that section, and Back returns
+            await page.locator('#help-popup-body a[href^="#"]').first().click();
+            await page.waitForFunction(() => document.getElementById('help-popup-title').textContent !== 'Settings');
+            await page.click('#help-popup-back');
+            await helpTitled(page, 'Settings');
+            await page.keyboard.press('Escape');
+            assert.ok(await page.isHidden('#help-popup'), 'Escape closes the help');
+            assert.ok(await modalOpen(page), 'and leaves the dialog open');
+            assert.strictEqual(await page.inputValue('#filter-min-size'), '7', 'with what was typed');
+            assert.strictEqual(await page.evaluate(() => document.activeElement.id), 'filter-min-size', 'the focus back where it was');
+        },
+    },
+    {
+        issue: 496, name: 'User Guide: a picture opens full size and closes; the text follows the theme and the text size',
+        run: async page => {
+            await page.evaluate(() => { location.hash = '#guide?s=viewfinder'; });
+            await page.waitForSelector('#guide-doc figure.shot img');
+            const img = page.locator('#guide-doc figure.shot img').first();
+            const src = await img.getAttribute('src');
+            assert.ok(await img.evaluate(i => i.complete && i.naturalWidth > 0), 'the picture loads');
+            await img.click();
+            await page.waitForSelector('#guide-zoom:not([hidden])');
+            assert.ok((await page.locator('#guide-zoom-img').evaluate(i => i.src)).endsWith(src), 'the same picture');
+            assert.ok((await page.textContent('#guide-zoom-caption')).length > 0, 'with its caption');
+            await page.keyboard.press('Escape');
+            assert.ok(await page.isHidden('#guide-zoom'));
+
+            const looks = () => page.evaluate(() => {
+                const p = document.querySelector('#guide-doc p');
+                const probe = document.createElement('div');
+                probe.style.color = 'var(--text-color)';
+                probe.style.backgroundColor = 'var(--sidebar-bg)';
+                document.body.append(probe);
+                const want = getComputedStyle(probe);
+                const out = {
+                    size: getComputedStyle(p).fontSize, color: getComputedStyle(p).color, text: want.color,
+                    side: getComputedStyle(document.querySelector('.guide-side')).backgroundColor, bg: want.backgroundColor,
+                };
+                probe.remove();
+                return out;
+            });
+            const dark = await looks();
+            await page.evaluate(() => Promise.all([SettingsManager.updateFontSize(20), SettingsManager.updateTheme('light')]));
+            await page.waitForTimeout(SETTLE_MS);
+            const light = await looks();
+            assert.strictEqual(light.size, '20px', 'the text size');
+            assert.strictEqual(light.color, light.text, 'the theme\'s text colour');
+            assert.notStrictEqual(light.color, dark.color, 'which changed with the theme');
+            assert.strictEqual(light.side, light.bg, 'and the contents on the theme\'s sidebar colour');
+        },
+    },
+    {
+        issue: 496, name: 'User Guide: when its file can\'t be read, the guide and F1 say so and offer the PDF',
+        run: async page => {
+            await page.route('**/help/astryx-guide.json', route => route.fulfill({ status: 404, body: '' }));
+            await page.evaluate(() => { location.hash = '#guide'; });
+            await page.waitForSelector('#guide-message:not([hidden])');
+            assert.match(await page.textContent('#guide-message-text'), /404/);
+            assert.ok(await page.isVisible('#guide-message-pdf'), 'it offers the PDF');
+            await openView(page, 'todo');
+            await page.keyboard.press('F1');
+            await page.waitForFunction(() => /could not be read: 404/.test(document.getElementById('help-popup-body').textContent));
+            await page.keyboard.press('Escape');
         },
     },
 ];

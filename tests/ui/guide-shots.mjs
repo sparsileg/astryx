@@ -1,6 +1,6 @@
 // Captures the Guide's screenshots (the {.shot id="..."} placeholders in
 // guide/chapters/*.md) in headless Chromium: Light theme, a fixed date, and a
-// seeded location, equipment and targets. Writes guide/images/<id>.png.
+// seeded location, equipment and targets. Writes src/help/images/<id>.png.
 //   just ui-guide-shots            all shots
 //   just ui-guide-shots todo-list-chart yearly-observability-overview
 import { createRequire } from 'node:module';
@@ -14,7 +14,7 @@ const { chromium } = require('playwright');
 // Each UI script has its own port (checks.mjs 1430), so they can run at once
 const PORT = 1433;
 const APP_URL = `http://localhost:${PORT}`;
-const OUT_DIR = process.env.SHOT_DIR ?? 'guide/images';
+const OUT_DIR = process.env.SHOT_DIR ?? 'src/help/images';
 const ONLY = process.argv.slice(2);
 const SETTLE_MS = 1500;
 const DSS_MS = 8000;

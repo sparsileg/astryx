@@ -1,6 +1,8 @@
 -- Points links to another chapter's file (best-months.md) at that
 -- chapter's heading. --file-scope gives each heading an id prefixed with
 -- its file path (chapters__best-months.md__best-month-calculation).
+-- A link to a heading in another chapter (viewfinder.md#some-heading)
+-- goes to that heading (Issue #496).
 function Pandoc(doc)
   local chapters = {}
   doc.blocks:walk({
@@ -13,8 +15,12 @@ function Pandoc(doc)
   })
   return doc:walk({
     Link = function(link)
-      local id = chapters[link.target]
-      if id then
+      local file, anchor = link.target:match("^([%w%-]+%.md)#(.+)$")
+      local id = chapters[file or link.target]
+      if id and anchor then
+        link.target = "#" .. id:match("^(.*__)") .. anchor
+        return link
+      elseif id then
         link.target = "#" .. id
         return link
       end

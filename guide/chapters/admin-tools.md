@@ -26,9 +26,12 @@ the foot of the telescope and sensor lists in the Viewfinder and the dust
 mote calculator. [Getting Started](getting-started.md) covers both dialogs.
 
 Click **?** for the tutorials: **Getting Started tutorial**, every tutorial
-under **Tutorials**, and, when you left one partway through, **Resume**
-with its name. **User Guide** opens this guide, and **About Astryx** shows
-the versions and where your data is kept.
+under **Tutorials**, and, when you left one partway through, **Resume
+tutorial** with its name under it. **User Guide** opens this guide in
+Astryx, **Help for this screen** (or **F1**) opens the part of it about the
+view or dialog you're in, and **User Guide (PDF)** opens it as a PDF.
+**About Astryx** shows the versions and where your data is kept. See
+[Getting Help as You Go](introduction.md#getting-help-as-you-go).
 
 ## Recalculate Best Months
 

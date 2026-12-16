@@ -58,7 +58,7 @@ const TUTORIAL_SIDEBAR = {
             id: 'help-menu',
             type: 'callout',
             title: 'Tutorials and Help',
-            body: 'The <strong>?</strong> menu holds the tutorials, the User Guide, and About Astryx. A tutorial you left part way through can be resumed from here.',
+            body: 'The <strong>?</strong> menu holds the tutorials, the User Guide, and About Astryx. A tutorial you left part way through can be resumed from here.<br><br>Press <strong>F1</strong> anywhere for help on the view or dialog you\'re in.',
             target: '#help-menu-btn',
             position: 'right',
             width: '170px',

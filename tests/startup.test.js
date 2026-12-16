@@ -14,7 +14,7 @@ const { loadApp, get } = require('./lib/app-context');
 // app.js starts the app once the page has loaded; never here
 const document = { readyState: 'loading', addEventListener: () => {} };
 const window = { location: { hash: '' } };
-const context = loadApp(['js/config.js', 'js/app.js'], [], { globals: { document, window } });
+const context = loadApp(['js/config.js', 'js/app.js'], [], { globals: { document, window, URLSearchParams } });
 const App = get(context, 'App');
 const realLoadView = App.loadView;
 

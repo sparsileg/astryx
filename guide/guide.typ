@@ -40,7 +40,7 @@
   ]
 }
 
-// A captured screenshot, from ::: shot when images/<id>.png exists
+// A captured screenshot, from ::: shot when src/help/images/<id>.png exists
 // (callouts.lua); the caption is the text written inside the shot box.
 // The height cap keeps tall window captures from filling the page.
 // Full width unless that would be taller than the cap; the frame fits the
@@ -121,7 +121,7 @@
 #page(paper: "us-letter", margin: (x: 2.5cm, y: 3cm))[
   #v(1fr)
   #align(center)[
-    #image("/logo-wo-ring.png", width: 4.5cm)
+    #image("/guide/logo-wo-ring.png", width: 4.5cm)
     #v(0.9cm)
     #text(font: sans, size: 32pt, weight: "semibold", fill: accent)[Astryx]
     #v(0.1cm)

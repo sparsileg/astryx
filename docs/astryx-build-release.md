@@ -255,8 +255,14 @@ Keep the tag and the version in agreement — bump `src-tauri/Cargo.toml`
 and `APP_CONFIG.APP_VERSION` in `src/js/config.js` together (§0), commit,
 *then* tag.
 
+The app carries the User Guide as HTML, `src/help/astryx-guide.json` with
+the screenshots in `src/help/images/` (issue #496): built from `guide/` by
+`just guide-html` and committed, so it ships with each build and deploys
+with the web app. A test fails when the chapters change and it wasn't
+rebuilt.
+
 The User Guide PDF isn't part of the app, and isn't committed anywhere
-(issue #480). Help → User Guide opens `APP_CONFIG.USER_GUIDE_URL`,
+(issue #480). ? → User Guide (PDF) opens `APP_CONFIG.USER_GUIDE_URL`,
 `astryx.tools/astryx_assets/astryx-guide.pdf`. astryx-home's Worker
 (`worker.js`) answers that address with the `astryx-guide.pdf` attached to
 this repo's standing **`user-guide`** release (a prerelease, so it never

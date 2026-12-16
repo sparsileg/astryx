@@ -39,8 +39,9 @@ that. Every tutorial is listed under **Tutorials** in the **?** menu,
 numbered in the order they're meant to be taken, starting with Getting
 Started. Each one walks you through a single view in a few minutes, and
 when it finishes it offers to start the next. If you take them in order, you'll have seen
-everything Astryx does. If you leave a tutorial partway through, **Resume**
-with its name, at the top of the **?** menu, picks up where you stopped. It first asks
+everything Astryx does. If you leave a tutorial partway through, **Resume
+tutorial**, with the tutorial's name under it, at the top of the **?** menu,
+picks up where you stopped. It first asks
 you to open the tutorial's view, or the menu or dialog you were in, so you
 can resume from anywhere in Astryx. If an update has since removed the
 step you stopped at, the tutorial starts again from the beginning.
@@ -56,6 +57,24 @@ to read its results, and what to do next. [Recipes](recipes.md) walks through co
 start to finish, and [Something Doesn't Look Right](troubleshooting.md)
 explains the most common surprises. The [Glossary](appendix-glossary.md)
 defines the terms.
+
+This guide is part of Astryx. **User Guide** in the **?** menu opens it in
+the main area, with its contents beside it. **Help for this screen**, or the
+**F1** key, opens the part about the view or dialog in front of you, over
+it, so you can read it and carry on where you were: a dialog stays open
+with whatever you typed. Its links open other parts in the same window,
+**Back** returns, and **Open in the User Guide** shows the whole chapter.
+**User Guide (PDF)** opens the same guide as a PDF from astryx.tools, to
+save or print.
+
+To find something, type in the search box above the contents and press
+Enter; **Ctrl+F** takes you there. Every section that holds all your words
+is listed, the best matches first, and the words are marked in the text.
+Press Enter again for the next match and Shift+Enter for the one before,
+or use the arrow buttons. Put words in quotes to find them together, as
+"horizon profile". A misspelt word is read as the nearest word in the
+guide, and the list says so. **Contents** puts the contents back. Click a
+picture to see it full size.
 
 ## What Do You Want to Do?
 
@@ -150,5 +169,5 @@ Click between your Pinned Targets to compare them.
 Two buttons at the top of the sidebar open the menus ([Setup and
 Maintenance](admin-tools.md) has both). **⚙** holds **Settings**, your
 locations and equipment, [Backup and Restore](backup-restore.md), and
-target database maintenance. **?** holds the tutorials, **User Guide**,
-which opens this guide from astryx.tools, and **About Astryx**.
+target database maintenance. **?** holds the tutorials, this guide (in
+Astryx and as a PDF), help for the screen you're on, and **About Astryx**.

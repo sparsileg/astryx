@@ -156,7 +156,7 @@ const bestMonthsItem = menuItem('calculate-best-months', adminSubmenu, 'menu-ite
 const backupItem = menuItem('new-backup');
 const helpBtn = new El({ id: 'help-menu-btn', className: 'system-btn', parent: body });
 const helpMenu = new El({ id: 'help-menu', className: 'system-menu', parent: body });
-const guideItem = menuItem('help', helpMenu);
+const guideItem = menuItem('guide-pdf', helpMenu);
 
 // The dialog, as index.html has it
 const modal = new El({ id: 'modal', className: 'modal', parent: body });
@@ -235,7 +235,7 @@ test('Opening one system menu closes the other, and a dialog from ? gives the fo
     assert.strictEqual(systemBtn.attributes['aria-expanded'], 'false');
     assert.strictEqual(page.activeElement, guideItem);
     press(guideItem, 'Enter');
-    assert.deepStrictEqual(opened.splice(0), ['help']);
+    assert.deepStrictEqual(opened.splice(0), ['guide-pdf']);
     assert.ok(!helpMenu.classList.contains('active'));
     UIManager.closeModal();
     assert.strictEqual(page.activeElement, helpBtn);
