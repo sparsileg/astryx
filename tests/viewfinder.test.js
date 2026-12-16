@@ -83,7 +83,7 @@ test('A position angle points the major axis north through east on the sky image
 
 test('the Viewfinder follows its telescope and sensor being edited or deleted (Issue #393)', async () => {
     const elements = {}, listeners = {};
-    const element = () => ({ textContent: '', innerHTML: '', dataset: {}, appendChild() {} });
+    const element = () => ({ textContent: '', innerHTML: '', dataset: {}, appendChild() {}, addEventListener() {} });
     context.document = {
         getElementById: id => (elements[id] ??= element()),
         createElement: element,

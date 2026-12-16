@@ -126,3 +126,11 @@
     cursor: pointer;
     margin: 0;
 }
+
+/* "Manage locations…", "Manage equipment…" at a menu's foot (Issue #493):
+   set apart from the choices above it */
+.dropdown-manage-item {
+    border-top: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    font-style: italic;
+}

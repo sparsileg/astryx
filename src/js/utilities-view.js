@@ -34,6 +34,10 @@ const UtilitiesView = {
             this.renderSkyConditions();
         };
         document.addEventListener('selected-location-changed', this._selectedLocationHandler);
+        // Equipment added from the calculator's own "Manage equipment…" (Issue #493)
+        this._equipmentHandler = () => this.fillDustEquipmentMenus();
+        document.addEventListener('telescopes-updated', this._equipmentHandler);
+        document.addEventListener('sensors-updated', this._equipmentHandler);
     },
 
     /**
@@ -105,55 +109,20 @@ const UtilitiesView = {
     },
 
     /**
-     * Populate dust mote calculator dropdowns
+     * Fill the dust mote calculator's dropdowns and wire them
      */
     renderDustMoteCalculator() {
-        const telescopeMenu = document.getElementById('dust-telescope-menu');
         const telescopeDropdown = document.getElementById('dust-telescope-dropdown');
-        const telescopeLabel = document.getElementById('dust-telescope-label');
-        const sensorMenu = document.getElementById('dust-sensor-menu');
         const sensorDropdown = document.getElementById('dust-sensor-dropdown');
-        const sensorLabel = document.getElementById('dust-sensor-label');
-        if (!telescopeMenu || !sensorMenu) return;
+        if (!telescopeDropdown || !sensorDropdown) return;
 
-        const telescopes = DataManager.getTelescopes();
-        const sensors = DataManager.getSensors();
-
-        // Populate telescope dropdown
-        telescopeMenu.innerHTML = '';
-        const telPlaceholder = document.createElement('div');
-        telPlaceholder.className = 'astryx-dropdown-item';
-        telPlaceholder.dataset.value = '';
-        telPlaceholder.textContent = 'Select telescope...';
-        telescopeMenu.appendChild(telPlaceholder);
-        Object.keys(telescopes).forEach(name => {
-            const item = document.createElement('div');
-            item.className = 'astryx-dropdown-item';
-            item.dataset.value = name;
-            item.textContent = name;
-            telescopeMenu.appendChild(item);
-        });
-
-        // Populate sensor dropdown
-        sensorMenu.innerHTML = '';
-        const senPlaceholder = document.createElement('div');
-        senPlaceholder.className = 'astryx-dropdown-item';
-        senPlaceholder.dataset.value = '';
-        senPlaceholder.textContent = 'Select sensor...';
-        sensorMenu.appendChild(senPlaceholder);
-        Object.keys(sensors).forEach(name => {
-            const item = document.createElement('div');
-            item.className = 'astryx-dropdown-item';
-            item.dataset.value = name;
-            item.textContent = name;
-            sensorMenu.appendChild(item);
-        });
+        this.fillDustEquipmentMenus();
 
         Dropdown.wire(telescopeDropdown, {
-            label: telescopeLabel,
+            label: document.getElementById('dust-telescope-label'),
             markSelected: true,
             onSelect: (item) => {
-                const tel = telescopes[item.dataset.value];
+                const tel = DataManager.getTelescope(item.dataset.value);
                 const focalRatioInput = document.getElementById('dust-focal-ratio');
                 if (tel && focalRatioInput) {
                     // The filters and sensor window sit in the reduced (or Barlowed) beam
@@ -167,10 +136,10 @@ const UtilitiesView = {
         });
 
         Dropdown.wire(sensorDropdown, {
-            label: sensorLabel,
+            label: document.getElementById('dust-sensor-label'),
             markSelected: true,
             onSelect: (item) => {
-                const sensor = sensors[item.dataset.value];
+                const sensor = DataManager.getSensor(item.dataset.value);
                 const pixelSizeInput = document.getElementById('dust-pixel-size');
                 if (sensor && pixelSizeInput) {
                     pixelSizeInput.value = ((sensor.pixelSizeX + sensor.pixelSizeY) / 2).toFixed(2);
@@ -185,6 +154,36 @@ const UtilitiesView = {
         ['dust-focal-ratio', 'dust-pixel-size', 'dust-spot-pixels'].forEach(id => {
             const el = document.getElementById(id);
             if (el) el.addEventListener('input', () => this.calculateDustMote());
+        });
+    },
+
+    /**
+     * Fill the dust mote calculator's telescope and sensor menus, each
+     * ending in "Manage equipment…" (Issue #493). Refilled when equipment
+     * changes, keeping a pick that still exists; a deleted one goes back
+     * to the placeholder, its value left in the field
+     */
+    fillDustEquipmentMenus() {
+        const lists = [
+            { id: 'dust-telescope', names: Object.keys(DataManager.getTelescopes()), placeholder: 'Select telescope...', tab: 'telescopes' },
+            { id: 'dust-sensor', names: Object.keys(DataManager.getSensors()), placeholder: 'Select sensor...', tab: 'sensors' }
+        ];
+        lists.forEach(({ id, names, placeholder, tab }) => {
+            const menu = document.getElementById(`${id}-menu`);
+            const label = document.getElementById(`${id}-label`);
+            if (!menu || !label) return;
+            const picked = menu.querySelector('.astryx-dropdown-item.selected')?.dataset.value;
+            menu.innerHTML = '';
+            ['', ...names].forEach(name => {
+                const item = document.createElement('div');
+                item.className = 'astryx-dropdown-item';
+                item.dataset.value = name;
+                item.textContent = name || placeholder;
+                item.classList.toggle('selected', !!picked && name === picked);
+                menu.appendChild(item);
+            });
+            Dropdown.appendManageItem(menu, 'Manage equipment…', () => UIManager.openManageEquipmentModal(tab));
+            if (picked && !names.includes(picked)) label.textContent = placeholder;
         });
     },
 
@@ -233,6 +232,11 @@ const UtilitiesView = {
         if (this._selectedLocationHandler) {
             document.removeEventListener('selected-location-changed', this._selectedLocationHandler);
             this._selectedLocationHandler = null;
+        }
+        if (this._equipmentHandler) {
+            document.removeEventListener('telescopes-updated', this._equipmentHandler);
+            document.removeEventListener('sensors-updated', this._equipmentHandler);
+            this._equipmentHandler = null;
         }
     }
 

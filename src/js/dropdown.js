@@ -43,6 +43,27 @@ const Dropdown = {
     },
 
     /**
+     * Add a "Manage …" row at the foot of a menu (Issue #493). It opens the
+     * dialog where the menu's choices are kept, rather than being one of
+     * them, so it handles its own click: it is never marked picked and
+     * leaves the label as it was. Call it again after each refill.
+     * @param {Element} menu - the .astryx-dropdown-menu
+     * @param {string} text - the row's text
+     * @param {Function} open - opens the dialog
+     */
+    appendManageItem(menu, text, open) {
+        const item = document.createElement('div');
+        item.className = 'astryx-dropdown-item dropdown-manage-item';
+        item.textContent = text;
+        item.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.close(menu.closest('.astryx-dropdown'));
+            open();
+        });
+        menu.appendChild(item);
+    },
+
+    /**
      * Wire only the trigger, for a menu that handles its own clicks and
      * stays open while it's used (the Target Filter's checkbox lists)
      */

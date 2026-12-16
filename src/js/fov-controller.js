@@ -216,6 +216,8 @@ const FOVView = {
             item.textContent = name;
             menu.appendChild(item);
         });
+        // Equipment is managed from where it's chosen (Issue #493)
+        Dropdown.appendManageItem(menu, 'Manage equipment…', () => UIManager.openManageEquipmentModal('telescopes'));
 
         // Refresh event for when telescopes are added, edited or deleted (Issue #393)
         if (!this._telescopesHandler) {
@@ -246,6 +248,7 @@ const FOVView = {
             item.textContent = name;
             menu.appendChild(item);
         });
+        Dropdown.appendManageItem(menu, 'Manage equipment…', () => UIManager.openManageEquipmentModal('sensors'));
 
         // Refresh event for when sensors are added, edited or deleted (Issue #393)
         if (!this._sensorsHandler) {

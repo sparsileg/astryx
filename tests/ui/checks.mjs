@@ -1745,6 +1745,62 @@ const CHECKS = [
             assert.strictEqual(await page.locator('.close-pass-table').count(), 0, 'no report');
         },
     },
+    {
+        issue: 493, name: 'Locations and equipment are managed from the dropdowns that choose them',
+        run: async page => {
+            const lastItem = menu => page.locator(`#${menu} .astryx-dropdown-item`).last();
+            // The sidebar's location dropdown, empty on a first run, ends in "Manage locations…"
+            await page.click('#location-dropdown-trigger');
+            assert.strictEqual(await lastItem('location-dropdown-menu').textContent(), 'Manage locations…');
+            await lastItem('location-dropdown-menu').click();
+            assert.ok(await modalOpen(page), 'Manage Locations opens');
+            assert.strictEqual(await page.locator('#modal-title').textContent(), 'Manage Locations');
+            assert.strictEqual(await page.locator('#location-dropdown').evaluate(d => d.classList.contains('open')), false, 'the dropdown closed');
+            await fillLocation(page, 'Test Site', 'Test Site');
+            await toast(page, 'success', 'Test Site');
+            await closeModal(page);
+            // The row is never a pick: the label and the saved location are as they were
+            assert.strictEqual((await page.locator('#location-dropdown-label').textContent()).trim().replace(/\s+/g, ' '), 'Select a location...');
+            await page.click('#location-dropdown-trigger');
+            assert.deepStrictEqual(await page.locator('#location-dropdown-menu .astryx-dropdown-item').allTextContents(),
+                ['Test Site', 'Manage locations…'], 'refilled, the row still last');
+            await page.keyboard.press('Escape');
+
+            // The dust mote calculator: each dropdown opens its own tab, and
+            // equipment saved there is in the menu at once
+            await openView(page, 'utilities');
+            await page.click('#dust-telescope-trigger');
+            await lastItem('dust-telescope-menu').click();
+            assert.strictEqual(await page.locator('#modal-title').textContent(), 'Manage Equipment');
+            await page.waitForTimeout(SETTLE_MS);
+            assert.strictEqual(await page.locator('#equipment-panel-telescopes').isVisible(), true, 'Telescopes tab');
+            await saveTelescope(page, 'Test Refractor', 480);
+            await closeModal(page);
+            await pickDropdown(page, 'dust-telescope', 'Test Refractor');
+            assert.strictEqual(await page.inputValue('#dust-focal-ratio'), '6.0');
+            await page.click('#dust-sensor-trigger');
+            await lastItem('dust-sensor-menu').click();
+            await page.waitForTimeout(SETTLE_MS);
+            assert.strictEqual(await page.locator('#equipment-panel-sensors').isVisible(), true, 'Sensors tab');
+            await closeModal(page);
+
+            // The Viewfinder's two dropdowns
+            await page.evaluate(() => VisibilityTargets.changeCurrentTarget(DataManager.getTarget('M 31')));
+            await openView(page, 'fov');
+            await page.click('#fov-sensor-trigger');
+            assert.strictEqual(await lastItem('fov-sensor-menu').textContent(), 'Manage equipment…');
+            await lastItem('fov-sensor-menu').click();
+            await page.waitForTimeout(SETTLE_MS);
+            assert.strictEqual(await page.locator('#equipment-panel-sensors').isVisible(), true, 'Sensors tab');
+            await closeModal(page);
+            assert.strictEqual(await page.locator('#fov-sensor-label').textContent(), 'Select sensor...', 'label unchanged');
+            await page.click('#fov-telescope-trigger');
+            await lastItem('fov-telescope-menu').click();
+            await page.waitForTimeout(SETTLE_MS);
+            assert.strictEqual(await page.locator('#equipment-panel-telescopes').isVisible(), true, 'Telescopes tab');
+            await closeModal(page);
+        },
+    },
 ];
 
 // ---------------------------------------------------------------------------

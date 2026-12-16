@@ -2036,6 +2036,8 @@ const UIManager = {
             item.textContent = name;
             menu.appendChild(item);
         });
+        // Locations are managed from where they're chosen (Issue #493)
+        Dropdown.appendManageItem(menu, 'Manage locations…', () => this.openManageLocationsModal());
 
         // Restore saved selection label
         if (savedLocation && locations[savedLocation]) {
