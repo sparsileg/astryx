@@ -17,8 +17,8 @@ from ⚙ → **Maintenance** (see [Setup and Maintenance](admin-tools.md)).
 observable tonight.** The Visibility filter looks at the whole month; the
 To Do List looks at tonight only. See the note in [To Do
 List](todo-list.md). If you've changed **Min Altitude** since Best Months
-were calculated, Target Details says so under **Criteria**; recalculate
-them (see [Setup and Maintenance](admin-tools.md)).
+were calculated, Target Details says so under **Criteria** until Astryx
+has calculated them again (see [Setup and Maintenance](admin-tools.md)).
 
 **A target I know is missing from the results.** Check **Min Size (′)** and
 **Limiting Mag**: they start at your Settings, and can hide small or faint

@@ -43,9 +43,11 @@ its own when you choose a location in the sidebar that doesn't have them
 yet, and when it starts; a message at the bottom of the screen shows the
 progress.
 
-When you change **Min Altitude** in Settings, Astryx offers to calculate
-them again for the location in the sidebar, and for each other location
-when you choose it.
+When you change **Min Altitude** in Settings, Astryx calculates them again
+for every location that has them, one location after another, without
+asking. **Cancel** in the progress message stops the rest; Astryx finishes
+them the next time it starts, or when you choose one of those locations in
+the sidebar.
 
 After Astryx's target database has been updated, it calculates them again
 on its own for every location that had them, one location after another.

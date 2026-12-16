@@ -491,6 +491,30 @@ textarea {
     color: var(--on-error-color);
 }
 
+/* A long task's toast, with Cancel when the task can stop (Issue #493) */
+#progress-toast {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: 420px;
+}
+
+.progress-toast-cancel {
+    flex-shrink: 0;
+    padding: 2px 10px;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.progress-toast-cancel:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+
 /* The global tooltip (tooltips.js); only its position is set at runtime (Issue #411) */
 #global-tooltip {
     position: fixed;

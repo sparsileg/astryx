@@ -1383,9 +1383,9 @@ const UIManager = {
             App.route();
         }
 
-        if (minAltChanged) {
-            await this.offerBestMonthsRecalc(SettingsManager.getSelectedLocation());
-        }
+        // Every location's Best Months follow the new Min Altitude, without
+        // asking, after the dialog closes (Issue #493)
+        if (minAltChanged) this.calculateMissingBestMonths();
         return true;
     },
 
@@ -1426,14 +1426,16 @@ const UIManager = {
      * Calculate Best Months, one location at a time, for the selected
      * location and every location calculated before, wherever targets lack
      * them: after a catalogue update or import only some or none have them
-     * (Issue #339). Those calculated an older way are redone too (Issue #304).
+     * (Issue #339). Those calculated an older way are redone too (Issue #304),
+     * and those calculated with another Min Altitude than Settings' (Issue
+     * #493). Cancel stops the rest; the next start picks them up.
      */
     async calculateMissingBestMonths() {
         const names = [SettingsManager.getSelectedLocation(), ...SettingsManager.getBestMonthsLocations()];
         const missing = [...new Set(names)].filter(name => name && DataManager.getLocation(name) &&
-            (!this.locationHasBestMonths(name) || !SettingsManager.bestMonthsCurrent(name)));
+            (!this.locationHasBestMonths(name) || !SettingsManager.bestMonthsCurrent(name) || this.bestMonthsAltitudeStale(name)));
         for (const name of missing) {
-            await this.autoCalculateBestMonths(name);
+            if (await this.autoCalculateBestMonths(name)) break;
         }
     },
 
@@ -1446,30 +1448,18 @@ const UIManager = {
             SettingsManager.getBestMonthsAltitude(locationName) !== SettingsManager.getGlobalMinAltitude();
     },
 
-    async offerBestMonthsRecalc(locationName) {
-        if (!locationName || !this.bestMonthsAltitudeStale(locationName)) return;
-        const confirmed = await this.confirm(
-            `The observable months for ${locationName} were calculated with a ` +
-                `minimum altitude of ${SettingsManager.getBestMonthsAltitude(locationName)}°. ` +
-                `Your Min Altitude is ${SettingsManager.getGlobalMinAltitude()}°.\n\n` +
-                'Recalculate Best Months for this location now?'
-        );
-        if (confirmed) {
-            await this.autoCalculateBestMonths(locationName);
-        }
-    },
-
     async markDataChanged() {
         await SettingsManager.setLastChangeTimestamp(Date.now());
         if (!SettingsManager.getAutoBackupEnabled()) return;
         BackupManager.scheduleAutoBackup();
     },
 
+    /** Calculate one location's Best Months with a progress toast; true when cancelled */
     async autoCalculateBestMonths(locationName) {
         const minAltitude = SettingsManager.getGlobalMinAltitude();
         const minDarkHours = APP_CONFIG.MIN_CONTINUOUS_DARK_HOURS;
 
-        this.showProgressToast(`Calculating Best Months for ${locationName}: 0%`);
+        this.showProgressToast(`Calculating Best Months for ${locationName}: 0%`, () => BestMonths.cancelCalculation());
 
         try {
             const result = await BestMonths.calculateBestMonths(locationName, minAltitude, minDarkHours, (processed, total) => {
@@ -1484,10 +1474,12 @@ const UIManager = {
             } else {
                 this.showToast(`Best Months calculated for ${locationName}`, 'success');
             }
+            return result.cancelled;
         } catch (error) {
             this.dismissProgressToast();
             this.showToast(`Best Months calculation failed: ${error.message}`, 'error');
             console.error('Auto Best Months error:', error);
+            return false;
         }
     },
 
@@ -1562,20 +1554,35 @@ const UIManager = {
     },
 
     /**
-     * Show a toast that stays until dismissProgressToast, for a long task
+     * Show a toast that stays until dismissProgressToast, for a long task;
+     * with onCancel it carries a Cancel button (Issue #493)
      */
-    showProgressToast(message) {
+    showProgressToast(message, onCancel = null) {
         document.getElementById('progress-toast')?.remove();
 
         const toast = document.createElement('div');
         toast.id = 'progress-toast';
-        toast.textContent = message;
+        const text = document.createElement('span');
+        text.className = 'progress-toast-text';
+        text.textContent = message;
+        toast.append(text);
+        if (onCancel) {
+            const cancel = document.createElement('button');
+            cancel.type = 'button';
+            cancel.className = 'progress-toast-cancel';
+            cancel.textContent = 'Cancel';
+            cancel.addEventListener('click', () => {
+                cancel.disabled = true;
+                onCancel();
+            });
+            toast.append(cancel);
+        }
         this._addToast(toast, 'info');
     },
 
     updateProgressToast(message) {
-        const toast = document.getElementById('progress-toast');
-        if (toast) toast.textContent = message;
+        const text = document.querySelector('#progress-toast .progress-toast-text');
+        if (text) text.textContent = message;
     },
 
     dismissProgressToast() {
@@ -1869,7 +1876,7 @@ const UIManager = {
         const selectedLocation = SettingsManager.getSelectedLocation();
         const bestMonthsAltitude = SettingsManager.getBestMonthsAltitude(selectedLocation);
         const staleAltitudeNote = this.bestMonthsAltitudeStale(selectedLocation)
-              ? `<br>Settings now ${SettingsManager.getGlobalMinAltitude()}°: recalculate Best Months`
+              ? `<br>Settings now ${SettingsManager.getGlobalMinAltitude()}°: Best Months will be recalculated`
               : '';
 
         // Check if target meets criteria - all properties are now per-location
@@ -1992,10 +1999,10 @@ const UIManager = {
             onSelect: async (item) => {
                 const locationName = item.dataset.value;
                 await SettingsManager.setSelectedLocation(locationName);
-                if (!this.locationHasBestMonths(locationName)) {
+                // Missing, or left with an old Min Altitude by a cancelled
+                // run: calculated without asking (Issue #493)
+                if (!this.locationHasBestMonths(locationName) || this.bestMonthsAltitudeStale(locationName)) {
                     await this.autoCalculateBestMonths(locationName);
-                } else {
-                    await this.offerBestMonthsRecalc(locationName);
                 }
             }
         });

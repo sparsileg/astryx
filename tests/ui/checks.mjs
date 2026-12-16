@@ -342,18 +342,20 @@ const CHECKS = [
         },
     },
     {
-        issue: 329, name: 'Settings: a valid Save keeps every change and offers the Best Months recalculation',
+        issue: 329, name: 'Settings: a valid Save keeps every change, and every location\'s Best Months follow the new Min Altitude without asking (#493)',
         run: async page => {
-            await addLocations(page, 'Test Site');
+            await addLocations(page, 'Test Site', 'Dark Site');
             await selectLocation(page, 'Test Site');
             await calculateBestMonths(page, 'Test Site');
+            await calculateBestMonths(page, 'Dark Site');
             const before = await savedSettings(page);
             await openSettings(page);
             await fillSettingsAndSave(page, { minSize: '1' });
             await toast(page, 'success', 'Settings saved successfully');
             assert.ok(!await modalOpen(page), 'dialog closed');
-            await page.waitForTimeout(SETTLE_MS);
-            assert.ok(page.dialogs.some(m => m.includes('Recalculate Best Months for this location now?')), 'recalculation offered');
+            await page.waitForFunction(() => ['Test Site', 'Dark Site'].every(n => SettingsManager.getBestMonthsAltitude(n) === 20)
+                && !BestMonths.isCalculating, null, { timeout: BEST_MONTHS_MS * 2 });
+            assert.deepStrictEqual(page.dialogs, [], 'nothing asked');
             const expected = { dateFormat: 'ymd', minAltitude: 20, minSize: 1, maxMag: before.maxMag };
             assert.deepStrictEqual(await savedSettings(page), expected);
             await reload(page);
@@ -1829,6 +1831,25 @@ const CHECKS = [
                 assert.ok(await modalOpen(page), `${action} opens from the collapsed sidebar`);
                 await closeModal(page);
             }
+        },
+    },
+    {
+        issue: 493, name: 'Best Months after a Min Altitude change: the toast\'s Cancel stops the remaining locations, and the next start finishes them',
+        run: async page => {
+            await addLocations(page, 'Test Site', 'Dark Site');
+            await selectLocation(page, 'Test Site');
+            await calculateBestMonths(page, 'Test Site');
+            await calculateBestMonths(page, 'Dark Site');
+            const altitudes = () => page.evaluate(() => ['Test Site', 'Dark Site'].map(n => SettingsManager.getBestMonthsAltitude(n)));
+            await openSettings(page);
+            await fillSettingsAndSave(page, { minSize: '1' });
+            await page.click('#progress-toast .progress-toast-cancel');
+            await page.waitForFunction(() => !BestMonths.isCalculating, null, { timeout: BEST_MONTHS_MS * 2 });
+            await toast(page, 'warning', 'Best Months for Test Site cancelled');
+            assert.deepStrictEqual(await altitudes(), [MIN_ALTITUDE, MIN_ALTITUDE], 'neither location recalculated');
+            await reload(page);
+            await page.waitForFunction(() => !BestMonths.isCalculating, null, { timeout: BEST_MONTHS_MS * 2 });
+            assert.deepStrictEqual(await altitudes(), [20, 20], 'both recalculated at the next start');
         },
     },
 ];
