@@ -1,9 +1,9 @@
 {
     "format": 3,
-    "filename": "astryx-targets-1797483829.csv",
-    "version": 1797483829,
-    "count": 15390,
-    "generated": "2026-12-17 05:03:50 UTC",
+    "filename": "astryx-targets-1797486360.csv",
+    "version": 1797486360,
+    "count": 15394,
+    "generated": "2026-12-17 05:46:01 UTC",
     "catalogues": [
         {
             "name": "Messier",
@@ -19,7 +19,7 @@
                 "NGC"
             ],
             "rank": 2,
-            "count": 8221
+            "count": 8225
         },
         {
             "name": "IC",
