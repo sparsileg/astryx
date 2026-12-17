@@ -40,6 +40,14 @@ sessions table.
 A target's other designations appear next to it, for example "(also: NGC
 1976)". **Remove** takes a target out of the project.
 
+Add each object once, under any of its names. IC 410, Sh 2-236 and LBN 807
+are all the Tadpole Nebula: a project on IC 410 counts as imaged for Sh 2-236
+and LBN 807 too, in Programs and in Reports. Astryx doesn't let you add a
+second name of an object already in the project; it tells you which name is
+there. A project saved with two names of one object before Astryx checked
+says so, in its form and with **Same object twice** on its card: remove the
+extra names, or the object is counted more than once.
+
 The project form also has:
 
 - **Published Image Link**: a web address for the finished image, for
@@ -81,8 +89,9 @@ Only **Completed** projects count as imaged in Programs and Reports.
 
 ### Finding a Project
 
-- **Search** finds projects by name or by target designation. It searches
-  all projects, whatever the Status filter says.
+- **Search** finds projects by name or by target designation, including a
+  target's other designations: "IC 410" finds a project on LBN 807. It
+  searches all projects, whatever the Status filter says.
 - **Status** shows projects at one status. It starts at **All But
   Completed**, so finished projects are out of the way; choose **All
   Statuses** to see everything.

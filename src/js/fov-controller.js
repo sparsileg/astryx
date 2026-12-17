@@ -519,21 +519,25 @@ const FOVView = {
                 setRotation(FOVCanvas.dragBoxAngle + step);
                 if (rotInput) rotInput.value = FOVCanvas.dragBoxAngle;
             };
+            // Stopped by a release anywhere, and once the button has left
+            // the page, or a view rebuilt during the press turns for ever (Issue #497)
             const stop = () => {
                 clearTimeout(holdTimeout);
                 clearInterval(repeatInterval);
                 holdTimeout = null;
                 repeatInterval = null;
+                document.removeEventListener('pointerup', stop);
             };
             button.addEventListener('pointerdown', (e) => {
                 if (e.button !== 0) return;
                 stop();
                 turn();
+                document.addEventListener('pointerup', stop);
                 holdTimeout = setTimeout(() => {
-                    repeatInterval = setInterval(turn, APP_CONFIG.FOV_ROTATE_REPEAT_MS);
+                    repeatInterval = setInterval(() => button.isConnected ? turn() : stop(), APP_CONFIG.FOV_ROTATE_REPEAT_MS);
                 }, APP_CONFIG.FOV_ROTATE_HOLD_DELAY_MS);
             });
-            ['pointerup', 'pointerleave', 'pointercancel'].forEach(type => button.addEventListener(type, stop));
+            ['pointerleave', 'pointercancel'].forEach(type => button.addEventListener(type, stop));
             button.addEventListener('click', (e) => {
                 if (e.detail === 0) turn();
             });

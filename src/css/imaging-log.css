@@ -245,6 +245,16 @@
     transition: background-color 0.3s;
 }
 
+/* Two names of one object, saved before Astryx refused them (Issue #498) */
+.project-card-twins,
+.project-twins-note {
+    color: var(--warning-color);
+}
+
+.project-twins-note {
+    margin: 0.5rem 0 0;
+}
+
 .target-also {
     color: var(--text-secondary);
     font-size: 0.9em;

@@ -187,13 +187,7 @@ const ImagingLogView = {
 
         if (searchQuery) {
             // Search always scans all projects, ignoring status filter
-            filteredProjects = projects.filter(project => {
-                const nameMatch = project.name.toLowerCase().includes(searchQuery);
-                const targetMatch = project.targetDesignations.some(designation =>
-                    designation.toLowerCase().includes(searchQuery)
-                );
-                return nameMatch || targetMatch;
-            });
+            filteredProjects = projects.filter(project => ImagingLogManager.projectMatches(project, searchQuery));
         } else {
             // No search   apply status filter to displayed list
             filteredProjects = projects.filter(project => {
@@ -253,6 +247,7 @@ const ImagingLogView = {
         const lastModified = TimeUtils.formatDisplayDate(TimeUtils.formatDateForInput(new Date(project.modified)));
 
         const sessionsId = `project-sessions-${projectId}`;
+        const twinsText = this.heldTwiceText(project.targetDesignations);
 
         return `
             <div class="project-card" data-project-id="${projectId}">
@@ -281,6 +276,7 @@ const ImagingLogView = {
 
                 <div class="project-card-meta" data-action="toggle-project-sessions" data-project-id="${projectId}">
                     <span>Targets: ${project.targetDesignations.length}</span>
+                    ${twinsText ? `<span class="project-card-twins" title="${HtmlUtils.escapeHtml(`${twinsText} Edit the project and keep one name of each.`)}">\u26A0\uFE0E Same object twice</span>` : ''}
                     <span>Sessions: ${sessions.length}</span>
                     ${integrationHTML ? `<span class="imaging-session-integration">${integrationHTML}</span>` : '<span>Integration: -</span>'}
                     <span class="project-status-badge ${statusClass}">${HtmlUtils.escapeHtml(project.status)}</span>
@@ -495,8 +491,16 @@ const ImagingLogView = {
      * Add target to project
      */
     addTargetToProject(targetDesignation) {
-        if (this.selectedTargets.includes(targetDesignation)) {
+        // One name an object: its other names add nothing, and would count it
+        // again in Catalog Coverage and the project's targets (Issue #498)
+        const held = ImagingLogManager.sameObjectIn(targetDesignation, this.selectedTargets);
+        if (held === targetDesignation) {
             UIManager.showToast('This target is already in the project', 'error');
+            return;
+        }
+        if (held) {
+            const common = DataManager.getTarget(held)?.common;
+            UIManager.showToast(`${targetDesignation} is ${held}${common ? ` (${common})` : ''}, already in the project`, 'error');
             return;
         }
 
@@ -512,6 +516,15 @@ const ImagingLogView = {
             resultsContainer.innerHTML = '';
             resultsContainer.hidden = true;
         }
+    },
+
+    /**
+     * What a project holding two names of one object, saved before Astryx
+     * refused them, says about them, or '' (Issue #498)
+     */
+    heldTwiceText(designations) {
+        return ImagingLogManager.heldTwice(designations)
+            .map(names => `${names.slice(0, -1).join(', ')} and ${names.at(-1)} are the same object.`).join(' ');
     },
 
     /**
@@ -557,6 +570,10 @@ const ImagingLogView = {
             `;
         });
 
+        const twinsText = this.heldTwiceText(this.selectedTargets);
+        if (twinsText) {
+            html += `<p class="project-twins-note">\u26A0\uFE0E ${HtmlUtils.escapeHtml(twinsText)} One name is enough: remove the others, or the object is counted more than once.</p>`;
+        }
         container.innerHTML = html;
 
         if (!container._listenerAttached) {

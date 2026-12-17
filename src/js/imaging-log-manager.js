@@ -317,6 +317,49 @@ const ImagingLogManager = {
     },
 
     /**
+     * The same for every name of one object (Issue #498): the catalogue's
+     * twin key, or the designation itself when it isn't in the catalogue
+     */
+    objectKey(designation) {
+        const target = DataManager.getTarget(designation);
+        return target ? DataManager.twinKey(target) : designation;
+    },
+
+    /**
+     * The name among designations that is the same object as designation,
+     * itself included, or null (Issue #498)
+     */
+    sameObjectIn(designation, designations) {
+        const key = this.objectKey(designation);
+        return designations.find(held => this.objectKey(held) === key) ?? null;
+    },
+
+    /**
+     * The names of one object a list holds more than once, as lists of two
+     * or more, in the list's order (Issue #498)
+     * @returns {string[][]}
+     */
+    heldTwice(designations) {
+        const byObject = new Map();
+        designations.forEach(designation => {
+            const key = this.objectKey(designation);
+            byObject.set(key, [...(byObject.get(key) ?? []), designation]);
+        });
+        return [...byObject.values()].filter(names => names.length > 1);
+    },
+
+    /**
+     * Whether a project's search matches a text, lower case: its name, or a
+     * name its targets go by, other designations included (Issue #498)
+     */
+    projectMatches(project, query) {
+        if (project.name.toLowerCase().includes(query)) return true;
+        return project.targetDesignations.some(designation =>
+            [designation, DataManager.getTarget(designation)?.object ?? designation, ...this.otherDesignations(designation)]
+                .some(name => name.toLowerCase().includes(query)));
+    },
+
+    /**
      * A pattern program's matches among projects, each catalogue number once:
      * number -> the designations that gave it, primary or from the target's
      * Other field (Issue #306)

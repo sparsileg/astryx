@@ -39,12 +39,16 @@ function assertEscaped(html, where) {
 
 test('A project card escapes every stored string of the project and its sessions (Issue #454)', () => {
     elements = {};
+    // Every name one object, so the card's twins note names them too (Issue #498)
+    context.DataManager = { getTarget: designation => ({ object: designation }), twinKey: () => 'one object' };
     const project = {
         id: CANARY, name: CANARY, status: CANARY, publishedLink: CANARY,
-        targetDesignations: [CANARY], modified: '2026-11-20T12:00:00Z',
+        targetDesignations: [CANARY, `${CANARY} 2`], modified: '2026-11-20T12:00:00Z',
     };
     const session = { id: CANARY, date: '2026-11-19', filter: CANARY, location: CANARY, subLength: 300, usedExposures: 12 };
-    assertEscaped(ImagingLogView.renderProjectCard(project, [session]), 'the project card');
+    const html = ImagingLogView.renderProjectCard(project, [session]);
+    assertEscaped(html, 'the project card');
+    assert.ok(html.includes(`${ESCAPED} and ${ESCAPED} 2 are the same object`), 'the twins note, escaped');
 });
 
 test('Catalog Coverage escapes a catalogue name from the data (Issue #454)', () => {

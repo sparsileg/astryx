@@ -18,6 +18,8 @@ const READY_MS = 30000;
 const ACTION_MS = 10000;
 const TOAST_MS = 3000;
 const SETTLE_MS = 500;
+// Past DATE_STEP_HOLD_DELAY_MS, long enough for a few repeats
+const STEP_HOLD_MS = 1200;
 const BEST_MONTHS_MS = 60000;
 // Long enough for one mirror's tile timeout, then the next mirror
 const DSS_MS = 45000;
@@ -2050,6 +2052,73 @@ const CHECKS = [
             await page.keyboard.press('F1');
             await page.waitForFunction(() => /could not be read: 404/.test(document.getElementById('help-popup-body').textContent));
             await page.keyboard.press('Escape');
+        },
+    },
+    {
+        issue: 497, name: 'Viewfinder: holding a step button steps until released, even when the view is rebuilt during the press',
+        run: async page => {
+            await page.evaluate(() => VisibilityTargets.changeCurrentTarget(DataManager.getTarget('M 42')));
+            await openView(page, 'fov');
+            const night = () => page.evaluate(() => FOVView.nightDate);
+            const press = async (rebuild) => {
+                const box = await page.locator('#fov-next-day').boundingBox();
+                await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+                await page.mouse.down();
+                await page.waitForTimeout(STEP_HOLD_MS);
+                if (rebuild) await page.evaluate(() => FOVView.render());
+                await page.mouse.up();
+                await page.mouse.move(0, 0);
+            };
+            const before = await night();
+            await press(false);
+            const held = await night();
+            assert.ok(held > before, 'holding steps the night');
+            await page.waitForTimeout(STEP_HOLD_MS);
+            assert.strictEqual(await night(), held, 'and stops on release');
+            await press(true);
+            const rebuilt = await night();
+            await page.waitForTimeout(STEP_HOLD_MS);
+            assert.strictEqual(await night(), rebuilt, 'and stops on release after the view is rebuilt mid-press');
+            assert.strictEqual(await page.evaluate(() => DateInput.value(document.getElementById('fov-date'))), rebuilt, 'the date box shows that night');
+        },
+    },
+    {
+        issue: 498, name: 'Imaging Log: a project refuses a second name of an object, names the twins it already holds, and its search finds other names',
+        run: async page => {
+            const addTarget = async name => {
+                await page.locator('#project-target-search').fill(name);
+                await page.locator(`.target-search-result[data-target-id="${name}"]`).click();
+            };
+            await openView(page, 'imaging-log');
+            await page.evaluate(() => ImagingLogView.showProjectModal());
+            await page.waitForSelector('#project-target-search');
+            await addTarget('LBN 807');
+            await addTarget('IC 410');
+            await toast(page, 'error', 'IC 410 is LBN 807 (Tadpole Nebula), already in the project');
+            await addTarget('IC 417');
+            assert.deepStrictEqual(await page.evaluate(() => [...ImagingLogView.selectedTargets]), ['LBN 807', 'IC 417'], 'a different object is added');
+            await page.click('#modal-close');
+
+            // A project saved before the check, with three names of the Tadpole
+            await page.evaluate(() => ImagingLogManager.createProject({ name: 'Old Tadpole', status: 'Planning', targetDesignations: ['IC 410', 'Sh 2-236', 'LBN 807'] }));
+            await page.evaluate(() => ImagingLogView.renderProjectList());
+            const card = page.locator('.project-card', { hasText: 'Old Tadpole' });
+            assert.match(await card.locator('.project-card-twins').getAttribute('title'), /IC 410, Sh 2-236 and LBN 807 are the same object/);
+            await card.locator('[data-action="edit-project"]').click();
+            await page.waitForSelector('.project-twins-note');
+            assert.match(await page.textContent('.project-twins-note'), /IC 410, Sh 2-236 and LBN 807 are the same object\. One name is enough/);
+            await page.click('.selected-target-item:has-text("Sh 2-236") [data-action="remove-target-from-project"]');
+            await page.click('.selected-target-item:has-text("LBN 807") [data-action="remove-target-from-project"]');
+            assert.strictEqual(await page.locator('.project-twins-note').count(), 0, 'the note goes with the extra names');
+            await page.click('#modal-save-btn');
+            await toast(page, 'success', 'updated');
+            assert.strictEqual(await card.locator('.project-card-twins').count(), 0, 'and from the card once saved');
+
+            // The project now holds IC 410 only
+            await page.locator('#imaging-log-project-search').fill('Sh 2-236');
+            await page.waitForTimeout(await page.evaluate(() => APP_CONFIG.SEARCH_DEBOUNCE_MS) + SETTLE_MS);
+            assert.deepStrictEqual(await page.locator('.project-card-title').allInnerTexts().then(t => t.map(s => s.replace('🔗', '').trim())), ['Old Tadpole'],
+                'found by another name of its target');
         },
     },
 ];

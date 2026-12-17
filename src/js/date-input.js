@@ -157,7 +157,10 @@ const DateInput = {
     /**
      * Make a button step the box's date by a number of days and call
      * onStep(YYYY-MM-DD). Holding it down keeps stepping (issue #279), and
-     * the click its release fires doesn't step once more (issue #402)
+     * the click its release fires doesn't step once more (issue #402).
+     * The repeat stops on a release anywhere, and once the button has left
+     * the page: a view rebuilt during the press would otherwise leave it
+     * stepping for ever (Issue #497)
      */
     attachStepButton(button, input, days, onStep) {
         let holdTimer = null;
@@ -180,20 +183,23 @@ const DateInput = {
             }
             step();
         });
+        const cancel = () => {
+            clearTimeout(holdTimer);
+            clearInterval(repeatTimer);
+            document.removeEventListener('mouseup', cancel);
+        };
         button.addEventListener('mousedown', () => {
+            cancel();
             held = false;
+            document.addEventListener('mouseup', cancel);
             holdTimer = setTimeout(() => {
                 repeatTimer = setInterval(() => {
+                    if (!button.isConnected) return cancel();
                     held = true;
                     step();
                 }, APP_CONFIG.DATE_STEP_REPEAT_MS);
             }, APP_CONFIG.DATE_STEP_HOLD_DELAY_MS);
         });
-        const cancel = () => {
-            clearTimeout(holdTimer);
-            clearInterval(repeatTimer);
-        };
-        button.addEventListener('mouseup', cancel);
         button.addEventListener('mouseleave', cancel);
     },
 

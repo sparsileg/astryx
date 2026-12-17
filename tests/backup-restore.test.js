@@ -23,6 +23,8 @@ const context = loadApp([
 ]);
 const { APP_CONFIG, BackupManagerWeb, ImagingLogView } =
     get(context, '({ APP_CONFIG, BackupManagerWeb, ImagingLogView })');
+// A catalogue with no targets: a card reads it for its twins (Issue #498)
+context.DataManager = { getTarget: () => null };
 
 // The web database's stores: imaging records get their ids from the store,
 // the others are keyed by a name or designation
