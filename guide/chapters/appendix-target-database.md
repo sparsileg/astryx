@@ -94,10 +94,11 @@ Most targets are small, and most small targets are galaxies:
 | 30 to 100 | 597 | 3.9% | 0.3% |
 | 100 and over | 217 | 1.4% | 1.4% |
 
-75% of targets are under 3′. At the default Min Size of 4′, 3,183 targets
-remain. Above 10′, most targets are nebulae and star clusters, but 117
-galaxies and galaxy clusters are larger than that, and some of them are
-superb imaging targets.
+75% of targets are under 3′. At the default Min Size of 4′, 2,487 objects
+remain (a target listed under several names counts once). Above 10′, most
+targets are nebulae and star clusters, but 117 galaxies and galaxy
+clusters are larger than that, and some of them are superb imaging
+targets.
 
 ## Magnitudes
 

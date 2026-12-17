@@ -94,7 +94,10 @@ def main():
 
     under = sum(1 for s, _ in sized if s < SMALL)
     print(f'Under {SMALL}′: {under / total:.0%}')
-    print(f'At least {MIN_SIZE}′: {sum(1 for s, _ in sized if s >= MIN_SIZE):,}')
+    # The app filters each record, then shows one per object: twins share
+    # their Group (TargetFilter.deduplicateTwins, DataManager.twinKey)
+    passing = {r['Group'] or r['Object'] for s, r in sized if s >= MIN_SIZE}
+    print(f'At least {MIN_SIZE}′: {len(passing):,} objects')
     print(f'Galaxies and galaxy clusters over {LARGE}′: '
           f"{sum(1 for s, r in sized if s > LARGE and r['Type'] in GALAXY_TYPES):,}\n")
 
