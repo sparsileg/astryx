@@ -1,7 +1,7 @@
 # The Target Database {.appendix}
 
 This appendix describes where Astryx's targets come from and what the
-database holds. The statistics are based on target database t1797486360,
+database holds. The statistics are based on target database t1797487321,
 generated on December 17, 2026, which holds 15,394 targets.
 
 ## Sources
@@ -85,16 +85,16 @@ Most targets are small, and most small targets are galaxies:
 
 | Size (arcminutes) | Targets | Share | Galaxies |
 |:-----------|-------:|-------:|-------:|
-| Under 1 | 4,812 | 31.3% | 92.9% |
-| 1 to 2 | 5,328 | 34.6% | 90.6% |
-| 2 to 3 | 1,445 | 9.4% | 85.0% |
-| 3 to 4 | 628 | 4.1% | 69.3% |
-| 4 to 10 | 1,326 | 8.6% | 28.7% |
-| 10 to 30 | 1,049 | 6.8% | 7.8% |
-| 30 to 100 | 594 | 3.9% | 0.3% |
-| 100 and over | 212 | 1.4% | 1.4% |
+| Under 1 | 4,809 | 31.2% | 92.9% |
+| 1 to 2 | 5,329 | 34.6% | 90.6% |
+| 2 to 3 | 1,446 | 9.4% | 84.9% |
+| 3 to 4 | 627 | 4.1% | 69.4% |
+| 4 to 10 | 1,323 | 8.6% | 28.8% |
+| 10 to 30 | 1,046 | 6.8% | 7.8% |
+| 30 to 100 | 597 | 3.9% | 0.3% |
+| 100 and over | 217 | 1.4% | 1.4% |
 
-75% of targets are under 3′. At the default Min Size of 4′, 3,181 targets
+75% of targets are under 3′. At the default Min Size of 4′, 3,183 targets
 remain. Above 10′, most targets are nebulae and star clusters, but 117
 galaxies and galaxy clusters are larger than that, and some of them are
 superb imaging targets.

@@ -64,5 +64,16 @@ test('The Pleiades nebulae stay separate: vdB 20 is not IC 349 or vdB 22', () =>
 
 test("A vdB twin doesn't change an NGC/IC size: IC 2118 keeps 180' x 60'", () => {
     const ic2118 = byObject.get('IC 2118');
-    assert.deepStrictEqual([ic2118.size_max, ic2118.size_min], ['180.0', '60.0']);
+    assert.deepStrictEqual([Number(ic2118.size_max), Number(ic2118.size_min)], [180, 60]);
+});
+
+test("A twin keeps its own size: Sh 2-162 is Sharpless' 40', NGC 7635 OpenNGC's 15' x 8'", () => {
+    const sh = byObject.get('Sh 2-162'), ngc = byObject.get('NGC 7635');
+    assert.deepStrictEqual([Number(sh.size_max), Number(sh.size_min)], [40, 40]);
+    assert.deepStrictEqual([Number(ngc.size_max), Number(ngc.size_min)], [15, 8]);
+});
+
+test('Caldwell still takes its twin\'s size: C 59 is NGC 3242\'s, not 21\'', () => {
+    const c59 = byObject.get('C 59'), ngc = byObject.get('NGC 3242');
+    assert.deepStrictEqual([c59.size_max, c59.size_min], [ngc.size_max, ngc.size_min]);
 });
