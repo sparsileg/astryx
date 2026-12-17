@@ -1,8 +1,8 @@
 # The Target Database {.appendix}
 
 This appendix describes where Astryx's targets come from and what the
-database holds. The statistics are based on target database t1797055062,
-generated on December 12, 2026, which holds 15,390 targets.
+database holds. The statistics are based on target database t1797483829,
+generated on December 17, 2026, which holds 15,390 targets.
 
 ## Sources
 
@@ -21,7 +21,7 @@ such as common names, that make targets easier to find.
 When the sources were merged, duplicate entries were combined so that no
 data was lost. An object that appears in several catalogs still has one
 entry per catalog, and each entry lists the others in its Other Info field.
-The Orion Nebula, for example, is both M 42 and NGC 1976. In all, 3,011
+The Orion Nebula, for example, is both M 42 and NGC 1976. In all, 3,012
 targets share an object with at least one other entry. Filter results show
 each such object once, under its most familiar catalog, so the same object
 doesn't fill the list twice. A name search still finds every entry (see
@@ -90,8 +90,8 @@ Most targets are small, and most small targets are galaxies:
 | 2 to 3 | 1,445 | 9.4% | 85.0% |
 | 3 to 4 | 628 | 4.1% | 69.3% |
 | 4 to 10 | 1,326 | 8.6% | 28.7% |
-| 10 to 30 | 1,048 | 6.8% | 7.8% |
-| 30 to 100 | 595 | 3.9% | 0.3% |
+| 10 to 30 | 1,049 | 6.8% | 7.8% |
+| 30 to 100 | 594 | 3.9% | 0.3% |
 | 100 and over | 212 | 1.4% | 1.4% |
 
 75% of targets are under 3′. At the default Min Size of 4′, 3,181 targets
@@ -106,7 +106,7 @@ a blue (B) magnitude in OpenNGC; theirs is that value converted to visual,
 by the typical difference between the two for galaxies, and is good to a
 few tenths of a magnitude.
 
-2,525 targets have no magnitude: 927 of the 1,036 emission nebulae, all of
+2,524 targets have no magnitude: 926 of the 1,036 emission nebulae, all of
 the dark nebulae, most reflection nebulae and supernova remnants, and only
 78 galaxies. The Limiting Mag filter always
 keeps targets that have no magnitude.
