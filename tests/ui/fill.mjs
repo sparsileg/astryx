@@ -42,19 +42,20 @@ async function pickDropdown(page, idPrefix, text) {
     await page.click(`#${idPrefix}-menu .astryx-dropdown-item:has-text("${text}")`);
 }
 
+// The log corpus: regression-tests/TestLogs when there is one, else
+// ASTRYX_LOGS or ~/Active/Releases/logs (neither is in the repo)
+const localLogs = new URL('../../regression-tests/TestLogs/', import.meta.url).pathname;
+export const LOG_DIR = existsSync(localLogs) ? localLogs : (process.env.ASTRYX_LOGS ?? `${homedir()}/Active/Releases/logs`) + '/';
+
 export const FILL = {
     'backup-restore/browse-file': async page => {
         const backup = page.downloads.findLast(d => d.name.includes('targets'));
         await page.setInputFiles('#restore-file-input', backup.path);
     },
     'log-analysis/log-file': async page => {
-        // The log corpus: regression-tests/TestLogs when there is one, else
-        // ASTRYX_LOGS or ~/Active/Releases/logs (neither is in the repo)
-        const local = new URL('../../regression-tests/TestLogs/', import.meta.url).pathname;
-        const dir = existsSync(local) ? local : (process.env.ASTRYX_LOGS ?? `${homedir()}/Active/Releases/logs`) + '/';
         await page.setInputFiles('#log-file', [
-            dir + 'Autorun_Log_2026-02-03_201817.txt',
-            dir + 'PHD2_GuideLog_2026-02-03_200708.txt',
+            LOG_DIR + 'Autorun_Log_2026-02-03_201817.txt',
+            LOG_DIR + 'PHD2_GuideLog_2026-02-03_200708.txt',
         ]);
     },
     'imaging-programs-reports/save-program': async page => {

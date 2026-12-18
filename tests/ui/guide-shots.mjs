@@ -6,6 +6,7 @@
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
+import { LOG_DIR } from './fill.mjs';
 
 const require = createRequire(process.env.PLAYWRIGHT_DIR + '/');
 const { chromium } = require('playwright');
@@ -39,10 +40,10 @@ async function pickDropdown(page, idPrefix, text) {
     await page.click(`#${idPrefix}-menu .astryx-dropdown-item:has-text("${text}")`);
 }
 
+// By its exact name: a search lists its twins too, LBN 741 before NGC 1333 (#477)
 async function chooseTarget(page, name) {
     await page.evaluate(n => {
-        const [target] = DataManager.searchTargets(n);
-        VisibilityTargets.changeCurrentTarget(target);
+        VisibilityTargets.changeCurrentTarget(DataManager.getTarget(n));
     }, name);
 }
 
@@ -331,10 +332,9 @@ const SHOTS = {
     },
     'log-analysis-overview': async page => {
         await openView(page, 'sidebar-log-analysis');
-        const dir = new URL('../../regression-tests/TestLogs/', import.meta.url).pathname;
         await page.setInputFiles('#log-file', [
-            dir + 'Autorun_Log_2026-02-03_201817.txt',
-            dir + 'PHD2_GuideLog_2026-02-03_200708.txt',
+            LOG_DIR + 'Autorun_Log_2026-02-03_201817.txt',
+            LOG_DIR + 'PHD2_GuideLog_2026-02-03_200708.txt',
         ]);
         await page.waitForTimeout(SETTLE_MS * 3);
         await page.locator('#accordion-combined .analysis-accordion-header').first().click();
