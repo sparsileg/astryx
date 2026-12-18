@@ -6,20 +6,25 @@
 
 const TutorialManager = {
     /**
-     * Save progress for a tutorial: the step's index and its id, so an
-     * update that adds or removes steps still finds it (Issue #447)
+     * Bookmark a tutorial's step: the step's index and its id, so an update
+     * that adds or removes steps still finds it (Issue #447). There is one
+     * bookmark, so saving one tutorial's step drops any other's (Issue #503).
      * @param {string} tutorialId
      * @param {number} currentStep
-     * @param {boolean} completed
      */
-    async saveProgress(tutorialId, currentStep, completed) {
+    async saveProgress(tutorialId, currentStep) {
         await DBManager.put(APP_CONFIG.STORES.TUTORIAL_PROGRESS, {
-            id: tutorialId,
+            id: APP_CONFIG.TUTORIAL_BOOKMARK_ID,
+            tutorialId,
             currentStep,
             stepId: TUTORIAL_REGISTRY.tutorials[tutorialId]?.steps[currentStep]?.id ?? null,
-            completed,
             updatedAt: Date.now()
         });
+    },
+
+    /** A finished tutorial leaves no bookmark (Issue #503) */
+    async clearProgress() {
+        await DBManager.delete(APP_CONFIG.STORES.TUTORIAL_PROGRESS, APP_CONFIG.TUTORIAL_BOOKMARK_ID);
     },
 
     /**
@@ -32,19 +37,57 @@ const TutorialManager = {
      * @returns {number}
      */
     savedStepIndex(tutorial, progress) {
-        if (!progress || progress.completed) return 0;
+        if (!progress) return 0;
         if (progress.stepId) return Math.max(0, tutorial.steps.findIndex(s => s.id === progress.stepId));
         const index = progress.currentStep;
         return Number.isInteger(index) && index >= 0 && index < tutorial.steps.length ? index : 0;
     },
 
+    /** The bookmark, or undefined when there is none (Issue #503) */
+    async loadBookmark() {
+        return await DBManager.get(APP_CONFIG.STORES.TUTORIAL_PROGRESS, APP_CONFIG.TUTORIAL_BOOKMARK_ID);
+    },
+
     /**
-     * Load progress for a tutorial
+     * Load progress for a tutorial: the bookmark if it is this tutorial's,
+     * else none, and the tutorial starts at step 1 (Issue #503)
      * @param {string} tutorialId
      * @returns {Object|null}
      */
     async loadProgress(tutorialId) {
-        return await DBManager.get(APP_CONFIG.STORES.TUTORIAL_PROGRESS, tutorialId);
+        const bookmark = await this.loadBookmark();
+        return bookmark?.tutorialId === tutorialId ? bookmark : null;
+    },
+
+    /**
+     * Once per database: the progress records an older Astryx kept, one per
+     * tutorial, become the bookmark (the most recent one in progress) and
+     * are removed. A database without them reads one record per tutorial and
+     * writes nothing (Issue #503).
+     */
+    async adoptPerTutorialProgress() {
+        const store = APP_CONFIG.STORES.TUTORIAL_PROGRESS;
+        const found = [];
+        let latest = null;
+        for (const [id, tutorial] of Object.entries(TUTORIAL_REGISTRY.tutorials)) {
+            const record = await DBManager.get(store, id);
+            if (!record) continue;
+            found.push(id);
+            if (this.savedStepIndex(tutorial, record) > 0 && (!latest || record.updatedAt > latest.updatedAt)) {
+                latest = record;
+            }
+        }
+        if (found.length === 0) return;
+        if (latest && !await this.loadBookmark()) {
+            await DBManager.put(store, {
+                id: APP_CONFIG.TUTORIAL_BOOKMARK_ID,
+                tutorialId: latest.id,
+                currentStep: latest.currentStep,
+                stepId: latest.stepId ?? null,
+                updatedAt: latest.updatedAt
+            });
+        }
+        for (const id of found) await DBManager.delete(store, id);
     },
 
     /**
@@ -62,23 +105,12 @@ const TutorialManager = {
     },
 
     /**
-     * Find the most recently updated in-progress tutorial across all registered tutorials.
-     * Returns the tutorial object or null if none are in progress.
+     * The bookmarked tutorial, if it has a step to resume at; else null
      */
     async findInProgressTutorial() {
-        const ids = Object.keys(TUTORIAL_REGISTRY.tutorials);
-        let best = null;
-
-        for (const id of ids) {
-            const progress = await this.loadProgress(id);
-            if (this.savedStepIndex(TUTORIAL_REGISTRY.tutorials[id], progress) > 0) {
-                if (!best || progress.updatedAt > best.progress.updatedAt) {
-                    best = { tutorial: TUTORIAL_REGISTRY.tutorials[id], progress };
-                }
-            }
-        }
-
-        return best ? best.tutorial : null;
+        const bookmark = await this.loadBookmark();
+        const tutorial = TUTORIAL_REGISTRY.tutorials[bookmark?.tutorialId];
+        return tutorial && this.savedStepIndex(tutorial, bookmark) > 0 ? tutorial : null;
     }
 
 };

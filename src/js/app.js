@@ -123,6 +123,13 @@ const App = {
                     APP_CONFIG.TUTORIAL_RESUME_DELAY_MS);
             }
 
+            // Before the menu looks for a bookmark (Issue #503)
+            try {
+                await TutorialManager.adoptPerTutorialProgress();
+            } catch (e) {
+                console.error('Failed to adopt tutorial progress records:', e);
+            }
+
             // Check for in-progress tutorial and update menu accordingly
             const inProgressTutorial = await TutorialManager.findInProgressTutorial();
             UIManager.updateTutorialMenuItems(inProgressTutorial);

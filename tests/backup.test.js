@@ -40,7 +40,9 @@ context.UIManager = { showToast: (message, type) => toasts.push({ message, type 
 
 /** A database holding the fixture's data, as the web holds it */
 function loadFixture(data = backup()) {
-    db = { settings: { 'app-settings': data.settings, 'target-version': { id: 'target-version', value: data.targetVersion } } };
+    // get reads by key alone: the tutorial bookmark sits beside the settings records
+    db = { settings: { 'app-settings': data.settings, 'target-version': { id: 'target-version', value: data.targetVersion },
+        'tutorial-bookmark': data.tutorialBookmark } };
     BackupManagerWeb.RESTORE_STORES.filter(s => s.isArray).forEach(store => {
         db[APP_CONFIG.STORES[store.storesKey]] = data[store.backupKey];
     });
@@ -152,6 +154,22 @@ test('A web restore writes each chosen store whole, keeping the target version w
     const versionWrite = written.filter(w => w.storeName === 'settings').at(-1);
     assert.deepStrictEqual(JSON.parse(JSON.stringify(versionWrite)),
         { storeName: 'settings', clear: false, records: [{ id: 'target-version', value: WEB_BACKUP.targetVersion }] });
+});
+
+test('The tutorial bookmark goes with the settings, is restored as the store\'s one record, and a different one makes the backup differ (Issue #503)', async () => {
+    loadFixture();
+    const made = await BackupManagerWeb.generateBackupData(['settings', 'tutorialBookmark']);
+    assert.deepStrictEqual(made.tutorialBookmark, WEB_BACKUP.tutorialBookmark);
+    delete db.settings['tutorial-bookmark'];
+    assert.ok(!('tutorialBookmark' in await BackupManagerWeb.generateBackupData(['settings', 'tutorialBookmark'])), 'none, none written');
+
+    await BackupManagerWeb.restoreStores(['tutorialBookmark'], backup());
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(written)),
+        [{ storeName: 'tutorialProgress', clear: true, records: [WEB_BACKUP.tutorialBookmark] }]);
+
+    const comparison = await BackupManagerWeb.compareBackupToCurrent(backup());
+    assert.strictEqual(comparison.identical.tutorialBookmark, false);
+    assert.strictEqual(comparison.identical.locations, true);
 });
 
 test('A failed web restore says nothing changed, restarts the auto-backup and doesn\'t reload (Issue #423)', async () => {

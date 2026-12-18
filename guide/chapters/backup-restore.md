@@ -25,6 +25,11 @@ Gap and Dither Duration, and the guiding and autofocus figures shown in
 [Log Analysis](log-analysis.md)'s **Learned from your nights**. Restoring
 Settings replaces them with the backup's.
 
+**Settings** also carries your place in a tutorial you left partway
+through, so **Resume tutorial** picks it up after a restore or on another
+computer. It is listed as **Tutorial Bookmark** when you restore. A restore
+made during the Backup & Restore tutorial keeps that tutorial's place.
+
 ## Making a Backup
 
 1. Click **⚙** at the top of the sidebar, then **Backup**.

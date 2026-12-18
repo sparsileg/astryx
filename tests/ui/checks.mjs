@@ -639,7 +639,7 @@ const CHECKS = [
             // Three tutorials left partway, as exit() leaves them, each updating the menu
             for (const id of ['admin-tools', 'backup-restore', 'daily-visibility']) {
                 await page.evaluate(async t => {
-                    await TutorialEngine._saveProgress(t, 1, false);
+                    await TutorialEngine._saveProgress(t, 1);
                     UIManager.updateTutorialMenuItems(await TutorialManager.findInProgressTutorial());
                 }, id);
                 await page.waitForTimeout(SETTLE_MS);
@@ -663,7 +663,7 @@ const CHECKS = [
             // Sequence Planner tutorial left at its Observation Date step, Target Selection showing
             await page.evaluate(async () => {
                 const saved = TUTORIAL_REGISTRY.tutorials['sequence-planner'].steps.findIndex(s => s.id === 'date');
-                await TutorialEngine._saveProgress('sequence-planner', saved, false);
+                await TutorialEngine._saveProgress('sequence-planner', saved);
                 UIManager.updateTutorialMenuItems(await TutorialManager.findInProgressTutorial());
             });
             await page.waitForTimeout(SETTLE_MS);

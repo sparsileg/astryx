@@ -45,6 +45,8 @@ picks up where you stopped. It first asks
 you to open the tutorial's view, or the menu or dialog you were in, so you
 can resume from anywhere in Astryx. If an update has since removed the
 step you stopped at, the tutorial starts again from the beginning.
+Astryx remembers your place in one tutorial only: starting another one, or
+finishing it, forgets it.
 
 Every step shows "Step N of M" in its title bar. A step that waits for you to
 click a control moves on by itself if that control goes away another way, for

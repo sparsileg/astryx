@@ -175,7 +175,7 @@ const BackupManagerTauri = {
         try {
             const backupFolder = await this._autoBackupFolder();
             const selectedStores = [
-                'settings', 'locations', 'telescopes', 'sensors', 'filters',
+                'settings', 'tutorialBookmark', 'locations', 'telescopes', 'sensors', 'filters',
                 'pinnedTargets', 'toDoTargets', 'imagingProjects', 'imagingSessions', 'imagingPrograms'
             ];
 

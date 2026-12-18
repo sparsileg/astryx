@@ -67,7 +67,7 @@ const TutorialEngine = {
         }
         const show = () => {
             this._takeResumeJump();
-            this._saveProgress(tutorial.id, this._currentStepIndex, false);
+            this._saveProgress(tutorial.id, this._currentStepIndex);
             this._showStep(this._currentStepIndex);
         };
         if (delayed) {
@@ -84,7 +84,7 @@ const TutorialEngine = {
      */
     async saveForReload() {
         if (!this._currentTutorial) return;
-        await this._saveProgress(this._currentTutorial.id, this._currentStepIndex, false);
+        await this._saveProgress(this._currentTutorial.id, this._currentStepIndex);
         localStorage.setItem(this.RESUME_AFTER_RELOAD_KEY, this._currentTutorial.id);
     },
 
@@ -94,7 +94,7 @@ const TutorialEngine = {
 
     async exit() {
         // Issue #327: exiting from the way-in step of a resume keeps the step it was resuming
-        await this._saveProgress(this._currentTutorial.id, this._resumeTo ?? this._currentStepIndex, false);
+        await this._saveProgress(this._currentTutorial.id, this._resumeTo ?? this._currentStepIndex);
         this._teardown();
         this._currentTutorial = null;
         this._currentStepIndex = 0;
@@ -455,7 +455,11 @@ const TutorialEngine = {
     },
 
     async _complete() {
-        await this._saveProgress(this._currentTutorial.id, 0, true);
+        try {
+            await TutorialManager.clearProgress();
+        } catch (e) {
+            console.error('TutorialEngine: failed to clear progress', e);
+        }
         const nextId = this._currentTutorial.nextTutorial;
         const nextTutorial = nextId ? TUTORIAL_REGISTRY.tutorials[nextId] : null;
         this._teardown();
@@ -512,9 +516,9 @@ const TutorialEngine = {
     // Progress persistence
     // -------------------------------------------------------------------------
 
-    async _saveProgress(tutorialId, currentStep, completed) {
+    async _saveProgress(tutorialId, currentStep) {
         try {
-            await TutorialManager.saveProgress(tutorialId, currentStep, completed);
+            await TutorialManager.saveProgress(tutorialId, currentStep);
         } catch (e) {
             console.error('TutorialEngine: failed to save progress', e);
         }

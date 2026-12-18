@@ -230,6 +230,7 @@ pub(crate) mod sql {
     use crate::commands::settings::{APP_SETTINGS_ID, TARGET_META_ID, TARGET_VERSION_ID};
     use crate::commands::{
         filters, locations, pinned_targets, sensors, settings, targets, telescopes, todo_targets,
+        tutorial_progress,
     };
     use rusqlite::Connection;
     use serde_json::Value;
@@ -257,6 +258,8 @@ pub(crate) mod sql {
         pub imaging_projects: Option<Vec<Value>>,
         pub imaging_sessions: Option<Vec<Value>>,
         pub imaging_programs: Option<Vec<Value>>,
+        /// The one tutorial bookmark; it replaces every progress record (#503)
+        pub tutorial_bookmark: Option<Value>,
     }
 
     pub fn restore_stores(conn: &mut Connection, restore: &Restore) -> Result<(), String> {
@@ -349,6 +352,19 @@ pub(crate) mod sql {
                 &["program_targets", "imaging_programs"],
                 programs,
                 insert_program,
+            )?;
+        }
+
+        if let Some(bookmark) = &restore.tutorial_bookmark {
+            replace(
+                &tx,
+                "Tutorial Bookmark",
+                &["tutorial_progress"],
+                std::slice::from_ref(bookmark),
+                |conn, record| {
+                    let id = record["id"].as_str().ok_or("missing id")?;
+                    tutorial_progress::sql::save_tutorial_progress(conn, id, &record.to_string())
+                },
             )?;
         }
 
@@ -917,6 +933,31 @@ mod tests {
         assert_eq!(
             settings::get(&conn, TARGET_VERSION_ID).unwrap().as_deref(),
             Some("7")
+        );
+    }
+
+    #[test]
+    fn a_restored_tutorial_bookmark_replaces_every_progress_record() {
+        use crate::commands::tutorial_progress::sql::{
+            get_tutorial_progress, save_tutorial_progress,
+        };
+        let mut conn = test_conn();
+        save_tutorial_progress(&conn, "getting-started", r#"{"id":"getting-started"}"#).unwrap();
+        save_tutorial_progress(&conn, "tutorial-bookmark", r#"{"id":"tutorial-bookmark"}"#)
+            .unwrap();
+        let bookmark = json!({ "id": "tutorial-bookmark", "tutorialId": "sequence-planner", "stepId": "date" });
+        let restore = sql::Restore {
+            tutorial_bookmark: Some(bookmark.clone()),
+            ..Default::default()
+        };
+        sql::restore_stores(&mut conn, &restore).unwrap();
+        assert_eq!(
+            get_tutorial_progress(&conn, "getting-started").unwrap(),
+            None
+        );
+        assert_eq!(
+            get_tutorial_progress(&conn, "tutorial-bookmark").unwrap(),
+            Some(json!({ "id": "tutorial-bookmark", "data": bookmark }))
         );
     }
 

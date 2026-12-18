@@ -25,6 +25,7 @@ const BackupManagerWeb = {
             imagingProjects: 0,
             imagingSessions: 0,
             imagingPrograms: 0,
+            tutorialBookmark: 0,
             targets: 0
         };
 
@@ -40,6 +41,7 @@ const BackupManagerWeb = {
             const imagingSessions = await DBManager.getAll(APP_CONFIG.STORES.IMAGING_SESSIONS);
             const imagingPrograms = await DBManager.getAll(APP_CONFIG.STORES.IMAGING_PROGRAMS);
             const targets = await DBManager.getAll(APP_CONFIG.STORES.TARGETS);
+            const bookmark = await DBManager.get(APP_CONFIG.STORES.TUTORIAL_PROGRESS, APP_CONFIG.TUTORIAL_BOOKMARK_ID);
 
             counts.locations = locations.length;
             counts.telescopes = telescopes.length;
@@ -51,6 +53,7 @@ const BackupManagerWeb = {
             counts.imagingSessions = imagingSessions.length;
             counts.imagingPrograms = imagingPrograms.length;
             counts.targets = targets.length;
+            counts.tutorialBookmark = bookmark ? 1 : 0;
 
         } catch (error) {
             console.error('Error counting data store items:', error);
@@ -120,7 +123,8 @@ const BackupManagerWeb = {
      */
     getSelectedBackupStores() {
         const selectedStores = [];
-        if (document.getElementById('backup-settings')?.checked) selectedStores.push('settings');
+        // The tutorial bookmark goes with the settings (Issue #503)
+        if (document.getElementById('backup-settings')?.checked) selectedStores.push('settings', 'tutorialBookmark');
         if (document.getElementById('backup-locations')?.checked) selectedStores.push('locations');
         if (document.getElementById('backup-telescopes')?.checked) selectedStores.push('telescopes');
         if (document.getElementById('backup-sensors')?.checked) selectedStores.push('sensors');
@@ -208,7 +212,7 @@ const BackupManagerWeb = {
             const filename = `${this.fileNameBase()}-userdata-auto-${dtg}`;
 
             const selectedStores = [
-                'settings', 'locations', 'telescopes', 'sensors', 'filters',
+                'settings', 'tutorialBookmark', 'locations', 'telescopes', 'sensors', 'filters',
                 'pinnedTargets', 'toDoTargets', 'imagingProjects', 'imagingSessions', 'imagingPrograms'
             ];
 
@@ -334,6 +338,12 @@ const BackupManagerWeb = {
             backup.imagingPrograms = imagingPrograms;
         }
 
+        // The bookmark, when there is one (Issue #503)
+        if (selectedStores.includes('tutorialBookmark')) {
+            const bookmark = await DBManager.get(APP_CONFIG.STORES.TUTORIAL_PROGRESS, APP_CONFIG.TUTORIAL_BOOKMARK_ID);
+            if (bookmark) backup.tutorialBookmark = bookmark;
+        }
+
         // Add target database if selected — strip regenerable Best Months data
         if (selectedStores.includes('targets')) {
             const targets = await DBManager.getAll(APP_CONFIG.STORES.TARGETS);
@@ -405,6 +415,7 @@ const BackupManagerWeb = {
                     'imagingProjects': 'Imaging Projects',
                     'imagingSessions': 'Imaging Sessions',
                     'imagingPrograms': 'Imaging Programs',
+                    'tutorialBookmark': 'Tutorial Bookmark',
                     'targets': 'Target Database'
                 };
 
@@ -418,6 +429,8 @@ const BackupManagerWeb = {
                     // Get actual count from backup data
                     if (store === 'settings') {
                         count = 1;
+                    } else if (store === 'tutorialBookmark') {
+                        count = backupData.tutorialBookmark ? 1 : 0;
                     } else if (store === 'targets') {
                         count = backupData.targetDatabase ? backupData.targetDatabase.length : 0;
                     } else {
@@ -641,6 +654,7 @@ const BackupManagerWeb = {
         { key: 'imagingProjects', backupKey: 'imagingProjects', storesKey: 'IMAGING_PROJECTS', name: 'Imaging Projects', isArray: true },
         { key: 'imagingSessions', backupKey: 'imagingSessions', storesKey: 'IMAGING_SESSIONS', name: 'Imaging Sessions', isArray: true },
         { key: 'imagingPrograms', backupKey: 'imagingPrograms', storesKey: 'IMAGING_PROGRAMS', name: 'Imaging Programs', isArray: true },
+        { key: 'tutorialBookmark', backupKey: 'tutorialBookmark', storesKey: 'TUTORIAL_PROGRESS', name: 'Tutorial Bookmark', isArray: false },
         { key: 'targets', backupKey: 'targetDatabase', storesKey: 'TARGETS', name: 'Target Database', isArray: true }
     ],
 
@@ -692,7 +706,9 @@ const BackupManagerWeb = {
                 .filter(([key]) => !APP_CONFIG.BACKUP_COMPARE_IGNORED_SETTINGS.includes(key));
             return this.canonicalJson(Object.fromEntries(kept));
         }
-        const records = data[store.backupKey].map(record => this.canonicalJson(record)).sort().join('\n');
+        const stored = data[store.backupKey];
+        const list = store.isArray ? stored : [stored].filter(record => record !== undefined);
+        const records = list.map(record => this.canonicalJson(record)).sort().join('\n');
         // The target catalog version is part of the target database's state
         return store.key === 'targets' ? `${data.targetVersion ?? ''}\n${records}` : records;
     },
@@ -1024,7 +1040,10 @@ const BackupManagerWeb = {
                 writes.push({ storeName: settingsStore, clear: true, records });
             } else {
                 // Each record's key was checked before the restore dialog (backupFileProblem)
-                writes.push({ storeName: APP_CONFIG.STORES[store.storesKey], clear: true, records: data });
+                // A restored tutorial bookmark replaces this one; a tutorial
+                // running the restore saves its own over it before the
+                // reload (saveForReload, Issue #503)
+                writes.push({ storeName: APP_CONFIG.STORES[store.storesKey], clear: true, records: store.isArray ? data : [data] });
             }
             // Restored targets bring back their own target version
             if (key === 'targets' && backupData.targetVersion) {

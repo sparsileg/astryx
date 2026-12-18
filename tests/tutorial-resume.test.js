@@ -109,7 +109,7 @@ test('After the restore\'s reload, Backup & Restore carries on at Restore Comple
     context.localStorage = { setItem: (key, value) => { stored[key] = value; } };
     Object.assign(TutorialEngine, {
         _loadProgress: async id => progress[id] ?? null,
-        _saveProgress: async (id, currentStep, completed) => { progress[id] = { currentStep, completed }; },
+        _saveProgress: async (id, currentStep) => { progress[id] = { currentStep }; },
         _showStep: () => {},
         _teardown: () => {},
     });
@@ -118,7 +118,7 @@ test('After the restore\'s reload, Backup & Restore carries on at Restore Comple
         // hasn't run when the restore reloads Astryx
         TutorialEngine._currentTutorial = tutorial('backup-restore');
         TutorialEngine._currentStepIndex = complete;
-        progress['backup-restore'] = { currentStep: stepIndex('backup-restore', 'restore-targets'), completed: false };
+        progress['backup-restore'] = { currentStep: stepIndex('backup-restore', 'restore-targets') };
         await TutorialEngine.saveForReload();
         assert.strictEqual(progress['backup-restore'].currentStep, complete);
         assert.strictEqual(stored[TutorialEngine.RESUME_AFTER_RELOAD_KEY], 'backup-restore');
@@ -133,7 +133,7 @@ test('After the restore\'s reload, Backup & Restore carries on at Restore Comple
         assert.strictEqual(TutorialEngine._resumeTo, complete);
 
         // A saved step whose control isn't showing falls back to the way-in step
-        progress['backup-restore'] = { currentStep: stepIndex('backup-restore', 'restore-targets'), completed: false };
+        progress['backup-restore'] = { currentStep: stepIndex('backup-restore', 'restore-targets') };
         await TutorialEngine.start('backup-restore', { atSavedStep: true });
         assert.strictEqual(steps[TutorialEngine._currentStepIndex].target, '#setup-menu-btn');
     } finally {
@@ -177,20 +177,21 @@ test('Saved progress is found by its step id: steps added or removed before it d
     const date = stepIndex('sequence-planner', 'date');
     const stored = {};
     context.DBManager = { put: async (store, record) => { stored[record.id] = record; } };
-    await TutorialManager.saveProgress('sequence-planner', date, false);
-    assert.strictEqual(stored['sequence-planner'].stepId, 'date');
-    assert.strictEqual(stored['sequence-planner'].currentStep, date);
+    await TutorialManager.saveProgress('sequence-planner', date);
+    const bookmark = stored['tutorial-bookmark'];
+    assert.strictEqual(bookmark.tutorialId, 'sequence-planner');
+    assert.strictEqual(bookmark.stepId, 'date');
+    assert.strictEqual(bookmark.currentStep, date);
 
     // An update removes a step before it, and adds one: the same step
     const updated = { ...tutorial('sequence-planner'), steps: [{ id: 'new-step' }, ...steps.slice(0, 1), ...steps.slice(2)] };
-    assert.strictEqual(updated.steps[TutorialManager.savedStepIndex(updated, stored['sequence-planner'])].id, 'date');
+    assert.strictEqual(updated.steps[TutorialManager.savedStepIndex(updated, bookmark)].id, 'date');
 
     // The step is removed or renamed: step 1
     const gone = { ...tutorial('sequence-planner'), steps: steps.filter(s => s.id !== 'date') };
-    assert.strictEqual(TutorialManager.savedStepIndex(gone, stored['sequence-planner']), 0);
+    assert.strictEqual(TutorialManager.savedStepIndex(gone, bookmark), 0);
 
-    // Completed, or no progress: step 1
-    assert.strictEqual(TutorialManager.savedStepIndex(tutorial('sequence-planner'), { stepId: 'date', completed: true }), 0);
+    // No progress: step 1
     assert.strictEqual(TutorialManager.savedStepIndex(tutorial('sequence-planner'), null), 0);
     delete context.DBManager;
 });
@@ -198,25 +199,25 @@ test('Saved progress is found by its step id: steps added or removed before it d
 test('An old record with no step id keeps its index while it\'s in the tutorial; past the end it starts from step 1 without an error, and isn\'t offered for Resume (Issue #447)', async () => {
     showing = new Set();
     const admin = tutorial('admin-tools');
-    assert.strictEqual(TutorialManager.savedStepIndex(admin, { currentStep: 3, completed: false }), 3);
-    assert.strictEqual(TutorialManager.savedStepIndex(admin, { currentStep: admin.steps.length, completed: false }), 0);
+    assert.strictEqual(TutorialManager.savedStepIndex(admin, { currentStep: 3 }), 3);
+    assert.strictEqual(TutorialManager.savedStepIndex(admin, { currentStep: admin.steps.length }), 0);
 
-    const progress = { 'admin-tools': { currentStep: admin.steps.length + 5, completed: false, updatedAt: 1 } };
+    const progress = { 'admin-tools': { tutorialId: 'admin-tools', currentStep: admin.steps.length + 5, updatedAt: 1 } };
     const saved = { _loadProgress: TutorialEngine._loadProgress, _showStep: TutorialEngine._showStep,
-        _teardown: TutorialEngine._teardown, loadProgress: TutorialManager.loadProgress };
+        _teardown: TutorialEngine._teardown, loadBookmark: TutorialManager.loadBookmark };
     const shown = [];
     Object.assign(TutorialEngine, { _loadProgress: async id => progress[id] ?? null, _showStep: i => shown.push(i), _teardown: () => {} });
-    TutorialManager.loadProgress = async id => progress[id] ?? null;
+    TutorialManager.loadBookmark = async () => progress['admin-tools'];
     try {
         await TutorialEngine.start('admin-tools');
         assert.deepStrictEqual(shown, [0]);
         assert.strictEqual(await TutorialManager.findInProgressTutorial(), null);
 
-        progress['admin-tools'] = { currentStep: 2, stepId: admin.steps[2].id, completed: false, updatedAt: 1 };
+        progress['admin-tools'] = { tutorialId: 'admin-tools', currentStep: 2, stepId: admin.steps[2].id, updatedAt: 1 };
         assert.strictEqual(await TutorialManager.findInProgressTutorial(), admin);
     } finally {
         Object.assign(TutorialEngine, { _loadProgress: saved._loadProgress, _showStep: saved._showStep, _teardown: saved._teardown });
-        TutorialManager.loadProgress = saved.loadProgress;
+        TutorialManager.loadBookmark = saved.loadBookmark;
         TutorialEngine._currentTutorial = null;
         TutorialEngine._resumeTo = null;
     }
@@ -271,12 +272,12 @@ test('A saved step id that moved resumes at its new place; one that\'s gone, wha
     showing = new Set();
     const original = tutorial('sequence-planner');
     const date = stepIndex('sequence-planner', 'date');
-    const record = { currentStep: date, stepId: 'date', completed: false, updatedAt: 1 };
+    const record = { tutorialId: 'sequence-planner', currentStep: date, stepId: 'date', updatedAt: 1 };
     const saved = { _loadProgress: TutorialEngine._loadProgress, _showStep: TutorialEngine._showStep,
-        _teardown: TutorialEngine._teardown, loadProgress: TutorialManager.loadProgress };
+        _teardown: TutorialEngine._teardown, loadBookmark: TutorialManager.loadBookmark };
     const shown = [];
     Object.assign(TutorialEngine, { _loadProgress: async () => record, _showStep: i => shown.push(i), _teardown: () => {} });
-    TutorialManager.loadProgress = async id => id === 'sequence-planner' ? record : null;
+    TutorialManager.loadBookmark = async () => record;
     const only = async def => {
         TUTORIAL_REGISTRY.tutorials['sequence-planner'] = def;
         shown.length = 0;
@@ -304,8 +305,41 @@ test('A saved step id that moved resumes at its new place; one that\'s gone, wha
     } finally {
         TUTORIAL_REGISTRY.tutorials['sequence-planner'] = original;
         Object.assign(TutorialEngine, { _loadProgress: saved._loadProgress, _showStep: saved._showStep, _teardown: saved._teardown });
-        TutorialManager.loadProgress = saved.loadProgress;
+        TutorialManager.loadBookmark = saved.loadBookmark;
         TutorialEngine._currentTutorial = null;
         TutorialEngine._resumeTo = null;
+    }
+});
+
+test('One bookmark: a tutorial resumes only if it is the bookmarked one; the per-tutorial records of an older Astryx become the bookmark once (Issue #503)', async () => {
+    const records = {};
+    context.DBManager = {
+        get: async (store, id) => records[id],
+        put: async (store, record) => { records[record.id] = record; },
+        delete: async (store, id) => { delete records[id]; },
+    };
+    try {
+        const date = stepIndex('sequence-planner', 'date');
+        records['sequence-planner'] = { id: 'sequence-planner', currentStep: date, stepId: 'date', completed: false, updatedAt: 2 };
+        records['admin-tools'] = { id: 'admin-tools', currentStep: 3, stepId: tutorial('admin-tools').steps[3].id, completed: false, updatedAt: 1 };
+        records['getting-started'] = { id: 'getting-started', currentStep: 0, completed: true, updatedAt: 3 };
+        await TutorialManager.adoptPerTutorialProgress();
+        assert.deepStrictEqual(Object.keys(records), ['tutorial-bookmark'], 'the old records are gone');
+        assert.strictEqual(records['tutorial-bookmark'].tutorialId, 'sequence-planner', 'the most recent in progress');
+        assert.strictEqual(await TutorialManager.findInProgressTutorial(), tutorial('sequence-planner'));
+        assert.strictEqual(await TutorialManager.loadProgress('admin-tools'), null);
+
+        // Another tutorial's step takes the bookmark; finishing clears it
+        await TutorialManager.saveProgress('admin-tools', 3);
+        assert.strictEqual(await TutorialManager.loadProgress('sequence-planner'), null);
+        assert.strictEqual(await TutorialManager.findInProgressTutorial(), tutorial('admin-tools'));
+        await TutorialManager.clearProgress();
+        assert.strictEqual(await TutorialManager.findInProgressTutorial(), null);
+
+        // Run again, there is nothing to adopt
+        await TutorialManager.adoptPerTutorialProgress();
+        assert.deepStrictEqual(Object.keys(records), []);
+    } finally {
+        delete context.DBManager;
     }
 });

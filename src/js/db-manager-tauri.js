@@ -551,9 +551,8 @@ const DBManagerTauri = {
 
     // ── Tutorial Progress ─────────────────────────────────────────────────────
 
-    // delete is reached only through the generic interface, which nothing
-    // calls for tutorial progress; kept so both backends offer the same calls
-    // (Issue #350)
+    // delete clears the bookmark, and the per-tutorial records an older
+    // Astryx kept (Issue #503)
     _tutorialProgressHandler: {
         async get(id) {
             const result = await invoke('get_tutorial_progress', { id });

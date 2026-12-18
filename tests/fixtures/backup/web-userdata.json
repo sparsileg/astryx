@@ -96,6 +96,7 @@
     { "id": 1, "name": "Messier", "created": "2026-01-01T00:00:00.000Z", "catalogPrefix": "M", "maxNumber": 110 },
     { "id": 3, "name": "Favourites", "created": "2026-02-01T00:00:00.000Z", "targetDesignations": ["NGC 7000", "IC 1396"] }
   ],
+  "tutorialBookmark": { "id": "tutorial-bookmark", "tutorialId": "sequence-planner", "currentStep": 5, "stepId": "date", "updatedAt": 1795402000000 },
   "targetDatabase": [
     {
       "object": "M 42", "catalogue": "M", "type": "BRTNB", "ra": 5.5881, "dec": -5.391,

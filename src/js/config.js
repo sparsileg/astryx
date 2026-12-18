@@ -329,6 +329,7 @@ const APP_CONFIG = {
     TUTORIAL_PANEL_MARGIN_PX: 16,     // a tutorial panel's least distance from the window's edge (Issue #448)
     TUTORIAL_CALLOUT_GAP_PX: 12,      // between a callout and its target (Issue #448)
     TUTORIAL_HIGHLIGHT_PADDING_PX: 4, // the highlight's border outside its target (Issue #448)
+    TUTORIAL_BOOKMARK_ID: 'tutorial-bookmark', // the one tutorial progress record (Issue #503)
     DROPDOWN_EDGE_MARGIN_PX: 8, // gap kept between an open dropdown menu and the edge it would cross
     // Target Selection results (#338): the first batch shown, each batch
     // added on scrolling, the most kept, whether they're shuffled, and the
@@ -455,6 +456,7 @@ const APP_CONFIG = {
         imagingProjects: 2000,
         imagingSessions: 1200,
         imagingPrograms: 300,
+        tutorialBookmark: 150,
         targets: 292,
     },
     BACKUP_SIZE_OVERHEAD_BYTES: 2000,
