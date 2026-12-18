@@ -104,6 +104,9 @@ const App = {
         // Initialize backup reminder system
         await this.startupStep('The backup reminder', () => BackupReminder.init());
 
+        // The web's data is the browser's to clear; ask it to keep it (Issue #509)
+        if (!window.__TAURI__) DBManagerWeb.requestPersistence().catch(e => console.warn('Persistent storage request failed:', e));
+
         // Clear expired sky images once per start, off the startup path
         setTimeout(() => DSSCache.purge(), APP_CONFIG.DSS_PURGE_DELAY_MS);
 

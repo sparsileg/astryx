@@ -64,17 +64,20 @@ Builds, installers, and the GitHub Actions release workflow:
   - `backup-manager.js` → `BackupManagerWeb` or `BackupManagerTauri`.
   - Both sides of each pair expose the same interface. A data change touches
     both, plus the Rust command and the schema.
-- **Web is a preview; new data-heavy work is desktop-only** (decided
-  2026-12-18, #509). Browser storage can be cleared, so the web app keeps
-  the features it has (with bug fixes) but stops growing:
-  - Features that build up history (stored forecasts, per-sub results,
-    new learned values, new Imaging Log stores) are built for the desktop
-    only: SQLite and Rust, no IndexedDB store. The web shows a short
-    "desktop app" note in their place, and its restore skips their data
-    without an error.
-  - Planning features with no new stored data may still go to both.
-  - Each desktop-only feature adds a line to the web's "Web Preview" list
-    (#509) and to Getting Started's "Web or desktop" section.
+- **The desktop app is where Astryx grows; the web is a preview**
+  (decided 2026-12-18, #509). Browser storage can be cleared without
+  warning, and a browser can't reach local files. The web app stays as
+  capable as it is, and people may use it indefinitely, but it stops
+  growing:
+  - New features go to the desktop app only, by default. A new feature
+    reaches the web only when Stan asks for it.
+  - New stored data is SQLite and Rust only, no IndexedDB store. The web
+    shows a short "desktop app" note where a desktop-only feature would
+    be.
+  - The web still gets bug fixes, and backups stay compatible both ways:
+    the web's restore skips desktop-only data without an error.
+  - Each desktop-only feature adds a row to the Introduction's "The Web
+    Preview" table, which ? → Web Preview… opens on the web (#509).
   - Keep one shared frontend: gate a feature on the platform, never fork
     a view.
 - **Targets are held in memory** (all ~14K). That's deliberate; keep it.

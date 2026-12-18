@@ -19,8 +19,10 @@ systems, and an AppImage: a single file that runs without being installed.
 To use the AppImage, make it executable (in your file manager's file
 properties, or with `chmod +x` and the file's name), then open it. If it
 doesn't start and the message mentions FUSE, install your distribution's
-FUSE 2 package. Both versions use the same database, so your data is there
-whichever you run.
+FUSE 2 package. Both versions use the same target database. Each keeps your
+own data separately: to move it from one to the other, make a backup in one
+and restore it in the other. The web version is a preview: [The Web
+Preview](#the-web-preview) lists what the desktop app adds.
 
 ::: {.note title="Quick Start"}
 Add your observing location and your equipment, and Astryx is ready to use.
@@ -128,6 +130,31 @@ keeps your data in its own database, which clearing a browser doesn't touch.
 Either way, keep backups: a backup is the only copy that survives a failed
 disk or a lost laptop.
 :::
+
+## The Web Preview
+
+Astryx on the web is a preview of the desktop app. It plans a night just as
+the desktop app does, but it keeps your data in the browser, and a browser
+can clear that data at any time, without warning. A browser also can't
+reach the files on your computer. From version 2.0, new features are
+generally added to the desktop app only. Bugs in the web version are still
+fixed, and a backup made in either version restores in the other; data from
+desktop-only features stays behind when a desktop backup is restored on the
+web. The most important differences are below. In the web version, **?** →
+**Web Preview…** opens this section.
+
+| The desktop app | The web preview |
+|:------------------------------|:-------------------------------------------|
+| Keeps your data in a database on your computer, which clearing the browser doesn't touch. | Keeps your data in the browser, which can clear it (see above). Astryx asks the browser to keep it; Safari ignores the request unless the site is added to the Dock or Home Screen. |
+| Saves backups to a folder you choose, and deletes old automatic backups beyond the number you keep. | Saves backups to the browser's downloads folder, and keeps them all. |
+| Charts minor planets in the To-Do List and finds their close passes, with orbits it fetches from the Minor Planet Center. | Lists minor planets by name only: a browser can't fetch their orbits. |
+| Has a [command line](appendix-command-line.md) for scripts. | No command line. |
+| Asks where to save a Viewfinder snapshot. | Saves it to the downloads folder. |
+| Remembers its window's size and position. | Runs in the browser's window. |
+
+To move to the desktop app, make a backup in the web version (**⚙** →
+**Backup**), install the desktop app from the **Downloads** page at
+[astryx.tools](https://astryx.tools), and restore the backup there.
 
 Astryx works without an internet connection, which makes it useful in the
 field. A few things need a connection when you use them: the weather

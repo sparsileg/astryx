@@ -9,6 +9,18 @@ const DBManagerWeb = {
     /**
      * Initialize IndexedDB
      */
+    /**
+     * Ask the browser to keep Astryx's data when it runs short of space
+     * (Issue #509). Chrome and Edge decide without asking, Firefox may ask
+     * the user, and Safari ignores it unless the site is added to the Dock
+     * or Home Screen. Clearing browsing data still deletes it.
+     */
+    async requestPersistence() {
+        if (!navigator.storage?.persist) return;
+        if (await navigator.storage.persisted()) return;
+        Log.debug(`Persistent storage ${await navigator.storage.persist() ? 'granted' : 'not granted'}`);
+    },
+
     async init() {
         return new Promise((resolve, reject) => {
             const request = indexedDB.open(APP_CONFIG.DB_NAME, APP_CONFIG.DB_VERSION);

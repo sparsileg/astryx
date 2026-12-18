@@ -162,6 +162,14 @@ const UIManager = {
             });
         }
 
+        // What the web preview lacks, on the web only (Issue #509); the group
+        // starts at About on the desktop
+        if (!window.__TAURI__) {
+            document.getElementById('web-preview-item')?.removeAttribute('hidden');
+        } else {
+            document.getElementById('about-item')?.classList.add('menu-group-start');
+        }
+
         this.SYSTEM_MENUS.forEach(({ button, menu }) =>
             this.setupSystemMenu(document.getElementById(button), document.getElementById(menu)));
 
@@ -376,6 +384,9 @@ const UIManager = {
             break;
         case 'guide-pdf':
             this.openUserGuide();
+            break;
+        case 'web-preview':
+            HelpPopup.open(GuideManager.WEB_PREVIEW, false);
             break;
         case 'about':
             this.openAboutModal();

@@ -70,6 +70,8 @@ const GuideManager = {
 
     /** Where help opens when nothing else fits */
     INTRODUCTION: 'introduction',
+    /** What the web preview lacks, from ? → Web Preview (Issue #509) */
+    WEB_PREVIEW: 'introduction/the-web-preview',
     /** Help in the guide itself: how to get help */
     HELP_ON_HELP: 'introduction/getting-help-as-you-go',
 
