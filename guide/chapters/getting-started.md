@@ -204,7 +204,7 @@ session can't be deleted.
 
 ### Exporting filters and sensors
 
-**Export Filters and Sensors**, below the list on every tab, saves all
+**Export Filters and Sensors**, at the right of the tabs, saves all
 your filters and sensors, with their details, in one JSON file,
 `astryx-equipment.json`. It's for PixInsight scripts: each filter is
 under its name, so a script can find a frame's filter from its FITS

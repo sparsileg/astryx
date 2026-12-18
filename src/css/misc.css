@@ -423,10 +423,10 @@
     display: none;
 }
 
-/* Export Filters and Sensors, under every tab (Issue #455) */
-.equipment-export {
-    display: flex;
-    justify-content: flex-end;
+/* Export Filters and Sensors, at the right of the tab row (Issue #455) */
+.equipment-export-btn {
+    margin-left: auto;
+    align-self: center;
 }
 
 /* A saved item's Edit and Delete (Issue #504) */

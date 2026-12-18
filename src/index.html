@@ -815,6 +815,8 @@
           <button class="imaging-log-tab-btn active" data-tab="telescopes">Telescopes</button>
           <button class="imaging-log-tab-btn" data-tab="sensors">Sensors</button>
           <button class="imaging-log-tab-btn" data-tab="filters">Filters</button>
+          <!-- For the PixInsight scripts (Issue #455) -->
+          <button class="btn btn-secondary btn-sm tooltip-host equipment-export-btn" id="equipment-export-btn" data-tooltip-key="eq_export">Export Filters and Sensors</button>
         </div>
 
         <!-- Telescopes Panel -->
@@ -941,11 +943,6 @@
           <div id="filters-list"></div>
         </div>
 
-        <!-- For the PixInsight scripts (Issue #455) -->
-        <hr class="equipment-divider">
-        <div class="equipment-export">
-          <button class="btn btn-secondary btn-sm tooltip-host" id="equipment-export-btn" data-tooltip-key="eq_export">Export Filters and Sensors</button>
-        </div>
       </template>
       <!-- END OF Manage Equipment Modal Template -->
 
