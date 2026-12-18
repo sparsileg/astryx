@@ -655,17 +655,29 @@ const SessionReportView = {
     // (image numbers restart each run) and plain numbers, units in the
     // header and empty cells for missing values; Sequence # is the sub's
     // place in the night, from 1 (Issue #400)
-    _perSubCsvRows(fs) {
+    /**
+     * The Per-Sub CSV's rows. Start (UTC) and Reasons come last, so
+     * spreadsheets built on the earlier columns keep working (Issue #455):
+     * the UTC start, which a frame's DATE-OBS matches, needs the night's
+     * location and is empty without one; Reasons are what the logs recorded
+     * that put the sub in its tier.
+     */
+    _perSubCsvRows(fs, location = null) {
         const number = v => v != null ? v.toFixed(2) : '';
         const header = ['Target', 'Image #', 'Sequence #', 'Date', 'Start', 'Exposure (s)',
-            'RMS RA (arcsec)', 'RMS Dec (arcsec)', 'RMS Total (arcsec)', 'Peak (arcsec)', 'Temp (°C)', 'Dropped frames', 'Unsettled start', 'Tier'];
+            'RMS RA (arcsec)', 'RMS Dec (arcsec)', 'RMS Total (arcsec)', 'Peak (arcsec)', 'Temp (°C)', 'Dropped frames', 'Unsettled start', 'Tier',
+            'Start (UTC)', 'Reasons'];
         const rows = fs.subs.map(s => {
             const g = s.guide;
             const [date, time] = s.startedAt ? TimeUtils.formatWallClock(AsiairLogParser.logClock(s.startedAt)).split(' ') : ['', ''];
+            const utc = s.startedAt && location
+                ? AsiairLogParser.toInstant(s.startedAt, location).toISOString().replace(/\.\d{3}Z$/, 'Z')
+                : '';
             return [
                 s.target, s.imageNo, s.sequenceNo + 1, date.replace(/\//g, '-'), time, s.exposureS ?? '',
                 number(g?.rmsRa), number(g?.rmsDec), number(g?.rmsTotal), number(g?.peakTotal),
                 s.temperatureC ?? '', g?.droppedCount ?? '', s.settledAtStart ? 'no' : 'yes', s.tier,
+                utc, (s.tierReasons ?? []).join('; '),
             ];
         });
         return [header, ...rows];
@@ -676,7 +688,7 @@ const SessionReportView = {
             const str = String(v);
             return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
         };
-        const lines = this._perSubCsvRows(fs).map(row => row.map(csvEscape).join(','));
+        const lines = this._perSubCsvRows(fs, this._context.location ?? null).map(row => row.map(csvEscape).join(','));
         const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
         // Revoking the URL only after the download starts (Issue #400, as #312)
         BackupManagerWeb.downloadBlob(blob, `${fs.targets.join('_').replace(/\s+/g, '_')}_${this._formatNight(fs).replace(/[\s/]/g, '_')}_persub.csv`);

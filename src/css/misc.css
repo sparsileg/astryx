@@ -423,6 +423,12 @@
     display: none;
 }
 
+/* Export Filters and Sensors, under every tab (Issue #455) */
+.equipment-export {
+    display: flex;
+    justify-content: flex-end;
+}
+
 /* A saved item's Edit and Delete (Issue #504) */
 .equipment-card-actions {
     display: flex;

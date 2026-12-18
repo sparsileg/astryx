@@ -202,6 +202,16 @@ save the changed setup under a new name instead.
 Click **Delete** to remove an item. Equipment mentioned in an Imaging Log
 session can't be deleted.
 
+### Exporting filters and sensors
+
+**Export Filters and Sensors**, below the list on every tab, saves all
+your filters and sensors, with their details, in one JSON file,
+`astryx-equipment.json`. It's for PixInsight scripts: each filter is
+under its name, so a script can find a frame's filter from its FITS
+`FILTER` keyword, and its sensor from `INSTRUME` and the sensor's FITS
+camera name. On desktop a Save dialog opens in your Downloads folder; on
+the web the file downloads.
+
 ::: note
 Only the Viewfinder, the dust mote calculator in Utilities, and the Imaging
 Log use your equipment. Every other view needs nothing but a location.

@@ -372,6 +372,8 @@ const APP_CONFIG = {
         { id: 'other', label: 'Other', wavelengthNm: null },
     ],
 
+    EQUIPMENT_EXPORT_FILE_NAME: 'astryx-equipment.json', // filters and sensors for the PixInsight scripts (Issue #455)
+
     // IndexedDB store names
     STORES: {
         SETTINGS: 'settings',

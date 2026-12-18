@@ -344,7 +344,13 @@ ASIAir wrote in its log.
   with each target), image and sequence numbers, date and start time,
   exposure, guide RMS and peak in arcseconds, temperature, dropped
   frames, whether it started before its dither settled, and tier. The
-  figures are plain numbers, and a cell with no figure is empty.
+  last two columns are the sub's start in UTC (ISO 8601, such as
+  `2026-10-13T00:07:49Z`), which matches the `DATE-OBS` in its frame's
+  FITS header to within a second, and the reasons for its tier: what the
+  logs recorded during the sub, not what caused it. The UTC start needs
+  the night's location, so it is empty unless the night is in the
+  Imaging Log. The figures are plain numbers, and a cell with no figure
+  is empty.
 
 ## What Log Analysis Can't See
 

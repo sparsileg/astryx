@@ -785,6 +785,21 @@ const DataManager = {
     },
 
     /**
+     * Every filter and sensor, keyed by name, for the PixInsight scripts:
+     * they match a frame's FILTER to a filter here, and its INSTRUME to a
+     * sensor's fitsCameraName (Issues #455, #504)
+     */
+    equipmentExport() {
+        return {
+            app: 'Astryx',
+            version: APP_CONFIG.APP_VERSION,
+            exported: new Date().toISOString(),
+            filters: this.filters,
+            sensors: this.sensors,
+        };
+    },
+
+    /**
      * Delete a filter
      */
     async deleteFilter(name) {

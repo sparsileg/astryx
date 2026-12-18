@@ -479,6 +479,24 @@ const CHECKS = [
         },
     },
     {
+        issue: 455, name: 'Equipment: Export Filters and Sensors downloads both, keyed by name, with their details',
+        run: async page => {
+            await openEquipmentTab(page, 'filters');
+            await page.fill('#filter-name', 'IR Cut');
+            await page.click('#filter-kind-dropdown-trigger');
+            await page.click('#filter-kind-dropdown-menu [data-value="broadband"]');
+            await page.click('#equipment-save-filter-btn');
+            await toast(page, 'success', 'IR Cut');
+            const download = page.waitForEvent('download');
+            await page.click('#equipment-export-btn');
+            const file = await download;
+            assert.strictEqual(file.suggestedFilename(), 'astryx-equipment.json');
+            const exported = JSON.parse(fs.readFileSync(await file.path(), 'utf8'));
+            assert.deepStrictEqual(Object.keys(exported).sort(), ['app', 'exported', 'filters', 'sensors', 'version']);
+            assert.deepStrictEqual(exported.filters['IR Cut'], { kind: 'broadband' });
+        },
+    },
+    {
         issue: 316, name: 'Deleting a location removes its Best Months in one write and keeps the other location\'s',
         run: async page => {
             await addLocations(page, 'Test Site', 'Dark Site');

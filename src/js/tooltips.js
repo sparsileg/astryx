@@ -30,6 +30,7 @@
 const TOOLTIPS = {
 
     eq_colorFilterCurves: 'A color camera\'s R, G and B\ncurves, by their names in\nSPCC\'s filter list. Leave\nthem blank for a mono camera',
+    eq_export:      'Save every filter and sensor,\nwith their details, as a JSON\nfile for the PixInsight scripts',
     eq_filterBands: 'One row per emission line the\nfilter passes: its center and\nits bandwidth (FWHM), in nm,\nfrom the maker\'s specification',
     eq_filterKind:  'What the filter passes.\nNarrowband and multi-band\nfilters list their bands',
     eq_fitsCameraName: 'The camera name its frames carry\nin the FITS INSTRUME keyword,\nsuch as ZWO ASI533MC Pro',

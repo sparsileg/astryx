@@ -870,6 +870,7 @@ const UIManager = {
         if (saveFilterBtn) saveFilterBtn.addEventListener('click', () => this.handleSaveFilter());
 
         EquipmentForm.initFilterForm();
+        document.getElementById('equipment-export-btn')?.addEventListener('click', () => this.exportEquipment());
 
         // Switch to requested tab and refresh all lists
         this._switchEquipmentTab(activeTab);
@@ -2246,6 +2247,33 @@ const UIManager = {
         if (!filter) return;
         EquipmentForm.fillFilterForm(name, filter);
         this._showEquipmentForm('filter-name');
+    },
+
+    /**
+     * Save the filters and sensors as JSON, for the PixInsight scripts
+     * (Issue #455): through a Save dialog that starts in Downloads on
+     * desktop, as a download on the web
+     */
+    async exportEquipment() {
+        const fileName = APP_CONFIG.EQUIPMENT_EXPORT_FILE_NAME;
+        const json = JSON.stringify(DataManager.equipmentExport(), null, 2);
+        try {
+            if (typeof window.__TAURI__ === 'undefined') {
+                BackupManagerWeb.downloadBlob(new Blob([json], { type: 'application/json' }), fileName);
+                return;
+            }
+            const { downloadDir, join } = window.__TAURI__.path;
+            const path = await window.__TAURI__.dialog.save({
+                defaultPath: await join(await downloadDir(), fileName),
+                filters: [{ name: 'JSON', extensions: ['json'] }]
+            });
+            if (!path) return; // cancelled
+            await window.__TAURI__.fs.writeTextFile(path, json);
+            this.showToast(`Filters and sensors saved as ${path.split(/[/\\]/).pop()}`, 'success');
+        } catch (error) {
+            console.error('Equipment export failed:', error);
+            this.showToast('Filters and sensors not saved: ' + (error.message ?? error), 'error');
+        }
     },
 
     /**

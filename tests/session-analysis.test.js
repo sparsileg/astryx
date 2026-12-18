@@ -547,12 +547,32 @@ test('the Per-Sub CSV names each sub\'s target and gives plain numbers, so a two
     fused.subs[0].guide = { rmsRa: 0.5, rmsDec: 0.4, rmsTotal: 0.64, peakTotal: 1.234, droppedCount: 2 };
     fused.subs[0].temperatureC = 12;
 
-    const [header, ...rows] = SessionReportView._perSubCsvRows(fused);
+    const [header, ...rows] = SessionReportView._perSubCsvRows(fused, SITES.home);
     assert.deepStrictEqual([...header.slice(0, 2)], ['Target', 'Image #']);
     const keys = rows.map(r => `${r[0]} ${r[1]}`);
     assert.strictEqual(new Set(keys).size, 6, keys.join(', '));
-    assert.deepStrictEqual([...rows[0]], ['M 31', 1, 1, '2026-10-12', '20:01:00', 300, '0.50', '0.40', '0.64', '1.23', 12, 2, 'no', rows[0][13]]);
+    assert.deepStrictEqual([...rows[0].slice(0, 13)], ['M 31', 1, 1, '2026-10-12', '20:01:00', 300, '0.50', '0.40', '0.64', '1.23', 12, 2, 'no']);
     assert.deepStrictEqual([...rows[1].slice(6, 12)], ['', '', '', '', '', ''], 'missing values are empty');
+});
+
+// Issue #455
+test('the Per-Sub CSV ends with each sub\'s UTC start, which a frame\'s DATE-OBS matches, and its tier reasons', () => {
+    const night = [...runStart('2026/10/12 20:00:00', 'M 31')];
+    let t = Date.UTC(2026, 9, 12, 20, 1, 0);
+    const at = () => new Date(t).toISOString().replace('T', ' ').slice(0, 19).replace(/-/g, '/');
+    for (let image = 1; image <= 2; image++) { night.push(`${at()} Exposure 300.0s image ${image}#`); t += 301000; }
+    night.push(`${at()} [Autorun|End] Finish Autorun`);
+    const fused = SessionFusion.fuseNight(parse(night));
+    fused.subs[0].tierReasons = [];
+    fused.subs[1].tierReasons = ['exposure truncated', 'started before the dither settled'];
+
+    const [header, ...rows] = SessionReportView._perSubCsvRows(fused, SITES.home);
+    assert.deepStrictEqual([...header.slice(-3)], ['Tier', 'Start (UTC)', 'Reasons']);
+    // 20:01 EDT is 00:01 UTC the next day
+    assert.deepStrictEqual([...rows[0].slice(-2)], ['2026-10-13T00:01:00Z', ''], 'a sub with no flags has no reasons');
+    assert.deepStrictEqual([...rows[1].slice(-2)], ['2026-10-13T00:06:01Z', 'exposure truncated; started before the dither settled']);
+    const [, ...noLocation] = SessionReportView._perSubCsvRows(fused);
+    assert.strictEqual(noLocation[0].at(-2), '', 'no UTC start without the night\'s location');
 });
 
 // Issue #408: damaged copies of a log: cut at every line, each line left
