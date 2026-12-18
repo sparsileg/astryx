@@ -1,8 +1,8 @@
 # The Target Database {.appendix}
 
 This appendix describes where Astryx's targets come from and what the
-database holds. The statistics are based on target database t1797557615,
-generated on December 18, 2026, which holds 15,412 targets.
+database holds. The statistics are based on target database t1797558320,
+generated on December 18, 2026, which holds 15,682 targets.
 
 ## Sources
 
@@ -13,7 +13,10 @@ Green's catalog of supernova remnants and Lynds' catalogs of dark and
 bright nebulae come from the VizieR catalog service; of Green's 310
 remnants, only the 96 seen in visible light are targets, and of Lynds'
 nebulae, the larger and more prominent ones and those with a common
-name. Targets from other sources were
+name. Planetary nebulae come from the HASH PN database: every confirmed or
+likely planetary north of declination −30° and at least 1′ across that the
+other sources lack is a PNe target, and the planetaries already present
+carry their PN G name in Other Info. Targets from other sources were
 merged in, and
 a supplementary file adds targets the main sources lack and extra details,
 such as common names, that make targets easier to find.
@@ -31,7 +34,7 @@ Some targets have only one of the two sizes. Where a target had a maximum
 size but no minimum, or the reverse, the value it had was copied to the
 other. Those targets look circular, with the same minimum and maximum size.
 
-11,585 targets (75%) also have a position angle: which way the long axis
+11,585 targets (74%) also have a position angle: which way the long axis
 points, in degrees from north through east, from OpenNGC. The Viewfinder draws a
 target's ellipse along it. A target without one is drawn as a circle.
 
@@ -44,6 +47,7 @@ target's ellipse along it. A target without one is drawn as a circle.
 | LDN (Lynds Dark Nebulae) | 659 |
 | LBN (Lynds Bright Nebulae) | 623 |
 | Sharpless | 313 |
+| PNe (HASH planetary nebulae) | 270 |
 | Barnard | 169 |
 | vdB (van den Bergh reflection nebulae) | 157 |
 | Messier | 110 |
@@ -64,10 +68,10 @@ target's ellipse along it. A target without one is drawn as a circle.
 | Emission nebula | 1,040 |
 | Dark nebula | 829 |
 | Open cluster | 709 |
+| Planetary nebula | 500 |
 | Galaxy cluster | 322 |
 | Reflection nebula | 275 |
 | Globular cluster | 273 |
-| Planetary nebula | 230 |
 | Supernova remnant | 128 |
 | Cluster with nebulosity | 100 |
 | Stars | 54 |
@@ -85,16 +89,16 @@ Most targets are small, and most small targets are galaxies:
 
 | Size (arcminutes) | Targets | Share | Galaxies |
 |:-----------|-------:|-------:|-------:|
-| Under 1 | 4,809 | 31.2% | 92.9% |
-| 1 to 2 | 5,329 | 34.6% | 90.6% |
-| 2 to 3 | 1,447 | 9.4% | 84.9% |
-| 3 to 4 | 628 | 4.1% | 69.3% |
-| 4 to 10 | 1,328 | 8.6% | 28.7% |
-| 10 to 30 | 1,049 | 6.8% | 7.8% |
-| 30 to 100 | 601 | 3.9% | 0.3% |
+| Under 1 | 4,809 | 30.7% | 92.9% |
+| 1 to 2 | 5,450 | 34.8% | 88.6% |
+| 2 to 3 | 1,503 | 9.6% | 81.7% |
+| 3 to 4 | 654 | 4.2% | 66.5% |
+| 4 to 10 | 1,377 | 8.8% | 27.7% |
+| 10 to 30 | 1,065 | 6.8% | 7.7% |
+| 30 to 100 | 603 | 3.8% | 0.3% |
 | 100 and over | 221 | 1.4% | 1.4% |
 
-75% of targets are under 3′. At the default Min Size of 4′, 2,503 objects
+75% of targets are under 3′. At the default Min Size of 4′, 2,570 objects
 remain (a target listed under several names counts once). Above 10′, most
 targets are nebulae and star clusters, but 119 galaxies and galaxy
 clusters are larger than that, and some of them are superb imaging
@@ -107,9 +111,9 @@ a blue (B) magnitude in OpenNGC; theirs is that value converted to visual,
 by the typical difference between the two for galaxies, and is good to a
 few tenths of a magnitude.
 
-2,538 targets have no magnitude: 930 of the 1,040 emission nebulae, all of
-the dark nebulae, most reflection nebulae and supernova remnants, and only
-78 galaxies. The Limiting Mag filter always
+2,805 targets have no magnitude: 930 of the 1,040 emission nebulae, all of
+the dark nebulae, nearly all the PNe planetaries, most reflection nebulae
+and supernova remnants, and only 78 galaxies. The Limiting Mag filter always
 keeps targets that have no magnitude.
 
 ## Using This
