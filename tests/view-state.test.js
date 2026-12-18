@@ -91,6 +91,14 @@ test('The Jet Stream row asks for the upper winds in the same request and names 
     assert.strictEqual(segments[0].start, 0);
     assert.strictEqual(segments.at(-1).end, 1);
     assert.strictEqual(segments[1].start, segments[0].end, 'runs meet');
+    const gradient = DailyVisibilityView.jetGradient(segments, 24);
+    const stops = [...gradient.matchAll(/var\(--jet-(\w+)\) ([\d.]+)%/g)].map(m => [m[1], parseFloat(m[2])]);
+    assert.deepStrictEqual(stops.map(s => s[0]), ['strong', 'strong', 'jet', 'jet', 'calm', 'calm', 'moderate', 'moderate']);
+    assert.strictEqual(stops[0][1], 0);
+    assert.strictEqual(stops.at(-1)[1], 100);
+    const boundary = segments[0].end * 100;
+    assert.ok(stops[1][1] < boundary && stops[2][1] > boundary, 'the first two shades blend across their boundary');
+    assert.ok(Math.abs((boundary - stops[1][1]) - (stops[2][1] - boundary)) < 0.001, 'centered on it');
     assert.strictEqual(DailyVisibilityView.jetLevel(33.5).id, 'calm', 'just under 15 m/s');
     assert.strictEqual(DailyVisibilityView.jetLevel(33.6).id, 'moderate', 'just over 15 m/s');
 

@@ -407,6 +407,23 @@ const DailyVisibilityView = {
     },
 
     /**
+     * The Jet Stream row's shading: each run's shade, blending into the next
+     * over APP_CONFIG.DV_JET_BLEND_HOURS around their boundary. The shades
+     * are the strip's --jet-<level> variables, so they follow the theme.
+     */
+    jetGradient(segments, hours) {
+        const half = APP_CONFIG.DV_JET_BLEND_HOURS / 2 / hours;
+        const pct = fraction => `${(fraction * 100).toFixed(3)}%`;
+        const stops = segments.map(({ level, start, end }, i) => {
+            const color = `var(--jet-${level.id})`;
+            const from = i === 0 ? 0 : start + half;
+            const to = i === segments.length - 1 ? 1 : end - half;
+            return `${color} ${pct(from)}, ${color} ${pct(to)}`;
+        });
+        return `linear-gradient(to right, ${stops.join(', ')})`;
+    },
+
+    /**
      * The Jet Stream row: each run of hours at one level shows the level's
      * name, so the shading is never the only sign of it (Issue #500)
      */
@@ -419,7 +436,9 @@ const DailyVisibilityView = {
             bandDiv.appendChild(none);
             return;
         }
-        for (const { level, start, end } of this.jetSegments(values)) {
+        const segments = this.jetSegments(values);
+        bandDiv.style.background = this.jetGradient(segments, values.length - 1);
+        for (const { level, start, end } of segments) {
             const segment = document.createElement('div');
             segment.className = `jet-segment jet-${level.id}`;
             segment.dataset.level = level.id;

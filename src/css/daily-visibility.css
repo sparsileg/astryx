@@ -508,7 +508,12 @@
 }
 
 /* Jet Stream row: shaded by level, and each run of hours named (Issue #500) */
+/* The level shades; the row blends them in one gradient, set at runtime */
 .cloud-band-jet {
+    --jet-calm: var(--dv-strip-bg);
+    --jet-moderate: color-mix(in srgb, var(--dv-wind) 30%, var(--dv-strip-bg));
+    --jet-strong: color-mix(in srgb, var(--dv-wind) 60%, var(--dv-strip-bg));
+    --jet-jet: color-mix(in srgb, var(--dv-wind) 90%, var(--dv-strip-bg));
     background: var(--dv-strip-bg);
 }
 
@@ -524,17 +529,7 @@
     font-family: monospace;
     font-size: 0.6875rem;
     color: var(--dv-strip-label);
-    border-left: 1px solid var(--dv-strip-gap);
 }
-
-.jet-segment:first-of-type {
-    border-left: none;
-}
-
-.jet-calm     { background: var(--dv-strip-bg); }
-.jet-moderate { background: color-mix(in srgb, var(--dv-wind) 30%, var(--dv-strip-bg)); }
-.jet-strong   { background: color-mix(in srgb, var(--dv-wind) 60%, var(--dv-strip-bg)); }
-.jet-jet      { background: color-mix(in srgb, var(--dv-wind) 90%, var(--dv-strip-bg)); }
 
 /* Dark text on the bright shades */
 .jet-strong,
