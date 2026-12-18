@@ -437,7 +437,7 @@ const APP_CONFIG = {
         { id: 'jet',      label: 'Jet overhead', belowMs: Infinity },
     ],
     MPH_TO_MS: 0.44704,             // the forecast's winds are in mph
-    DV_JET_BLEND_HOURS: 0.5,        // the Jet Stream row's shades blend into each other over this long
+    DV_JET_BLEND_HOURS: 1,          // the Jet Stream row's shades blend into each other over this long
 
     // Daily Visibility and Yearly redraw this long after the window stops resizing (#425)
     RESIZE_REDRAW_DELAY_MS: 200,
