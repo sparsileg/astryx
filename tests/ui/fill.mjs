@@ -43,9 +43,9 @@ async function pickDropdown(page, idPrefix, text) {
 }
 
 // The log corpus: regression-tests/TestLogs when there is one, else
-// ASTRYX_LOGS or ~/Active/Releases/logs (neither is in the repo)
+// ASTRYX_LOGS or ~/Active/Astryx-Logs/Logs (neither is in the repo)
 const localLogs = new URL('../../regression-tests/TestLogs/', import.meta.url).pathname;
-export const LOG_DIR = existsSync(localLogs) ? localLogs : (process.env.ASTRYX_LOGS ?? `${homedir()}/Active/Releases/logs`) + '/';
+export const LOG_DIR = existsSync(localLogs) ? localLogs : (process.env.ASTRYX_LOGS ?? `${homedir()}/Active/Astryx-Logs/Logs`) + '/';
 
 export const FILL = {
     'backup-restore/browse-file': async page => {
