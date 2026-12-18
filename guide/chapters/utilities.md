@@ -99,7 +99,7 @@ kept.
 | Max RA / DEC Duration | 1000 ms, or 600 ms when the wind reaches 5 mph. |
 | Guide Stability | About twice your usual guide RMS at the imaging scale, raised on a poor or gusty night. Your usual RMS is the one Log Analysis has learned; until then, a typical rig's. |
 | Settle Time, Timeout | 3–5 s and 60 s. |
-| Dither pixels | About 12 imaging pixels, in guide pixels. |
+| Dither pixels | About 12 imaging pixels, given in guide pixels, which is what the ASIAIR asks for, with the imaging pixels they come to. |
 | Dither interval | Every sub for subs of 3 minutes or longer; every 2–4 subs for shorter ones. |
 
 Wind and the Jet Stream come from Daily Visibility's forecast, which covers

@@ -62,7 +62,7 @@ test('gusty wind shortens the max duration', () => {
 });
 
 test('dither pixels and interval', () => {
-    assert.strictEqual(row({}, 'Dither pixels').value, '24 px');
+    assert.strictEqual(row({}, 'Dither pixels').value, '24 guide px (12 imaging px)');
     assert.strictEqual(row({}, 'Dither interval').value, 'Every sub');
     assert.strictEqual(row({ targets: [{ name: 'M 42', decDeg: -5, peakAltDeg: 40, subS: 30 }] }, 'Dither interval').value,
         `Every ${G.DITHER_SHORT_SUBS} subs`);

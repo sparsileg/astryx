@@ -95,11 +95,14 @@ const GuideSettingsCalculations = {
         rows.push({ setting: 'Settle Time', value: `${G.SETTLE_TIME_S} s`, reason: 'Baseline' });
         rows.push({ setting: 'Timeout', value: `${G.TIMEOUT_S} s`, reason: 'So one bad dither can\'t stall the night' });
 
+        // The ASIAIR takes the dither in guide pixels; the aim is in imaging pixels
         const ditherPx = Math.max(1, Math.round(G.DITHER_IMAGING_PX * input.imagingScale / input.guideScale));
+        const imagingPx = Math.round(ditherPx * input.guideScale / input.imagingScale);
         rows.push({
             setting: 'Dither pixels',
-            value: `${ditherPx} px`,
-            reason: `About ${G.DITHER_IMAGING_PX} imaging pixels: ${G.DITHER_IMAGING_PX} × ${input.imagingScale.toFixed(2)}" ÷ ${input.guideScale.toFixed(2)}"`,
+            value: `${ditherPx} guide px (${imagingPx} imaging px)`,
+            reason: `The ASIAIR sets it in guide pixels. About ${G.DITHER_IMAGING_PX} imaging pixels: `
+                + `${G.DITHER_IMAGING_PX} × ${input.imagingScale.toFixed(2)}" ÷ ${input.guideScale.toFixed(2)}"`,
         });
         rows.push(this._ditherIntervalRow(targets));
         return rows;
