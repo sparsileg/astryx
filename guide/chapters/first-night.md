@@ -96,9 +96,9 @@ so you can image wherever it shows against a dark background. Below the
 timeline, the Moon Details and Target-Moon Separation cards tell you how much the Moon will interfere.
 
 ::: {.shot id="first-night-daily-visibility"}
-Daily Visibility for NGC 1333 in mid-October: the target clears the dashed
-line just after the Moon sets and stays well above it until dawn, while the
-Clouds strip shows cloud coming and going through the night.
+Daily Visibility for NGC 1333: the white line shows when the target is
+above the dashed line, and the forecast strips above the timeline show
+the clouds, wind, dew and jet stream for the same hours.
 :::
 
 ## 4. Frame the Target

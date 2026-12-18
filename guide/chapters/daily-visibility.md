@@ -26,9 +26,9 @@ From top to bottom, the view has:
   Separation**.
 
 ::: {.shot id="daily-visibility-overview"}
-Daily Visibility for NGC 1333 in mid-October: the controls, the three
-forecast strips, the timeline with its markers and the target's altitude
-line from moonset to dawn, and the three cards below.
+Daily Visibility for NGC 1333: the controls, the four forecast strips,
+the timeline with its markers and the target's altitude line, and the
+three cards below.
 :::
 
 ## The Controls
