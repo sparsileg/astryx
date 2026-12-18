@@ -869,6 +869,30 @@
               <input type="number" id="sensor-pixel-size-y" step="0.01" placeholder="e.g., 3.76">
             </div>
           </div>
+          <!-- For PixInsight's SPCC and SPFC, all optional (Issue #504) -->
+          <h4 class="equipment-subheading tooltip-host has-tip" data-tooltip-key="eq_spccNames">For PixInsight (optional)</h4>
+          <div class="form-group">
+            <label for="sensor-fits-camera-name" class="tooltip-host has-tip" data-tooltip-key="eq_fitsCameraName">FITS Camera Name</label>
+            <input type="text" id="sensor-fits-camera-name" placeholder="e.g., ZWO ASI533MC Pro">
+          </div>
+          <div class="form-group">
+            <label for="sensor-qe-curve">SPCC QE Curve</label>
+            <input type="text" id="sensor-qe-curve" placeholder="e.g., Sony IMX411/455/461/533/571">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="sensor-color-filter-curve-r" class="tooltip-host has-tip" data-tooltip-key="eq_colorFilterCurves">Color Filter R</label>
+              <input type="text" id="sensor-color-filter-curve-r" placeholder="e.g., Sony Color Sensor R">
+            </div>
+            <div class="form-group">
+              <label for="sensor-color-filter-curve-g">Color Filter G</label>
+              <input type="text" id="sensor-color-filter-curve-g" placeholder="e.g., Sony Color Sensor G">
+            </div>
+            <div class="form-group">
+              <label for="sensor-color-filter-curve-b">Color Filter B</label>
+              <input type="text" id="sensor-color-filter-curve-b" placeholder="e.g., Sony Color Sensor B">
+            </div>
+          </div>
           <button class="btn btn-primary btn-sm" id="equipment-save-sensor-btn">Save Sensor</button>
           <hr class="equipment-divider">
           <h4>Saved Sensors</h4>
@@ -880,6 +904,36 @@
           <div class="form-group">
             <label for="filter-name">Filter Name</label>
             <input type="text" id="filter-name" placeholder="e.g., Ha, OIII, L, R, G, B">
+          </div>
+          <!-- What the filter passes, all optional (Issue #504) -->
+          <div class="form-group">
+            <label class="tooltip-host has-tip" data-tooltip-key="eq_filterKind">Kind</label>
+            <div class="astryx-dropdown" id="filter-kind-dropdown">
+              <div class="astryx-dropdown-trigger" id="filter-kind-dropdown-trigger">
+                <span id="filter-kind-dropdown-label"></span>
+                <span class="astryx-dropdown-arrow">▼</span>
+              </div>
+              <div class="astryx-dropdown-menu" id="filter-kind-dropdown-menu"></div>
+            </div>
+          </div>
+          <div class="form-group" id="filter-bands-group" hidden>
+            <label class="tooltip-host has-tip" data-tooltip-key="eq_filterBands">Bands</label>
+            <div id="filter-bands-list"></div>
+            <button class="btn btn-secondary btn-sm" id="filter-add-band-btn">Add Band</button>
+          </div>
+          <div class="form-group" id="filter-spcc-curve-group" hidden>
+            <label for="filter-spcc-curve" class="tooltip-host has-tip" data-tooltip-key="eq_spccNames">SPCC Filter Curve (optional)</label>
+            <input type="text" id="filter-spcc-curve" placeholder="e.g., Astronomik UV-IR Block L-2">
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="filter-maker">Maker (optional)</label>
+              <input type="text" id="filter-maker" placeholder="e.g., ZWO">
+            </div>
+            <div class="form-group">
+              <label for="filter-model">Model (optional)</label>
+              <input type="text" id="filter-model" placeholder="e.g., Duo-Band">
+            </div>
           </div>
           <button class="btn btn-primary btn-sm" id="equipment-save-filter-btn">Save Filter</button>
           <hr class="equipment-divider">
@@ -2811,6 +2865,7 @@
       <script src="js/data-manager.js"></script>
       <script src="js/ui-manager.js"></script>
       <script src="js/dropdown.js"></script>
+      <script src="js/equipment-form.js"></script>
       <script src="js/dropdown-position.js"></script>
       <script src="js/imaging-log-manager.js"></script>
       <script src="js/settings-manager.js"></script>

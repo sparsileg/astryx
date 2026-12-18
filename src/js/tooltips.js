@@ -29,7 +29,13 @@
 
 const TOOLTIPS = {
 
-    fov_annotate:   'Circle the catalog objects in\nthe view, each its size, and\nname them where a name fits.\nPlanets and minor planets\nshow their night\'s track.\nThe current target is\nhighlighted',
+    eq_colorFilterCurves: 'A color camera\'s R, G and B\ncurves, by their names in\nSPCC\'s filter list. Leave\nthem blank for a mono camera',
+    eq_filterBands: 'One row per emission line the\nfilter passes: its center and\nits bandwidth (FWHM), in nm,\nfrom the maker\'s specification',
+    eq_filterKind:  'What the filter passes.\nNarrowband and multi-band\nfilters list their bands',
+    eq_fitsCameraName: 'The camera name its frames carry\nin the FITS INSTRUME keyword,\nsuch as ZWO ASI533MC Pro',
+    eq_spccNames:   'For PixInsight\'s SPCC and SPFC.\nType each name exactly as\nSPCC\'s QE-curve and filter\nlists show it',
+
+    fov_annotate:  'Circle the catalog objects in\nthe view, each its size, and\nname them where a name fits.\nPlanets and minor planets\nshow their night\'s track.\nThe current target is\nhighlighted',
     fov_annotateCircles: 'How many objects to circle:\nthe current target alone, a\nquarter, half or three\nquarters of them, or all;\nthe current target, then the\nlarger and brighter first',
     fov_annotateNames: 'How many of the circled\nobjects to name, in the\nsame order',
     fov_annotateCopy: 'Copy the circled objects\'\nnames, one a line, to paste\ninto a file',

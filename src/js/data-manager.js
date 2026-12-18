@@ -712,13 +712,8 @@ const DataManager = {
     async loadSensors() {
         const sensorArray = await DBManager.getAll(APP_CONFIG.STORES.SENSORS);
         this.sensors = {};
-        sensorArray.forEach(sensor => {
-            this.sensors[sensor.name] = {
-                resolutionX: sensor.resolutionX,
-                resolutionY: sensor.resolutionY,
-                pixelSizeX: sensor.pixelSizeX,
-                pixelSizeY: sensor.pixelSizeY
-            };
+        sensorArray.forEach(({ name, ...sensor }) => {
+            this.sensors[name] = sensor;
         });
     },
 
@@ -767,8 +762,8 @@ const DataManager = {
     async loadFilters() {
         const filterArray = await DBManager.getAll(APP_CONFIG.STORES.FILTERS);
         this.filters = {};
-        filterArray.forEach(filter => {
-            this.filters[filter.name] = {};
+        filterArray.forEach(({ name, ...filter }) => {
+            this.filters[name] = filter;
         });
     },
 
@@ -780,12 +775,13 @@ const DataManager = {
     },
 
     /**
-     * Save a filter
+     * Save a filter, replacing the one of that name. Its details (kind,
+     * bands, SPCC curve, maker, model) are all optional (Issue #504).
      */
-    async saveFilter(name) {
+    async saveFilter(name, filter = {}) {
         // Memory changes only once the write has succeeded (Issue #349)
-        await DBManager.put(APP_CONFIG.STORES.FILTERS, { name: name });
-        this.filters[name] = {};
+        await DBManager.put(APP_CONFIG.STORES.FILTERS, { name, ...filter });
+        this.filters[name] = filter;
     },
 
     /**

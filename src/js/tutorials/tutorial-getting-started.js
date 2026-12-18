@@ -227,7 +227,7 @@ const TUTORIAL_GETTING_STARTED = {
             id: 'filter-save',
             type: 'callout',
             title: 'Save a Filter',
-            body: 'Enter a filter name, such as L, Ha, or UV/IR Cut, then click <strong>Save Filter</strong>. Every Imaging Log session needs a filter; add the rest of yours here any time.',
+            body: 'Enter a filter name, such as L, Ha, or UV/IR Cut, then click <strong>Save Filter</strong>. The name is all a filter needs; its kind and bands, for PixInsight, can wait. Every Imaging Log session needs a filter; add the rest of yours here any time.',
             target: '#equipment-save-filter-btn',
             position: 'bottom',
             waitFor: 'click',

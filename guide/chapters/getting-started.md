@@ -151,16 +151,47 @@ Enter a name, the sensor's resolution in pixels (X across, Y down), and its
 pixel size in microns. The camera maker's specification sheet has all four
 numbers. Click **Save Sensor**.
 
+The fields under **For PixInsight** are optional. They record what
+PixInsight's SpectrophotometricColorCalibration (SPCC) and
+SpectrophotometricFluxCalibration (SPFC) need to know about the camera:
+
+| Field | What to enter |
+|:-----|:---------------|
+| FITS Camera Name | The camera name its frames carry in the FITS `INSTRUME` keyword, such as `ZWO ASI533MC Pro`. |
+| SPCC QE Curve | The sensor's curve, named exactly as SPCC's QE-curve list shows it, such as "Sony IMX411/455/461/533/571". |
+| Color Filter R, G, B | A color camera's curves, named as SPCC's filter list shows them, such as "Sony Color Sensor R". Leave them blank for a mono camera. |
+
 ### Filters
 
 Filters only need a name, such as L-eXtreme, Ha, or OIII. You select them
 when you record a session in the Imaging Log, and every session needs one,
 so add at least one before your first session.
 
+The rest is optional, for PixInsight's SPCC and SPFC. **Kind** says what the
+filter passes:
+
+| Kind | What it has |
+|:-----|:---------------|
+| None (no filter) | Nothing more. |
+| Broadband | A UV/IR cut, luminance, R, G, B or light-pollution filter. **SPCC Filter Curve** names its curve as SPCC's filter list shows it, if the list has it. |
+| Narrowband | One band. |
+| Multi-band | Two or more bands: a dual-, tri- or quad-band filter. |
+
+A band is the emission line the filter passes (Hα, Hβ, [O III], [S II],
+[N II] or Other), its center and its bandwidth (FWHM), in nanometers.
+Picking the line fills in its wavelength; change it if the maker's
+specification gives the filter's center a little off the line. The bandwidth
+comes from the maker's specification: the ZWO Duo-Band, for example, passes
+Hα 15 nm wide and [O III] 35 nm wide. **Maker** and **Model** say what the
+name stands for.
+
+If you use the PixInsight scripts, give each filter the name your frames
+carry in their FITS `FILTER` keyword.
+
 ### Changing or removing equipment
 
-Equipment can't be edited in place. To change a telescope or sensor, save it
-again under the same name with the new values. Astryx asks before replacing
+Click **Edit** on a saved item to put its values in the form above, change
+them, and save it again under the same name. Astryx asks before replacing
 the old entry; capitals and spaces don't make it a different name.
 
 Imaging Log sessions refer to equipment by name. If a session used the
@@ -168,8 +199,8 @@ telescope or sensor, the session shows the new values after you replace it,
 and Astryx says so when it asks. To keep the old values for past sessions,
 save the changed setup under a new name instead.
 
-A filter can't be added twice under the same name. Click **Delete** to remove
-an item. Equipment mentioned in an Imaging Log session can't be deleted.
+Click **Delete** to remove an item. Equipment mentioned in an Imaging Log
+session can't be deleted.
 
 ::: note
 Only the Viewfinder, the dust mote calculator in Utilities, and the Imaging

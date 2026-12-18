@@ -869,6 +869,8 @@ const UIManager = {
         if (saveSensorBtn) saveSensorBtn.addEventListener('click', () => this.handleSaveSensor());
         if (saveFilterBtn) saveFilterBtn.addEventListener('click', () => this.handleSaveFilter());
 
+        EquipmentForm.initFilterForm();
+
         // Switch to requested tab and refresh all lists
         this._switchEquipmentTab(activeTab);
         this.refreshTelescopeList();
@@ -2177,17 +2179,73 @@ const UIManager = {
                             Multiplier: ${tel.multiplier}x
                         </div>
                     </div>
-                    <button class="btn-sm btn-danger" data-action="delete-telescope" data-name="${HtmlUtils.escapeHtml(name)}">Delete</button>
+                    ${this._equipmentCardActions('telescope', name)}
                 </div>
             `;
         }).join('');
 
-        listDiv.querySelectorAll('[data-action="delete-telescope"]').forEach(btn => {
-            btn.addEventListener('click', () => this.deleteTelescope(btn.dataset.name));
-        });
+        this._wireEquipmentCardActions(listDiv, 'telescope', name => this.editTelescope(name), name => this.deleteTelescope(name));
 
         const mb = document.getElementById('modal-body');
         if (mb) mb.scrollTop = 0;
+    },
+
+    /** A card's Edit and Delete buttons (Issue #504) */
+    _equipmentCardActions(field, name) {
+        const escaped = HtmlUtils.escapeHtml(name);
+        return `
+            <div class="equipment-card-actions">
+                <button class="btn-sm btn-secondary" data-action="edit-${field}" data-name="${escaped}">Edit</button>
+                <button class="btn-sm btn-danger" data-action="delete-${field}" data-name="${escaped}">Delete</button>
+            </div>`;
+    },
+
+    _wireEquipmentCardActions(listDiv, field, edit, remove) {
+        listDiv.querySelectorAll(`[data-action="edit-${field}"]`).forEach(btn => {
+            btn.addEventListener('click', () => edit(btn.dataset.name));
+        });
+        listDiv.querySelectorAll(`[data-action="delete-${field}"]`).forEach(btn => {
+            btn.addEventListener('click', () => remove(btn.dataset.name));
+        });
+    },
+
+    /**
+     * Edit puts a saved item's values in the form above its list, to change
+     * and save again under its name (Issue #504)
+     */
+    _showEquipmentForm(nameInputId) {
+        const mb = document.getElementById('modal-body');
+        if (mb) mb.scrollTop = 0;
+        document.getElementById(nameInputId)?.focus();
+    },
+
+    editTelescope(name) {
+        const tel = DataManager.getTelescopes()[name];
+        if (!tel) return;
+        document.getElementById('telescope-name').value = name;
+        document.getElementById('telescope-focal-length').value = tel.focalLength;
+        document.getElementById('telescope-aperture').value = tel.aperture;
+        document.getElementById('telescope-multiplier').value = tel.multiplier;
+        this._showEquipmentForm('telescope-name');
+    },
+
+    editSensor(name) {
+        const sensor = DataManager.getSensor(name);
+        if (!sensor) return;
+        document.getElementById('sensor-name').value = name;
+        document.getElementById('sensor-resolution-x').value = sensor.resolutionX;
+        document.getElementById('sensor-resolution-y').value = sensor.resolutionY;
+        document.getElementById('sensor-pixel-size-x').value = sensor.pixelSizeX;
+        document.getElementById('sensor-pixel-size-y').value = sensor.pixelSizeY;
+        EquipmentForm.fillSensorDetails(sensor);
+        this._showEquipmentForm('sensor-name');
+    },
+
+    editFilter(name) {
+        const filter = DataManager.getFilters()[name];
+        if (!filter) return;
+        EquipmentForm.fillFilterForm(name, filter);
+        this._showEquipmentForm('filter-name');
     },
 
     /**
@@ -2196,7 +2254,7 @@ const UIManager = {
      * values afterwards (Issue #326).
      */
     async confirmReplaceEquipment(field, name) {
-        const kind = field === 'telescope' ? 'Telescope' : 'Sensor';
+        const kind = { telescope: 'Telescope', sensor: 'Sensor', filter: 'Filter' }[field];
         let message = `${kind} "${name}" already exists. Replace it with these values?`;
         if (await ImagingLogManager.isEquipmentInUse(field, name)) {
             message += ` Imaging Log sessions that used "${name}" will show the new values too, since sessions refer to equipment by name. To keep the old values for those sessions, save these under a new name instead.`;
@@ -2296,16 +2354,14 @@ const UIManager = {
                         <strong class="equipment-card-name">${HtmlUtils.escapeHtml(name)}</strong>
                         <div class="saved-item-details equipment-card-details">
                             Resolution: ${sensor.resolutionX} × ${sensor.resolutionY} pixels<br>
-                            Pixel Size: ${sensor.pixelSizeX} × ${sensor.pixelSizeY} µm
+                            Pixel Size: ${sensor.pixelSizeX} × ${sensor.pixelSizeY} µm${EquipmentForm.describeSensor(sensor).map(line => `<br>${line}`).join('')}
                         </div>
                     </div>
-                    <button class="btn-sm btn-danger" data-action="delete-sensor" data-name="${HtmlUtils.escapeHtml(name)}">Delete</button>
+                    ${this._equipmentCardActions('sensor', name)}
                 </div>
             `;
         }).join('');
-        listDiv.querySelectorAll('[data-action="delete-sensor"]').forEach(btn => {
-            btn.addEventListener('click', () => this.deleteSensor(btn.dataset.name));
-        });
+        this._wireEquipmentCardActions(listDiv, 'sensor', name => this.editSensor(name), name => this.deleteSensor(name));
         const mb = document.getElementById('modal-body');
         if (mb) mb.scrollTop = 0;
     },
@@ -2342,7 +2398,8 @@ const UIManager = {
             resolutionX,
             resolutionY,
             pixelSizeX,
-            pixelSizeY
+            pixelSizeY,
+            ...EquipmentForm.readSensorDetails()
         });
 
         this.showToast(`Sensor "${name}" saved successfully`, 'success');
@@ -2354,6 +2411,7 @@ const UIManager = {
         document.getElementById('sensor-resolution-y').value = '';
         document.getElementById('sensor-pixel-size-x').value = '';
         document.getElementById('sensor-pixel-size-y').value = '';
+        EquipmentForm.fillSensorDetails({});
 
         // Refresh list
         this.refreshSensorList();
@@ -2400,16 +2458,18 @@ const UIManager = {
             return;
         }
         listDiv.innerHTML = filterNames.map(name => {
+            const details = EquipmentForm.describeFilter(filters[name]);
             return `
                 <div class="info-card saved-item equipment-card">
-                    <strong class="equipment-card-name">${HtmlUtils.escapeHtml(name)}</strong>
-                    <button class="btn-sm btn-danger" data-action="delete-filter" data-name="${HtmlUtils.escapeHtml(name)}">Delete</button>
+                    <div class="equipment-card-info">
+                        <strong class="equipment-card-name">${HtmlUtils.escapeHtml(name)}</strong>
+                        ${details.length > 0 ? `<div class="saved-item-details equipment-card-details">${details.join('<br>')}</div>` : ''}
+                    </div>
+                    ${this._equipmentCardActions('filter', name)}
                 </div>
             `;
         }).join('');
-        listDiv.querySelectorAll('[data-action="delete-filter"]').forEach(btn => {
-            btn.addEventListener('click', () => this.deleteFilter(btn.dataset.name));
-        });
+        this._wireEquipmentCardActions(listDiv, 'filter', name => this.editFilter(name), name => this.deleteFilter(name));
         const mb = document.getElementById('modal-body');
         if (mb) mb.scrollTop = 0;
     },
@@ -2418,26 +2478,32 @@ const UIManager = {
      * Handle save filter
      */
     async handleSaveFilter(modalBody) {
-        const name = document.getElementById('filter-name')?.value.trim();
+        let name = document.getElementById('filter-name')?.value.trim();
 
         if (!name) {
             this.showToast('Please enter a filter name', 'error');
             return;
         }
 
-        // Issue #326
-        const existing = DataManager.existingName(DataManager.getFilters(), name);
-        if (existing !== undefined) {
-            this.showToast(`Filter "${existing}" already exists`, 'error');
+        const { details, error } = EquipmentForm.readFilterDetails();
+        if (error) {
+            this.showToast(error, 'error');
             return;
         }
 
-        await DataManager.saveFilter(name);
+        // Saving under an existing name replaces that filter's details, once
+        // confirmed, and keeps its stored spelling (Issues #326, #504)
+        const existing = DataManager.existingName(DataManager.getFilters(), name);
+        if (existing !== undefined) {
+            if (!await this.confirmReplaceEquipment('filter', existing)) return;
+            name = existing;
+        }
+
+        await DataManager.saveFilter(name, details);
         this.showToast(`Filter "${name}" saved successfully`, 'success');
         this.markDataChanged();
 
-        // Clear form
-        document.getElementById('filter-name').value = '';
+        EquipmentForm.clearFilterForm();
 
         // Refresh list
         this.refreshFilterList();

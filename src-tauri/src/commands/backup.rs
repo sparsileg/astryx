@@ -302,9 +302,13 @@ pub(crate) mod sql {
             )?;
         }
         if let Some(records) = &restore.filters {
-            replace(&tx, "Filters", &["filters"], records, |conn, filter| {
-                filters::sql::save_filter(conn, filter["name"].as_str().ok_or("missing name")?)
-            })?;
+            replace(
+                &tx,
+                "Filters",
+                &["filters"],
+                records,
+                filters::sql::save_filter,
+            )?;
         }
         if let Some(records) = &restore.pinned_targets {
             replace(

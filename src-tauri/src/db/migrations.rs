@@ -13,6 +13,7 @@ const MIGRATIONS: &[Migration] = &[
     migrate_v2, // version 1 → 2: location time zones
     migrate_v3, // version 2 → 3: target position angles (Issue #467)
     migrate_v4, // version 3 → 4: target twin groups (Issue #477)
+    migrate_v5, // version 4 → 5: filter and sensor details for SPCC (Issue #504)
 ];
 
 pub const CURRENT_SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;
@@ -88,6 +89,14 @@ fn migrate_v3(conn: &Connection) -> Result<()> {
 
 fn migrate_v4(conn: &Connection) -> Result<()> {
     conn.execute_batch(schema::ADD_TARGETS_OBJECT_GROUP)
+}
+
+fn migrate_v5(conn: &Connection) -> Result<()> {
+    conn.execute_batch(&format!(
+        "{}{}",
+        schema::ADD_FILTERS_DETAILS,
+        schema::ADD_SENSORS_DETAILS
+    ))
 }
 
 #[cfg(test)]
@@ -205,6 +214,32 @@ mod tests {
             })
             .unwrap();
         assert_eq!((pos_angle, group), (Some(35.0), None));
+    }
+
+    #[test]
+    fn v5_keeps_existing_filters_and_sensors_without_details() {
+        let conn = Connection::open_in_memory().unwrap();
+        apply(&conn, &[migrate_v1, migrate_v2, migrate_v3, migrate_v4]).unwrap();
+        conn.execute("INSERT INTO filters (name) VALUES ('L-eXtreme')", [])
+            .unwrap();
+        conn.execute(
+            "INSERT INTO sensors VALUES ('ASI533MC Pro', 3008, 3008, 3.76, 3.76)",
+            [],
+        )
+        .unwrap();
+        run_migrations(&conn).unwrap();
+        let (filter, kind): (String, Option<String>) = conn
+            .query_row("SELECT name, kind FROM filters", [], |row| {
+                Ok((row.get(0)?, row.get(1)?))
+            })
+            .unwrap();
+        assert_eq!((filter.as_str(), kind), ("L-eXtreme", None));
+        let (width, qe_curve): (i64, Option<String>) = conn
+            .query_row("SELECT resolution_x, qe_curve FROM sensors", [], |row| {
+                Ok((row.get(0)?, row.get(1)?))
+            })
+            .unwrap();
+        assert_eq!((width, qe_curve), (3008, None));
     }
 
     #[test]

@@ -422,3 +422,31 @@
 .equipment-panel[hidden] {
     display: none;
 }
+
+/* A saved item's Edit and Delete (Issue #504) */
+.equipment-card-actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+/* The sensor's optional PixInsight fields (Issue #504) */
+.equipment-subheading {
+    margin: 0.5rem 0 1rem;
+    width: fit-content;
+}
+
+/* A filter's bands: line, center, bandwidth, Remove (Issue #504) */
+.filter-band-row {
+    display: grid;
+    grid-template-columns: minmax(8rem, 1fr) 1fr 1fr auto;
+    gap: 0.5rem;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+#filter-bands-group[hidden],
+#filter-spcc-curve-group[hidden],
+#filter-add-band-btn[hidden],
+.filter-band-remove[hidden] {
+    display: none;
+}

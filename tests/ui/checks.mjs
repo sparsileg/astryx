@@ -432,17 +432,50 @@ const CHECKS = [
         },
     },
     {
-        issue: 326, name: 'Equipment: a filter name that exists (any case) is refused',
+        issue: 504, name: 'Equipment: a filter saved again (any case) asks, then keeps its spelling and takes the new details',
         run: async page => {
             await openEquipmentTab(page, 'filters');
             await page.fill('#filter-name', 'Test Luminance');
             await page.click('#equipment-save-filter-btn');
             await toast(page, 'success', 'Test Luminance');
+            page.answers.push(true);
             await page.fill('#filter-name', 'test LUMINANCE');
+            await page.click('#filter-kind-dropdown-trigger');
+            await page.click('#filter-kind-dropdown-menu [data-value="broadband"]');
             await page.click('#equipment-save-filter-btn');
-            await toast(page, 'error', 'Filter "Test Luminance" already exists');
+            await page.waitForTimeout(SETTLE_MS);
+            assert.match(page.dialogs.at(-1), /^Filter "Test Luminance" already exists\. Replace it with these values\?$/);
             await reload(page);
-            assert.deepStrictEqual(Object.keys(await page.evaluate(() => DataManager.getFilters())), ['Test Luminance']);
+            assert.deepStrictEqual(await page.evaluate(() => DataManager.getFilters()), { 'Test Luminance': { kind: 'broadband' } });
+        },
+    },
+    {
+        issue: 504, name: 'Equipment: a multi-band filter keeps its bands, and Edit puts them back in the form',
+        run: async page => {
+            await openEquipmentTab(page, 'filters');
+            await page.fill('#filter-name', 'Duo-Band');
+            await page.click('#filter-kind-dropdown-trigger');
+            await page.click('#filter-kind-dropdown-menu [data-value="multiband"]');
+            const rows = page.locator('#filter-bands-list .filter-band-row');
+            assert.strictEqual(await rows.count(), 2, 'two empty bands to start');
+            for (const [i, line, fwhm] of [[0, 'Ha', '15'], [1, 'OIII', '35']]) {
+                await rows.nth(i).locator('.astryx-dropdown-trigger').click();
+                await rows.nth(i).locator(`[data-value="${line}"]`).click();
+                await rows.nth(i).locator('.filter-band-fwhm').fill(fwhm);
+            }
+            await page.click('#equipment-save-filter-btn');
+            await toast(page, 'success', 'Duo-Band');
+            await reload(page);
+            assert.deepStrictEqual(await page.evaluate(() => DataManager.getFilters()), {
+                'Duo-Band': { kind: 'multiband', bands: [
+                    { line: 'Ha', wavelengthNm: 656.3, fwhmNm: 15 },
+                    { line: 'OIII', wavelengthNm: 500.7, fwhmNm: 35 },
+                ] },
+            });
+            await openEquipmentTab(page, 'filters');
+            await page.click('[data-action="edit-filter"][data-name="Duo-Band"]');
+            assert.strictEqual(await page.inputValue('#filter-name'), 'Duo-Band');
+            assert.strictEqual(await page.locator('#filter-bands-list .filter-band-wavelength').nth(1).inputValue(), '500.7');
         },
     },
     {

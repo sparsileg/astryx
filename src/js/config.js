@@ -352,6 +352,26 @@ const APP_CONFIG = {
     LOG_CLOCK_CHANGE_TOLERANCE_S: 60, // a log time stepping back an hour, give or take this, is a fall-back (Issue #397)
     HALF_YEAR_MS: 182.5 * 24 * 3600 * 1000, // a zone's standard offset is the smaller of now and half a year on (Issue #366)
 
+    // What a filter passes, for PixInsight's SPCC and SPFC (Issue #504).
+    // A narrowband filter has one band, a multi-band filter two or more.
+    FILTER_KINDS: [
+        { id: 'none', label: 'None (no filter)' },
+        { id: 'broadband', label: 'Broadband' },
+        { id: 'narrowband', label: 'Narrowband' },
+        { id: 'multiband', label: 'Multi-band' },
+    ],
+    // Emission lines a band can pass, with their rest wavelengths in nm.
+    // [S II] is a doublet (671.6 and 673.1 nm); its filters centre between
+    // the two. 'other' has no wavelength: it is typed in.
+    EMISSION_LINES: [
+        { id: 'Ha', label: 'Hα', wavelengthNm: 656.3 },
+        { id: 'Hb', label: 'Hβ', wavelengthNm: 486.1 },
+        { id: 'OIII', label: '[O III]', wavelengthNm: 500.7 },
+        { id: 'SII', label: '[S II]', wavelengthNm: 672.4 },
+        { id: 'NII', label: '[N II]', wavelengthNm: 658.4 },
+        { id: 'other', label: 'Other', wavelengthNm: null },
+    ],
+
     // IndexedDB store names
     STORES: {
         SETTINGS: 'settings',

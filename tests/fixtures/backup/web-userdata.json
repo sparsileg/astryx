@@ -36,10 +36,20 @@
     { "name": "C8 reduced", "focalLength": 2032, "aperture": 203, "multiplier": 0.63 }
   ],
   "sensors": [
-    { "name": "ASI2600MM", "resolutionX": 6248, "resolutionY": 4176, "pixelSizeX": 3.76, "pixelSizeY": 3.76 }
+    { "name": "ASI2600MM", "resolutionX": 6248, "resolutionY": 4176, "pixelSizeX": 3.76, "pixelSizeY": 3.76 },
+    {
+      "name": "ASI533MC Pro", "resolutionX": 3008, "resolutionY": 3008, "pixelSizeX": 3.76, "pixelSizeY": 3.76,
+      "fitsCameraName": "ZWO ASI533MC Pro", "qeCurve": "Sony IMX411/455/461/533/571",
+      "colorFilterCurveR": "Sony Color Sensor R", "colorFilterCurveG": "Sony Color Sensor G", "colorFilterCurveB": "Sony Color Sensor B"
+    }
   ],
   "filters": [
-    { "name": "L" }, { "name": "Ha 3nm" }
+    { "name": "L" }, { "name": "Ha 3nm" },
+    {
+      "name": "Duo-Band", "kind": "multiband", "maker": "ZWO", "model": "Duo-Band",
+      "bands": [{ "line": "Ha", "wavelengthNm": 656.3, "fwhmNm": 15 }, { "line": "OIII", "wavelengthNm": 500.7, "fwhmNm": 35 }]
+    },
+    { "name": "UV/IR Cut", "kind": "broadband", "spccCurve": "Astronomik L-2" }
   ],
   "pinnedTargets": [
     { "name": "M 31", "ra": 0.7123, "dec": 41.269, "common": "Andromeda Galaxy" },

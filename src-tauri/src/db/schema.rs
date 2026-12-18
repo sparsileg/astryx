@@ -101,6 +101,27 @@ ALTER TABLE targets ADD COLUMN pos_angle REAL;";
 pub const ADD_TARGETS_OBJECT_GROUP: &str = "
 ALTER TABLE targets ADD COLUMN object_group TEXT;";
 
+// What a filter passes, for PixInsight's SPCC and SPFC (Issue #504): its
+// kind (none, broadband, narrowband, multiband), its bands as a JSON array
+// of {line, wavelengthNm, fwhmNm}, the name of its curve in SPCC's filter
+// database, and its maker and model. All NULL for a filter that has none.
+pub const ADD_FILTERS_DETAILS: &str = "
+ALTER TABLE filters ADD COLUMN kind TEXT;
+ALTER TABLE filters ADD COLUMN bands TEXT;
+ALTER TABLE filters ADD COLUMN spcc_curve TEXT;
+ALTER TABLE filters ADD COLUMN maker TEXT;
+ALTER TABLE filters ADD COLUMN model TEXT;";
+
+// A sensor's FITS camera name (the INSTRUME its frames carry), its QE
+// curve in SPCC's list, and its colour sensor's R, G and B curves in
+// SPCC's filter list (Issue #504). NULL when not given.
+pub const ADD_SENSORS_DETAILS: &str = "
+ALTER TABLE sensors ADD COLUMN fits_camera_name TEXT;
+ALTER TABLE sensors ADD COLUMN qe_curve TEXT;
+ALTER TABLE sensors ADD COLUMN color_filter_curve_r TEXT;
+ALTER TABLE sensors ADD COLUMN color_filter_curve_g TEXT;
+ALTER TABLE sensors ADD COLUMN color_filter_curve_b TEXT;";
+
 pub const CREATE_TARGETS_IDX_CATALOGUE: &str = "
 CREATE INDEX IF NOT EXISTS idx_targets_catalogue ON targets(catalogue);";
 

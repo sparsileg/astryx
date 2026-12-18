@@ -311,7 +311,7 @@ const DBManagerTauri = {
         },
 
         async put(data) {
-            await invoke('save_filter', { name: data.name });
+            await invoke('save_filter', { filter: data });
             return data.name;
         },
 
@@ -328,7 +328,7 @@ const DBManagerTauri = {
 
         async putBulk(items) {
             for (const item of items) {
-                await invoke('save_filter', { name: item.name });
+                await invoke('save_filter', { filter: item });
             }
         },
     },
