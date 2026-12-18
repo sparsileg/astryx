@@ -1,9 +1,9 @@
 {
     "format": 3,
-    "filename": "astryx-targets-1797554955.csv",
-    "version": 1797554955,
-    "count": 15394,
-    "generated": "2026-12-18 00:49:15 UTC",
+    "filename": "astryx-targets-1797557615.csv",
+    "version": 1797557615,
+    "count": 15412,
+    "generated": "2026-12-18 01:33:36 UTC",
     "catalogues": [
         {
             "name": "Messier",
@@ -109,7 +109,7 @@
                 "RCW"
             ],
             "rank": null,
-            "count": 49
+            "count": 67
         },
         {
             "name": "Minor Planet",
@@ -147,6 +147,7 @@
         "simbad_ldn": "SIMBAD 2026-12-11",
         "lbn": "VizieR 2026-12-06",
         "simbad_lbn_positions": "SIMBAD 2026-12-12",
-        "simbad_lbn_names": "SIMBAD 2026-12-12"
+        "simbad_lbn_names": "SIMBAD 2026-12-12",
+        "hash_pn": "export 2026-12-17"
     }
 }
