@@ -64,6 +64,19 @@ Builds, installers, and the GitHub Actions release workflow:
   - `backup-manager.js` → `BackupManagerWeb` or `BackupManagerTauri`.
   - Both sides of each pair expose the same interface. A data change touches
     both, plus the Rust command and the schema.
+- **Web is a preview; new data-heavy work is desktop-only** (decided
+  2026-12-18, #509). Browser storage can be cleared, so the web app keeps
+  the features it has (with bug fixes) but stops growing:
+  - Features that build up history (stored forecasts, per-sub results,
+    new learned values, new Imaging Log stores) are built for the desktop
+    only: SQLite and Rust, no IndexedDB store. The web shows a short
+    "desktop app" note in their place, and its restore skips their data
+    without an error.
+  - Planning features with no new stored data may still go to both.
+  - Each desktop-only feature adds a line to the web's "Web Preview" list
+    (#509) and to Getting Started's "Web or desktop" section.
+  - Keep one shared frontend: gate a feature on the platform, never fork
+    a view.
 - **Targets are held in memory** (all ~14K). That's deliberate; keep it.
 - **User Guide** source is `guide/` (chapters in `guide/chapters/`, in the
   order `guide/chapters.txt` gives; screenshots in `src/help/images/`). The app
