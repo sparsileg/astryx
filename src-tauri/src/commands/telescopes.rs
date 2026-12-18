@@ -29,22 +29,37 @@ pub fn delete_telescope(name: String, state: State<Arc<AstryxState>>) -> Result<
 
 pub(crate) mod sql {
     use rusqlite::Connection;
+    use serde_json::{Map, Value};
 
-    pub fn get_all_telescopes(conn: &Connection) -> Result<Vec<serde_json::Value>, String> {
+    /// The optional guide-gear fields, JSON name and column (Issue #506)
+    const TEXT_FIELDS: [(&str, &str); 3] = [
+        ("role", "role"),
+        ("guideScope", "guide_scope"),
+        ("guideCamera", "guide_camera"),
+    ];
+
+    /// A telescope record, with only the optional fields it has (Issue #506)
+    pub fn get_all_telescopes(conn: &Connection) -> Result<Vec<Value>, String> {
         let mut stmt = conn
-            .prepare(
-                "SELECT name, focal_length, aperture, multiplier FROM telescopes ORDER BY name",
-            )
+            .prepare(&format!(
+                "SELECT name, focal_length, aperture, multiplier, {} FROM telescopes ORDER BY name",
+                TEXT_FIELDS.map(|(_, column)| column).join(", ")
+            ))
             .map_err(|e| e.to_string())?;
 
         let rows = stmt
             .query_map([], |row| {
-                Ok(serde_json::json!({
-                    "name":        row.get::<_, String>(0)?,
-                    "focalLength": row.get::<_, f64>(1)?,
-                    "aperture":    row.get::<_, f64>(2)?,
-                    "multiplier":  row.get::<_, f64>(3)?,
-                }))
+                let mut record = Map::new();
+                record.insert("name".into(), Value::String(row.get(0)?));
+                record.insert("focalLength".into(), row.get::<_, f64>(1)?.into());
+                record.insert("aperture".into(), row.get::<_, f64>(2)?.into());
+                record.insert("multiplier".into(), row.get::<_, f64>(3)?.into());
+                for (i, (field, _)) in TEXT_FIELDS.iter().enumerate() {
+                    if let Some(text) = row.get::<_, Option<String>>(i + 4)? {
+                        record.insert((*field).into(), Value::String(text));
+                    }
+                }
+                Ok(Value::Object(record))
             })
             .map_err(|e| e.to_string())?
             .collect::<rusqlite::Result<Vec<_>>>()
@@ -53,14 +68,21 @@ pub(crate) mod sql {
         Ok(rows)
     }
 
-    pub fn save_telescope(conn: &Connection, telescope: &serde_json::Value) -> Result<(), String> {
+    pub fn save_telescope(conn: &Connection, telescope: &Value) -> Result<(), String> {
+        let text = |field: &str| telescope.get(field).and_then(Value::as_str);
         conn.execute(
-            "INSERT INTO telescopes (name, focal_length, aperture, multiplier)
-             VALUES (?1, ?2, ?3, ?4)
-             ON CONFLICT(name) DO UPDATE SET
-                 focal_length = excluded.focal_length,
-                 aperture     = excluded.aperture,
-                 multiplier   = excluded.multiplier",
+            &format!(
+                "INSERT INTO telescopes (name, focal_length, aperture, multiplier, {})
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+                 ON CONFLICT(name) DO UPDATE SET
+                     focal_length = excluded.focal_length,
+                     aperture     = excluded.aperture,
+                     multiplier   = excluded.multiplier, {}",
+                TEXT_FIELDS.map(|(_, column)| column).join(", "),
+                TEXT_FIELDS
+                    .map(|(_, column)| format!("{column} = excluded.{column}"))
+                    .join(", ")
+            ),
             rusqlite::params![
                 telescope["name"].as_str().ok_or("missing name")?,
                 telescope["focalLength"]
@@ -70,6 +92,9 @@ pub(crate) mod sql {
                 telescope["multiplier"]
                     .as_f64()
                     .ok_or("missing multiplier")?,
+                text(TEXT_FIELDS[0].0),
+                text(TEXT_FIELDS[1].0),
+                text(TEXT_FIELDS[2].0),
             ],
         )
         .map(|_| ())
@@ -101,6 +126,40 @@ mod tests {
         let conn = test_conn();
         save_telescope(&conn, &redcat()).unwrap();
         assert_eq!(get_all_telescopes(&conn).unwrap(), vec![redcat()]);
+    }
+
+    fn evostar() -> serde_json::Value {
+        json!({
+            "name": "Evostar 72", "focalLength": 420.0, "aperture": 72.0, "multiplier": 0.85,
+            "guideScope": "Mini Guide 120", "guideCamera": "ASI120MM Mini",
+        })
+    }
+
+    #[test]
+    fn a_telescope_round_trips_its_guide_gear() {
+        let conn = test_conn();
+        let guide_scope = json!({
+            "name": "Mini Guide 120", "focalLength": 120.0, "aperture": 30.0, "multiplier": 1.0,
+            "role": "guide",
+        });
+        save_telescope(&conn, &evostar()).unwrap();
+        save_telescope(&conn, &guide_scope).unwrap();
+        assert_eq!(
+            get_all_telescopes(&conn).unwrap(),
+            vec![evostar(), guide_scope]
+        );
+    }
+
+    #[test]
+    fn saving_without_the_guide_gear_clears_it() {
+        let conn = test_conn();
+        save_telescope(&conn, &evostar()).unwrap();
+        let mut plain = evostar();
+        for field in ["guideScope", "guideCamera"] {
+            plain.as_object_mut().unwrap().remove(field);
+        }
+        save_telescope(&conn, &plain).unwrap();
+        assert_eq!(get_all_telescopes(&conn).unwrap(), vec![plain]);
     }
 
     #[test]

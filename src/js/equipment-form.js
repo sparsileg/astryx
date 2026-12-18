@@ -9,6 +9,11 @@
  * bandwidth (FWHM) in nm; a broadband filter the name of its curve in
  * SPCC's filter database. Curve names are free text, typed as SPCC shows
  * them: Astryx keeps no list of PixInsight's.
+ *
+ * A telescope's or sensor's role (Issue #506): imaging gear, or a guide
+ * scope or guide camera. An imaging telescope names what it guides with:
+ * a guide scope, or an off-axis guider (stored as its own name), and a
+ * guide camera.
  */
 
 const EquipmentForm = {
@@ -29,24 +34,169 @@ const EquipmentForm = {
     ],
 
     NOT_SET_LABEL: 'Not set',
+    OFF_AXIS_LABEL: 'Off-axis guider',
 
     _kind: '', // the picked filter kind; '' when not set
 
+    // The guide gear form's picks (Issue #506): each role '' (imaging) or
+    // 'guide'; the guide scope a guide scope's name, '' when not set;
+    // _offAxis when the telescope guides through an off-axis guider
+    _telescopeRole: '',
+    _sensorRole: '',
+    _guideScope: '',
+    _offAxis: false,
+    _guideCamera: '',
+
+    // ── Roles and guide gear (Issue #506) ───────────────────────────────────
+
+    /** Wire the role, guide scope and guide camera dropdowns */
+    initGuideGearForm() {
+        const roles = [
+            { value: '', label: 'Imaging' },
+            { value: APP_CONFIG.EQUIPMENT_ROLE_GUIDE, label: 'Guide' },
+        ];
+        ['telescope', 'sensor'].forEach(field => {
+            const dropdown = document.getElementById(`${field}-role-dropdown`);
+            if (!dropdown) return;
+            document.getElementById(`${field}-role-menu`).innerHTML = this._menuItems(roles);
+            Dropdown.wire(dropdown, { onSelect: item => this._setRole(field, item.dataset.value) });
+        });
+        const scope = document.getElementById('telescope-guide-scope-dropdown');
+        if (scope) Dropdown.wire(scope, { onSelect: item => this._setGuideScope(item.dataset.value, item.dataset.offAxis === 'true') });
+        const camera = document.getElementById('telescope-guide-camera-dropdown');
+        if (camera) Dropdown.wire(camera, { onSelect: item => this._setGuideCamera(item.dataset.value) });
+        this.fillTelescopeGuideGear({});
+        this._setRole('sensor', '');
+    },
+
+    /**
+     * Refill the guide scope and guide camera menus from the saved guide
+     * gear, keeping the picks that still exist
+     */
+    fillGuideGearMenus() {
+        const scopeMenu = document.getElementById('telescope-guide-scope-menu');
+        const cameraMenu = document.getElementById('telescope-guide-camera-menu');
+        if (!scopeMenu || !cameraMenu) return;
+        const names = items => Object.keys(items).map(name => ({ value: name, label: name }));
+        scopeMenu.innerHTML = this._menuItems([
+            { value: '', label: this.NOT_SET_LABEL },
+            { value: '', label: this.OFF_AXIS_LABEL, offAxis: true },
+            ...names(DataManager.getGuideScopes()),
+        ]);
+        cameraMenu.innerHTML = this._menuItems([
+            { value: '', label: this.NOT_SET_LABEL },
+            ...names(DataManager.getGuideCameras()),
+        ]);
+        if (this._guideScope && !DataManager.getGuideScopes()[this._guideScope]) this._guideScope = '';
+        if (this._guideCamera && !DataManager.getGuideCameras()[this._guideCamera]) this._guideCamera = '';
+        this._setGuideScope(this._guideScope, this._offAxis);
+        this._setGuideCamera(this._guideCamera);
+    },
+
+    /** The telescope form's role and guide gear, as record fields */
+    readTelescopeGuideGear(name) {
+        if (this._telescopeRole) return { role: this._telescopeRole };
+        const gear = {};
+        const guideScope = this._offAxis ? name : this._guideScope;
+        if (guideScope) gear.guideScope = guideScope;
+        if (this._guideCamera) gear.guideCamera = this._guideCamera;
+        return gear;
+    },
+
+    /** Fill the telescope form's role and guide gear ({} clears them) */
+    fillTelescopeGuideGear(telescope, name = '') {
+        this._offAxis = !!name && telescope.guideScope === name;
+        this._guideScope = this._offAxis ? '' : (telescope.guideScope ?? '');
+        this._guideCamera = telescope.guideCamera ?? '';
+        this._setRole('telescope', telescope.role ?? '');
+        this.fillGuideGearMenus();
+    },
+
+    /** The role picked on the telescope or sensor form ('' for imaging) */
+    pickedRole(field) {
+        return field === 'telescope' ? this._telescopeRole : this._sensorRole;
+    },
+
+    /**
+     * A telescope's role and guide gear as card detail lines (escaped
+     * HTML): a guide scope says so; an imaging telescope names what it
+     * guides with and, with both known, the guide scale at Bin1 and Bin2
+     */
+    describeTelescope(name, telescope) {
+        if (DataManager.isGuideGear(telescope)) return ['Guide scope'];
+        const rig = DataManager.guideRig(name);
+        if (!rig) return [];
+        const lines = [];
+        const through = rig.offAxis ? this.OFF_AXIS_LABEL : rig.scopeName;
+        const guide = [through, rig.cameraName].filter(Boolean).map(text => HtmlUtils.escapeHtml(text)).join(' with ');
+        lines.push(`Guides: ${guide}`);
+        if (rig.scaleArcsec != null) {
+            const bins = APP_CONFIG.GUIDE_BINNINGS.map(bin => `${(rig.scaleArcsec * bin).toFixed(2)}"/px at Bin${bin}`);
+            lines.push(`Guide scale: ${bins.join(', ')}`);
+        }
+        return lines;
+    },
+
+    _setRole(field, role) {
+        if (field === 'telescope') this._telescopeRole = role;
+        else this._sensorRole = role;
+        const label = document.getElementById(`${field}-role-label`);
+        const item = [...document.querySelectorAll(`#${field}-role-menu .astryx-dropdown-item`)].find(i => i.dataset.value === role);
+        if (label) label.textContent = item?.textContent ?? '';
+        this._markSelected(`${field}-role-menu`, i => i === item);
+        // A guide scope guides; it names no guide gear of its own
+        const group = document.getElementById('telescope-guide-gear-group');
+        if (field === 'telescope' && group) group.hidden = !!role;
+    },
+
+    _setGuideScope(name, offAxis) {
+        this._guideScope = offAxis ? '' : name;
+        this._offAxis = offAxis;
+        const label = document.getElementById('telescope-guide-scope-label');
+        if (label) label.textContent = offAxis ? this.OFF_AXIS_LABEL : (name || this.NOT_SET_LABEL);
+        this._markSelected('telescope-guide-scope-menu', i => (i.dataset.offAxis === 'true') === offAxis && i.dataset.value === this._guideScope);
+    },
+
+    _setGuideCamera(name) {
+        this._guideCamera = name;
+        const label = document.getElementById('telescope-guide-camera-label');
+        if (label) label.textContent = name || this.NOT_SET_LABEL;
+        this._markSelected('telescope-guide-camera-menu', i => i.dataset.value === name);
+    },
+
+    _markSelected(menuId, isPicked) {
+        document.querySelectorAll(`#${menuId} .astryx-dropdown-item`).forEach(i => i.classList.toggle('selected', isPicked(i)));
+    },
+
+    /** Dropdown items ({value, label, offAxis}) as escaped HTML */
+    _menuItems(items) {
+        return items.map(({ value, label, offAxis }) =>
+            `<div class="astryx-dropdown-item" data-value="${HtmlUtils.escapeHtml(value)}"${offAxis ? ' data-off-axis="true"' : ''}>${HtmlUtils.escapeHtml(label)}</div>`
+        ).join('');
+    },
+
     // ── Sensors ──────────────────────────────────────────────────────────────
 
-    /** The optional sensor fields the form has, trimmed; blanks left out */
+    /**
+     * The optional sensor fields the form has, trimmed, and its role
+     * (Issue #506); blanks left out
+     */
     readSensorDetails() {
-        return this._readText(this.SENSOR_FIELDS);
+        const details = this._readText(this.SENSOR_FIELDS);
+        if (this._sensorRole) details.role = this._sensorRole;
+        return details;
     },
 
     /** Fill the optional sensor fields from a sensor record ({} clears them) */
     fillSensorDetails(sensor) {
         this._fillText(this.SENSOR_FIELDS, sensor);
+        this._setRole('sensor', sensor.role ?? '');
     },
 
     /** A sensor's optional fields as card detail lines (escaped HTML) */
     describeSensor(sensor) {
         const lines = [];
+        if (DataManager.isGuideGear(sensor)) lines.push('Guide camera');
         if (sensor.fitsCameraName) lines.push(`FITS camera: ${HtmlUtils.escapeHtml(sensor.fitsCameraName)}`);
         if (sensor.qeCurve) lines.push(`QE curve: ${HtmlUtils.escapeHtml(sensor.qeCurve)}`);
         const curves = [sensor.colorFilterCurveR, sensor.colorFilterCurveG, sensor.colorFilterCurveB].filter(Boolean);

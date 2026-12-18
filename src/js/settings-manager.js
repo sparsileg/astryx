@@ -478,6 +478,18 @@ const SettingsManager = {
         await this.saveSettings();
     },
 
+    // The Utilities Guide Settings tool's choices (Issue #507): { telescope,
+    // sensor, offAxis, guideScope, guideCamera, binning, guideRate, mount }, each
+    // missing until chosen
+    getGuideSettingsChoices() {
+        return this.settings.guideSettingsChoices ?? {};
+    },
+
+    async setGuideSettingsChoices(choices) {
+        this.settings.guideSettingsChoices = { ...this.getGuideSettingsChoices(), ...choices };
+        await this.saveSettings();
+    },
+
     getSeqPlanExposure(targetName) {
         return this.settings.seqPlanExposures[targetName] ?? APP_CONFIG.SEQ_PLAN_DEFAULT_EXPOSURE_S;
     },
@@ -601,6 +613,32 @@ const SettingsManager = {
         await this.saveSettings();
     },
 
+    // Each learned night's calibration on a guide rig, { start, camera,
+    // focalLengthMm, binning, pixelScale, kMs }, by the Session Log's
+    // start: the night's median RA steps at Dec 0 × the step, which only
+    // the guide rate, the guide scale or the mount changes (Issue #508).
+    // A night learned again replaces its figure
+    getLearnedCalibration() {
+        return this.settings.learnedCalibration ?? [];
+    },
+
+    async addLearnedCalibration(night) {
+        this.settings.learnedCalibration = [...this.getLearnedCalibration().filter(n => n.start !== night.start), night];
+        await this.saveSettings();
+    },
+
+    // Forgets one guide rig's learned calibrations, or with no rig every
+    // rig's (Issue #508)
+    async removeLearnedCalibration(rig = null) {
+        if (rig) {
+            this.settings.learnedCalibration = this.getLearnedCalibration()
+                .filter(n => !LogAnalysisManager.sameGuideRig(n, rig));
+        } else {
+            delete this.settings.learnedCalibration;
+        }
+        await this.saveSettings();
+    },
+
     // Forgets the learned guiding nights, from Log Analysis' Learned from
     // your nights (Issue #466)
     async removeLearnedGuideRms() {
@@ -646,6 +684,7 @@ const SettingsManager = {
         delete this.settings.learnedNights;
         delete this.settings.learnedGuideRms;
         delete this.settings.learnedAfDuration;
+        delete this.settings.learnedCalibration;
         this._deleteLearnedBefore295();
         await this.saveSettings();
     },

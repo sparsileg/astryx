@@ -132,11 +132,21 @@ The Manage Equipment dialog, Telescopes tab, with one saved telescope.
 | Field | What to enter |
 |:-----|:---------------|
 | Telescope Name | A name you'll recognize. |
+| Role | **Imaging** for a telescope that takes your subs, **Guide** for a guide scope. |
 | Focal Length | The telescope's native focal length, in millimeters. |
 | Aperture | In millimeters. |
 | Reducer/Barlow Multiplier | 1.0 with nothing in the light path. 0.8 for a 0.8× reducer, 2.0 for a 2× Barlow. |
 
-Click **Save Telescope**.
+An imaging telescope can also say what it guides with. Both are optional:
+
+| Field | What to pick |
+|:-----|:---------------|
+| Guide Scope | A telescope saved with the Guide role, or **Off-axis guider** when the guide camera looks through this telescope. |
+| Guide Camera | A sensor saved with the Guide role. |
+
+Click **Save Telescope**. With both set, its card shows the guide scale, the
+sky each guide-camera pixel sees, at Bin1 and Bin2. The [Guide Settings
+tool](utilities.md#guide-settings) in Utilities starts from it.
 
 ::: tip
 Some nights the reducer goes on, some nights it stays in the box. If you
@@ -149,7 +159,7 @@ at 0.79. Then you can pick the configuration you'll actually use.
 
 Enter a name, the sensor's resolution in pixels (X across, Y down), and its
 pixel size in microns. The camera maker's specification sheet has all four
-numbers. Click **Save Sensor**.
+numbers. Set **Role** to **Guide** for a guide camera. Click **Save Sensor**.
 
 The fields under **For PixInsight** are optional. They record what
 PixInsight's SpectrophotometricColorCalibration (SPCC) and
@@ -200,12 +210,18 @@ and Astryx says so when it asks. To keep the old values for past sessions,
 save the changed setup under a new name instead.
 
 Click **Delete** to remove an item. Equipment mentioned in an Imaging Log
-session can't be deleted.
+session can't be deleted, nor can a guide scope or guide camera that an
+imaging telescope names.
+
+Guide gear stays out of the lists where you pick an imaging telescope or
+sensor: the Viewfinder, the Imaging Log and the dust mote calculator. A
+guide scope or camera that an imaging telescope names keeps the Guide role,
+and equipment an Imaging Log session used keeps the Imaging role.
 
 ### Exporting filters and sensors
 
 **Export Filters and Sensors**, at the right of the tabs, saves all
-your filters and sensors, with their details, in one JSON file,
+your filters and imaging sensors, with their details, in one JSON file,
 `astryx-equipment.json`. It's for PixInsight scripts: each filter is
 under its name, so a script can find a frame's filter from its FITS
 `FILTER` keyword, and its sensor from `INSTRUME` and the sensor's FITS
@@ -213,8 +229,8 @@ camera name. On desktop a Save dialog opens in your Downloads folder; on
 the web the file downloads.
 
 ::: note
-Only the Viewfinder, the dust mote calculator in Utilities, and the Imaging
-Log use your equipment. Every other view needs nothing but a location.
+Only the Viewfinder, the tools in Utilities, the Imaging Log and Log
+Analysis use your equipment. Every other view needs nothing but a location.
 :::
 
 ## Settings

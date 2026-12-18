@@ -122,6 +122,18 @@ ALTER TABLE sensors ADD COLUMN color_filter_curve_r TEXT;
 ALTER TABLE sensors ADD COLUMN color_filter_curve_g TEXT;
 ALTER TABLE sensors ADD COLUMN color_filter_curve_b TEXT;";
 
+// Guide gear (Issue #506): a telescope's or sensor's role, 'guide' for a
+// guide scope or guide camera, NULL for imaging; an imaging telescope's
+// guide scope (its own name for an off-axis guider) and guide camera, by
+// name. NULL when not given.
+pub const ADD_TELESCOPES_GUIDE_GEAR: &str = "
+ALTER TABLE telescopes ADD COLUMN role TEXT;
+ALTER TABLE telescopes ADD COLUMN guide_scope TEXT;
+ALTER TABLE telescopes ADD COLUMN guide_camera TEXT;";
+
+pub const ADD_SENSORS_ROLE: &str = "
+ALTER TABLE sensors ADD COLUMN role TEXT;";
+
 pub const CREATE_TARGETS_IDX_CATALOGUE: &str = "
 CREATE INDEX IF NOT EXISTS idx_targets_catalogue ON targets(catalogue);";
 

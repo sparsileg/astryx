@@ -251,15 +251,26 @@ const LogAnalysisView = {
         if (!body) return;
         const summary = LogAnalysisManager.learnedSummary();
         this._learnedRows = LogAnalysisManager.learnedRows(summary);
-        body.innerHTML = this._learnedHtml(this._learnedRows, summary, LogAnalysisManager.learnedTimingRows(summary));
+        this._calibrationRows = LogAnalysisManager.learnedCalibrationRows(summary);
+        body.innerHTML = this._learnedHtml(this._learnedRows, summary, LogAnalysisManager.learnedTimingRows(summary), this._calibrationRows);
     },
 
     // The section's tables: rows are LogAnalysisManager.learnedRows(), whose
     // telescope and sensor names are the user's own, then timingRows,
-    // learnedTimingRows() (Issue #466)
-    _learnedHtml(rows, summary, timingRows) {
+    // learnedTimingRows() (Issue #466), then calibrationRows,
+    // learnedCalibrationRows(), whose camera names are the logs' (Issue #508)
+    _learnedHtml(rows, summary, timingRows, calibrationRows) {
         const esc = HtmlUtils.escapeHtml;
-        const anything = summary.guiding.nights > 0 || summary.rigs.length > 0 || timingRows.some(row => row.nights > 0);
+        const anything = summary.guiding.nights > 0 || summary.rigs.length > 0 || timingRows.some(row => row.nights > 0) || calibrationRows.length > 0;
+        const calibrationTableRows = calibrationRows.map((row, i) => `
+            <tr>
+                <td>${esc(row.label)}</td>
+                <td>${row.nights}</td>
+                <td>${esc(row.step)}</td>
+                <td>${esc(row.newest)}</td>
+                <td class="${row.inUse ? 'log-learned-in-use' : 'log-learned-pending'}">${esc(row.status)}</td>
+                <td><button type="button" class="btn btn-secondary btn-sm" data-learned-reset="calibration-${i}">Reset</button></td>
+            </tr>`).join('');
         const timingTableRows = timingRows.map(row => `
             <tr>
                 <td>${esc(row.label)}</td>
@@ -290,16 +301,25 @@ const LogAnalysisView = {
                 <thead><tr><th>Learned for</th><th>Nights</th><th>Average</th><th>Newest Night</th><th>Status</th><th></th></tr></thead>
                 <tbody>${timingTableRows}</tbody>
             </table>
+            <p class="log-learned-note">Each guide rig's calibration, as the PHD2 log names its guide camera, focal length and binning: the step that takes about ${APP_CONFIG.GUIDE_SETTINGS_ANALYSIS.CAL_TARGET_STEPS} RA steps at Dec 0°, from the median of your ${APP_CONFIG.ASIAIR_LEARNED_WINDOW_NIGHTS} most recent nights, used once there are ${APP_CONFIG.CALIBRATION_LEARNED_MIN_NIGHTS}:</p>
+            ${calibrationRows.length > 0 ? `<table class="session-table log-learned-table">
+                <thead><tr><th>Learned for</th><th>Nights</th><th>Calibration Step</th><th>Newest Night</th><th>Status</th><th></th></tr></thead>
+                <tbody>${calibrationTableRows}</tbody>
+            </table>` : '<p class="log-learned-note">None yet: load a Session Log with its PHD2 Guide Log.</p>'}
             ${anything ? '<div class="log-learned-actions"><button type="button" class="btn btn-secondary btn-sm" data-learned-reset="all">Reset All</button></div>' : ''}`;
     },
 
-    // which: 'all', a timing ('subGapS', 'ditherS'), or a row's index in _learnedRows
+    // which: 'all', a timing ('subGapS', 'ditherS'), 'calibration-' and a
+    // row's index in _calibrationRows (Issue #508), or a row's index in _learnedRows
     async _resetLearned(which) {
         const timing = { subGapS: 'Sub Gap', ditherS: 'Dither Duration' }[which];
-        const row = which === 'all' || timing ? null : this._learnedRows[Number(which)];
+        const calibration = which.startsWith('calibration-') ? this._calibrationRows[Number(which.slice('calibration-'.length))] : null;
+        const row = which === 'all' || timing || calibration ? null : this._learnedRows[Number(which)];
         let message;
         if (which === 'all') {
-            message = 'Forget everything learned: the guiding and autofocus figures, and the Sub Gap and Dither Duration? Log Analysis goes back to the reference rig\'s figures and the Sequence Planner to its defaults until they are learned again.';
+            message = 'Forget everything learned: the guiding, autofocus and calibration figures, and the Sub Gap and Dither Duration? Log Analysis goes back to the reference rig\'s figures and the Sequence Planner to its defaults until they are learned again.';
+        } else if (calibration) {
+            message = `Forget the learned calibrations for ${calibration.label}? Log Analysis judges each night's calibration on its own until it learns them again.`;
         } else if (timing) {
             message = `Forget the learned ${timing}? The Sequence Planner goes back to its default until it is learned again.`;
         } else {
@@ -308,6 +328,7 @@ const LogAnalysisView = {
         if (!await UIManager.confirm(message)) return;
         if (which === 'all') await LogAnalysisManager.forgetLearned();
         else if (timing) await LogAnalysisManager.forgetLearned({ timing: which });
+        else if (calibration) await LogAnalysisManager.forgetLearned({ guideRig: calibration.guideRig });
         else if (row.rig) await LogAnalysisManager.forgetLearned({ rig: row.rig });
         else await LogAnalysisManager.forgetLearned({ guiding: true });
         this._renderLearned();
@@ -334,6 +355,7 @@ const LogAnalysisView = {
         // Deliberate, like updateLearnedValues (Issue #410)
         await LogAnalysisManager.learnGuideRms(fused, context);
         await LogAnalysisManager.learnAfDuration(context);
+        await LogAnalysisManager.learnCalibration(context);
         SessionReportView.render(fused, context);
         if (document.getElementById('log-learned-toggle')?.getAttribute('aria-expanded') === 'true') this._renderLearned();
     },

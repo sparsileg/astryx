@@ -119,6 +119,8 @@ const LogAnalysisManager = {
         // ...and D11's slow-AF median for its telescope and sensor
         const learnedAf = this._learnedAfDuration(start, context.telescopeName, context.sensorName);
         context.afDuration = SessionDetectors.afDurationReference(learnedAf.medianS, learnedAf.nights);
+        // ...and the calibration median for its guide rig (Issue #508)
+        context.learnedCalibration = phd2Parsed ? this._learnedCalibration(start, this.guideRig(phd2Parsed.equipment)) : null;
 
         // Re-detect the guide anomalies against this night's subs, so each
         // one names the subs it affects, and both they and the headline
@@ -158,6 +160,13 @@ const LogAnalysisManager = {
         return { medianPx: SessionFusion._median(nights.map(n => n.rmsPx)), nights: nights.length };
     },
 
+    // The guiding median of the most recent learned nights, for the Guide
+    // Settings tool (Issue #507): { medianPx, nights }, medianPx null until
+    // it's in use
+    usualGuideRms() {
+        return this._learnedGuideRms(null);
+    },
+
     // The median of the most recent learned nights' AF durations on this
     // telescope and sensor, this night left out, once there are enough;
     // none without both (Issue #410)
@@ -168,6 +177,65 @@ const LogAnalysisManager = {
             SettingsManager.getLearnedAfDuration().filter(n => n.telescope === telescope && n.sensor === sensor), start);
         if (nights.length < APP_CONFIG.AF_DURATION_LEARNED_MIN_NIGHTS) return none;
         return { medianS: SessionFusion._median(nights.map(n => n.afS)), nights: nights.length };
+    },
+
+    /**
+     * The guide rig a PHD2 log names (Issue #508): { camera, focalLengthMm,
+     * binning }, null without a camera and focal length. A log with no
+     * binning is at Bin1
+     */
+    guideRig(equipment) {
+        if (!equipment || !equipment.camera || !equipment.focalLength) return null;
+        return { camera: equipment.camera, focalLengthMm: equipment.focalLength, binning: equipment.binning ?? 1 };
+    },
+
+    sameGuideRig(a, b) {
+        return a.camera === b.camera && a.focalLengthMm === b.focalLengthMm && a.binning === b.binning;
+    },
+
+    // The median kMs of the most recent learned calibrations on this guide
+    // rig, this night left out, once there are enough; null without (Issue #508)
+    _learnedCalibration(start, rig) {
+        if (!rig) return null;
+        const nights = this._recentLearned(SettingsManager.getLearnedCalibration().filter(n => this.sameGuideRig(n, rig)), start);
+        if (nights.length < APP_CONFIG.CALIBRATION_LEARNED_MIN_NIGHTS) return null;
+        return { kMs: SessionFusion._median(nights.map(n => n.kMs)), nights: nights.length };
+    },
+
+    /**
+     * The learned calibration median of the guide rig whose guide pixels
+     * see a scale (arcsec, binning included) within
+     * GUIDE_SETTINGS.RIG_SCALE_TOLERANCE of this one, for the Guide
+     * Settings tool (Issue #507): { kMs, nights, rig }, the rig with the
+     * most nights; null with none in use. The scale is what kMs follows,
+     * so a rig matches whatever the log calls its camera
+     */
+    learnedCalibrationForScale(scaleArcsec) {
+        if (!scaleArcsec) return null;
+        const tolerance = APP_CONFIG.GUIDE_SETTINGS.RIG_SCALE_TOLERANCE;
+        const matches = this.learnedSummary().calibrations
+            .filter(r => r.inUse && r.pixelScale && Math.abs(r.pixelScale / scaleArcsec - 1) <= tolerance)
+            .sort((a, b) => b.nights - a.nights);
+        if (matches.length === 0) return null;
+        const best = matches[0];
+        return { kMs: best.kMs, nights: best.recentNights, rig: best };
+    },
+
+    /**
+     * Learns the night's calibration on its guide rig (Issue #508): the
+     * median, over its calibrations normalised to Dec 0, of RA steps ×
+     * the step. A deliberate write by the caller, like learnGuideRms: only
+     * a night whose PHD2 log names its guide camera and focal length,
+     * with a calibration below CAL_NORMALISE_MAX_DEC_DEG, is learned;
+     * loading it again replaces it.
+     */
+    async learnCalibration(context) {
+        const phd2 = context.phd2Parsed;
+        const rig = phd2 ? this.guideRig(phd2.equipment) : null;
+        const start = this._nightStart(context.asiairParsed);
+        const kMs = phd2 ? SessionRecommendations.nightCalibrationK(phd2.calibrations ?? []) : null;
+        if (!rig || !start || kMs === null) return;
+        await SettingsManager.addLearnedCalibration({ start, ...rig, pixelScale: phd2.equipment.pixelScale ?? null, kMs });
     },
 
     /**
@@ -206,7 +274,7 @@ const LogAnalysisManager = {
     /**
      * What Log Analysis has learned from the user's nights, for the Learned
      * from your nights section and `astryx learned` (Issue #466):
-     * { guiding, rigs, reference }. The guiding nights aren't kept per rig
+     * { guiding, rigs, timings, calibrations, reference }. The guiding nights aren't kept per rig
      * (in imaging pixels, one median fits every rig), so guiding is one
      * entry; each rig (Imaging Log telescope + sensor) with AF nights is
      * one more, with the guiding median at its own pixel scale. Medians are
@@ -258,12 +326,35 @@ const LogAnalysisManager = {
             timing('ditherS', 'Dither Duration', SettingsManager.getLearnedDitherDurationS(), APP_CONFIG.DEFAULT_DITHER_DURATION_S),
         ];
 
+        // Each guide rig's calibrations (Issue #508), its newest pixel scale
+        const byGuideRig = new Map();
+        for (const night of SettingsManager.getLearnedCalibration()) {
+            const key = JSON.stringify([night.camera, night.focalLengthMm, night.binning]);
+            if (!byGuideRig.has(key)) byGuideRig.set(key, []);
+            byGuideRig.get(key).push(night);
+        }
+        const calibrations = [...byGuideRig.values()].map(nights => {
+            const recent = this._recentLearned(nights, null);
+            const kMs = SessionFusion._median(recent.map(n => n.kMs));
+            const { camera, focalLengthMm, binning } = nights[0];
+            return {
+                camera, focalLengthMm, binning,
+                pixelScale: recent.find(n => n.pixelScale)?.pixelScale ?? null,
+                ...progress(nights.length, APP_CONFIG.CALIBRATION_LEARNED_MIN_NIGHTS),
+                recentNights: recent.length,
+                kMs,
+                stepMs: SessionRecommendations.calibrationStepFor(kMs),
+                newest: recent[0]?.start ?? null,
+            };
+        }).sort((a, b) => `${a.camera} ${a.focalLengthMm} ${a.binning}`.localeCompare(`${b.camera} ${b.focalLengthMm} ${b.binning}`));
+
         const guidePixelScale = APP_CONFIG.GUIDE_RMS_REFERENCE_PIXEL_SCALE;
         const guideArcsec = APP_CONFIG.GUIDE_RMS_REFERENCE_MEDIAN;
         return {
             guiding,
             rigs,
             timings,
+            calibrations,
             reference: { guideArcsec, guidePixelScale, guidePx: guideArcsec / guidePixelScale, afS: APP_CONFIG.LOG_ANALYSIS.AF_DURATION_TYPICAL_S },
         };
     },
@@ -303,6 +394,25 @@ const LogAnalysisManager = {
         ];
     },
 
+    /**
+     * learnedSummary().calibrations as text rows, for the screen and
+     * `astryx learned` (Issue #508): [{ label, nights, step, newest,
+     * status, inUse, guideRig }]
+     */
+    learnedCalibrationRows(summary) {
+        const status = ({ inUse, moreNights }) => (inUse ? 'In use'
+            : `${moreNights} more night${moreNights === 1 ? '' : 's'} before it's used`);
+        return summary.calibrations.map(r => ({
+            label: `${r.camera}, ${r.focalLengthMm} mm, Bin${r.binning}`,
+            nights: r.nights,
+            step: `${r.stepMs} ms`,
+            newest: this._learnedNewest(r.newest),
+            status: status(r),
+            inUse: r.inUse,
+            guideRig: { camera: r.camera, focalLengthMm: r.focalLengthMm, binning: r.binning },
+        }));
+    },
+
     // A learned night's date in the chosen Date Format, '—' with none
     _learnedNewest(start) {
         return start ? TimeUtils.formatDisplayDate(start.slice(0, 10).replace(/\//g, '-')) : '—';
@@ -333,11 +443,13 @@ const LogAnalysisManager = {
     },
 
     // Forgets what was learned (Issue #466): the guiding nights, one rig's
-    // AF nights, one timing ('subGapS' or 'ditherS'), or with none named
-    // everything, as `astryx reset-learned` does
-    async forgetLearned({ guiding = false, rig = null, timing = null } = {}) {
+    // AF nights, one timing ('subGapS' or 'ditherS'), one guide rig's
+    // calibrations (Issue #508), or with none named everything, as
+    // `astryx reset-learned` does
+    async forgetLearned({ guiding = false, rig = null, timing = null, guideRig = null } = {}) {
         if (guiding) await SettingsManager.removeLearnedGuideRms();
         else if (rig) await SettingsManager.removeLearnedAfDuration(rig);
+        else if (guideRig) await SettingsManager.removeLearnedCalibration(guideRig);
         else if (timing) await SettingsManager.removeLearnedTiming(timing);
         else await SettingsManager.resetLearnedValues();
     },

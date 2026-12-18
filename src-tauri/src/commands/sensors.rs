@@ -28,14 +28,16 @@ pub(crate) mod sql {
     use rusqlite::Connection;
     use serde_json::{Map, Value};
 
-    /// The optional text fields for PixInsight's SPCC, JSON name and
-    /// column (Issue #504)
-    const TEXT_FIELDS: [(&str, &str); 5] = [
+    /// The optional text fields for PixInsight's SPCC (Issue #504) and the
+    /// sensor's role, 'guide' for a guide camera (Issue #506), JSON name
+    /// and column
+    const TEXT_FIELDS: [(&str, &str); 6] = [
         ("fitsCameraName", "fits_camera_name"),
         ("qeCurve", "qe_curve"),
         ("colorFilterCurveR", "color_filter_curve_r"),
         ("colorFilterCurveG", "color_filter_curve_g"),
         ("colorFilterCurveB", "color_filter_curve_b"),
+        ("role", "role"),
     ];
 
     /// A sensor record, with only the optional fields it has (Issue #504)
@@ -75,7 +77,7 @@ pub(crate) mod sql {
         conn.execute(
             &format!(
                 "INSERT INTO sensors (name, resolution_x, resolution_y, pixel_size_x, pixel_size_y, {})
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
                  ON CONFLICT(name) DO UPDATE SET
                      resolution_x = excluded.resolution_x,
                      resolution_y = excluded.resolution_y,
@@ -101,6 +103,7 @@ pub(crate) mod sql {
                 text(TEXT_FIELDS[2].0),
                 text(TEXT_FIELDS[3].0),
                 text(TEXT_FIELDS[4].0),
+                text(TEXT_FIELDS[5].0),
             ],
         )
         .map(|_| ())
@@ -154,6 +157,17 @@ mod tests {
         let conn = test_conn();
         save_sensor(&conn, &asi533()).unwrap();
         assert_eq!(get_all_sensors(&conn).unwrap(), vec![asi533()]);
+    }
+
+    #[test]
+    fn a_guide_camera_round_trips_its_role() {
+        let conn = test_conn();
+        let guide_camera = json!({
+            "name": "ASI120MM Mini", "resolutionX": 1280, "resolutionY": 960,
+            "pixelSizeX": 3.75, "pixelSizeY": 3.75, "role": "guide",
+        });
+        save_sensor(&conn, &guide_camera).unwrap();
+        assert_eq!(get_all_sensors(&conn).unwrap(), vec![guide_camera]);
     }
 
     #[test]

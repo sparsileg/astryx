@@ -31,7 +31,7 @@ const context = loadApp([
     'js/fov-calculations.js',
 ]);
 // No rigs registered: the reports' equipment line falls back to its note
-context.DataManager = { getTelescopes: () => ({}), getSensors: () => ({}) };
+context.DataManager = { getImagingTelescopes: () => ({}), getImagingSensors: () => ({}) };
 const { APP_CONFIG, SessionReportView, SessionReportPdf, AsiairLogParser, Phd2LogParser, SettingsManager, TimeUtils, SessionFusion, SessionDetectors, SessionInvariants, SessionRecommendations, dateToJD, jdToDate, findTargetTransit } =
     get(context, '({ APP_CONFIG, SessionReportView, SessionReportPdf, AsiairLogParser, Phd2LogParser, SettingsManager, TimeUtils, SessionFusion, SessionDetectors, SessionInvariants, SessionRecommendations, dateToJD, jdToDate, findTargetTransit })');
 
@@ -844,4 +844,40 @@ test('Data Quality says when the guide pixel scale was worked out or taken from 
     assert.deepStrictEqual([...SessionDetectors.dataQualityNotes({ phd2Parsed: borrowed })],
         ['Guide session 2 states no pixel scale and gives nothing to work it out from; the session before\'s is used.']);
     assert.deepStrictEqual([...SessionDetectors.dataQualityNotes({ phd2Parsed: Phd2LogParser.parse(GUIDE_LOG) })], []);
+});
+
+// A complete calibration on a target at decDeg, taking raSteps West steps of stepMs (Issue #508)
+const stepCal = (decDeg, raSteps, stepMs = 1800) => ({
+    outcome: 'complete', stepMs, decDeg,
+    steps: Array.from({ length: raSteps }, (_, i) => ({ direction: 'West', step: i + 1 })),
+});
+
+test('Calibration Step judges RA steps normalised to Dec 0, whatever the target\'s Dec (Issue #508)', () => {
+    const C = APP_CONFIG.GUIDE_SETTINGS_ANALYSIS;
+    // 23 steps at Dec 67° is about 9 at Dec 0: as good as 9 at the equator
+    const high = SessionRecommendations._calibrationStepRow([stepCal(67, 23)], C);
+    assert.strictEqual(high.tonight, 'RA steps: 23 at Dec 67° (≈9 at Dec 0°)');
+    assert.match(high.assessment, /^Good: about 9 steps at Dec 0°/);
+    assert.strictEqual(high.changeNeeded, false);
+    // Near the pole, nothing to judge by
+    const polar = SessionRecommendations._calibrationStepRow([stepCal(85, 90)], C);
+    assert.match(polar.assessment, /^Can't judge/);
+    // Too few steps at Dec 0 suggests the step for ~12 there
+    const few = SessionRecommendations._calibrationStepRow([stepCal(0, 4)], C);
+    assert.strictEqual(few.changeNeeded, true);
+    assert.match(few.assessment, new RegExp(`Try about ${SessionRecommendations.calibrationStepFor(4 * 1800)} ms`));
+    // kMs doesn't depend on the step: 9 steps of 1800 = 18 of 900
+    assert.strictEqual(SessionRecommendations.nightCalibrationK([stepCal(0, 9)]), SessionRecommendations.nightCalibrationK([stepCal(0, 18, 900)]));
+});
+
+test('Calibration Step flags a night far from the rig\'s learned calibration, and otherwise suggests from it (Issue #508)', () => {
+    const C = APP_CONFIG.GUIDE_SETTINGS_ANALYSIS;
+    const learned = { kMs: 16200, nights: 5 };
+    // Half the steps: each step moved the star twice as far
+    const changed = SessionRecommendations._calibrationStepRow([stepCal(0, 5)], C, { kMs: 18000, nights: 5 });
+    assert.strictEqual(changed.changeNeeded, true);
+    assert.match(changed.assessment, /about 2\.0× as far as on your last 5 nights.*points to a changed guide rate/);
+    const usual = SessionRecommendations._calibrationStepRow([stepCal(30, 10)], C, learned);
+    assert.strictEqual(usual.changeNeeded, false);
+    assert.match(usual.assessment, /^Good/);
 });

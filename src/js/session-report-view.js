@@ -205,8 +205,9 @@ const SessionReportView = {
         if (context && context.telescopeName && context.sensorName) {
             return rig(context.telescopeName, context.sensorName, context.telescope, context.sensor, 'from Astryx imaging-log session this night');
         }
-        const telescopes = DataManager.getTelescopes();
-        const sensors = DataManager.getSensors();
+        // Guide gear is never the imaging rig (Issue #506)
+        const telescopes = DataManager.getImagingTelescopes();
+        const sensors = DataManager.getImagingSensors();
         const telNames = Object.keys(telescopes);
         const senNames = Object.keys(sensors);
         if (telNames.length !== 1 || senNames.length !== 1) {

@@ -325,6 +325,10 @@ textarea {
     gap: 1rem;
 }
 
+.form-row[hidden] {
+    display: none;
+}
+
 .form-actions {
     display: flex;
     gap: 1rem;

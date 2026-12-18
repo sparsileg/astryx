@@ -208,7 +208,8 @@ const FOVView = {
         placeholder.textContent = 'Select telescope...';
         menu.appendChild(placeholder);
 
-        const telescopes = DataManager.getTelescopes();
+        // Guide scopes frame no image (Issue #506)
+        const telescopes = DataManager.getImagingTelescopes();
         Object.keys(telescopes).forEach(name => {
             const item = document.createElement('div');
             item.className = 'astryx-dropdown-item';
@@ -240,7 +241,7 @@ const FOVView = {
         placeholder.textContent = 'Select sensor...';
         menu.appendChild(placeholder);
 
-        const sensors = DataManager.getSensors();
+        const sensors = DataManager.getImagingSensors();
         Object.keys(sensors).forEach(name => {
             const item = document.createElement('div');
             item.className = 'astryx-dropdown-item';
@@ -343,12 +344,13 @@ const FOVView = {
      */
     async syncSelections() {
         let telescope = SettingsManager.getSelectedTelescope();
-        if (telescope && !DataManager.getTelescope(telescope)) {
+        // Guide gear made from imaging gear isn't pickable here (Issue #506)
+        if (telescope && !DataManager.getImagingTelescopes()[telescope]) {
             telescope = null;
             await SettingsManager.setSelectedTelescope(null);
         }
         let sensor = SettingsManager.getSelectedSensor();
-        if (sensor && !DataManager.getSensor(sensor)) {
+        if (sensor && !DataManager.getImagingSensors()[sensor]) {
             sensor = null;
             await SettingsManager.setSelectedSensor(null);
         }

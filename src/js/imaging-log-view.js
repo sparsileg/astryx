@@ -844,11 +844,12 @@ const ImagingLogView = {
         this._populateSessionDropdown('session-location-menu', 'session-location-label', Object.keys(locations).sort(), 'Select location...');
         this._wireSessionDropdown('session-location');
 
-        const telescopes = DataManager.getTelescopes();
+        // Guide gear takes no session's subs (Issue #506)
+        const telescopes = DataManager.getImagingTelescopes();
         this._populateSessionDropdown('session-telescope-menu', 'session-telescope-label', Object.keys(telescopes).sort(), 'Select telescope...');
         this._wireSessionDropdown('session-telescope');
 
-        const sensors = DataManager.getSensors();
+        const sensors = DataManager.getImagingSensors();
         this._populateSessionDropdown('session-sensor-menu', 'session-sensor-label', Object.keys(sensors).sort(), 'Select sensor...');
         this._wireSessionDropdown('session-sensor');
 

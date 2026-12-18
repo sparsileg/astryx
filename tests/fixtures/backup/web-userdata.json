@@ -32,8 +32,9 @@
     }
   ],
   "telescopes": [
-    { "name": "RedCat 51", "focalLength": 250, "aperture": 51, "multiplier": 1 },
-    { "name": "C8 reduced", "focalLength": 2032, "aperture": 203, "multiplier": 0.63 }
+    { "name": "RedCat 51", "focalLength": 250, "aperture": 51, "multiplier": 1, "guideScope": "Mini Guide 120", "guideCamera": "ASI120MM Mini" },
+    { "name": "C8 reduced", "focalLength": 2032, "aperture": 203, "multiplier": 0.63, "guideScope": "C8 reduced", "guideCamera": "ASI120MM Mini" },
+    { "name": "Mini Guide 120", "focalLength": 120, "aperture": 30, "multiplier": 1, "role": "guide" }
   ],
   "sensors": [
     { "name": "ASI2600MM", "resolutionX": 6248, "resolutionY": 4176, "pixelSizeX": 3.76, "pixelSizeY": 3.76 },
@@ -41,7 +42,8 @@
       "name": "ASI533MC Pro", "resolutionX": 3008, "resolutionY": 3008, "pixelSizeX": 3.76, "pixelSizeY": 3.76,
       "fitsCameraName": "ZWO ASI533MC Pro", "qeCurve": "Sony IMX411/455/461/533/571",
       "colorFilterCurveR": "Sony Color Sensor R", "colorFilterCurveG": "Sony Color Sensor G", "colorFilterCurveB": "Sony Color Sensor B"
-    }
+    },
+    { "name": "ASI120MM Mini", "resolutionX": 1280, "resolutionY": 960, "pixelSizeX": 3.75, "pixelSizeY": 3.75, "role": "guide" }
   ],
   "filters": [
     { "name": "L" }, { "name": "Ha 3nm" },

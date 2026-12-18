@@ -108,9 +108,13 @@ a telescope and sensor.
   for all your rigs.
 - **Autofocus:** the typical length of each night's autofocus runs,
   learned separately for each telescope and sensor.
+- **Calibration:** how far each calibration step moved the star, scaled to
+  Dec 0°, learned separately for each guide rig: the guide camera, focal
+  length and binning the PHD2 Guide Log names. This one needs no Imaging
+  Log session, only the PHD2 Guide Log.
 
-Each figure is the median of your 20 most recent nights, and is used from
-the 5th night on. Until then the report uses the reference rig's: a
+Each figure is the median of your 20 most recent nights. Guiding and
+autofocus are used from the 5th night on, calibration from the 3rd. Until then the report uses the reference rig's: a
 guiding median of 1.12" at 0.96"/px, and 109 seconds for an autofocus run.
 
 The **Learned from your nights** card, below the Session Log Analysis
@@ -131,8 +135,14 @@ Duration**: how many nights each was learned from, the stored average, the
 newest night, and **In use**, or **Default** with the starting value when
 nothing has been learned yet.
 
+A third table gives each guide rig's calibration: how many nights were
+learned, the **Calibration Step** that would take about 12 RA steps at
+Dec 0°, the newest night, and its Status. The [Guide Settings
+tool](utilities.md#guide-settings) uses that step for a guide scope and
+camera that see the same scale.
+
 **Reset** on a row forgets that row's nights; **Reset All** forgets
-everything learned: the guiding and autofocus nights, and the Sub Gap and
+everything learned: the guiding, autofocus and calibration nights, and the Sub Gap and
 Dither Duration, which go back to their defaults. Astryx asks first. A
 report already open keeps its figures until you load its logs again.
 Loading your logs again teaches Astryx your figures again, except that a
@@ -141,6 +151,7 @@ after the Sub Gap alone was reset, and the other way round. Reset a rig
 after changing something that alters its autofocus or guiding, such as the
 focuser or the mount; reset the Sub Gap after changing the camera, and
 the Dither Duration after changing the dither size or settle settings.
+Reset a guide rig's calibration after changing the guide rate.
 
 A finding that quotes your own median, rather than the reference rig's,
 ends with **See Learned from your nights**, which opens the card.
@@ -206,7 +217,7 @@ settings are worth a look.
 
 | Setting | What tonight showed | What the assessment tells you |
 |:----------------------------|:---------------------------------|:------------------------------------------|
-| Calibration Step | RA steps in each calibration, and its Dec | PHD2 aims for about 12. Far fewer gives a less accurate calibration; far more only takes longer. Extra steps are normal above Dec 60°. |
+| Calibration Step | RA steps in each calibration, its Dec, and the count at Dec 0° | RA takes more steps the higher the target (1 ÷ cos Dec), so each count is scaled to Dec 0°, where PHD2 aims for about 12. Far fewer gives a less accurate calibration; far more only takes longer. A target above Dec 80° can't be judged. Once your guide rig has 3 learned nights, a night whose steps moved the star much farther or less far than usual is flagged: that points to a changed guide rate, or something that slipped. |
 | Max RA / Dec Duration | Pulses that hit the limit | Many hits mean corrections are being cut short. |
 | Corrected Trigger Accuracy | Frames that needed no correction, and the jitter from seeing | Whether small errors go uncorrected or guiding chases the seeing. |
 | RA Aggression, Dec Aggression | Error persistence: how much each frame's error carries into the next | Errors that linger suggest corrections lag; errors that flip suggest they overshoot. |

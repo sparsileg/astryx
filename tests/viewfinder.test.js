@@ -95,6 +95,7 @@ test('the Viewfinder follows its telescope and sensor being edited or deleted (I
     context.DataManager = {
         getTelescopes: () => telescopes, getTelescope: name => telescopes[name],
         getSensors: () => sensors, getSensor: name => sensors[name],
+        getImagingTelescopes: () => telescopes, getImagingSensors: () => sensors,
     };
     const selected = { telescope: 'Refractor', sensor: 'Camera' };
     context.SettingsManager = {

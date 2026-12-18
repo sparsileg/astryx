@@ -15,7 +15,7 @@ const CliTasks = {
     tasks: {
         'reset-learned': async () => {
             await SettingsManager.resetLearnedValues();
-            await CliTasks.stderr('Learned Sub Gap and Dither Duration reset to their defaults; learned guiding and autofocus figures forgotten');
+            await CliTasks.stderr('Learned Sub Gap and Dither Duration reset to their defaults; learned guiding, autofocus and calibration figures forgotten');
             return CliTasks.EXIT.OK;
         },
 
@@ -66,6 +66,7 @@ const CliTasks = {
             const { fused, context } = await LogAnalysisManager.analyze(session.parsed, guide?.parsed ?? null, learned);
             await LogAnalysisManager.learnGuideRms(fused, context);
             await LogAnalysisManager.learnAfDuration(context);
+            await LogAnalysisManager.learnCalibration(context);
             const pdf = await SessionReportPdf.bytes(fused, context);
             if (!pdf) throw new Error(`${session.path} has no light subs, so there's no report`);
             await CliTasks.stdout(pdf);
@@ -77,7 +78,8 @@ const CliTasks = {
     LOG_NAMES: { session: 'Session Log', guide: 'PHD2 Guide Log' },
 
     // LogAnalysisManager.learnedRows() as a table with padded columns,
-    // then the reference figures, then the timings' table (Issue #466)
+    // then the reference figures, then the timings' table (Issue #466),
+    // then the guide rigs' calibrations (Issue #508)
     _learnedText(summary) {
         const table = (header, rows) => {
             const widths = header.map((h, i) => Math.max(h.length, ...rows.map(r => r[i].length)));
@@ -88,7 +90,9 @@ const CliTasks = {
             LogAnalysisManager.learnedRows(summary).map(r => [r.label, String(r.nights), r.af, r.guiding, r.newest, r.status]));
         const timings = table(['Sequence Planner', 'Nights', 'Average', 'Newest Night', 'Status'],
             LogAnalysisManager.learnedTimingRows(summary).map(r => [r.label, String(r.nights), r.value, r.newest, r.status]));
-        return [...learned, '', LogAnalysisManager.learnedReferenceText(summary), '', ...timings, ''].join('\n');
+        const calibrations = table(['Calibration', 'Nights', 'Step', 'Newest Night', 'Status'],
+            LogAnalysisManager.learnedCalibrationRows(summary).map(r => [r.label, String(r.nights), r.step, r.newest, r.status]));
+        return [...learned, '', LogAnalysisManager.learnedReferenceText(summary), '', ...timings, '', ...calibrations, ''].join('\n');
     },
 
     // A log time in the chosen Date Format, e.g. 2026-10-12 21:04

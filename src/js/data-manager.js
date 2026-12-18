@@ -658,12 +658,8 @@ const DataManager = {
     async loadTelescopes() {
         const telescopeArray = await DBManager.getAll(APP_CONFIG.STORES.TELESCOPES);
         this.telescopes = {};
-        telescopeArray.forEach(tel => {
-            this.telescopes[tel.name] = {
-                focalLength: tel.focalLength,
-                aperture: tel.aperture,
-                multiplier: tel.multiplier
-            };
+        telescopeArray.forEach(({ name, ...telescope }) => {
+            this.telescopes[name] = telescope;
         });
     },
 
@@ -753,6 +749,76 @@ const DataManager = {
     },
 
     // ============================================================================
+    // Guide gear (Issue #506)
+    // ============================================================================
+
+    /**
+     * Whether a telescope or sensor is guide gear: a guide scope or guide
+     * camera has role 'guide'; one without a role is imaging gear
+     */
+    isGuideGear(item) {
+        return item?.role === APP_CONFIG.EQUIPMENT_ROLE_GUIDE;
+    },
+
+    /** The telescopes or sensors of one role, keyed by name */
+    _byRole(items, guide) {
+        return Object.fromEntries(Object.entries(items).filter(([, item]) => this.isGuideGear(item) === guide));
+    },
+
+    getImagingTelescopes() {
+        return this._byRole(this.telescopes, false);
+    },
+
+    getGuideScopes() {
+        return this._byRole(this.telescopes, true);
+    },
+
+    getImagingSensors() {
+        return this._byRole(this.sensors, false);
+    },
+
+    getGuideCameras() {
+        return this._byRole(this.sensors, true);
+    },
+
+    /**
+     * Whether an imaging telescope guides through an off-axis guider: its
+     * guide scope is itself
+     */
+    guidesOffAxis(name) {
+        return !!name && this.telescopes[name]?.guideScope === name;
+    },
+
+    /**
+     * What an imaging telescope guides with: {offAxis, scopeName, scope,
+     * cameraName, camera, scaleArcsec}, the scale the guide camera's
+     * pixels see at Bin1 (null until both are known). Null when it names
+     * no guide gear.
+     */
+    guideRig(name) {
+        const telescope = this.telescopes[name];
+        if (!telescope || this.isGuideGear(telescope)) return null;
+        const { guideScope: scopeName, guideCamera: cameraName } = telescope;
+        if (!scopeName && !cameraName) return null;
+        const scope = scopeName ? this.telescopes[scopeName] : undefined;
+        const camera = cameraName ? this.sensors[cameraName] : undefined;
+        return {
+            offAxis: this.guidesOffAxis(name),
+            scopeName, scope, cameraName, camera,
+            scaleArcsec: FOVCalculations.plateScale(scope, camera),
+        };
+    },
+
+    /**
+     * The imaging telescopes that name a guide scope ('telescope') or
+     * guide camera ('sensor') as their guide gear
+     */
+    guideGearUsers(field, name) {
+        const key = field === 'telescope' ? 'guideScope' : 'guideCamera';
+        return Object.keys(this.telescopes).filter(tel => tel !== name && this.telescopes[tel][key] === name);
+    },
+
+    // ============================================================================
     // Filters
     // ============================================================================
 
@@ -787,7 +853,8 @@ const DataManager = {
     /**
      * Every filter and sensor, keyed by name, for the PixInsight scripts:
      * they match a frame's FILTER to a filter here, and its INSTRUME to a
-     * sensor's fitsCameraName (Issues #455, #504)
+     * sensor's fitsCameraName (Issues #455, #504). Guide cameras are left
+     * out: no frame they take is processed (Issue #506)
      */
     equipmentExport() {
         return {
@@ -795,7 +862,7 @@ const DataManager = {
             version: APP_CONFIG.APP_VERSION,
             exported: new Date().toISOString(),
             filters: this.filters,
-            sensors: this.sensors,
+            sensors: this.getImagingSensors(),
         };
     },
 

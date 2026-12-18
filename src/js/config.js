@@ -374,6 +374,12 @@ const APP_CONFIG = {
 
     EQUIPMENT_EXPORT_FILE_NAME: 'astryx-equipment.json', // filters and sensors for the PixInsight scripts (Issue #455)
 
+    // A guide scope's or guide camera's role; a telescope or sensor without
+    // one is imaging gear (Issue #506)
+    EQUIPMENT_ROLE_GUIDE: 'guide',
+    // The guide camera binnings a guide scale is shown for (Issue #506)
+    GUIDE_BINNINGS: [1, 2],
+
     // IndexedDB store names
     STORES: {
         SETTINGS: 'settings',
@@ -552,7 +558,8 @@ const APP_CONFIG = {
         CAL_TARGET_STEPS:        12,    // PHD2 calibration aims for about this many RA steps
         CAL_MIN_STEPS:           8,     // fewer RA steps gives a less accurate calibration
         CAL_MAX_STEPS:           20,    // more RA steps only makes calibration slower
-        CAL_HIGH_DEC_DEG:        60,    // above this Dec, extra RA steps are expected (RA moves slowly near the pole)
+        CAL_NORMALISE_MAX_DEC_DEG: 80,  // a calibration above this Dec isn't normalised to Dec 0: 1 ÷ cos(Dec) grows too fast (Issue #508)
+        CAL_LEARNED_CHANGE_FACTOR: 1.5, // a night whose steps move the star this many times farther or less far than the rig's median is flagged (Issue #508)
         CAL_STEP_ROUND_MS:       100,   // suggested calibration steps are rounded to this
         MAX_DURATION_HIT_PCT:    0.5,   // % of frames at the Max RA/Dec duration cap before it's limiting corrections
         PERSISTENCE_HIGH:        0.5,   // above this, errors linger: corrections may lag
@@ -566,6 +573,38 @@ const APP_CONFIG = {
         STAR_MASS_CHANGE_SESSIONS: 2,   // sessions with "mass changed" star losses (code 6) before suggesting a higher tolerance
     },
     DEFAULT_GUIDE_STABILITY_ARCSEC: 2,  // ASIAir Guide Stability, entered on the Log Analysis screen
+
+    // Utilities' Guide Settings tool (Issue #507): starting points for the
+    // ASIAIR's guide settings, from the rig, the night's forecast and its
+    // targets, as the Guiding chapter of the User Guide gives them
+    GUIDE_SETTINGS: {
+        GUIDE_RATES:            [0.25, 0.5, 0.75, 1],  // × sidereal, the mount's guide rate choices
+        DEFAULT_GUIDE_RATE:     0.5,
+        MOUNTS: [
+            { id: 'strainWave', label: 'Strain wave', exposureS: 1, poorExposureS: 2 },
+            { id: 'wormGear',   label: 'Worm gear',   exposureS: 2, poorExposureS: 3 },
+        ],
+        SIDEREAL_ARCSEC_PER_S:  15,     // how far the sky turns in a second, at Dec 0
+        CAL_PX_PER_STEP:        2,      // each calibration step should move the star about this many guide pixels
+        CAL_HIGHEST_TARGET_MAX_STEPS: 35, // more RA steps than this at the night's highest-Dec target calls for a longer step
+        CAL_HIGHEST_DEC_DEG:    80,     // a target above this Dec is planned for as if at it: 1 ÷ cos(Dec) grows too fast
+        AGGRESSION_PCT:         50,
+        POOR_AGGRESSION_PCT:    35,     // on a strong-jet night, or with a low target
+        POOR_JET_LEVELS:        ['strong', 'jet'],  // DV_JET_LEVELS ids that count as a poor-seeing night
+        LOW_TARGET_ALT_DEG:     30,     // a target that peaks below this looks through two or more airmasses
+        MAX_DURATION_MS:        1000,
+        GUSTY_MAX_DURATION_MS:  600,
+        GUSTY_WIND_MPH:         5,      // the night's strongest 10 m wind from this is gusty
+        STRONG_WIND_MPH:        15,     // and above this, strong
+        STABILITY_RMS_FACTOR:   2,      // Guide Stability is about this × the usual total RMS
+        STABILITY_POOR_FACTOR:  1.5,    // and this much more on a poor or gusty night
+        SETTLE_TIME_S:          '3–5',
+        TIMEOUT_S:              60,
+        DITHER_IMAGING_PX:      12,     // a dither moves the image about this many imaging pixels
+        DITHER_EVERY_SUB_MIN_S: 180,    // subs this long or longer dither every sub
+        DITHER_SHORT_SUBS:      '2–4',  // shorter ones every this many subs
+        RIG_SCALE_TOLERANCE:    0.05,   // a learned calibration is used for a guide scale within this fraction of its own
+    },
     DEFAULT_GUIDE_SETTLE_TIME_S:    5,  // ASIAir settle time that Guide Stability must hold for
 
     // PHD2 guide log analysis thresholds (ELR.p1-2). RMS bands are calibrated
@@ -604,6 +643,9 @@ const APP_CONFIG = {
     // same telescope and sensor are learned, then × that rig's own median
     // (Issue #410, threshold-calibration.md §5)
     AF_DURATION_LEARNED_MIN_NIGHTS: 5,
+    // Nights on a guide rig (the log's guide camera, focal length and
+    // binning) before its calibration median is used (Issue #508)
+    CALIBRATION_LEARNED_MIN_NIGHTS: 3,
 
     // ASIAir Autorun log analysis (ELR.p1-3). Safety-net bound for the
     // bounded settle-terminator scan (dither/AF/calibration) — real

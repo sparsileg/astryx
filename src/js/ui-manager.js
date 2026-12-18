@@ -870,6 +870,7 @@ const UIManager = {
         if (saveFilterBtn) saveFilterBtn.addEventListener('click', () => this.handleSaveFilter());
 
         EquipmentForm.initFilterForm();
+        EquipmentForm.initGuideGearForm();
         document.getElementById('equipment-export-btn')?.addEventListener('click', () => this.exportEquipment());
 
         // Switch to requested tab and refresh all lists
@@ -2161,6 +2162,9 @@ const UIManager = {
         const telescopes = DataManager.getTelescopes();
         const telescopeNames = Object.keys(telescopes);
 
+        // The guide scope menu lists the guide scopes (Issue #506)
+        EquipmentForm.fillGuideGearMenus();
+
         if (telescopeNames.length === 0) {
             listDiv.innerHTML = '<p class="saved-list-empty">No telescopes defined yet.</p>';
             const mb = document.getElementById('modal-body');
@@ -2177,7 +2181,7 @@ const UIManager = {
                         <div class="saved-item-details equipment-card-details">
                             Focal Length: ${tel.focalLength} mm<br>
                             Aperture: ${tel.aperture} mm<br>
-                            Multiplier: ${tel.multiplier}x
+                            Multiplier: ${tel.multiplier}x${EquipmentForm.describeTelescope(name, tel).map(line => `<br>${line}`).join('')}
                         </div>
                     </div>
                     ${this._equipmentCardActions('telescope', name)}
@@ -2227,6 +2231,7 @@ const UIManager = {
         document.getElementById('telescope-focal-length').value = tel.focalLength;
         document.getElementById('telescope-aperture').value = tel.aperture;
         document.getElementById('telescope-multiplier').value = tel.multiplier;
+        EquipmentForm.fillTelescopeGuideGear(tel, name);
         this._showEquipmentForm('telescope-name');
     },
 
@@ -2291,6 +2296,43 @@ const UIManager = {
     },
 
     /**
+     * Whether a save would change an item's role in a way that breaks a
+     * link, said in an error toast (Issue #506): guide gear an imaging
+     * telescope names stays guide gear, and equipment an Imaging Log
+     * session used stays imaging gear
+     */
+    async _roleChangeBlocked(field, name, role) {
+        const kind = field === 'telescope' ? 'Telescope' : 'Sensor';
+        const old = field === 'telescope' ? DataManager.getTelescope(name) : DataManager.getSensor(name);
+        const wasGuide = DataManager.isGuideGear(old);
+        const isGuide = role === APP_CONFIG.EQUIPMENT_ROLE_GUIDE;
+        if (wasGuide && !isGuide) {
+            const users = DataManager.guideGearUsers(field, name);
+            if (users.length > 0) {
+                this.showToast(`${kind} "${name}" is the guide ${field === 'telescope' ? 'scope' : 'camera'} of ${users.join(', ')}, so it stays guide gear.`, 'error');
+                return true;
+            }
+        }
+        if (old && !wasGuide && isGuide && await ImagingLogManager.isEquipmentInUse(field, name)) {
+            this.showToast(`${kind} "${name}" is used by one or more imaging sessions, so it stays imaging gear.`, 'error');
+            return true;
+        }
+        return false;
+    },
+
+    /**
+     * Whether guide gear can be deleted: not while an imaging telescope
+     * names it (Issue #506), said in an error toast
+     */
+    _guideGearDeleteBlocked(field, name) {
+        const users = DataManager.guideGearUsers(field, name);
+        if (users.length === 0) return false;
+        const kind = field === 'telescope' ? 'Telescope' : 'Sensor';
+        this.showToast(`${kind} "${name}" is the guide ${field === 'telescope' ? 'scope' : 'camera'} of ${users.join(', ')} and can't be deleted.`, 'error');
+        return true;
+    },
+
+    /**
      * Handle save telescope
      */
     async handleSaveTelescope(modalBody) {
@@ -2316,11 +2358,13 @@ const UIManager = {
             if (!await this.confirmReplaceEquipment('telescope', existing)) return;
             name = existing;
         }
+        if (await this._roleChangeBlocked('telescope', name, EquipmentForm.pickedRole('telescope'))) return;
 
         await DataManager.saveTelescope(name, {
             focalLength,
             aperture,
-            multiplier
+            multiplier,
+            ...EquipmentForm.readTelescopeGuideGear(name)
         });
 
         this.showToast(`Telescope "${name}" saved successfully`, 'success');
@@ -2331,6 +2375,7 @@ const UIManager = {
         document.getElementById('telescope-focal-length').value = '';
         document.getElementById('telescope-aperture').value = '';
         document.getElementById('telescope-multiplier').value = '1.0';
+        EquipmentForm.fillTelescopeGuideGear({});
 
         // Refresh list
         this.refreshTelescopeList();
@@ -2342,6 +2387,7 @@ const UIManager = {
      * Delete telescope
      */
     async deleteTelescope(name) {
+        if (this._guideGearDeleteBlocked('telescope', name)) return;
         if (await ImagingLogManager.isEquipmentInUse('telescope', name)) {
             this.showToast(`Telescope "${name}" is used by one or more imaging sessions and can't be deleted.`, 'error');
             return;
@@ -2368,6 +2414,8 @@ const UIManager = {
         if (!listDiv) return;
         const sensors = DataManager.getSensors();
         const sensorNames = Object.keys(sensors);
+        // The guide camera menu lists the guide cameras (Issue #506)
+        EquipmentForm.fillGuideGearMenus();
         if (sensorNames.length === 0) {
             listDiv.innerHTML = '<p class="saved-list-empty">No sensors defined yet.</p>';
             const mb = document.getElementById('modal-body');
@@ -2421,6 +2469,7 @@ const UIManager = {
             if (!await this.confirmReplaceEquipment('sensor', existing)) return;
             name = existing;
         }
+        if (await this._roleChangeBlocked('sensor', name, EquipmentForm.pickedRole('sensor'))) return;
 
         await DataManager.saveSensor(name, {
             resolutionX,
@@ -2441,8 +2490,9 @@ const UIManager = {
         document.getElementById('sensor-pixel-size-y').value = '';
         EquipmentForm.fillSensorDetails({});
 
-        // Refresh list
+        // Refresh list, and the telescopes' guide scales (Issue #506)
         this.refreshSensorList();
+        this.refreshTelescopeList();
         document.dispatchEvent(new CustomEvent('sensors-updated'));
         this._scrollModalToTop();
     },
@@ -2451,6 +2501,7 @@ const UIManager = {
      * Delete sensor
      */
     async deleteSensor(name) {
+        if (this._guideGearDeleteBlocked('sensor', name)) return;
         if (await ImagingLogManager.isEquipmentInUse('sensor', name)) {
             this.showToast(`Sensor "${name}" is used by one or more imaging sessions and can't be deleted.`, 'error');
             return;

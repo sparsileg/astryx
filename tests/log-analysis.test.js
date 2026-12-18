@@ -532,7 +532,7 @@ test('Learned from your nights: the Sub Gap and Dither Duration, each in use fro
         [2, '3.5 s', day('2025-10-11'), 'In use'],
         [1, '20 s', day('2025-10-10'), 'In use'],
     ]);
-    const html = LogAnalysisView._learnedHtml(LogAnalysisManager.learnedRows(summary), summary, LogAnalysisManager.learnedTimingRows(summary));
+    const html = LogAnalysisView._learnedHtml(LogAnalysisManager.learnedRows(summary), summary, LogAnalysisManager.learnedTimingRows(summary), LogAnalysisManager.learnedCalibrationRows(summary));
     assert.ok(html.includes('data-learned-reset="subGapS"') && html.includes('data-learned-reset="ditherS"'));
     assert.ok(html.includes('data-learned-reset="all"'), 'a learned timing alone offers Reset All');
     await SettingsManager.resetLearnedValues();
@@ -612,7 +612,7 @@ test('Learned from your nights shows telescope and sensor names as text, never m
     const canary = '<b class="canary">"\'&';
     await SettingsManager.addLearnedAfDuration({ start: '2025/10/10 20:00:00', telescope: canary, sensor: canary, afS: 100 });
     const summary = LogAnalysisManager.learnedSummary();
-    const html = LogAnalysisView._learnedHtml(LogAnalysisManager.learnedRows(summary), summary, LogAnalysisManager.learnedTimingRows(summary));
+    const html = LogAnalysisView._learnedHtml(LogAnalysisManager.learnedRows(summary), summary, LogAnalysisManager.learnedTimingRows(summary), LogAnalysisManager.learnedCalibrationRows(summary));
     assert.ok(!html.includes('<b class="canary">'));
     assert.ok(html.includes('&lt;b class=&quot;canary&quot;&gt;&quot;&#39;&amp; + &lt;b class=&quot;canary&quot;&gt;'));
     // A Reset per row with nights, and Reset All
@@ -633,4 +633,31 @@ test('A finding that quotes a learned median links to Learned from your nights; 
     assert.deepStrictEqual(plain(links('learned', 'reference')), [true, false]);
     const html = SessionReportView._buildFindingsHtml(fs('learned'), { afDuration: { basis: 'reference' } });
     assert.strictEqual(html.split('class="log-learned-link"').length - 1, 1);
+});
+
+test('Learned from your nights: each guide rig\'s calibration, used from its third night, reset on its own (Issue #508)', async () => {
+    await SettingsManager.resetLearnedValues();
+    const rig = { camera: 'ZWO ASI120MM Mini', focalLengthMm: 120, binning: 2 };
+    const night = (start, kMs) => SettingsManager.addLearnedCalibration({ start, ...rig, pixelScale: 12.9, kMs });
+    await night('2025/10/10 20:00:00', 16000);
+    await night('2025/10/11 20:00:00', 16400);
+    let rows = LogAnalysisManager.learnedCalibrationRows(LogAnalysisManager.learnedSummary());
+    assert.deepStrictEqual(plain(rows.map(r => [r.label, r.nights, r.inUse, r.status])),
+        [['ZWO ASI120MM Mini, 120 mm, Bin2', 2, false, '1 more night before it\'s used']]);
+    assert.strictEqual(LogAnalysisManager._learnedCalibration('2025/10/12 20:00:00', rig), null);
+    await night('2025/10/12 20:00:00', 16200);
+    // Loading a night again replaces it
+    await night('2025/10/12 20:00:00', 16200);
+    rows = LogAnalysisManager.learnedCalibrationRows(LogAnalysisManager.learnedSummary());
+    assert.deepStrictEqual(plain(rows.map(r => [r.nights, r.step, r.status])), [[3, '1400 ms', 'In use']]);
+    // A night's own figure is left out of what it's judged by
+    assert.strictEqual(LogAnalysisManager._learnedCalibration('2025/10/12 20:00:00', rig), null);
+    assert.strictEqual(LogAnalysisManager._learnedCalibration('2025/10/13 20:00:00', rig).kMs, 16200);
+    assert.strictEqual(LogAnalysisManager._learnedCalibration('2025/10/13 20:00:00', { ...rig, binning: 1 }), null);
+
+    const summary = LogAnalysisManager.learnedSummary();
+    const html = LogAnalysisView._learnedHtml(LogAnalysisManager.learnedRows(summary), summary, LogAnalysisManager.learnedTimingRows(summary), LogAnalysisManager.learnedCalibrationRows(summary));
+    assert.ok(html.includes('data-learned-reset="calibration-0"'));
+    await LogAnalysisManager.forgetLearned({ guideRig: rig });
+    assert.deepStrictEqual([...SettingsManager.getLearnedCalibration()], []);
 });

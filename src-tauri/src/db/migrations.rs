@@ -14,6 +14,7 @@ const MIGRATIONS: &[Migration] = &[
     migrate_v3, // version 2 → 3: target position angles (Issue #467)
     migrate_v4, // version 3 → 4: target twin groups (Issue #477)
     migrate_v5, // version 4 → 5: filter and sensor details for SPCC (Issue #504)
+    migrate_v6, // version 5 → 6: guide scopes and guide cameras (Issue #506)
 ];
 
 pub const CURRENT_SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;
@@ -96,6 +97,14 @@ fn migrate_v5(conn: &Connection) -> Result<()> {
         "{}{}",
         schema::ADD_FILTERS_DETAILS,
         schema::ADD_SENSORS_DETAILS
+    ))
+}
+
+fn migrate_v6(conn: &Connection) -> Result<()> {
+    conn.execute_batch(&format!(
+        "{}{}",
+        schema::ADD_TELESCOPES_GUIDE_GEAR,
+        schema::ADD_SENSORS_ROLE
     ))
 }
 
@@ -240,6 +249,40 @@ mod tests {
             })
             .unwrap();
         assert_eq!((width, qe_curve), (3008, None));
+    }
+
+    #[test]
+    fn v6_keeps_existing_telescopes_and_sensors_as_imaging_gear() {
+        let conn = Connection::open_in_memory().unwrap();
+        apply(
+            &conn,
+            &[migrate_v1, migrate_v2, migrate_v3, migrate_v4, migrate_v5],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO telescopes VALUES ('RedCat 51', 250.0, 51.0, 1.0)",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO sensors (name, resolution_x, resolution_y, pixel_size_x, pixel_size_y)
+             VALUES ('ASI533MC Pro', 3008, 3008, 3.76, 3.76)",
+            [],
+        )
+        .unwrap();
+        run_migrations(&conn).unwrap();
+        let (focal_length, role, guide_scope): (f64, Option<String>, Option<String>) = conn
+            .query_row(
+                "SELECT focal_length, role, guide_scope FROM telescopes",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+            )
+            .unwrap();
+        assert_eq!((focal_length, role, guide_scope), (250.0, None, None));
+        let role: Option<String> = conn
+            .query_row("SELECT role FROM sensors", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(role, None);
     }
 
     #[test]

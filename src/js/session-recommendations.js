@@ -457,7 +457,7 @@ const SessionRecommendations = {
         const rows = [];
         const summary = [];
 
-        const calRow = this._calibrationStepRow(phd2.calibrations || [], C);
+        const calRow = this._calibrationStepRow(phd2.calibrations || [], C, context.learnedCalibration ?? null);
         if (calRow) rows.push(calRow);
         if (stats) {
             rows.push(this._maxDurationRow(stats, C));
@@ -564,43 +564,87 @@ const SessionRecommendations = {
         return Math.sqrt(sum / (values.length - 1) / 2);
     },
 
-    _calibrationStepRow(calibrations, C) {
-        const cals = calibrations
+    /**
+     * A night's complete calibrations, each with its RA (West) step count
+     * and, normalised to Dec 0, the count it would have taken there:
+     * RA steps scale as 1 ÷ cos(Dec), so raSteps × cos(Dec) is the same
+     * at any target (Issue #508). kMs, that count × the step, stays the
+     * same whatever the step too: it changes only with the guide rate,
+     * the guide scale or the mount. A calibration too near the pole, or
+     * with no Dec, isn't normalised (stepsAtDec0 and kMs null).
+     * [{ stepMs, decDeg, raSteps, stepsAtDec0, kMs }]
+     */
+    calibrationsAtDec0(calibrations, C = APP_CONFIG.GUIDE_SETTINGS_ANALYSIS) {
+        return calibrations
             .filter(c => c.outcome === 'complete' && c.stepMs != null)
-            .map(c => ({
-                stepMs: c.stepMs,
-                decDeg: c.decDeg,
-                raSteps: Math.max(0, ...c.steps.filter(s => s.direction === 'West').map(s => s.step)),
-            }))
+            .map(c => {
+                const raSteps = Math.max(0, ...c.steps.filter(s => s.direction === 'West').map(s => s.step));
+                const normalised = c.decDeg != null && Math.abs(c.decDeg) <= C.CAL_NORMALISE_MAX_DEC_DEG;
+                const stepsAtDec0 = normalised ? raSteps * Math.cos(degreesToRadians(c.decDeg)) : null;
+                return { stepMs: c.stepMs, decDeg: c.decDeg, raSteps, stepsAtDec0, kMs: normalised ? stepsAtDec0 * c.stepMs : null };
+            })
             .filter(c => c.raSteps > 0);
+    },
+
+    /** The median kMs of a night's normalised calibrations, null with none (Issue #508) */
+    nightCalibrationK(calibrations) {
+        return SessionFusion._median(this.calibrationsAtDec0(calibrations).filter(c => c.kMs !== null).map(c => c.kMs));
+    },
+
+    /** The step that takes about CAL_TARGET_STEPS RA steps at Dec 0 for a kMs, rounded (Issue #508) */
+    calibrationStepFor(kMs, C = APP_CONFIG.GUIDE_SETTINGS_ANALYSIS) {
+        return Math.round(kMs / C.CAL_TARGET_STEPS / C.CAL_STEP_ROUND_MS) * C.CAL_STEP_ROUND_MS;
+    },
+
+    /**
+     * The Calibration Step row (Issue #508): the night judged by its RA
+     * step counts normalised to Dec 0, whichever targets it calibrated
+     * on; with the rig's learned median (learned: { kMs, nights }), a
+     * night far from it is flagged, and the suggestion follows the
+     * median while the night agrees with it
+     */
+    _calibrationStepRow(calibrations, C, learned = null) {
+        const cals = this.calibrationsAtDec0(calibrations, C);
         if (cals.length === 0) return null;
 
-        const stepMs = cals[0].stepMs;
-        const decText = (c) => c.decDeg != null ? ` at Dec ${Math.round(c.decDeg)}°` : '';
-        const nearPole = (c) => c.decDeg != null && Math.abs(c.decDeg) >= C.CAL_HIGH_DEC_DEG;
-        const suggest = (c) => Math.round(c.stepMs * C.CAL_TARGET_STEPS / c.raSteps / C.CAL_STEP_ROUND_MS) * C.CAL_STEP_ROUND_MS;
-        const tooFew = cals.find(c => c.raSteps < C.CAL_MIN_STEPS && !nearPole(c));
-        const tooMany = cals.find(c => c.raSteps > C.CAL_MAX_STEPS && !nearPole(c));
-        const poleExtra = cals.find(c => c.raSteps > C.CAL_MAX_STEPS && nearPole(c));
-
-        let assessment, changeNeeded = false;
-        if (tooFew) {
-            assessment = `Too few steps for an accurate calibration; try about ${suggest(tooFew)} ms`;
-            changeNeeded = true;
-        } else if (tooMany) {
-            assessment = `More steps than needed; about ${suggest(tooMany)} ms would calibrate faster`;
-            changeNeeded = true;
-        } else if (poleExtra) {
-            assessment = `Good: the extra steps${decText(poleExtra)} are normal near the pole`;
-        } else {
-            assessment = `Good: close to PHD2's ~${C.CAL_TARGET_STEPS}-step target`;
-        }
-        return {
+        const steps = n => Math.round(n);
+        const tonight = cals.map(c => {
+            if (c.decDeg == null) return String(c.raSteps);
+            const dec = Math.round(c.decDeg);
+            const atDec0 = c.stepsAtDec0 !== null && dec !== 0 ? ` (≈${steps(c.stepsAtDec0)} at Dec 0°)` : '';
+            return `${c.raSteps} at Dec ${dec}°${atDec0}`;
+        });
+        const row = (assessment, changeNeeded) => ({
             setting: 'Calibration Step',
             yours: [...new Set(cals.map(c => `${c.stepMs} ms`))].join(', '),
-            tonight: `RA steps: ${cals.map(c => `${c.raSteps}${decText(c)}`).join(', ')}`,
+            tonight: `RA steps: ${tonight.join(', ')}`,
             assessment, changeNeeded, confidence: 'measured',
-        };
+        });
+
+        const judged = cals.filter(c => c.kMs !== null);
+        if (judged.length === 0) {
+            return row(`Can't judge: RA takes many more steps near the pole, so only a calibration below Dec ${C.CAL_NORMALISE_MAX_DEC_DEG}° shows whether the step is right`, false);
+        }
+        const nightK = SessionFusion._median(judged.map(c => c.kMs));
+        const atDec0 = SessionFusion._median(judged.map(c => c.stepsAtDec0));
+
+        // Each step moved the star learned.kMs ÷ nightK times as far as on
+        // the rig's other nights. The step itself doesn't change kMs
+        if (learned) {
+            const farther = learned.kMs / nightK;
+            if (farther > C.CAL_LEARNED_CHANGE_FACTOR || farther < 1 / C.CAL_LEARNED_CHANGE_FACTOR) {
+                return row(`Each step moved the star about ${farther.toFixed(1)}× as far as on your last ${learned.nights} nights with this guide camera and focal length. That points to a changed guide rate (a halving or doubling most likely), or something slipped or the mount isn't moving as it should`, true);
+            }
+        }
+        const suggested = this.calibrationStepFor(learned ? learned.kMs : nightK, C);
+        const usual = learned ? `; your usual is ${suggested} ms over ${learned.nights} nights` : '';
+        if (atDec0 < C.CAL_MIN_STEPS) {
+            return row(`Too few steps for an accurate calibration: about ${steps(atDec0)} at Dec 0°. Try about ${suggested} ms${usual}`, true);
+        }
+        if (atDec0 > C.CAL_MAX_STEPS) {
+            return row(`More steps than needed: about ${steps(atDec0)} at Dec 0°. About ${suggested} ms would calibrate faster${usual}`, true);
+        }
+        return row(`Good: about ${steps(atDec0)} steps at Dec 0°, close to PHD2's ~${C.CAL_TARGET_STEPS}-step target; higher targets take more, as 1 ÷ cos(Dec)`, false);
     },
 
     _maxDurationRow(stats, C) {

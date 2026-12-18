@@ -825,6 +825,17 @@
             <label for="telescope-name">Telescope Name</label>
             <input type="text" id="telescope-name" placeholder="e.g., My Refractor">
           </div>
+          <!-- Imaging telescope or guide scope (Issue #506) -->
+          <div class="form-group">
+            <label class="tooltip-host has-tip" data-tooltip-key="eq_role">Role</label>
+            <div class="astryx-dropdown" id="telescope-role-dropdown">
+              <div class="astryx-dropdown-trigger" id="telescope-role-trigger">
+                <span id="telescope-role-label"></span>
+                <span class="astryx-dropdown-arrow">▼</span>
+              </div>
+              <div class="astryx-dropdown-menu" id="telescope-role-menu"></div>
+            </div>
+          </div>
           <div class="form-row">
             <div class="form-group">
               <label for="telescope-focal-length">Focal Length (mm)</label>
@@ -839,6 +850,29 @@
             <label for="telescope-multiplier">Reducer/Barlow Multiplier</label>
             <input type="number" id="telescope-multiplier" step="0.01" value="1.0" placeholder="e.g., 0.63 or 2.0">
           </div>
+          <!-- What an imaging telescope guides with, both optional (Issue #506) -->
+          <div class="form-row" id="telescope-guide-gear-group">
+            <div class="form-group">
+              <label class="tooltip-host has-tip" data-tooltip-key="eq_guideScope">Guide Scope</label>
+              <div class="astryx-dropdown" id="telescope-guide-scope-dropdown">
+                <div class="astryx-dropdown-trigger" id="telescope-guide-scope-trigger">
+                  <span id="telescope-guide-scope-label"></span>
+                  <span class="astryx-dropdown-arrow">▼</span>
+                </div>
+                <div class="astryx-dropdown-menu" id="telescope-guide-scope-menu"></div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="tooltip-host has-tip" data-tooltip-key="eq_guideCamera">Guide Camera</label>
+              <div class="astryx-dropdown" id="telescope-guide-camera-dropdown">
+                <div class="astryx-dropdown-trigger" id="telescope-guide-camera-trigger">
+                  <span id="telescope-guide-camera-label"></span>
+                  <span class="astryx-dropdown-arrow">▼</span>
+                </div>
+                <div class="astryx-dropdown-menu" id="telescope-guide-camera-menu"></div>
+              </div>
+            </div>
+          </div>
           <button class="btn btn-primary btn-sm" id="equipment-save-telescope-btn">Save Telescope</button>
           <hr class="equipment-divider">
           <h4>Saved Telescopes</h4>
@@ -850,6 +884,17 @@
           <div class="form-group">
             <label for="sensor-name">Sensor Name</label>
             <input type="text" id="sensor-name" placeholder="e.g., ASI2600MC">
+          </div>
+          <!-- Imaging camera or guide camera (Issue #506) -->
+          <div class="form-group">
+            <label class="tooltip-host has-tip" data-tooltip-key="eq_role">Role</label>
+            <div class="astryx-dropdown" id="sensor-role-dropdown">
+              <div class="astryx-dropdown-trigger" id="sensor-role-trigger">
+                <span id="sensor-role-label"></span>
+                <span class="astryx-dropdown-arrow">▼</span>
+              </div>
+              <div class="astryx-dropdown-menu" id="sensor-role-menu"></div>
+            </div>
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -2317,6 +2362,93 @@
             </div>
           </div>
 
+          <div class="card" id="utilities-guide-settings">
+            <div class="card-header">
+              <h3>Guide Settings <span class="tooltip-icon tooltip-host" data-tooltip-key="util_guideSettings">?</span></h3>
+            </div>
+            <div class="card-body">
+              <div class="gs-controls">
+                <div class="gs-control">
+                  <label>Telescope <span class="tooltip-icon tooltip-host" data-tooltip-key="util_gsTelescope">?</span></label>
+                  <div class="astryx-dropdown" id="gs-telescope-dropdown">
+                    <div class="astryx-dropdown-trigger" id="gs-telescope-trigger">
+                      <span id="gs-telescope-label"></span>
+                      <span class="astryx-dropdown-arrow">▼</span>
+                    </div>
+                    <div class="astryx-dropdown-menu" id="gs-telescope-menu"></div>
+                  </div>
+                </div>
+                <div class="gs-control">
+                  <label>Camera <span class="tooltip-icon tooltip-host" data-tooltip-key="util_gsCamera">?</span></label>
+                  <div class="astryx-dropdown" id="gs-sensor-dropdown">
+                    <div class="astryx-dropdown-trigger" id="gs-sensor-trigger">
+                      <span id="gs-sensor-label"></span>
+                      <span class="astryx-dropdown-arrow">▼</span>
+                    </div>
+                    <div class="astryx-dropdown-menu" id="gs-sensor-menu"></div>
+                  </div>
+                </div>
+                <div class="gs-control">
+                  <label>Guide Scope <span class="tooltip-icon tooltip-host" data-tooltip-key="util_gsGuideScope">?</span></label>
+                  <div class="astryx-dropdown" id="gs-guide-scope-dropdown">
+                    <div class="astryx-dropdown-trigger" id="gs-guide-scope-trigger">
+                      <span id="gs-guide-scope-label"></span>
+                      <span class="astryx-dropdown-arrow">▼</span>
+                    </div>
+                    <div class="astryx-dropdown-menu" id="gs-guide-scope-menu"></div>
+                  </div>
+                </div>
+                <div class="gs-control">
+                  <label>Guide Camera <span class="tooltip-icon tooltip-host" data-tooltip-key="util_gsGuideCamera">?</span></label>
+                  <div class="astryx-dropdown" id="gs-guide-camera-dropdown">
+                    <div class="astryx-dropdown-trigger" id="gs-guide-camera-trigger">
+                      <span id="gs-guide-camera-label"></span>
+                      <span class="astryx-dropdown-arrow">▼</span>
+                    </div>
+                    <div class="astryx-dropdown-menu" id="gs-guide-camera-menu"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="gs-controls">
+                <div class="gs-control">
+                  <label>Guide Binning <span class="tooltip-icon tooltip-host" data-tooltip-key="util_gsBinning">?</span></label>
+                  <div class="astryx-dropdown" id="gs-binning-dropdown">
+                    <div class="astryx-dropdown-trigger" id="gs-binning-trigger">
+                      <span id="gs-binning-label"></span>
+                      <span class="astryx-dropdown-arrow">▼</span>
+                    </div>
+                    <div class="astryx-dropdown-menu" id="gs-binning-menu"></div>
+                  </div>
+                </div>
+                <div class="gs-control">
+                  <label>Guide Rate <span class="tooltip-icon tooltip-host" data-tooltip-key="util_gsGuideRate">?</span></label>
+                  <div class="astryx-dropdown" id="gs-guide-rate-dropdown">
+                    <div class="astryx-dropdown-trigger" id="gs-guide-rate-trigger">
+                      <span id="gs-guide-rate-label"></span>
+                      <span class="astryx-dropdown-arrow">▼</span>
+                    </div>
+                    <div class="astryx-dropdown-menu" id="gs-guide-rate-menu"></div>
+                  </div>
+                </div>
+                <div class="gs-control">
+                  <label>Mount <span class="tooltip-icon tooltip-host" data-tooltip-key="util_gsMount">?</span></label>
+                  <div class="astryx-dropdown" id="gs-mount-dropdown">
+                    <div class="astryx-dropdown-trigger" id="gs-mount-trigger">
+                      <span id="gs-mount-label"></span>
+                      <span class="astryx-dropdown-arrow">▼</span>
+                    </div>
+                    <div class="astryx-dropdown-menu" id="gs-mount-menu"></div>
+                  </div>
+                </div>
+                <div class="gs-control">
+                  <label for="gs-date">Night <span class="tooltip-icon tooltip-host" data-tooltip-key="util_gsNight">?</span></label>
+                  <input type="text" id="gs-date" class="date-entry" maxlength="10">
+                </div>
+              </div>
+              <div id="gs-report"></div>
+            </div>
+          </div>
+
           <div class="card" id="utilities-close-passes">
             <div class="card-header">
               <h3>Close Passes <span class="tooltip-icon tooltip-host" data-tooltip-key="util_closePasses">?</span></h3>
@@ -2915,6 +3047,8 @@
       <script src="js/close-pass-calculations.js"></script>
       <script src="js/close-pass-pdf.js"></script>
       <script src="js/close-pass-view.js"></script>
+      <script src="js/guide-settings-calculations.js"></script>
+      <script src="js/guide-settings-view.js"></script>
       <script src="js/utilities-view.js"></script>
       <script src="js/log-analysis-manager.js"></script>
       <script src="js/log-analysis-view.js"></script>

@@ -27,6 +27,43 @@
     margin: 0 0.5rem;
 }
 
+/* Guide Settings (Issue #507): two rows of choices, wrapping when
+   narrow, then the settings table */
+.gs-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem 1.25rem;
+    margin-bottom: 0.75rem;
+}
+
+.gs-control label {
+    display: block;
+    margin-bottom: 0.25rem;
+}
+
+.gs-control .astryx-dropdown {
+    min-width: 12rem;
+}
+
+#gs-report {
+    margin-top: 0.5rem;
+}
+
+.gs-summary {
+    margin: 0 0 0.4rem;
+    color: var(--text-secondary);
+}
+
+.gs-table td {
+    padding: 0.4rem 0.75rem;
+}
+
+.gs-table .gs-value {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
 /* Close Passes (Issue #473): the location with Visible only, then the
    choices and Find on one row, wrapping when narrow; the progress as
    Calculate Best Months has it */

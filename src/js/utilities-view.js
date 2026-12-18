@@ -23,6 +23,7 @@ const UtilitiesView = {
     init() {
         this.initSkyConditions();
         this.renderDustMoteCalculator();
+        GuideSettingsView.init();
         ClosePassView.init();
 
         // Listen for location updates
@@ -165,8 +166,8 @@ const UtilitiesView = {
      */
     fillDustEquipmentMenus() {
         const lists = [
-            { id: 'dust-telescope', names: Object.keys(DataManager.getTelescopes()), placeholder: 'Select telescope...', tab: 'telescopes' },
-            { id: 'dust-sensor', names: Object.keys(DataManager.getSensors()), placeholder: 'Select sensor...', tab: 'sensors' }
+            { id: 'dust-telescope', names: Object.keys(DataManager.getImagingTelescopes()), placeholder: 'Select telescope...', tab: 'telescopes' },
+            { id: 'dust-sensor', names: Object.keys(DataManager.getImagingSensors()), placeholder: 'Select sensor...', tab: 'sensors' }
         ];
         lists.forEach(({ id, names, placeholder, tab }) => {
             const menu = document.getElementById(`${id}-menu`);
@@ -224,6 +225,7 @@ const UtilitiesView = {
      * Cleanup when view is destroyed
      */
     destroy() {
+        GuideSettingsView.destroy();
         ClosePassView.destroy();
         if (this._locationsHandler) {
             document.removeEventListener('locations-updated', this._locationsHandler);

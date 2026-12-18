@@ -51,6 +51,8 @@ test('Every CSS variable the app reads is defined in all five themes, a shared s
     assert.ok(used.has('--fov-frame') && used.has('--sidebar-width'));
     const missing = [...used]
         .filter(([name]) => !shared.has(name) && !atRunTime.has(name))
+        // A name built from a prefix, var(`--jet-${level.id}`): a shared stylesheet defines the set
+        .filter(([name]) => !(name.endsWith('-') && [...shared].some(defined => defined.startsWith(name))))
         .flatMap(([name, file]) => themes.filter(t => !t.defined.has(name)).map(t => `${name} (read in ${file}) not in ${t.file}`));
     assert.deepStrictEqual(missing, []);
 });
