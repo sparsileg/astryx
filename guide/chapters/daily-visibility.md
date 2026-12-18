@@ -19,7 +19,7 @@ sidebar redraws the view.
 From top to bottom, the view has:
 
 - the controls: **Date**, **Min Alt**, and **Horizon**,
-- the forecast strips: **Clouds**, **Wind**, and **Dew**,
+- the forecast strips: **Clouds**, **Wind**, **Dew**, and **Jet Stream**,
 - the timeline, with the times of the night's events and the target's
   altitude, and
 - three cards: **Moon Details**, **Target Details**, and **Target-Moon
@@ -96,7 +96,7 @@ or doesn't happen that day.
 
 ## The Forecast Strips
 
-The three strips above the timeline are the weather forecast for the same
+The four strips above the timeline are the weather forecast for the same
 noon-to-noon window, hour by hour, from Open-Meteo:
 
 | Strip | What it shows |
@@ -104,11 +104,21 @@ noon-to-noon window, hour by hour, from Open-Meteo:
 | Clouds | Total cloud cover. Black is clear; bright amber is overcast. |
 | Wind | Wind speed 10 m above the ground, as a yellow graph. The number at the top left is the top of the scale in mph, and the dashed line is half of it. Sheltered sites may get less wind than this. |
 | Dew | The risk of dew, from how close the air temperature is to the dew point. Black is safe; bright blue means dew is likely. |
+| Jet Stream | The strongest wind 9 to 12 km up (at 300, 250 and 200 hPa), named hour by hour: **Calm** (under 15 m/s), **Moderate** (15–30 m/s), **Strong** (30–45 m/s) or **Jet overhead** (over 45 m/s). The stronger it is, the brighter the shading. |
 
 The forecast covers today and the next four days, plus last night until
 noon. For other dates, the strips are replaced by "Cloud forecast
 unavailable for this date". Daily Visibility needs an internet connection
 for the forecast; everything else works offline.
+
+The Jet Stream strip is a hint about the seeing, not a seeing forecast.
+A strong wind high up makes the turbulence there strong and fast, so stars
+shimmer quickly and short guide exposures chase the seeing; on such a
+night, longer guide exposures and gentler guiding help. But it is only the
+high part of the seeing: a Calm strip can still come with poor seeing from
+the air near the ground, which no forecast model resolves. The levels'
+boundaries are a starting point from common amateur practice, not a
+published standard.
 
 ::: tip
 Hold the pointer over a strip for a reminder of what it shows.
@@ -214,8 +224,9 @@ A good night has all of these:
 
 - a long stretch of black background,
 - the white line visible through most of it,
-- black Clouds and Dew strips over the same hours, and
-- a low Wind graph.
+- black Clouds and Dew strips over the same hours,
+- a low Wind graph, and
+- ideally a Calm or Moderate Jet Stream.
 
 Then look at the details: when the target rises and sets tells you when to
 start and stop, and Blocked tells you how much of the night your horizon

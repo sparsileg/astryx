@@ -426,6 +426,17 @@ const APP_CONFIG = {
     DV_FORECAST_DAYS_AHEAD: 4,      // the cloud strip is shown for nights up to this many days ahead
     DV_FORECAST_CACHE_MS: 60 * 60 * 1000, // a location's forecast is fetched again after this long
     DV_WIND_FALLBACK_WIDTH_PX: 800, // the wind chart's width while its band has none (hidden)
+    // Jet Stream row: the strongest wind at these pressure levels (about
+    // 9-12 km up) as a text level. The boundaries are a starting point from
+    // amateur practice, not a published standard (Issue #500)
+    DV_JET_PRESSURE_LEVELS_HPA: [300, 250, 200],
+    DV_JET_LEVELS: [
+        { id: 'calm',     label: 'Calm',         belowMs: 15 },
+        { id: 'moderate', label: 'Moderate',     belowMs: 30 },
+        { id: 'strong',   label: 'Strong',       belowMs: 45 },
+        { id: 'jet',      label: 'Jet overhead', belowMs: Infinity },
+    ],
+    MPH_TO_MS: 0.44704,             // the forecast's winds are in mph
 
     // Daily Visibility and Yearly redraw this long after the window stops resizing (#425)
     RESIZE_REDRAW_DELAY_MS: 200,
@@ -515,7 +526,7 @@ const APP_CONFIG = {
 
     // External data APIs
     APIS: {
-        OPEN_METEO: 'https://api.open-meteo.com/v1/forecast?latitude={LAT}&longitude={LON}&hourly=cloudcover,cloudcover_low,cloudcover_mid,cloudcover_high,windspeed_10m,temperature_2m,dewpoint_2m&timezone=auto&past_days=1&forecast_days=7&wind_speed_unit=mph',
+        OPEN_METEO: 'https://api.open-meteo.com/v1/forecast?latitude={LAT}&longitude={LON}&hourly=cloudcover,cloudcover_low,cloudcover_mid,cloudcover_high,windspeed_10m,temperature_2m,dewpoint_2m,{UPPER_WIND}&timezone=auto&past_days=1&forecast_days=7&wind_speed_unit=mph',
         // Mirrors of the CDS/P/DSS2/color HiPS survey, tried in this order;
         // the name is shown while a mirror that doesn't answer is skipped (Issue #342)
         DSS_HIPS_MIRRORS: [

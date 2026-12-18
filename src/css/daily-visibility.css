@@ -442,7 +442,7 @@
 }
 
 .timeline-visualization {
-    --dv-cloud-strip-height: 137px;
+    --dv-cloud-strip-height: 183px; /* four 45px bands and their gaps (Issue #500) */
     position: relative;
     background: var(--card-bg);
     border: 1px solid var(--border-color);
@@ -505,6 +505,49 @@
     position: absolute;
     top: 0;
     left: 0;
+}
+
+/* Jet Stream row: shaded by level, and each run of hours named (Issue #500) */
+.cloud-band-jet {
+    background: var(--dv-strip-bg);
+}
+
+.jet-segment {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    padding: 4px 4px 0;
+    box-sizing: border-box;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-family: monospace;
+    font-size: 0.6875rem;
+    color: var(--dv-strip-label);
+    border-left: 1px solid var(--dv-strip-gap);
+}
+
+.jet-segment:first-of-type {
+    border-left: none;
+}
+
+.jet-calm     { background: var(--dv-strip-bg); }
+.jet-moderate { background: color-mix(in srgb, var(--dv-wind) 30%, var(--dv-strip-bg)); }
+.jet-strong   { background: color-mix(in srgb, var(--dv-wind) 60%, var(--dv-strip-bg)); }
+.jet-jet      { background: color-mix(in srgb, var(--dv-wind) 90%, var(--dv-strip-bg)); }
+
+/* Dark text on the bright shades */
+.jet-strong,
+.jet-jet {
+    color: var(--dv-strip-bg);
+    font-weight: 600;
+}
+
+.jet-unavailable {
+    padding: 4px;
+    font-family: monospace;
+    font-size: 0.6875rem;
+    color: var(--dv-strip-label);
 }
 
 .cloud-band-gap {

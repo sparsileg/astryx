@@ -69,6 +69,39 @@ test('Quick date steps share one forecast request per location (Issue #308)', as
     assert.strictEqual(await other, null);
 });
 
+// Issue #500
+test('The Jet Stream row asks for the upper winds in the same request and names each hour\'s level', async () => {
+    const hours = Array.from({ length: 24 * 3 }, (_, i) => `2026-10-${17 + Math.floor(i / 24)}T${String(i % 24).padStart(2, '0')}:00`);
+    const flat = value => hours.map(() => value);
+    // mph: about 11, 22, 36 and 56 m/s, by the hour, at 250 hPa; the other levels calmer
+    const at250 = hours.map((_, i) => [25, 50, 80, 125][Math.floor(i / 6) % 4]);
+    const hourly = { time: hours, cloudcover: flat(0), cloudcover_low: flat(0), cloudcover_mid: flat(0), cloudcover_high: flat(0),
+        windspeed_10m: flat(5), temperature_2m: flat(10), dewpoint_2m: flat(2),
+        wind_speed_300hPa: flat(10), wind_speed_250hPa: at250, wind_speed_200hPa: flat(20) };
+    const urls = [];
+    context.fetch = async url => { urls.push(url); return { ok: true, json: async () => ({ hourly }) }; };
+    DailyVisibilityView._openMeteoCache = null;
+    const data = await DailyVisibilityView.fetchCloudData(39.3, -78.2, '2026-10-17');
+    assert.match(urls[0], /windspeed_10m,temperature_2m,dewpoint_2m,wind_speed_300hPa,wind_speed_250hPa,wind_speed_200hPa&/);
+    assert.strictEqual(data.jet.length, 25);
+    assert.deepStrictEqual([...data.jet.slice(0, 4)], [80, 80, 80, 80], 'the strongest level each hour, from noon');
+
+    const segments = DailyVisibilityView.jetSegments(data.jet);
+    assert.deepStrictEqual([...segments.map(s => s.level.label)], ['Strong', 'Jet overhead', 'Calm', 'Moderate']);
+    assert.strictEqual(segments[0].start, 0);
+    assert.strictEqual(segments.at(-1).end, 1);
+    assert.strictEqual(segments[1].start, segments[0].end, 'runs meet');
+    assert.strictEqual(DailyVisibilityView.jetLevel(33.5).id, 'calm', 'just under 15 m/s');
+    assert.strictEqual(DailyVisibilityView.jetLevel(33.6).id, 'moderate', 'just over 15 m/s');
+
+    // Without the upper winds the other strips still show
+    for (const hPa of [300, 250, 200]) delete hourly[`wind_speed_${hPa}hPa`];
+    DailyVisibilityView._openMeteoCache = null;
+    const without = await DailyVisibilityView.fetchCloudData(39.3, -78.2, '2026-10-17');
+    assert.strictEqual(without.jet, null);
+    assert.strictEqual(without.cloud.length, 25);
+});
+
 test('The Optimizer reuses its last run only for the same location, Min Altitude, location record and candidates (Issues #332, #382)', () => {
     const home = { latitude: 39.3, longitude: -78.2, timezone: -5, timeZone: 'America/New_York', horizon: [] };
     const locations = { Home: home, 'Dark Site': { ...home, latitude: 38 } };

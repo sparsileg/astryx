@@ -182,7 +182,8 @@ function forecastJson() {
     }
     const values = value => time.map(() => value);
     return { hourly: { time, cloudcover: values(20), cloudcover_low: values(10), cloudcover_mid: values(10),
-        cloudcover_high: values(10), windspeed_10m: values(5), temperature_2m: values(10), dewpoint_2m: values(2) } };
+        cloudcover_high: values(10), windspeed_10m: values(5), temperature_2m: values(10), dewpoint_2m: values(2),
+        wind_speed_300hPa: values(40), wind_speed_250hPa: values(60), wind_speed_200hPa: values(50) } };
 }
 
 async function openEquipmentTab(page, tab) {
@@ -799,6 +800,25 @@ const CHECKS = [
             await page.waitForTimeout(SETTLE_MS);
             assert.strictEqual(await page.locator('#timeline-container .cloud-unavailable').count(), 0, 'late Test Site answer shown');
             assert.strictEqual(await page.locator('#timeline-container .cloud-cover-strip').count(), 1);
+        },
+    },
+    {
+        issue: 500, name: 'Daily Visibility: the Jet Stream row names the upper-wind level, from the same forecast request',
+        run: async page => {
+            await addLocations(page, 'Test Site');
+            await selectLocation(page, 'Test Site');
+            const requests = [];
+            await page.route('**/api.open-meteo.com/**', route => {
+                requests.push(route.request().url());
+                route.fulfill({ json: forecastJson() });
+            });
+            await openView(page, 'daily-visibility');
+            await page.waitForSelector('#timeline-container .cloud-cover-strip');
+            assert.strictEqual(requests.length, 1, 'one request');
+            assert.match(requests[0], /wind_speed_250hPa/);
+            // 60 mph, about 27 m/s, all night
+            assert.deepStrictEqual(await page.locator('#cloud-cover-strip .jet-segment').allTextContents(), ['Moderate']);
+            assert.strictEqual(await page.getAttribute('#cloud-cover-strip .cloud-band-jet', 'data-tooltip-key'), 'dv_jet');
         },
     },
     {

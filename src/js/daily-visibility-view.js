@@ -154,7 +154,8 @@ const DailyVisibilityView = {
             if (this._openMeteoInFlight?.key !== cacheKey) {
                 const url = APP_CONFIG.APIS.OPEN_METEO
                     .replace('{LAT}', latitude)
-                    .replace('{LON}', longitude);
+                    .replace('{LON}', longitude)
+                    .replace('{UPPER_WIND}', this._upperWindFields().join(','));
                 const promise = fetch(url)
                     .then(response => response.ok ? response.json() : null)
                     .catch(e => {
@@ -195,12 +196,50 @@ const DailyVisibilityView = {
 
         const spreadSlice = tempSlice.map((t, i) => Math.max(0, t - dewSlice[i]));
 
+        // The strongest upper wind each hour; null leaves the other strips
+        // standing if the upper levels are missing (Issue #500)
+        const upperSlices = this._upperWindFields().map(field => json.hourly[field] ? slice(json.hourly[field]) : null);
+        const jetSlice = upperSlices.every(Boolean)
+            ? upperSlices[0].map((_, i) => Math.max(...upperSlices.map(level => level[i])))
+            : null;
+
         return {
             cloud: cloudSlice,
             low: lowSlice, mid: midSlice, high: highSlice,
             wind: windSlice,
-            spread: spreadSlice
+            spread: spreadSlice,
+            jet: jetSlice
         };
+    },
+
+    /** Open-Meteo's names for the wind at the Jet Stream row's pressure levels (Issue #500) */
+    _upperWindFields() {
+        return APP_CONFIG.DV_JET_PRESSURE_LEVELS_HPA.map(hPa => `wind_speed_${hPa}hPa`);
+    },
+
+    /** The Jet Stream level, from APP_CONFIG.DV_JET_LEVELS, of a wind in mph (Issue #500) */
+    jetLevel(mph) {
+        const ms = mph * APP_CONFIG.MPH_TO_MS;
+        return APP_CONFIG.DV_JET_LEVELS.find(level => ms < level.belowMs);
+    },
+
+    /**
+     * The Jet Stream row's runs of hours at one level, as fractions of the
+     * strip: each hour's value is drawn centered on its point, as the
+     * gradients place theirs (Issue #500)
+     */
+    jetSegments(values) {
+        const last = values.length - 1;
+        const segments = [];
+        values.forEach((mph, i) => {
+            const level = this.jetLevel(mph);
+            const start = Math.max(0, (i - 0.5) / last);
+            const end = Math.min(1, (i + 0.5) / last);
+            const previous = segments.at(-1);
+            if (previous?.level === level) previous.end = end;
+            else segments.push({ level, start, end });
+        });
+        return segments;
     },
 
     /**
@@ -316,6 +355,11 @@ const DailyVisibilityView = {
                 type: 'gradient',
                 background: this.assembleGradient(cloudData.spread, v => this.dewColor(v)),
                 tooltipKey: 'dv_dew'
+            },
+            {
+                label: 'Jet Stream',
+                type: 'jet',
+                tooltipKey: 'dv_jet'
             }
         ];
 
@@ -336,6 +380,8 @@ const DailyVisibilityView = {
                 bandDiv.classList.add('cloud-band-wind');
                 // SVG drawn after append when width is known
                 bandDiv.dataset.windBand = 'true';
+            } else if (band.type === 'jet') {
+                this._fillJetBand(bandDiv, cloudData.jet);
             }
 
             const label = document.createElement('div');
@@ -357,6 +403,30 @@ const DailyVisibilityView = {
             // Re-append label on top of SVG
             const lbl = windBand.querySelector('.cloud-band-label');
             if (lbl) windBand.appendChild(lbl);
+        }
+    },
+
+    /**
+     * The Jet Stream row: each run of hours at one level shows the level's
+     * name, so the shading is never the only sign of it (Issue #500)
+     */
+    _fillJetBand(bandDiv, values) {
+        bandDiv.classList.add('cloud-band-jet');
+        if (!values) {
+            const none = document.createElement('div');
+            none.className = 'jet-unavailable';
+            none.textContent = 'Upper-wind forecast unavailable';
+            bandDiv.appendChild(none);
+            return;
+        }
+        for (const { level, start, end } of this.jetSegments(values)) {
+            const segment = document.createElement('div');
+            segment.className = `jet-segment jet-${level.id}`;
+            segment.dataset.level = level.id;
+            segment.style.left = `${(start * 100).toFixed(3)}%`;
+            segment.style.width = `${((end - start) * 100).toFixed(3)}%`;
+            segment.textContent = level.label;
+            bandDiv.appendChild(segment);
         }
     },
 
