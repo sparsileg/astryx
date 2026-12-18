@@ -13,6 +13,7 @@ chapters/log-analysis.md
 chapters/utilities.md
 chapters/backup-restore.md
 chapters/admin-tools.md
+chapters/guiding.md
 chapters/recipes.md
 chapters/troubleshooting.md
 chapters/appendix-target-database.md
