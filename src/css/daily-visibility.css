@@ -526,6 +526,7 @@
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
+    text-align: center;
     font-family: monospace;
     font-size: 0.6875rem;
     color: var(--dv-strip-label);
