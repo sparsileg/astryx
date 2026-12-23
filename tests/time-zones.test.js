@@ -166,7 +166,13 @@ const LoadedTime = get(loaded, 'TimeUtils');
 const ALMATY = { name: 'Almaty', latitude: 43.24, longitude: 76.95, elevation: 800, timezone: 6, timeZone: 'Asia/Almaty', bortle: 5, horizon: [] };
 
 test('Asia/Almaty went from +6 to +5 on 2024-03-01: a standard offset is measured from the instant asked about (Issue #366)', () => {
-    assert.strictEqual(TimeUtils.standardOffsetHours('Asia/Almaty', new Date(Date.UTC(2023, 6, 1))), 6);
+    assert.strictEqual(TimeUtils.standardOffsetHours('Asia/Almaty', new Date(Date.UTC(2023, 0, 1))), 6);
+    // Within a year before the change it's already +5, and nights on both
+    // sides of the change get their true offset
+    const ahead = { timeZone: 'Asia/Almaty', timezone: TimeUtils.standardOffsetHours('Asia/Almaty', new Date(Date.UTC(2023, 6, 1))) };
+    assert.strictEqual(ahead.timezone, 5);
+    assert.strictEqual(TimeUtils.locationOffsetHours(new Date(Date.UTC(2023, 6, 1)), ahead), 6);
+    assert.strictEqual(TimeUtils.locationOffsetHours(new Date(Date.UTC(2024, 3, 1)), ahead), 5);
     // Measured from 1 January, the year of the change still gave +6
     assert.strictEqual(TimeUtils.standardOffsetHours('Asia/Almaty', new Date(Date.UTC(2024, 2, 15))), 5);
     assert.strictEqual(TimeUtils.standardOffsetHours('Asia/Almaty', new Date(Date.UTC(2026, 0, 15))), 5);
@@ -182,4 +188,53 @@ test('A location stored with its zone\'s old standard offset takes the current o
     // 2026-01-15 18:00 UTC is 23:00 in Almaty, not midnight
     assert.strictEqual(LoadedTime.locationOffsetHours(new Date(Date.UTC(2026, 0, 15, 18)), almaty), 5);
     assert.strictEqual(LoadedTime.locationOffsetHours(new Date(Date.UTC(2026, 6, 15, 18)), almaty), 5);
+});
+
+// ── The standard offset, whatever day Astryx starts (Issue #366) ──
+// Daylight saving lasts longer than half a year in New York, London and
+// Santiago: two samples half a year apart could both fall inside it
+
+test('Every zone gives its standard offset on every day of 2027 (Issue #366)', () => {
+    const DAY_MS = 86400000;
+    const YEAR = 365;
+    const first = Date.UTC(2027, 0, 1, 12);
+    const days = Array.from({ length: YEAR }, (_, i) => i);
+    const dayAt = i => new Date(first + i * DAY_MS);
+    const isoDay = i => dayAt(i).toISOString().slice(0, 10);
+    // Shifts of other than an hour, which Astryx takes as an hour
+    const otherShifts = ['Australia/Lord_Howe', 'Antarctica/Troll'];
+    const wrong = [];
+    const lookUp = TimeUtils.zoneOffsetHours;
+    try {
+        for (const zone of Intl.supportedValuesOf('timeZone')) {
+            const daily = Array.from({ length: 2 * YEAR }, (_, i) => lookUp.call(TimeUtils, zone, dayAt(i)));
+            // The offsets just read, so 365 starts don't ask Intl for each again
+            TimeUtils.zoneOffsetHours = (_, instant) => daily[(instant.getTime() - first) / DAY_MS];
+            const wrongStarts = days.filter(start =>
+                TimeUtils.standardOffsetHours(zone, dayAt(start)) !== Math.min(...daily.slice(start, start + YEAR)));
+            if (wrongStarts.length > 0) wrong.push(`${zone}: standard offset wrong for ${wrongStarts.length} start days, first ${isoDay(wrongStarts[0])}`);
+            if (otherShifts.includes(zone)) continue;
+            const location = { timeZone: zone, timezone: TimeUtils.standardOffsetHours(zone, dayAt(0)) };
+            const wrongNights = days.filter(day => TimeUtils.locationOffsetHours(dayAt(day), location) !== daily[day]);
+            if (wrongNights.length > 0) wrong.push(`${zone}: offset wrong on ${wrongNights.length} days, first ${isoDay(wrongNights[0])}`);
+        }
+    } finally {
+        TimeUtils.zoneOffsetHours = lookUp;
+    }
+    assert.deepStrictEqual(wrong, []);
+});
+
+test('Started early or late in daylight saving, a location keeps its standard offset (Issue #366)', async () => {
+    for (const now of ['2027-04-01T12:00:00Z', '2027-10-01T12:00:00Z']) {
+        const app = loadApp(['js/config.js', 'js/settings-manager.js', 'js/utils-time.js', 'js/data-manager.js'], [], { now });
+        const saved = [];
+        app.DBManager = { getAll: async () => [{ ...SITES.home, name: 'Home', horizon: [] }], put: async (store, record) => { saved.push(record); } };
+        const [data, time] = [get(app, 'DataManager'), get(app, 'TimeUtils')];
+        await data.loadLocations();
+        const home = data.getLocation('Home');
+        assert.strictEqual(home.timezone, -5, now);
+        assert.strictEqual(saved.length, 0, now);
+        assert.strictEqual(time.locationOffsetHours(new Date(Date.UTC(2027, 0, 11, 3)), home), -5, now);
+        assert.strictEqual(time.locationOffsetHours(new Date(Date.UTC(2027, 6, 11, 3)), home), -4, now);
+    }
 });

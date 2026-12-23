@@ -350,7 +350,10 @@ const APP_CONFIG = {
     FILTER_MIN_SIZE_RANGE: [0.1, 999], // Settings bounds for Min Target Size, arcmin (#329)
     FILTER_MAX_MAG_RANGE: [-5, 20],    // Settings bounds for Limiting Magnitude (#329)
     LOG_CLOCK_CHANGE_TOLERANCE_S: 60, // a log time stepping back an hour, give or take this, is a fall-back (Issue #397)
-    HALF_YEAR_MS: 182.5 * 24 * 3600 * 1000, // a zone's standard offset is the smaller of now and half a year on (Issue #366)
+    // A zone's standard offset is the smallest found looking this far ahead, at
+    // this step: shorter than any zone's stretch of standard time (Issue #366)
+    STANDARD_OFFSET_SPAN_DAYS: 365,
+    STANDARD_OFFSET_STEP_DAYS: 7,
 
     // What a filter passes, for PixInsight's SPCC and SPFC (Issue #504).
     // A narrowband filter has one band, a multi-band filter two or more.
