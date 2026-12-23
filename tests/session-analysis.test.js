@@ -881,3 +881,27 @@ test('Calibration Step flags a night far from the rig\'s learned calibration, an
     assert.strictEqual(usual.changeNeeded, false);
     assert.match(usual.assessment, /^Good/);
 });
+
+test('A focus temperature below zero keeps its sign, so a cooling night isn\'t read as warming (Issue #515)', () => {
+    const night = temps => parse([
+        ...runStart('2026/01/15 20:00:00'),
+        ...temps.flatMap((temp, i) => [
+            `2026/01/15 2${i}:10:00 [AutoFocus|Begin] Run AF when temperature changed, exposure 2.0s Bin1, temperature ${temp}`,
+            `2026/01/15 2${i}:11:30 [AutoFocus|End] Auto focus succeeded`,
+            `2026/01/15 2${i}:11:50 [Guide] Settle Done`,
+        ]),
+        '2026/01/15 23:59:00 [Autorun|End] Finish Autorun',
+    ]);
+    const temperatures = parsed => runEvents(parsed, 'autofocus').map(e => e.temperatureC);
+    const reversal = parsed => {
+        const afs = runEvents(parsed, 'autofocus');
+        return SessionDetectors._findCoolingReversal(afs, afs[0].start, afs[afs.length - 1].start);
+    };
+
+    const cooling = night(['-1.0℃', '-4.0℃']);
+    assert.deepStrictEqual([...temperatures(cooling)], [-1, -4]);
+    assert.strictEqual(reversal(cooling), null);
+    assert.strictEqual(reversal(night(['-4.0℃', '-1.0℃'])), '-4°C → -1°C');
+    // Across zero, the changed-temperature wording, and a typographic minus
+    assert.deepStrictEqual([...temperatures(night(['2.0℃ changed to -1.5℃', '−3.5℃', '14.8℃']))], [-1.5, -3.5, 14.8]);
+});

@@ -1150,11 +1150,12 @@ const AsiairLogParser = {
 
     // Either "temperature 14.8℃" (interval/preRun/postFlip triggers) or
     // "2.4℃ changed to 14.8℃" (temperature trigger) — either way the LAST
-    // °C value on the line is the temperature at trigger time.
+    // °C value on the line is the temperature at trigger time, below zero
+    // with either minus sign (Issue #515).
     _parseAfTemperature(line) {
-        const matches = [...line.matchAll(/([\d.]+)℃/g)];
+        const matches = [...line.matchAll(/([-−]?[\d.]+)℃/g)];
         if (matches.length === 0) return null;
-        return parseFloat(matches[matches.length - 1][1]);
+        return parseFloat(matches[matches.length - 1][1].replace('−', '-'));
     },
 
     // Rich per-run event extraction: autofocus (item 4), guide calibration
