@@ -22,16 +22,37 @@ changes:
 | What | How it's done | How close |
 |:----------------------|:----------------------------------------------|:------------------------------|
 | Target positions | The database's J2000 coordinates, used as they are, with no correction for precession or proper motion. | By 2026, up to about 0.4° from today's position: a minute or two in rise, set, and transit times, and a fraction of a degree in altitude. |
-| The Sun | The Astronomical Almanac's low-precision formula. | About 0.01°; dusk and dawn to within a few seconds. |
-| The Moon | A shortened version of the standard lunar theory. | About 0.1°; moonrise and moonset within a minute or two. Illumination to about 1%. |
+| The Sun | The Astronomical Almanac's low-precision formula. | About 0.01°; dusk and dawn within a minute. |
+| The Moon | A shortened version of the standard lunar theory. Altitudes are taken from the Earth's center; moonrise and moonset allow for your place on its surface. | About 0.1° in position. Its altitude is up to about 1° too high near the horizon. Moonrise and moonset within about 2 minutes, or 3 at latitudes of 60° and more. Illumination to about 1%. |
 | Planets | JPL's approximate planetary elements (1800 to 2050) for Mercury, Venus, Mars, Uranus and Neptune; for Jupiter and Saturn, a shortened VSOP87 planetary theory, which includes their pull on each other. Corrected for light travel time and your location on the Earth. | Mercury, Venus, Mars, Uranus and Neptune within about 30″ of JPL Horizons; Jupiter and Saturn within 15″ from 1980 to 2060. |
 | Minor planets | A two-body orbit from the Minor Planet Center's elements, corrected the same way. | A few arcseconds near the orbit's epoch, under an arcminute for months around it; flagged when one passes close to the Earth. |
 | Moon phase names | Taken from the illumination. | Within about a day of the exact quarter. |
 | Sidereal time | The standard J2000 formula. | Under 0.1 seconds for decades either side of 2000. |
 | Altitudes | No allowance for atmospheric refraction, except at the horizon for sunrise, sunset, moonrise, and moonset. | Refraction lifts objects by less than 0.1° above 30°, where you image. |
-| Rise and set times | Searched minute by minute. | Within one minute. |
+| Rise and set times | Searched minute by minute. | Within one minute; for the Moon, see its row above. |
 | Hours above Min Altitude in darkness | Altitude every 10 minutes from dusk to dawn, with each rise or set found between samples. | Within a minute; a target up all night gets exactly the night's length. |
 | Sky brightness | A model for comparing times and nights. | A ranking, not a measured sky brightness. |
+
+## Measured Against Astropy
+
+In December 2026, Astryx 1.130.0 was compared with astropy, a Python library
+astronomers use. The positions were compared at 600 random times from 2025 to
+2034, and the times on 12 nights of 2026 at each of nine sites, from the
+equator to 70° north.
+
+| Quantity | Average difference | Largest difference |
+|:------------------------------------|:-----------------|:-----------------|
+| Sidereal time | 0.004 seconds | 0.006 seconds |
+| The Sun's position | 0.003° | 0.009° |
+| The Moon's position | 0.03° | 0.10° |
+| The Moon's illumination | 0.06% | 0.18% |
+| Dusk and dawn | 20 seconds | 41 seconds |
+| Moonrise and moonset, up to latitude 52° | 0.5 minutes | 1.5 minutes |
+| Moonrise and moonset, at 60° and 70° | 0.9 minutes | 2.9 minutes |
+| A target's place in the sky | 0.3° | 0.5° |
+
+Nearly all of the difference in a target's place in the sky is precession,
+which Astryx leaves out: without it, the largest difference is under 0.0001°.
 
 ## Time Zones
 
