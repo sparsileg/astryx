@@ -109,7 +109,8 @@ const SeqPlanCalculations = {
 
     /**
      * Lay out every target's turn (layoutTurn), then let the night's last
-     * sub run to its end, past the session end if need be
+     * sub run to its end, past dawn if need be. Not past the last target's
+     * setting: a sub counts only while its target is visible
      * @param {Array} targets - Targets with imagingStartJD/imagingEndJD, in night order
      * @param {Object} session - Session configuration
      * @returns {Array} Per target, layoutTurn's result
@@ -120,7 +121,7 @@ const SeqPlanCalculations = {
         const lastImaging = last >= 0 ? layouts[last].events.filter(e => e.type === 'imaging').pop() : null;
         // Not when imaging stopped at the flip pause: the mount can't go on
         const subJD = last >= 0 ? this.subDurationJD(targets[last], session) : 0;
-        if (lastImaging && Math.abs(lastImaging.endJD - targets[last].imagingEndJD) < SUB_FIT_TOLERANCE * subJD) {
+        if (lastImaging && session.sessionEndJD >= session.dawnJD && Math.abs(lastImaging.endJD - targets[last].imagingEndJD) < SUB_FIT_TOLERANCE * subJD) {
             lastImaging.endJD = lastImaging.startJD + Math.ceil((lastImaging.endJD - lastImaging.startJD) / subJD - SUB_FIT_TOLERANCE) * subJD;
         }
         return layouts;
@@ -131,6 +132,11 @@ const SeqPlanCalculations = {
      * calibration, autofocus if on, then imaging with periodic autofocus,
      * and around a meridian flip the pause, the flip, autofocus and
      * calibration again.
+     * - Imaging runs only while the target is above the minimum altitude and
+     *   the horizon profile; the rest of the turn is idle. After a gap longer
+     *   than the autofocus interval the target is started afresh, with its
+     *   own calibration and autofocus.
+     * - A flip that falls in such a gap isn't made.
      * - A flip whose pause would start before the opening calibration and
      *   autofocus are done isn't made: the mount starts on the post-flip side.
      * - A flip too late for a sub after it isn't made either: imaging stops
@@ -141,30 +147,65 @@ const SeqPlanCalculations = {
      * @param {Object} target - Target (exposureTime, nearestTransitJD)
      * @param {number} startJD - Turn start
      * @param {number} endJD - Turn end
-     * @param {Object} session - Session configuration
+     * @param {Object} session - Session configuration, with its stretches (findStretches)
      * @returns {Object} { events: [{ type, startJD, endJD }], meridianFlipJD, stopsForFlip }
      */
     layoutTurn(target, startJD, endJD, session) {
+        const runs = [];
+        for (const stretch of this.clipStretches(session.stretches.get(target.targetId).visible, startJD, endJD)) {
+            const run = runs[runs.length - 1];
+            if (run && stretch.startJD - run[run.length - 1].endJD <= session.autofocusInterval / 1440) {
+                run.push(stretch);
+            } else {
+                runs.push([stretch]);
+            }
+        }
+        const layouts = runs.map(run => this.layoutRun(target, run, session));
+        return {
+            events: layouts.flatMap(layout => layout.events),
+            meridianFlipJD: layouts.find(layout => layout.meridianFlipJD !== null)?.meridianFlipJD ?? null,
+            stopsForFlip: layouts[layouts.length - 1]?.stopsForFlip ?? false
+        };
+    },
+
+    /**
+     * One run of a turn (layoutTurn): from the target's start, through any
+     * short gaps in its visibility, to where it's lost
+     * @param {Object} target - Target (exposureTime, nearestTransitJD)
+     * @param {Array} stretches - The run's visible stretches, in time order
+     * @param {Object} session - Session configuration
+     * @returns {Object} { events, meridianFlipJD, stopsForFlip }; no events
+     *     when the run can't hold a sub
+     */
+    layoutRun(target, stretches, session) {
+        const startJD = stretches[0].startJD;
+        const endJD = stretches[stretches.length - 1].endJD;
         const subJD = this.subDurationJD(target, session);
         const calibrationJD = session.calibrationDuration / 1440;
         const autofocusJD = session.autofocusEnabled ? session.autofocusDuration / 1440 : 0;
         const events = [];
         const add = (type, from, to) => events.push({ type, startJD: from, endJD: to });
 
-        // Imaging from..to, with an autofocus every interval, each one after
-        // the sub in progress (whole subs before it) and with a sub after it
+        // Imaging while visible in from..to, with an autofocus every interval,
+        // each one after the sub in progress (whole subs before it) and with a
+        // sub after it. The interval runs on through a gap in the visibility
         const image = (from, to) => {
-            let blockStart = from;
-            if (autofocusJD > 0 && session.autofocusInterval > 0) {
-                const intervalJD = session.autofocusInterval / 1440;
-                const nextAutofocus = () => blockStart + Math.ceil(intervalJD / subJD - SUB_FIT_TOLERANCE) * subJD;
-                for (let afStart = nextAutofocus(); afStart + autofocusJD + subJD <= to + SUB_FIT_TOLERANCE * subJD; afStart = nextAutofocus()) {
-                    add('imaging', blockStart, afStart);
-                    add('autofocus', afStart, afStart + autofocusJD);
-                    blockStart = afStart + autofocusJD;
+            let lastAutofocusJD = from;
+            for (const stretch of this.clipStretches(stretches, from, to)) {
+                let blockStart = stretch.startJD;
+                if (autofocusJD > 0 && session.autofocusInterval > 0) {
+                    const intervalJD = session.autofocusInterval / 1440;
+                    const nextAutofocus = () => blockStart +
+                        Math.max(0, Math.ceil((intervalJD - (blockStart - lastAutofocusJD)) / subJD - SUB_FIT_TOLERANCE)) * subJD;
+                    for (let afStart = nextAutofocus(); afStart + autofocusJD + subJD <= stretch.endJD + SUB_FIT_TOLERANCE * subJD; afStart = nextAutofocus()) {
+                        if (afStart > blockStart) add('imaging', blockStart, afStart);
+                        add('autofocus', afStart, afStart + autofocusJD);
+                        blockStart = lastAutofocusJD = afStart + autofocusJD;
+                    }
                 }
+                const block = { startJD: blockStart, endJD: stretch.endJD };
+                if (this.wholeSubs(block, subJD) > 0) add('imaging', blockStart, stretch.endJD);
             }
-            if (to > blockStart) add('imaging', blockStart, to);
         };
 
         const openEndJD = startJD + calibrationJD + autofocusJD;
@@ -178,7 +219,9 @@ const SeqPlanCalculations = {
         if (meridianFlipJD !== null) {
             const pauseJD = meridianFlipJD - session.meridianFlipPause / 1440;
             const flipEndJD = meridianFlipJD + session.meridianFlipDuration / 1440;
-            const resumeJD = flipEndJD + autofocusJD + calibrationJD;
+            // The guide star and focus need the target in view
+            const refocusJD = this.clipStretches(stretches, flipEndJD, endJD)[0]?.startJD ?? endJD;
+            const resumeJD = refocusJD + autofocusJD + calibrationJD;
             if (pauseJD < openEndJD) {
                 meridianFlipJD = null;
                 image(openEndJD, endJD);
@@ -189,8 +232,8 @@ const SeqPlanCalculations = {
             } else {
                 image(openEndJD, pauseJD);
                 add('flip', pauseJD, flipEndJD);
-                if (session.autofocusEnabled) add('autofocus', flipEndJD, flipEndJD + autofocusJD);
-                add('calibration', flipEndJD + autofocusJD, resumeJD);
+                if (session.autofocusEnabled) add('autofocus', refocusJD, refocusJD + autofocusJD);
+                add('calibration', refocusJD + autofocusJD, resumeJD);
                 image(resumeJD, endJD);
             }
         } else {
@@ -229,8 +272,8 @@ const SeqPlanCalculations = {
                 ? {
                     ...e, targetId: target.targetId, description: target.name,
                     ra: target.ra, dec: target.dec, transitJD: target.transitJD,
-                    altitudeConstraint: target.altitudeConstraint,
-                    horizonViolations: target.horizonViolations ?? []
+                    altitudeViolations: target.altitudeViolations,
+                    horizonViolations: target.horizonViolations
                 }
                 : {
                     ...e, targetId: target.targetId,
@@ -388,144 +431,57 @@ const SeqPlanCalculations = {
     },
 
     /**
-     * Check if target's imaging window violates altitude constraints
-     *
-     * IMPORTANT (Issue found 2026-07): this checks validity at the exact
-     * boundaries of the target's ASSIGNED imaging window (imagingStartJD/
-     * imagingEndJD), not "first rise anywhere in the whole dusk-to-dawn
-     * night." A target that's already valid at imagingStartJD but dips
-     * briefly later (e.g. a transient horizon obstruction) must NOT be
-     * flagged here — that dip is findHorizonViolations' job, and it
-     * already reports it correctly. The previous version searched
-     * findTargetRise across the whole night, which — for an
-     * already-risen target that later dips and recovers — mistook the
-     * recovery-from-dip crossing for "the rise," producing a bogus wide
-     * 'starts_early' violation that duplicated (and mislabeled) a real,
-     * narrower horizon violation. Checking validity directly at the
-     * boundary first, and only searching if that boundary is actually
-     * invalid, avoids ever making that mistake.
-     *
-     * @param {Object} target - Target with imagingStartJD and imagingEndJD
-     * @param {Object} session - Session configuration with location and minAltitude
-     * @returns {Object} { isValid, validStartJD, validEndJD, violationType }
+     * When each target is visible from the session's earliest start to dawn,
+     * from one scan of the night (scanVisibility), so the sub counts, the
+     * ranking of plans, the warnings and the timeline all agree
+     * @param {Array} targets - Targets in the plan
+     * @param {Object} session - Session configuration with duskJD/dawnJD
+     * @returns {Map} targetId -> { visible, aboveMinAlt }, each an array of
+     *     { startJD, endJD } in time order. `visible` is above the minimum
+     *     altitude and the horizon profile, `aboveMinAlt` whatever the profile
      */
-    checkTargetAltitudeConstraint(target, session) {
-        const location = session.location;
-        const minAlt = session.minAltitude;
-        const horizonArray = session.location.horizon;
+    findStretches(targets, session) {
+        const startJD = this.customStartJD(session) ?? session.duskJD;
+        const { latitude, longitude, horizon } = session.location;
+        const scan = (target, horizonArray) => scanVisibility(startJD, session.dawnJD, target.ra, target.dec,
+            latitude, longitude, session.minAltitude, horizonArray);
+        return new Map(targets.map(target =>
+            [target.targetId, { visible: scan(target, horizon), aboveMinAlt: scan(target, null) }]));
+    },
 
-        let validStartJD = target.imagingStartJD;
-        let validEndJD = target.imagingEndJD;
-        let violationType = null;
-        let isValid = true;
+    /** The parts of the stretches inside startJD..endJD */
+    clipStretches(stretches, startJD, endJD) {
+        return stretches
+            .map(s => ({ startJD: Math.max(s.startJD, startJD), endJD: Math.min(s.endJD, endJD) }))
+            .filter(s => s.endJD > s.startJD);
+    },
 
-        // Is the target actually valid at the moment its assigned window starts?
-        const validAtStart = isVisibleAt(target.imagingStartJD, target.ra, target.dec,
-                                         location.latitude, location.longitude, minAlt, horizonArray);
-
-        // Is it still valid at the moment its assigned window ends?
-        const validAtEnd = isVisibleAt(target.imagingEndJD, target.ra, target.dec,
-                                       location.latitude, location.longitude, minAlt, horizonArray);
-
-        if (validAtStart && validAtEnd) {
-            // Boundaries are fine. Any mid-window dip (e.g. a transient
-            // horizon obstruction) is reported separately by
-            // findHorizonViolations — not this function's concern.
-            return { isValid: true, validStartJD, validEndJD, violationType: null };
-        }
-
-        if (!validAtStart) {
-            // Search only within the assigned window itself — never the
-            // whole night — so we find the true start-of-validity for
-            // THIS window, not an unrelated recovery event elsewhere.
-            const riseJD = findTargetRise(
-                target.imagingStartJD, target.imagingEndJD,
-                target.ra, target.dec,
-                location.latitude, location.longitude,
-                minAlt, horizonArray
-            );
-            if (riseJD) {
-                validStartJD = riseJD;
-                violationType = 'starts_early';
-                isValid = false;
-            } else {
-                // Never valid anywhere within the assigned window
-                violationType = 'never_visible';
-                isValid = false;
-                return { isValid, validStartJD: target.imagingEndJD, validEndJD: target.imagingEndJD, violationType };
-            }
-        }
-
-        if (!validAtEnd) {
-            const setJD = findTargetSet(
-                target.imagingStartJD, target.imagingEndJD,
-                target.ra, target.dec,
-                location.latitude, location.longitude,
-                minAlt, horizonArray
-            );
-            if (setJD) {
-                validEndJD = setJD;
-                violationType = violationType ? 'both' : 'ends_late';
-                isValid = false;
-            }
-        }
-
-        return {
-            isValid,
-            validStartJD,
-            validEndJD,
-            violationType
-        };
+    /** The parts of startJD..endJD outside the stretches, but for slivers too short for the scan to tell */
+    gapsBetween(stretches, startJD, endJD) {
+        const inside = this.clipStretches(stretches, startJD, endJD);
+        const starts = [startJD, ...inside.map(s => s.endJD)];
+        const ends = [...inside.map(s => s.startJD), endJD];
+        return starts.map((start, i) => ({ startJD: start, endJD: ends[i] }))
+            .filter(gap => gap.endJD - gap.startJD > APP_CONFIG.TARGET_SEARCH_STEP_SIZE / 2);
     },
 
     /**
-     * Find all periods where target violates horizon profile (but not min altitude)
-     * @param {number} startJD - Imaging window start
-     * @param {number} endJD - Imaging window end
-     * @param {number} raHours - Target RA (hours)
-     * @param {number} decDeg - Target Dec (degrees)
-     * @param {number} latitude - Observer latitude
-     * @param {number} longitude - Observer longitude
-     * @param {number} minAltitude - Minimum altitude constraint
-     * @param {Array} horizonArray - Horizon profile array
-     * @returns {Array} Array of {startJD, endJD} violation periods
+     * The parts of a target's turn it can't be imaged in, wherever in the
+     * turn they fall
+     * @param {Object} target - Target with imagingStartJD and imagingEndJD
+     * @param {Object} session - Session configuration, with its stretches (findStretches)
+     * @returns {Object} { altitudeViolations, horizonViolations }: below the
+     *     minimum altitude, and above it but behind the horizon profile, each
+     *     an array of { startJD, endJD }
      */
-    findHorizonViolations(startJD, endJD, raHours, decDeg, latitude, longitude, minAltitude, horizonArray) {
-        if (!horizonArray || horizonArray.length === 0) {
-            return [];
-        }
-
-        const violations = [];
-        const stepSize = APP_CONFIG.TARGET_SEARCH_STEP_SIZE;
-        let jd = startJD;
-
-        let inViolation = false;
-        let violationStart = null;
-
-        while (jd <= endJD) {
-            const { altitude, azimuth } = getAltAz(jd, raHours, decDeg, latitude, longitude);
-
-            const aboveMinAlt = altitude >= minAltitude;
-            const aboveHorizon = isAboveHorizon(altitude, azimuth, minAltitude, horizonArray);
-
-            const isViolating = aboveMinAlt && !aboveHorizon;
-            if (isViolating && !inViolation) {
-                violationStart = jd;
-                inViolation = true;
-            } else if (!isViolating && inViolation) {
-                violations.push({ startJD: violationStart, endJD: jd });
-                inViolation = false;
-                violationStart = null;
-            }
-
-            jd += stepSize;
-        }
-
-        if (inViolation && violationStart !== null) {
-            violations.push({ startJD: violationStart, endJD: endJD });
-        }
-
-        return violations;
+    hiddenStretches(target, session) {
+        const { visible, aboveMinAlt } = session.stretches.get(target.targetId);
+        const { imagingStartJD, imagingEndJD } = target;
+        return {
+            altitudeViolations: this.gapsBetween(aboveMinAlt, imagingStartJD, imagingEndJD),
+            horizonViolations: this.clipStretches(aboveMinAlt, imagingStartJD, imagingEndJD)
+                .flatMap(s => this.gapsBetween(visible, s.startJD, s.endJD))
+        };
     },
 
     /**
@@ -546,6 +502,7 @@ const SeqPlanCalculations = {
             return null;
         }
         Object.assign(session, timing, { sessionStartJD: timing.duskJD, sessionEndJD: timing.dawnJD });
+        session.stretches = this.findStretches(targets, session);
 
         // Start from an equal split so earlier slider changes don't carry over
         const equalPercent = 100 / targets.length;
@@ -605,6 +562,7 @@ const SeqPlanCalculations = {
             return null;
         }
         Object.assign(session, timing);
+        session.stretches = this.findStretches(targets, session);
         this.applySessionWindow(targets, session);
         const results = this.planResults(targets, session);
         return { results, events: this.generateTimelineEvents(results, session) };
@@ -622,33 +580,13 @@ const SeqPlanCalculations = {
     },
 
     /**
-     * Exposure counts for targets in plan order, each marked with its
-     * altitude constraint and any horizon obstructions while it is imaged.
+     * Exposure counts for targets in plan order, each with the parts of its
+     * turn it can't be imaged in (hiddenStretches).
      * @returns {Array} The targets with imaging windows and checks
      */
     planResults(targets, session) {
-        const results = this.calculateExposureCounts(targets, session);
-        results.forEach(target => {
-            const constraint = this.checkTargetAltitudeConstraint(target, session);
-            target.altitudeConstraint = constraint;
-            target.altitudeViolation = !constraint.isValid;
-
-            if (session.location.horizon) {
-                target.horizonViolations = this.findHorizonViolations(
-                    target.imagingStartJD,
-                    target.imagingEndJD,
-                    target.ra,
-                    target.dec,
-                    session.location.latitude,
-                    session.location.longitude,
-                    session.minAltitude,
-                    session.location.horizon
-                );
-            } else {
-                target.horizonViolations = [];
-            }
-        });
-        return results;
+        return this.calculateExposureCounts(targets, session)
+            .map(target => ({ ...target, ...this.hiddenStretches(target, session) }));
     }
 
 };

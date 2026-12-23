@@ -127,6 +127,7 @@ function checkPlanRules(name, targets, { session, ordered, results, skipped, eve
     assert.ok(Math.abs(previousEnd - session.sessionEndJD) < 1e-9, `${name}: last target ends the session`);
 
     checkTimeline(name, results, session, events);
+    checkVisible(name, targets, session, results, events);
     // The timeline's altitude curve draws from the plan's coordinates (Issue #430)
     for (const e of events.filter(e => e.type === 'imaging')) {
         const t = targets.find(t => t.targetId === e.targetId);
@@ -134,10 +135,9 @@ function checkPlanRules(name, targets, { session, ordered, results, skipped, eve
     }
 
     // The optimizer must do at least as well as the set-time order with an equal split
-    const visibility = SeqPlan.buildVisibility(ordered, session);
     const baseSession = SeqPlanOptimizer.withSessionWindow(ordered, session);
-    const baseScore = SeqPlanOptimizer.scoreAllocations(ordered, ordered.map(t => t.allocatedPercent), baseSession, visibility);
-    const planScore = SeqPlanOptimizer.scoreAllocations(results, results.map(t => t.allocatedPercent), session, visibility);
+    const baseScore = SeqPlanOptimizer.scoreAllocations(ordered, ordered.map(t => t.allocatedPercent), baseSession);
+    const planScore = SeqPlanOptimizer.scoreAllocations(results, results.map(t => t.allocatedPercent), session);
     assert.ok(SeqPlanOptimizer.comparePlans(planScore, baseScore) >= 0, `${name}: plan scores worse than an equal split`);
 }
 
@@ -169,6 +169,38 @@ function checkTimeline(name, results, session, events) {
     }
 }
 
+/**
+ * No sub while its target can't be seen, and every such minute of a turn
+ * warned about (audit finding S2). Checked with isVisibleAt each minute, not
+ * the planner's own stretches; they're good to one search step.
+ */
+function checkVisible(name, targets, session, results, events) {
+    const { latitude, longitude, horizon } = session.location;
+    const step = APP_CONFIG.TARGET_SEARCH_STEP_SIZE;
+    for (const turn of results) {
+        const { ra, dec } = targets.find(t => t.targetId === turn.targetId);
+        const visible = jd => isVisibleAt(jd, ra, dec, latitude, longitude, session.minAltitude, horizon);
+        const within = (spans, jd, slack) => spans.some(s => jd > s.startJD - slack && jd < s.endJD + slack);
+        const warned = [...turn.altitudeViolations, ...turn.horizonViolations];
+        const blocks = events.filter(e => e.targetId === turn.targetId && e.type === 'imaging');
+        for (let jd = turn.imagingStartJD; jd <= turn.imagingEndJD - step; jd += step) {
+            const at = `${name}: ${turn.targetId} ${((jd - session.duskJD) * 24).toFixed(2)} h after dusk`;
+            if (visible(jd)) {
+                assert.ok(!within(warned, jd, -step), `${at} is visible but warned about`);
+            } else {
+                assert.ok(!within(blocks, jd, -step), `${at} is imaged but not visible`);
+                assert.ok(within(warned, jd, step), `${at} is hidden without a warning`);
+            }
+        }
+    }
+}
+
+/** A made-up session's stretches (findStretches): each target visible in the given [startJD, endJD]s */
+function visibleDuring(ids, ...spans) {
+    const visible = spans.map(([startJD, endJD]) => ({ startJD, endJD }));
+    return new Map(ids.map(id => [id, { visible, aboveMinAlt: visible }]));
+}
+
 /** The parts of a plan worth comparing: dates and target records trimmed away. */
 function planSummary({ session, results, events }) {
     return {
@@ -176,7 +208,7 @@ function planSummary({ session, results, events }) {
         targets: results.map(t => ({
             id: t.targetId, percent: t.allocatedPercent, subs: t.exposureCount, overhead: t.targetOverhead,
             start: t.imagingStartJD, end: t.imagingEndJD, flip: t.meridianFlipJD, transit: t.transitJD,
-            constraint: t.altitudeConstraint, horizonViolations: t.horizonViolations,
+            altitudeViolations: t.altitudeViolations, horizonViolations: t.horizonViolations,
         })),
         events: events.map(e => [e.type, e.targetId, e.startJD, e.endJD]),
     };
@@ -672,7 +704,8 @@ test('Sequence Planner: a flip just after the window starts is found; one inside
     assert.strictEqual(SeqPlan.checkMeridianFlip(transitJD, transitJD - 0.1, transitJD, 5), null);
 
     const session = {
-        sessionStartJD: transitJD + 2 / 1440, sessionEndJD: transitJD + 2 / 1440 + 2 / 24,
+        sessionStartJD: transitJD + 2 / 1440, sessionEndJD: transitJD + 2 / 1440 + 2 / 24, dawnJD: transitJD + 1,
+        stretches: visibleDuring([1], [transitJD - 1, transitJD + 1]),
         calibrationDuration: 2, autofocusEnabled: false, autofocusDuration: 0, autofocusInterval: 0,
         meridianFlipOffset: 5, meridianFlipPause: 3, meridianFlipDuration: 2, interExposureTime: 0,
     };
@@ -720,7 +753,8 @@ test('Sequence Planner: a target that starts on the meridian doesn\'t flip (Issu
 test('Sequence Planner: a flip in a turn\'s last minutes isn\'t made; imaging stops at the pause (Issue #386 example 3)', () => {
     const startJD = 2461330.0;
     const session = {
-        sessionStartJD: startJD, sessionEndJD: startJD + 1 / 24,
+        sessionStartJD: startJD, sessionEndJD: startJD + 1 / 24, dawnJD: startJD + 1 / 24,
+        stretches: visibleDuring(['X'], [startJD, startJD + 1 / 24]),
         calibrationDuration: 5, autofocusEnabled: true, autofocusDuration: 2, autofocusInterval: 60,
         meridianFlipOffset: 0, meridianFlipPause: 4, meridianFlipDuration: 2, interExposureTime: 0,
     };
@@ -759,9 +793,58 @@ test('Sequence Planner: every handover a slider can make keeps each event in its
     }
 });
 
+test('Sequence Planner: a circumpolar target that dips under the pole is warned about and not imaged there, north and south (audit finding S2)', () => {
+    // Above 20° at dusk and at dawn, below it for most of the night between
+    const cases = [
+        ['2027-01-31', location('home'), 'NGC7000'],
+        ['2027-01-26', location('home'), 'IC1396'],
+        ['2027-06-21', location('capeTown'), 'NGC2070'],
+    ];
+    for (const [date, loc, name] of cases) {
+        const targets = planTargets([name]);
+        const plan = generatePlan(targets, sessionConfig(date, loc, { minAltitude: 20 }));
+        checkPlanRules(`${name} ${date}`, targets, plan);
+        const [turn] = plan.results;
+        assert.strictEqual(turn.altitudeViolations.length, 1, `${name}: one low stretch`);
+        const [dip] = turn.altitudeViolations;
+        assert.ok(dip.startJD > turn.imagingStartJD && dip.endJD < turn.imagingEndJD, `${name}: in the middle of its turn`);
+        const visibleMinutes = (turn.imagingEndJD - turn.imagingStartJD - (dip.endJD - dip.startJD)) * 1440;
+        assert.ok(turn.exposureCount * 5 <= visibleMinutes, `${name}: ${turn.exposureCount} subs in ${visibleMinutes} min`);
+    }
+});
+
+test('Sequence Planner: a short gap in the visibility is waited out, a long one starts the target afresh (audit finding S2)', () => {
+    const startJD = 2461330.0;
+    const minute = m => startJD + m / 1440;
+    const target = { targetId: 'X', name: 'X', allocatedPercent: 100, exposureTime: 300, nearestTransitJD: startJD - 0.4 };
+    const layout = (gapStart, gapEnd, overrides = {}) => {
+        const session = {
+            sessionStartJD: startJD, sessionEndJD: minute(240), dawnJD: minute(240),
+            calibrationDuration: 5, autofocusEnabled: false, autofocusDuration: 2, autofocusInterval: 60,
+            meridianFlipOffset: 0, meridianFlipPause: 4, meridianFlipDuration: 2, interExposureTime: 0,
+            stretches: visibleDuring(['X'], [startJD, minute(gapStart)], [minute(gapEnd), minute(240)]), ...overrides,
+        };
+        const results = SeqPlan.calculateExposureCounts([target], session);
+        const events = SeqPlan.generateTimelineEvents(results, session);
+        checkTimeline(`gap ${gapStart}-${gapEnd}`, results, session, events);
+        return {
+            subs: results[0].exposureCount,
+            events: [...events.map(e => `${e.type} ${Math.round((e.startJD - startJD) * 1440)}-${Math.round((e.endJD - startJD) * 1440)}`)],
+        };
+    };
+    // 47 min is 9 subs, 175 min is 35
+    assert.deepStrictEqual(layout(52, 65), { subs: 44, events: ['calibration 0-5', 'imaging 5-52', 'imaging 65-240'] });
+    // 90 min away: calibrated again. 93 min is 18 subs, and one that runs past dawn
+    assert.deepStrictEqual(layout(52, 142), { subs: 28, events: ['calibration 0-5', 'imaging 5-52', 'calibration 142-147', 'imaging 147-242'] });
+    // The autofocus due at 67 min falls in the gap, and runs as soon as it's over
+    assert.deepStrictEqual(layout(62, 80, { autofocusEnabled: true }).events.slice(0, 5),
+        ['calibration 0-5', 'autofocus 5-7', 'imaging 7-62', 'autofocus 80-82', 'imaging 82-142']);
+});
+
 test('Sequence Planner: shares adding up to more than 100% never plan past the session end (Issue #387)', () => {
     const session = {
-        sessionStartJD: 2461330.0, sessionEndJD: 2461330.0 + 10 / 24,
+        sessionStartJD: 2461330.0, sessionEndJD: 2461330.0 + 10 / 24, dawnJD: 2461330.0 + 10 / 24,
+        stretches: visibleDuring(['M 31', 'M 45'], [2461330.0, 2461330.0 + 10 / 24]),
         calibrationDuration: 2, autofocusEnabled: false, autofocusDuration: 0, autofocusInterval: 0,
         meridianFlipOffset: 5, meridianFlipPause: 3, meridianFlipDuration: 2, interExposureTime: 0,
     };

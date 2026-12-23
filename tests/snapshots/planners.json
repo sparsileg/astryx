@@ -14,29 +14,19 @@
         "end": 2461329.677302,
         "flip": null,
         "transit": 2461329.677621,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461329.501302,
-          "validEndJD": 2461329.677302,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
         "id": "M33",
         "percent": 56,
-        "subs": 59,
+        "subs": 58,
         "overhead": 15.999999,
         "start": 2461329.677302,
         "end": 2461329.901302,
         "flip": 2461329.713024,
         "transit": 2461329.713024,
-        "constraint": {
-          "isValid": false,
-          "validStartJD": 2461329.677302,
-          "validEndJD": 2461329.900913,
-          "violationType": "ends_late"
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       }
     ],
@@ -81,7 +71,7 @@
         "imaging",
         "M33",
         2461329.717885,
-        2461329.902839
+        2461329.901302
       ]
     ]
   },
@@ -93,36 +83,26 @@
     "targets": [
       {
         "id": "M31",
-        "percent": 23,
-        "subs": 25,
+        "percent": 30,
+        "subs": 33,
         "overhead": 5,
         "start": 2461329.501302,
-        "end": 2461329.595838,
+        "end": 2461329.624609,
         "flip": null,
         "transit": 2461329.677621,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461329.501302,
-          "validEndJD": 2461329.595838,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
         "id": "NGC7000",
-        "percent": 30,
-        "subs": 33,
+        "percent": 23,
+        "subs": 25,
         "overhead": 5,
-        "start": 2461329.595838,
+        "start": 2461329.624609,
         "end": 2461329.719145,
         "flip": null,
         "transit": 2461329.522546,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461329.595838,
-          "validEndJD": 2461329.719145,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
@@ -134,12 +114,7 @@
         "end": 2461329.912326,
         "flip": 2461329.805521,
         "transit": 2461329.805521,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461329.719145,
-          "validEndJD": 2461329.912326,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       }
     ],
@@ -154,18 +129,18 @@
         "imaging",
         "M31",
         2461329.504774,
-        2461329.595838
+        2461329.624609
       ],
       [
         "calibration",
         "NGC7000",
-        2461329.595838,
-        2461329.59931
+        2461329.624609,
+        2461329.628082
       ],
       [
         "imaging",
         "NGC7000",
-        2461329.59931,
+        2461329.628082,
         2461329.719145
       ],
       [
@@ -215,12 +190,7 @@
         "end": 2461355.571021,
         "flip": null,
         "transit": null,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461355.481771,
-          "validEndJD": 2461355.571021,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
@@ -232,12 +202,7 @@
         "end": 2461355.662326,
         "flip": null,
         "transit": null,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461355.571021,
-          "validEndJD": 2461355.662326,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
@@ -249,29 +214,19 @@
         "end": 2461355.810938,
         "flip": null,
         "transit": 2461355.60663,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461355.662326,
-          "validEndJD": 2461355.810938,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
         "id": "M42",
         "percent": 22.549015,
-        "subs": 26,
+        "subs": 25,
         "overhead": 5,
         "start": 2461355.810938,
         "end": 2461355.906771,
         "flip": null,
         "transit": 2461355.809242,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461355.810938,
-          "validEndJD": 2461355.906771,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       }
     ],
@@ -322,7 +277,7 @@
         "imaging",
         "M42",
         2461355.81441,
-        2461355.9087
+        2461355.906771
       ]
     ]
   },
@@ -341,46 +296,36 @@
         "end": 2461329.63283,
         "flip": null,
         "transit": 2461329.677621,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461329.501302,
-          "validEndJD": 2461329.63283,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
         "id": "IC1396",
-        "percent": 32,
-        "subs": 35,
+        "percent": 33,
+        "subs": 36,
         "overhead": 5,
         "start": 2461329.63283,
-        "end": 2461329.764358,
+        "end": 2461329.768468,
         "flip": null,
         "transit": 2461329.550386,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461329.63283,
-          "validEndJD": 2461329.764358,
-          "violationType": null
-        },
-        "horizonViolations": []
+        "altitudeViolations": [],
+        "horizonViolations": [
+          {
+            "startJD": 2461329.767969,
+            "endJD": 2461329.768468
+          }
+        ]
       },
       {
         "id": "M45",
-        "percent": 36,
-        "subs": 38,
+        "percent": 35,
+        "subs": 37,
         "overhead": 15.999999,
-        "start": 2461329.764358,
+        "start": 2461329.768468,
         "end": 2461329.912326,
         "flip": 2461329.805521,
         "transit": 2461329.805521,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461329.764358,
-          "validEndJD": 2461329.912326,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       }
     ],
@@ -407,18 +352,18 @@
         "imaging",
         "IC1396",
         2461329.636302,
-        2461329.764358
+        2461329.767969
       ],
       [
         "calibration",
         "M45",
-        2461329.764358,
-        2461329.76783
+        2461329.768468,
+        2461329.77194
       ],
       [
         "imaging",
         "M45",
-        2461329.76783,
+        2461329.77194,
         2461329.802743
       ],
       [
@@ -456,29 +401,19 @@
         "end": 2461376.812153,
         "flip": null,
         "transit": 2461376.751903,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461376.770833,
-          "validEndJD": 2461376.812153,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
         "id": "M45",
         "percent": 50,
-        "subs": 11,
+        "subs": 10,
         "overhead": 5,
         "start": 2461376.812153,
         "end": 2461376.853472,
         "flip": null,
         "transit": 2461376.677191,
-        "constraint": {
-          "isValid": false,
-          "validStartJD": 2461376.812153,
-          "validEndJD": 2461376.853125,
-          "violationType": "ends_late"
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       }
     ],
@@ -505,7 +440,7 @@
         "imaging",
         "M45",
         2461376.815625,
-        2461376.855517
+        2461376.853472
       ]
     ]
   },
@@ -517,36 +452,26 @@
     "targets": [
       {
         "id": "NGC7000",
-        "percent": 52,
-        "subs": 49,
+        "percent": 51,
+        "subs": 48,
         "overhead": 25.999998,
         "start": 2461329.501302,
-        "end": 2461329.700274,
+        "end": 2461329.696448,
         "flip": 2461329.52949,
         "transit": 2461329.522546,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461329.501302,
-          "validEndJD": 2461329.700274,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
         "id": "M31",
-        "percent": 48,
+        "percent": 49,
         "subs": 49,
         "overhead": 12.999999,
-        "start": 2461329.700274,
+        "start": 2461329.696448,
         "end": 2461329.883941,
         "flip": null,
         "transit": 2461329.677621,
-        "constraint": {
-          "isValid": false,
-          "validStartJD": 2461329.700274,
-          "validEndJD": 2461329.883608,
-          "violationType": "ends_late"
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       }
     ],
@@ -627,61 +552,61 @@
         "imaging",
         "NGC7000",
         2461329.670463,
-        2461329.700274
+        2461329.696448
       ],
       [
         "calibration",
         "M31",
-        2461329.700274,
-        2461329.703747
+        2461329.696448,
+        2461329.69992
       ],
       [
         "autofocus",
         "M31",
-        2461329.703747,
-        2461329.705135
+        2461329.69992,
+        2461329.701309
       ],
       [
         "imaging",
         "M31",
-        2461329.705135,
-        2461329.748654
+        2461329.701309,
+        2461329.744828
       ],
       [
         "autofocus",
         "M31",
-        2461329.748654,
-        2461329.750043
+        2461329.744828,
+        2461329.746216
       ],
       [
         "imaging",
         "M31",
-        2461329.750043,
-        2461329.793561
+        2461329.746216,
+        2461329.789735
       ],
       [
         "autofocus",
         "M31",
-        2461329.793561,
-        2461329.79495
+        2461329.789735,
+        2461329.791124
       ],
       [
         "imaging",
         "M31",
-        2461329.79495,
-        2461329.838469
+        2461329.791124,
+        2461329.834642
       ],
       [
         "autofocus",
         "M31",
-        2461329.838469,
-        2461329.839858
+        2461329.834642,
+        2461329.836031
       ],
       [
         "imaging",
         "M31",
-        2461329.839858,
-        2461329.887003
+        2461329.836031,
+        2461329.883941
       ]
     ]
   },
@@ -693,36 +618,31 @@
     "targets": [
       {
         "id": "NGC2070",
-        "percent": 43,
-        "subs": 41,
+        "percent": 44,
+        "subs": 42,
         "overhead": 5,
         "start": 2461101.52691,
-        "end": 2461101.680508,
+        "end": 2461101.68408,
         "flip": null,
         "transit": null,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461101.52691,
-          "validEndJD": 2461101.680508,
-          "violationType": null
-        },
+        "altitudeViolations": [
+          {
+            "startJD": 2461101.68316,
+            "endJD": 2461101.68408
+          }
+        ],
         "horizonViolations": []
       },
       {
         "id": "NGC3372",
-        "percent": 57,
-        "subs": 53,
+        "percent": 56,
+        "subs": 52,
         "overhead": 15.999999,
-        "start": 2461101.680508,
+        "start": 2461101.68408,
         "end": 2461101.884115,
         "flip": 2461101.700175,
         "transit": 2461101.700175,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461101.680508,
-          "validEndJD": 2461101.884115,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       }
     ],
@@ -737,18 +657,18 @@
         "imaging",
         "NGC2070",
         2461101.530382,
-        2461101.680508
+        2461101.68316
       ],
       [
         "calibration",
         "NGC3372",
-        2461101.680508,
-        2461101.68398
+        2461101.68408,
+        2461101.687552
       ],
       [
         "imaging",
         "NGC3372",
-        2461101.68398,
+        2461101.687552,
         2461101.697397
       ],
       [
@@ -779,53 +699,38 @@
     "targets": [
       {
         "id": "M31",
-        "percent": 35,
-        "subs": 51,
+        "percent": 33,
+        "subs": 47,
         "overhead": 15.999999,
         "start": 2461396.164063,
-        "end": 2461396.361697,
+        "end": 2461396.350404,
         "flip": 2461396.226178,
         "transit": 2461396.226178,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461396.164063,
-          "validEndJD": 2461396.361697,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
         "id": "M45",
-        "percent": 20,
-        "subs": 30,
+        "percent": 26.333333,
+        "subs": 40,
         "overhead": 5,
-        "start": 2461396.361697,
-        "end": 2461396.474631,
+        "start": 2461396.350404,
+        "end": 2461396.4991,
         "flip": null,
         "transit": 2461396.354078,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461396.361697,
-          "validEndJD": 2461396.474631,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
         "id": "IC1396",
-        "percent": 45,
-        "subs": 70,
+        "percent": 40.666667,
+        "subs": 63,
         "overhead": 5,
-        "start": 2461396.474631,
+        "start": 2461396.4991,
         "end": 2461396.728733,
         "flip": null,
         "transit": null,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461396.474631,
-          "validEndJD": 2461396.728733,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       }
     ],
@@ -858,31 +763,31 @@
         "imaging",
         "M31",
         2461396.23104,
-        2461396.361697
+        2461396.350404
       ],
       [
         "calibration",
         "M45",
-        2461396.361697,
-        2461396.365169
+        2461396.350404,
+        2461396.353876
       ],
       [
         "imaging",
         "M45",
-        2461396.365169,
-        2461396.474631
+        2461396.353876,
+        2461396.4991
       ],
       [
         "calibration",
         "IC1396",
-        2461396.474631,
-        2461396.478103
+        2461396.4991,
+        2461396.502572
       ],
       [
         "imaging",
         "IC1396",
-        2461396.478103,
-        2461396.731961
+        2461396.502572,
+        2461396.731045
       ]
     ]
   },
@@ -901,12 +806,7 @@
         "end": 2461213.841363,
         "flip": null,
         "transit": null,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461213.805122,
-          "validEndJD": 2461213.841363,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
@@ -918,12 +818,7 @@
         "end": 2461213.877604,
         "flip": null,
         "transit": null,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461213.841363,
-          "validEndJD": 2461213.877604,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       }
     ],
@@ -969,12 +864,7 @@
         "end": 2461120.549132,
         "flip": null,
         "transit": null,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461120.537326,
-          "validEndJD": 2461120.549132,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
@@ -986,12 +876,7 @@
         "end": 2461120.560938,
         "flip": null,
         "transit": null,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461120.549132,
-          "validEndJD": 2461120.560938,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
@@ -1003,12 +888,7 @@
         "end": 2461120.572743,
         "flip": null,
         "transit": null,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461120.560938,
-          "validEndJD": 2461120.572743,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
@@ -1020,12 +900,7 @@
         "end": 2461120.584549,
         "flip": null,
         "transit": null,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461120.572743,
-          "validEndJD": 2461120.584549,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
@@ -1037,12 +912,7 @@
         "end": 2461120.596354,
         "flip": null,
         "transit": null,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461120.584549,
-          "validEndJD": 2461120.596354,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
@@ -1054,12 +924,7 @@
         "end": 2461120.60816,
         "flip": null,
         "transit": null,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461120.596354,
-          "validEndJD": 2461120.60816,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
@@ -1071,12 +936,7 @@
         "end": 2461120.619965,
         "flip": null,
         "transit": 2461120.543046,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461120.60816,
-          "validEndJD": 2461120.619965,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
@@ -1088,12 +948,7 @@
         "end": 2461120.631771,
         "flip": null,
         "transit": null,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461120.619965,
-          "validEndJD": 2461120.631771,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
@@ -1105,12 +960,7 @@
         "end": 2461120.643576,
         "flip": null,
         "transit": null,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461120.631771,
-          "validEndJD": 2461120.643576,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
@@ -1122,12 +972,7 @@
         "end": 2461120.655382,
         "flip": null,
         "transit": 2461120.537644,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461120.643576,
-          "validEndJD": 2461120.655382,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
@@ -1139,12 +984,7 @@
         "end": 2461120.667188,
         "flip": null,
         "transit": 2461120.541384,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461120.655382,
-          "validEndJD": 2461120.667188,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
@@ -1156,12 +996,7 @@
         "end": 2461120.678993,
         "flip": null,
         "transit": null,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461120.667188,
-          "validEndJD": 2461120.678993,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
@@ -1173,12 +1008,7 @@
         "end": 2461120.690799,
         "flip": null,
         "transit": null,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461120.678993,
-          "validEndJD": 2461120.690799,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
@@ -1190,12 +1020,7 @@
         "end": 2461120.705538,
         "flip": null,
         "transit": null,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461120.690799,
-          "validEndJD": 2461120.705538,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
@@ -1207,12 +1032,7 @@
         "end": 2461120.723963,
         "flip": null,
         "transit": 2461120.563407,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461120.705538,
-          "validEndJD": 2461120.723963,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
@@ -1224,12 +1044,7 @@
         "end": 2461120.750508,
         "flip": null,
         "transit": 2461120.589585,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461120.723963,
-          "validEndJD": 2461120.750508,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
@@ -1241,12 +1056,7 @@
         "end": 2461120.787357,
         "flip": null,
         "transit": 2461120.58169,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461120.750508,
-          "validEndJD": 2461120.787357,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
@@ -1258,12 +1068,7 @@
         "end": 2461120.824206,
         "flip": null,
         "transit": 2461120.667289,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461120.787357,
-          "validEndJD": 2461120.824206,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
@@ -1275,12 +1080,7 @@
         "end": 2461120.86474,
         "flip": null,
         "transit": 2461120.691805,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461120.824206,
-          "validEndJD": 2461120.86474,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       },
       {
@@ -1292,12 +1092,7 @@
         "end": 2461120.905816,
         "flip": null,
         "transit": null,
-        "constraint": {
-          "isValid": true,
-          "validStartJD": 2461120.86474,
-          "validEndJD": 2461120.905816,
-          "violationType": null
-        },
+        "altitudeViolations": [],
         "horizonViolations": []
       }
     ],

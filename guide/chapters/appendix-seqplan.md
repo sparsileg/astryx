@@ -51,11 +51,17 @@ bottom with the targets not up long enough. With a slider you can still
 shorten a turn that far; its line then says "Not planned: no time for a sub
 in this turn".
 
+**Time the target can't be seen.** Imaging stops while the target is below
+your minimum altitude or behind your horizon profile. After a gap no longer
+than the **AF Interval**, imaging goes on as before. After a longer one the
+target is started again, with a guide calibration and an autofocus (with
+**Autofocus** ticked); a meridian crossing during such a gap needs no flip.
+
 ## Counting Exposures
 
 A target's turn is its share of the session. Its imaging time is the turn
-minus all the overheads in it. Each stretch of imaging between two
-overheads is counted on its own:
+minus all the overheads in it and any time the target can't be seen. Each
+unbroken stretch of imaging is counted on its own:
 
 ```
 exposures = imaging seconds ÷ (exposure length + time between exposures)
@@ -72,8 +78,9 @@ or just the sub gap with **Frames per Dither** at 0. The sub gap starts at
 in Log Analysis, each is the average of what your 20 most recent nights
 measured, counting only nights with enough clean samples.
 
-The last exposure of the night is allowed to run past the end of the
-session rather than be cut short.
+When the session ends at dawn, the last exposure of the night is allowed to
+run past it rather than be cut short. When it ends because the last target
+sets, the exposure has to finish first.
 
 ## Ranking Plans
 
@@ -159,7 +166,7 @@ for four, millions for ten), so larger plans are built another way:
 
 - The Moon isn't taken into account.
 - A target's turn isn't split around a horizon obstruction. The time behind
-  the horizon is marked and doesn't count as usable integration, but the
+  the horizon is marked and holds no exposures, but the
   plan doesn't move another target into the gap.
 - The planner can't talk to your equipment. The flip is modeled as a fixed
   block of time; the real timing depends on your capture software.

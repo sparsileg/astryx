@@ -190,9 +190,12 @@ out, and the number and length of the exposures, for example "28 × 300s".
 
 Red lines under a target warn about time it can't be imaged:
 
-- **Altitude constraint**: the target is below your minimum altitude at the
-  start or the end of its turn.
+- **Altitude constraint**: the target is below your minimum altitude. That
+  can be in the middle of its turn too: a target near the celestial pole can
+  sink low, pass under the pole, and climb again in one long night.
 - **Horizon constraint**: the target is behind your horizon profile.
+
+No exposures are planned or counted during that time.
 
 Each comes with its start and end times and its length. Move the handover
 with the sliders, or change the order, to shrink or remove them.

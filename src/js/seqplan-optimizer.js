@@ -91,16 +91,15 @@ const SeqPlanOptimizer = {
     optimizePlan(targets, session) {
         if (targets.length < 2) return targets;
 
-        const visibility = SeqPlanCalculations.buildVisibility(targets, session);
         let best = null;
 
         for (const perm of this.getPermutations(targets)) {
             // The session window depends only on the first and last target
             const permSession = this.withSessionWindow(perm, session);
-            const flipped = this.optimizeFlipBoundaries(perm, permSession, visibility) ?? perm;
-            const handedOver = this.optimizeHandovers(flipped, permSession, visibility) ?? flipped;
+            const flipped = this.optimizeFlipBoundaries(perm, permSession) ?? perm;
+            const handedOver = this.optimizeHandovers(flipped, permSession) ?? flipped;
             const score = this.scoreAllocations(
-                handedOver, handedOver.map(t => t.allocatedPercent), permSession, visibility);
+                handedOver, handedOver.map(t => t.allocatedPercent), permSession);
 
             if (!best || this.comparePlans(score, best.score) > 0) {
                 best = { targets: handedOver, score };
@@ -193,9 +192,9 @@ const SeqPlanOptimizer = {
 
         // Hand out the time left over without taking any target below the
         // floor: the usual one, or what the weakest target got if less
-        const seconds = this.usableSeconds(scheduled, planSession, visibility);
+        const seconds = this.usableSeconds(scheduled, planSession);
         const floorSeconds = Math.min(APP_CONFIG.SEQ_PLAN_MIN_INTEGRATION_MINUTES * 60, ...seconds);
-        const planned = this.optimizeHandovers(scheduled, planSession, visibility, floorSeconds) ?? scheduled;
+        const planned = this.optimizeHandovers(scheduled, planSession, floorSeconds) ?? scheduled;
 
         const equalPercent = 100 / order.length;
         return {
@@ -308,10 +307,9 @@ const SeqPlanOptimizer = {
      * highest under comparePlans()
      * @param {Array} targets - Ordered targets with allocations
      * @param {Object} session - Session configuration with session window
-     * @param {Object} visibility - Output of SeqPlanCalculations.buildVisibility()
      * @returns {Array|null} Targets with adjusted allocations, or null if no improvement
      */
-    optimizeFlipBoundaries(targets, session, visibility) {
+    optimizeFlipBoundaries(targets, session) {
         const baseCalculated = SeqPlanCalculations.calculateExposureCounts(targets, session);
 
         // Find targets that have meridian flips
@@ -322,11 +320,11 @@ const SeqPlanOptimizer = {
 
         const totalMinutes = (session.sessionEndJD - session.sessionStartJD) * 24 * 60;
         let bestAllocations = targets.map(t => t.allocatedPercent);
-        const baseScore = this.scoreAllocations(targets, bestAllocations, session, visibility);
+        const baseScore = this.scoreAllocations(targets, bestAllocations, session);
         let bestScore = baseScore;
 
         const tryAllocations = testAllocations => {
-            const testScore = this.scoreAllocations(targets, testAllocations, session, visibility);
+            const testScore = this.scoreAllocations(targets, testAllocations, session);
             if (this.comparePlans(testScore, bestScore) > 0) {
                 bestScore = testScore;
                 bestAllocations = testAllocations;
@@ -413,14 +411,13 @@ const SeqPlanOptimizer = {
      * the best spot for another.
      * @param {Array} targets - Ordered targets with allocations
      * @param {Object} session - Session configuration with session window
-     * @param {Object} visibility - Output of SeqPlanCalculations.buildVisibility()
      * @param {number} floorSeconds - Usable integration each target should get
      * @returns {Array|null} Targets with adjusted allocations, or null if no improvement
      */
-    optimizeHandovers(targets, session, visibility, floorSeconds = APP_CONFIG.SEQ_PLAN_MIN_INTEGRATION_MINUTES * 60) {
+    optimizeHandovers(targets, session, floorSeconds = APP_CONFIG.SEQ_PLAN_MIN_INTEGRATION_MINUTES * 60) {
         const step = APP_CONFIG.SEQ_PLAN_HANDOVER_STEP_PERCENT;
         let bestAllocations = targets.map(t => t.allocatedPercent);
-        const baseScore = this.scoreAllocations(targets, bestAllocations, session, visibility, floorSeconds);
+        const baseScore = this.scoreAllocations(targets, bestAllocations, session, floorSeconds);
         let bestScore = baseScore;
         let improved = true;
 
@@ -433,7 +430,7 @@ const SeqPlanOptimizer = {
                     const testAllocations = [...bestAllocations];
                     testAllocations[i] = percent;
                     testAllocations[i + 1] = pairPercent - percent;
-                    const testScore = this.scoreAllocations(targets, testAllocations, session, visibility, floorSeconds);
+                    const testScore = this.scoreAllocations(targets, testAllocations, session, floorSeconds);
 
                     if (this.comparePlans(testScore, bestScore) > 0) {
                         bestScore = testScore;
@@ -457,13 +454,12 @@ const SeqPlanOptimizer = {
      * @param {Array} targets - Ordered targets
      * @param {Array} allocations - Allocated percent per target
      * @param {Object} session - Session configuration with session window
-     * @param {Object} visibility - Output of SeqPlanCalculations.buildVisibility()
      * @param {number} floorSeconds - Usable integration each target should get
      * @returns {Object} { floorMet, weakest, total, variance } for comparePlans()
      */
-    scoreAllocations(targets, allocations, session, visibility, floorSeconds = APP_CONFIG.SEQ_PLAN_MIN_INTEGRATION_MINUTES * 60) {
+    scoreAllocations(targets, allocations, session, floorSeconds = APP_CONFIG.SEQ_PLAN_MIN_INTEGRATION_MINUTES * 60) {
         const seconds = this.usableSeconds(
-            targets.map((t, i) => ({ ...t, allocatedPercent: allocations[i] })), session, visibility);
+            targets.map((t, i) => ({ ...t, allocatedPercent: allocations[i] })), session);
 
         return {
             floorMet: seconds.filter(s => s >= floorSeconds).length,
@@ -477,13 +473,11 @@ const SeqPlanOptimizer = {
      * Usable integration time per target, in whole seconds
      * @param {Array} targets - Ordered targets with allocations
      * @param {Object} session - Session configuration with session window
-     * @param {Object} visibility - Output of SeqPlanCalculations.buildVisibility()
      * @returns {Array} Seconds per target
      */
-    usableSeconds(targets, session, visibility) {
-        const calculated = SeqPlanCalculations.calculateExposureCounts(targets, session);
-        return this.usableSubCounts(calculated, visibility)
-            .map((subs, i) => subs * calculated[i].exposureTime);
+    usableSeconds(targets, session) {
+        return SeqPlanCalculations.calculateExposureCounts(targets, session)
+            .map(target => target.exposureCount * target.exposureTime);
     },
 
     /**
@@ -499,33 +493,6 @@ const SeqPlanOptimizer = {
                (a.weakest - b.weakest) ||
                (a.total - b.total) ||
                (b.variance - a.variance);
-    },
-
-    /**
-     * Usable sub counts: each target's subs reduced to the share of its
-     * window in which it is visible
-     * @param {Array} calculated - Output of calculateExposureCounts()
-     * @param {Object} visibility - Output of SeqPlanCalculations.buildVisibility()
-     * @returns {Array} Usable sub count per target
-     */
-    usableSubCounts(calculated, visibility) {
-        return calculated.map(t => {
-            const { visible, total } = this.windowVisibility(t, visibility);
-            return total > 0 ? Math.floor(t.exposureCount * visible / total) : 0;
-        });
-    },
-
-    /**
-     * Visible and total visibility samples within a target's imaging window
-     */
-    windowVisibility(target, visibility) {
-        const toIndex = jd => Math.min(visibility.steps + 1,
-            Math.max(0, Math.round((jd - visibility.startJD) / visibility.step)));
-        const prefix = visibility.visibleBefore.get(target.targetId);
-        const startIndex = toIndex(target.imagingStartJD);
-        const endIndex = toIndex(target.imagingEndJD);
-        if (endIndex <= startIndex) return { visible: 0, total: 0 };
-        return { visible: prefix[endIndex] - prefix[startIndex], total: endIndex - startIndex };
     },
 
     /**

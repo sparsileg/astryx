@@ -696,71 +696,23 @@ const SeqPlanView = {
             </p>
             `;
 
-            // Add altitude constraint violation warnings as indented sub-items (if any)
-            if (target.altitudeConstraint && !target.altitudeConstraint.isValid) {
-                const constraint = target.altitudeConstraint;
+            // The parts of the turn it can't be imaged in, as indented sub-items
+            const warnings = [
+                ...target.altitudeViolations.map(violation => ({ ...violation, label: 'Altitude constraint' })),
+                ...target.horizonViolations.map(violation => ({ ...violation, label: 'Horizon constraint' }))
+            ].sort((a, b) => a.startJD - b.startJD);
+            warnings.forEach(({ startJD, endJD, label }) => {
+                const minutes = Math.round((endJD - startJD) * 1440);
+                if (minutes < 1) return;
 
-                // Check if we have horizon violations to avoid duplicates
-                const horizonViolations = target.horizonViolations ?? [];
-
-                // Helper function to check if a time period overlaps with any horizon violation
-                const overlapsHorizonViolation = (startJD, endJD) => {
-                    return horizonViolations.some(hv => {
-                        return (startJD < hv.endJD && endJD > hv.startJD);
-                    });
-                };
-
-                if (constraint.violationType === 'starts_early' || constraint.violationType === 'both') {
-                    const violationMinutes = (constraint.validStartJD - target.imagingStartJD) * 1440;
-                    if (violationMinutes >= 1 && !overlapsHorizonViolation(target.imagingStartJD, constraint.validStartJD)) {
-                        const violationStart = target.imagingStartJD;
-                        const violationEnd = constraint.validStartJD;
-
-                        html += `
+                html += `
             <p class="seq-plan-sequence-entry">
-                <span class="seq-plan-constraint-warning">⚠ ${HtmlUtils.escapeHtml(target.name)} • Altitude constraint</span> •
-                Start: ${this._localTime(violationStart)} •
-                End: ${this._localTime(violationEnd)} (${violationMinutes.toFixed(0)}m)
+                <span class="seq-plan-constraint-warning">⚠ ${HtmlUtils.escapeHtml(target.name)} • ${label}</span> •
+                Start: ${this._localTime(startJD)} •
+                End: ${this._localTime(endJD)} (${minutes}m)
             </p>
-                        `;
-                    }
-                }
-
-                if (constraint.violationType === 'ends_late' || constraint.violationType === 'both') {
-                    const violationMinutes = (target.imagingEndJD - constraint.validEndJD) * 1440;
-                    if (violationMinutes >= 1 && !overlapsHorizonViolation(constraint.validEndJD, target.imagingEndJD)) {
-                        const violationStart = constraint.validEndJD;
-                        const violationEnd = target.imagingEndJD;
-
-                        html += `
-            <p class="seq-plan-sequence-entry">
-                <span class="seq-plan-constraint-warning">⚠ ${HtmlUtils.escapeHtml(target.name)} • Altitude constraint</span> •
-                Start: ${this._localTime(violationStart)} •
-                End: ${this._localTime(violationEnd)} (${violationMinutes.toFixed(0)}m)
-            </p>
-                        `;
-                    }
-                }
-            }
-
-            // Add horizon violation warnings as indented sub-items (if any)
-            if (target.horizonViolations && target.horizonViolations.length > 0) {
-                target.horizonViolations.forEach(violation => {
-                    const violationMinutes = (violation.endJD - violation.startJD) * 1440;
-                    if (violationMinutes < 1) return;
-
-                    const violationStart = violation.startJD;
-                    const violationEnd = violation.endJD;
-
-                    html += `
-            <p class="seq-plan-sequence-entry">
-                <span class="seq-plan-constraint-warning">⚠ ${HtmlUtils.escapeHtml(target.name)} • Horizon constraint</span> •
-                Start: ${this._localTime(violationStart)} •
-                End: ${this._localTime(violationEnd)} (${violationMinutes.toFixed(0)}m)
-            </p>
-                    `;
-                });
-            }
+                `;
+            });
         });
 
         if (this.skippedTargets.length > 0) {

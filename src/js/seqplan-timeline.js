@@ -148,11 +148,8 @@ const SeqPlanTimeline = {
         // Draw event markers on top
         this.drawEventMarkers(events, sessionStartJD, sessionEndJD);
 
-        // Draw altitude violation overlays (continuous across all segments)
-        this.drawAltitudeViolations(events, sessionStartJD, sessionEndJD);
-
-        // Draw horizon violation overlays
-        this.drawHorizonViolations(events, sessionStartJD, sessionEndJD);
+        // Hatch the time each target can't be imaged
+        this.drawViolations(events, sessionStartJD, sessionEndJD);
 
         // Draw time axis and labels
         this.drawTimeAxis(sessionStartJD, sessionEndJD, currentSession.location);
@@ -245,8 +242,9 @@ const SeqPlanTimeline = {
                                              currentSession.location.longitude);
                 const x = this.jdToX(jd, sessionStartJD, sessionEndJD);
 
-                // Scale altitude to fit within block (0° at bottom, 90° at top)
-                const y = yOffset + blockHeight - (altitude / 90) * (blockHeight - 10) - 5;
+                // Scale altitude to fit within block (0° at bottom, 90° at top);
+                // below the horizon it stays at the bottom
+                const y = yOffset + blockHeight - (Math.max(0, altitude) / 90) * (blockHeight - 10) - 5;
                 points.push({ x, y });
             }
 
@@ -576,51 +574,21 @@ const SeqPlanTimeline = {
     },
 
     /**
-     * Draw continuous altitude violation overlays
+     * Hatch the parts of each target's turn it can't be imaged in:
+     * crosshatched below the minimum altitude, diagonal lines behind the
+     * horizon profile
      */
-    drawAltitudeViolations(events, sessionStartJD, sessionEndJD) {
-        const yOffset = this.LABEL_AREA_HEIGHT;
-
-        // Group imaging events by target to find full spans
-        const targetSpans = new Map();
-
-        events.filter(e => e.type === 'imaging').forEach(event => {
-            if (!targetSpans.has(event.targetId)) {
-                targetSpans.set(event.targetId, {
-                    startJD: event.startJD,
-                    endJD: event.endJD,
-                    altitudeConstraint: event.altitudeConstraint
-                });
-            } else {
-                const span = targetSpans.get(event.targetId);
-                span.startJD = Math.min(span.startJD, event.startJD);
-                span.endJD = Math.max(span.endJD, event.endJD);
-            }
+    drawViolations(events, sessionStartJD, sessionEndJD) {
+        // Each imaging block carries its target's list: draw it once
+        const targets = new Map(events.filter(e => e.type === 'imaging').map(e => [e.targetId, e]));
+        const hatch = (violations, draw) => violations.forEach(({ startJD, endJD }) => {
+            const x1 = this.jdToX(startJD, sessionStartJD, sessionEndJD);
+            const x2 = this.jdToX(endJD, sessionStartJD, sessionEndJD);
+            draw.call(this, x1, this.LABEL_AREA_HEIGHT, x2 - x1, this.BLOCK_HEIGHT);
         });
-
-        // Draw continuous violation overlays with crosshatch pattern
-        targetSpans.forEach((span, targetId) => {
-            if (!span.altitudeConstraint || span.altitudeConstraint.isValid) return;
-
-            const constraint = span.altitudeConstraint;
-
-            // Shade portion before valid start (if starts too early)
-            if (span.startJD < constraint.validStartJD) {
-                const violationX1 = this.jdToX(span.startJD, sessionStartJD, sessionEndJD);
-                const violationX2 = this.jdToX(Math.min(constraint.validStartJD, span.endJD), sessionStartJD, sessionEndJD);
-                const violationWidth = violationX2 - violationX1;
-
-                this.drawCrosshatch(violationX1, yOffset, violationWidth, this.BLOCK_HEIGHT);
-            }
-
-            // Shade portion after valid end (if ends too late)
-            if (span.endJD > constraint.validEndJD) {
-                const violationX1 = this.jdToX(Math.max(constraint.validEndJD, span.startJD), sessionStartJD, sessionEndJD);
-                const violationX2 = this.jdToX(span.endJD, sessionStartJD, sessionEndJD);
-                const violationWidth = violationX2 - violationX1;
-
-                this.drawCrosshatch(violationX1, yOffset, violationWidth, this.BLOCK_HEIGHT);
-            }
+        targets.forEach(({ altitudeViolations, horizonViolations }) => {
+            hatch(altitudeViolations, this.drawCrosshatch);
+            hatch(horizonViolations, this.drawDiagonalLines);
         });
     },
 
@@ -664,26 +632,6 @@ const SeqPlanTimeline = {
 
         // Restore context (removes clipping)
         this.ctx.restore();
-    },
-
-    /**
-     * Draw horizon violation overlays with diagonal lines
-     */
-    drawHorizonViolations(events, sessionStartJD, sessionEndJD) {
-        const yOffset = this.LABEL_AREA_HEIGHT;
-
-        // Draw horizon violations for each imaging event
-        events.filter(e => e.type === 'imaging' && e.horizonViolations && e.horizonViolations.length > 0).forEach(event => {
-            event.horizonViolations.forEach(violation => {
-                const violationX1 = this.jdToX(violation.startJD, sessionStartJD, sessionEndJD);
-                const violationX2 = this.jdToX(violation.endJD, sessionStartJD, sessionEndJD);
-                const violationWidth = violationX2 - violationX1;
-
-                if (violationWidth > 0) {
-                    this.drawDiagonalLines(violationX1, yOffset, violationWidth, this.BLOCK_HEIGHT);
-                }
-            });
-        });
     },
 
     /**
