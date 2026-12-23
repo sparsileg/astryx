@@ -1286,12 +1286,14 @@ const ImagingLogView = {
     },
 
     showImportProgramModal(programId = null) {
-        this.currentProgramId = programId;
+        // What Save acts on: a program made by the first Save is updated by
+        // the next, since the dialog stays open on a Manual List (Issue #516)
+        const editing = { id: programId, saving: false };
         const title = programId ? 'Edit Program' : 'New Program';
 
         this.openModal('import-program-template', title, async (action, modalBody) => {
             if (action === 'import') {
-                await this.handleSaveProgram(modalBody, programId);
+                await this.handleSaveProgram(editing);
             }
         }, { label: 'Save Program', action: 'import' });
 
@@ -1369,7 +1371,21 @@ const ImagingLogView = {
         }
     },
 
-    async handleSaveProgram(modalBody, programId = null) {
+    /**
+     * Save the dialog's program
+     * @param {Object} editing - { id (null until it's created), saving }
+     */
+    async handleSaveProgram(editing) {
+        if (editing.saving) return;     // a second click while the first saves
+        editing.saving = true;
+        try {
+            await this._saveProgram(editing);
+        } finally {
+            editing.saving = false;
+        }
+    },
+
+    async _saveProgram(editing) {
         const name = document.getElementById('program-name')?.value.trim();
         const patternRadio = document.getElementById('program-type-pattern');
         if (!name) {
@@ -1391,9 +1407,8 @@ const ImagingLogView = {
             programData.catalogPrefix = prefix;
             programData.maxNumber = maxNum;
             try {
-                if (programId) {
-                    const updateData = { name: name, catalogPrefix: prefix, maxNumber: maxNum };
-                    await ImagingLogManager.updateProgram(programId, updateData);
+                if (editing.id) {
+                    await ImagingLogManager.updateProgram(editing.id, programData);
                     UIManager.showToast(`Program "${name}" updated`, 'success');
                     UIManager.markDataChanged();
                     UIManager.closeModal();
@@ -1421,12 +1436,12 @@ const ImagingLogView = {
                 if (results.matched.length > 0) {
                     const targetDesignations = ImagingLogManager.onePerObject(results.matched.map(m => m.target));
                     programData.targetDesignations = targetDesignations;
-                    if (programId) {
-                        await ImagingLogManager.updateProgram(programId, programData);
+                    if (editing.id) {
+                        await ImagingLogManager.updateProgram(editing.id, programData);
                         UIManager.showToast(`Program "${name}" updated with ${targetDesignations.length} targets`, 'success');
                         UIManager.markDataChanged();
                     } else {
-                        await ImagingLogManager.createProgram(programData);
+                        editing.id = (await ImagingLogManager.createProgram(programData)).id;
                         UIManager.showToast(`Program "${name}" created with ${targetDesignations.length} targets`, 'success');
                         UIManager.markDataChanged();
                     }

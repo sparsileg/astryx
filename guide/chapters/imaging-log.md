@@ -207,7 +207,9 @@ Type**:
   listed twice, or under two designations such as M 31 and NGC 224, becomes
   one program target, under the first designation given.
 
-Click **Save Program**. To make a program from a filter in Target
+Click **Save Program**. A Manual List's dialog stays open to show the
+matches: correct the failed lines and click it again to update the program.
+To make a program from a filter in Target
 Selection instead, use **Create Imaging Program** (see [Finding
 Targets](target-selection.md)).
 
