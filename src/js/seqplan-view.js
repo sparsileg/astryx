@@ -8,6 +8,7 @@ const SeqPlanView = {
     currentTargets: [],
     calculatedResults: [],
     skippedTargets: [],
+    leftOutTargets: [],     // minor planets with no orbit to place them by (Issue #518)
     debounceTimer: null,
     recalculateTimer: null,     // its own timer, so it can't cancel a pending regenerate (Issue #330)
     _exposureTimers: {},        // one per target row (Issue #330)
@@ -77,14 +78,16 @@ const SeqPlanView = {
 
     /**
      * Whether the plan kept from the last visit still fits: the same pinned
-     * targets, and its location still there, unchanged
+     * targets, its location still there, unchanged, and no orbit arrived
+     * since for a target it left out
      */
     _planIsCurrent() {
         const session = this.currentSession;
         if (!session || this.calculatedResults.length === 0) return false;
         const location = DataManager.getLocations()[session.locationName];
         return this._planPinnedKey === this._pinnedKey()
-            && JSON.stringify(location) === JSON.stringify(session.location);
+            && JSON.stringify(location) === JSON.stringify(session.location)
+            && !this.leftOutTargets.some(t => MinorPlanetOrbits.positionOf(t.body, session.location));
     },
 
     /**
@@ -167,7 +170,8 @@ const SeqPlanView = {
      * The targets to plan, a planet or minor planet where it is at each time
      * from the plan's location (getTargetPosition). A minor planet whose
      * orbit isn't saved is left out, saying why, while it's fetched; the
-     * plan is made again when the fetch is done (Issue #462 step 2)
+     * plan is made again when the fetch is done (Issue #462 step 2). Those
+     * left out go to leftOutTargets, for the plan to list (Issue #518)
      * @returns {Object[]} copies of currentTargets
      */
     _placeTargets(session) {
@@ -176,16 +180,27 @@ const SeqPlanView = {
             if (fetched && App.currentView === this) this.debouncedGenerate();
         });
         const placed = [];
-        const leftOut = [];
+        this.leftOutTargets = [];
         for (const target of this.currentTargets) {
             const position = target.body ? MinorPlanetOrbits.positionOf(target.body, session.location) : target;
             if (position) placed.push({ ...target, ra: position.ra, dec: position.dec });
-            else leftOut.push(`${target.name} (${MinorPlanetOrbits.noPositionText(target.body)})`);
+            else this.leftOutTargets.push(target);
         }
-        if (leftOut.length > 0) {
+        if (this.leftOutTargets.length > 0) {
+            const leftOut = this.leftOutTargets.map(t => `${t.name} (${MinorPlanetOrbits.noPositionText(t.body)})`);
             UIManager.showToast(`Left out of the plan, no position: ${leftOut.join(', ')}`, 'info');
         }
         return placed;
+    },
+
+    /** A line for each target left out of the plan, saying why (Issue #518) */
+    _leftOutHtml() {
+        return this.leftOutTargets.map(target => `
+            <p class="seq-plan-sequence-entry">
+                <span class="seq-plan-constraint-warning">⚠ ${HtmlUtils.escapeHtml(target.name)}</span> •
+                Not in the plan •
+                ${HtmlUtils.escapeHtml(MinorPlanetOrbits.noPositionText(target.body))}
+            </p>`).join('');
     },
 
     /**
@@ -444,16 +459,18 @@ const SeqPlanView = {
      * Remove the plan from the screen: results, timeline and target rows.
      * Used when there's nothing to plan, or no plan could be made, so the
      * screen never keeps a plan its controls no longer act on (Issue #330)
+     * @param {string} [leftOutHtml] - _leftOutHtml(), shown under "No plan"
      */
-    clearPlan() {
+    clearPlan(leftOutHtml = '') {
         this.calculatedResults = [];
         this.skippedTargets = [];
+        this.leftOutTargets = [];
         const resultsDiv = document.getElementById('seq-plan-results');
         if (resultsDiv) resultsDiv.innerHTML = '';
         const targetList = document.getElementById('seq-plan-target-list');
         if (targetList) {
             targetList.classList.remove('seq-plan-target-grid');
-            targetList.innerHTML = '<p class="seq-plan-no-plan">No plan</p>';
+            targetList.innerHTML = `<p class="seq-plan-no-plan">No plan</p>${leftOutHtml}`;
         }
         const totalImages = document.getElementById('seq-plan-total-images');
         if (totalImages) totalImages.textContent = '';
@@ -483,7 +500,7 @@ const SeqPlanView = {
         const placed = this._placeTargets(this.currentSession);
         if (placed.length === 0) {
             this.isInitializing = false;
-            this.clearPlan();
+            this.clearPlan(this._leftOutHtml());
             return;
         }
         const plan = SeqPlanCalculations.buildPlan(placed, this.currentSession);
@@ -496,7 +513,7 @@ const SeqPlanView = {
         if (plan.results.length === 0) {
             UIManager.showToast('None of the pinned targets is above the minimum altitude long enough tonight', 'error');
             this.isInitializing = false;
-            this.clearPlan();
+            this.clearPlan(this._leftOutHtml());
             return;
         }
         this.calculatedResults = plan.results;
@@ -714,6 +731,8 @@ const SeqPlanView = {
                 `;
             });
         });
+
+        html += this._leftOutHtml();
 
         if (this.skippedTargets.length > 0) {
             const names = this.skippedTargets.map(target => HtmlUtils.escapeHtml(target.name)).join(', ');
@@ -981,7 +1000,8 @@ const SeqPlanView = {
         }
         this.calculatedResults = plan.results;
         this.skippedTargets = plan.skipped;
-        this.currentTargets = [...this.calculatedResults, ...this.skippedTargets];
+        // The left-out ones too, to be planned when their orbit arrives (Issue #518)
+        this.currentTargets = [...this.calculatedResults, ...this.skippedTargets, ...this.leftOutTargets];
 
         SeqPlanTimeline.render(plan.events, this.currentSession.sessionStartJD, this.currentSession.sessionEndJD, this.currentSession);
 

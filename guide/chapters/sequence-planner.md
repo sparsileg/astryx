@@ -14,9 +14,11 @@ Open **Sequence Planner** in the sidebar. It plans the targets under
 **Pinned Targets** (see [Introduction](introduction.md)); with none pinned,
 Astryx says "No pinned targets. Please pin targets first." A pinned planet
 or minor planet is planned where it is at each time of the night, seen from
-the plan's location. A minor planet needs its orbit for that: while it's
-fetched, and with no orbit (and in the web app, for now), it's left out
-with a message naming it and saying why. When no plan can
+the plan's location. A minor planet needs its orbit for that. While it's
+fetched, and with no orbit (and in the web app, for now), it's left out:
+a message names it and says why, and the Imaging Plan lists it, for example
+"⚠ MP 1 • Not in the plan • Fetching the orbit…". The plan is made again
+with it when its orbit arrives. When no plan can
 be made, because nothing is pinned, the Sun doesn't set that night,
 or no pinned target is high enough for long enough, the planner clears the
 old plan and Target Allocation reads "No plan".

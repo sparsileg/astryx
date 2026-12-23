@@ -194,6 +194,73 @@ test('The Sequence Planner plans a planet and a minor planet where they are at e
     assert.deepStrictEqual([...plan.results.map(t => t.name)].sort(), ['M 42', 'MP 1', 'Mars']);
 });
 
+test('Reset & Optimize keeps a minor planet whose orbit is still being fetched, listed as not in the plan, and it\'s planned when the orbit arrives (Issue #518)', async () => {
+    const M81 = { object: 'M 81', type: 'GALXY', ra: 9.926, dec: 69.07 };
+    const orbitKey = get(context, 'APP_CONFIG.MINOR_PLANET_ORBIT_KEY_PREFIX') + '1';
+    const savedOrbit = storage.get(orbitKey);
+    const elements = new Map();
+    const element = id => elements.get(id) ?? elements.set(id, { innerHTML: '', textContent: '', classList: { add: () => {}, remove: () => {} },
+        addEventListener: () => {}, querySelector: () => null, querySelectorAll: () => [] }).get(id);
+    const originals = ['buildSessionConfig', 'debouncedGenerate', 'renderTargetAllocation', 'validateInputs', 'saveSettings', '_pinnedKey']
+        .map(name => [name, SeqPlanView[name]]);
+    const request = MinorPlanetOrbits._request;
+    let arrive;
+    try {
+        storage.delete(orbitKey);
+        MinorPlanetOrbits._failedAt.clear();
+        MinorPlanetOrbits._request = () => new Promise(resolve => { arrive = () => resolve(require('./fixtures/mpc/get-orb-ceres.json')); });
+        context.document = { getElementById: element };
+        context.requestAnimationFrame = fn => fn();
+        context.SeqPlanTimeline = { render: () => {}, clear: () => {} };
+        const planning = (target, body) => ({ targetId: target.object, name: target.object, ra: target.ra, dec: target.dec,
+            body, common: '', exposureTime: 300, allocatedPercent: 33 });
+        let regenerated = 0;
+        Object.assign(SeqPlanView, {
+            currentTargets: [planning(M42, null), planning(M81, null), planning(CERES, CERES)],
+            buildSessionConfig: () => ({
+                date: '2026-12-02', location: HOME, locationName: 'Home', minAltitude: 20, startTimeMode: 'dusk', customStartTime: '',
+                autofocusEnabled: false, autofocusInterval: 60, autofocusDuration: 2, calibrationDuration: 5,
+                meridianFlipPause: 4, meridianFlipDuration: 2, meridianFlipOffset: 0, interExposureTime: 2,
+            }),
+            debouncedGenerate: () => { regenerated++; },
+            renderTargetAllocation: () => {}, validateInputs: () => true, saveSettings: async () => {}, _pinnedKey: () => '',
+        });
+        context.App.currentView = SeqPlanView;
+        const planned = () => [...SeqPlanView.calculatedResults.map(t => t.name)].sort();
+        const results = () => element('seq-plan-results').innerHTML.replace(/\s+/g, ' ');
+
+        await SeqPlanView.generatePlan();
+        assert.deepStrictEqual(planned(), ['M 42', 'M 81']);
+        assert.match(results(), /⚠ MP 1<\/span> • Not in the plan • Fetching the orbit…/);
+        await SeqPlanView.resetAndOptimize();
+        assert.deepStrictEqual([...SeqPlanView.currentTargets.map(t => t.name)].sort(), ['M 42', 'M 81', 'MP 1']);
+        assert.match(results(), /Not in the plan/);
+
+        arrive();
+        for (let i = 0; i < 10; i++) await new Promise(resolve => setImmediate(resolve));
+        assert.ok(regenerated > 0, 'the plan is made again');
+        await SeqPlanView.generatePlan();
+        assert.deepStrictEqual(planned(), ['M 42', 'M 81', 'MP 1']);
+        assert.doesNotMatch(results(), /Not in the plan/);
+
+        // Nothing else pinned: said under "No plan"
+        storage.delete(orbitKey);
+        MinorPlanetOrbits._request = async () => { throw new Error('no answer'); };
+        SeqPlanView.currentTargets = [planning(CERES, CERES)];
+        await SeqPlanView.generatePlan();
+        assert.match(element('seq-plan-target-list').innerHTML, /No plan<\/p>[^]*⚠ MP 1[^]*Not in the plan/);
+        for (let i = 0; i < 10; i++) await new Promise(resolve => setImmediate(resolve));
+    } finally {
+        storage.set(orbitKey, savedOrbit);
+        MinorPlanetOrbits._request = request;
+        MinorPlanetOrbits._failedAt.clear();
+        MinorPlanetOrbits._notes.clear();
+        Object.assign(SeqPlanView, Object.fromEntries(originals));
+        context.App.currentView = null;
+        delete context.document;
+    }
+});
+
 test('Object Detail gives a planet\'s and a minor planet\'s peak tonight where they are; none without an orbit (Issue #462 step 2)', () => {
     const night = new (get(context, 'Date'))(2026, 11, 2, 12, 0, 0);
     const { duskJD, dawnJD } = A.findDarkestWindow(night, HOME.latitude, HOME.longitude, HOME.timezone, false);
