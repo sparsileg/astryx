@@ -191,7 +191,6 @@ const APP_CONFIG = {
         ]
     },
     YEARLY_FULL_MOON_ILLUMINATION: 0.90, // Yearly circles a night's Moon this lit (0-1) at its peak (#425)
-    YEARLY_MOON_SEPARATION_SCALE_DEG: 30, // Yearly's moon factor: 1 - exp(-separation / this) (#425)
     YEARLY_SCORE_CONTRAST: 0.7,     // Yearly's night score is raised to this power, to spread the shading (#425)
     TODO_YEAR_SCORE_CONTRAST: 8,    // Year's Best: a month's best-night score is raised to this power for its shading, so the months either side of the best stand apart (#482). A theme can set its own in --todo-year-contrast
     TODO_YEAR_MIN_OPACITY: 0.04,    // Year's Best: a month shaded fainter than this is left empty, so the background shows through (#482)
@@ -305,7 +304,7 @@ const APP_CONFIG = {
     OPTIMIZER_FULL_WINDOW_HOURS: 8,     // a window this long or longer scores 100
     MOON_HAZE_FULL_SEPARATION_DEG: 90,  // a full Moon's haze reaches a target this far away (Issue #381)
     MOON_HAZE_DIMMING_LIMIT_MAG: 6,     // magnitudes below full at which the haze vanishes (thin crescent)
-    OPTIMIZER_MOON_STEP_MINUTES: 15,    // Moon score sample interval
+    MOON_SCORE_STEP_MINUTES: 15,        // Moon score sample interval, in the Optimizer and Yearly (#522)
     OPTIMIZER_COMBINATIONS_PER_SIZE: 5, // solo targets, pairs and triplets shown
     // Targets scored between repaints, so a long list shows progress (Issue #405)
     OPTIMIZER_SCORE_CHUNK_SIZE: 250,

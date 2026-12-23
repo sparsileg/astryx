@@ -66,7 +66,7 @@ nothing.
 
 The **Moon** figure on each card is the closest the Moon comes to the target
 during its window, whether the Moon is up or not, found as the Imaging Log
-and Yearly Observability find it.
+finds it.
 
 ## The Composite Score
 

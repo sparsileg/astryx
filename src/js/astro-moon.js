@@ -288,8 +288,8 @@ function getMoonBrightness(illuminationPercent) {
 /**
  * How far the moon's haze reaches: MOON_HAZE_FULL_SEPARATION_DEG at full,
  * proportionally less as it fades, 0 for a thin crescent. A target beyond
- * it is untouched. The Daily Visibility dial draws this haze and the
- * Optimizer's Moon score uses it, so the two agree (Issue #381).
+ * it is untouched. The Daily Visibility dial draws this haze and the Moon
+ * scores use it (getMoonScore), so they agree (Issue #381).
  * @param {number} illuminationPercent - Illuminated fraction, 0-100
  * @returns {number} Degrees
  */
@@ -342,6 +342,33 @@ function getMoonSamples(startJD, endJD, stepJD, latitude, longitude, elevation) 
         samples.push({ jd, ra, dec, up: getAltitude(jd, ra, dec, latitude, longitude) >= horizonDepression });
     }
     return samples;
+}
+
+/**
+ * How little the Moon troubles a target, averaged over Moon samples: a
+ * Moon-down sample scores 1, a Moon-up one its separation as a share of the
+ * Moon's haze reach, the Daily Visibility dial's model. So a far target
+ * scores well under a full Moon and a thin crescent costs nothing
+ * (Issue #381). The Optimizer and Yearly Observability both score the Moon
+ * with it (Issue #522).
+ * @param {Array} moonSamples - from getMoonSamples, those in the target's window
+ * @param {number} hazeReach - from getMoonHazeReach (degrees)
+ * @param {number|Function} raHours - Target RA (hours), or a moving target's track (positionAt)
+ * @param {number|null} decDeg - Target declination (degrees)
+ * @returns {number} 0-1; 1 with no samples
+ */
+function getMoonScore(moonSamples, hazeReach, raHours, decDeg) {
+    if (hazeReach === 0 || moonSamples.length === 0) return 1;
+    let sum = 0;
+    for (const m of moonSamples) {
+        if (!m.up) {
+            sum += 1;
+            continue;
+        }
+        const { ra, dec } = positionAt(raHours, decDeg, m.jd);
+        sum += Math.min(1, getAngularSeparation(ra, dec, m.ra, m.dec) / hazeReach);
+    }
+    return sum / moonSamples.length;
 }
 
 /**

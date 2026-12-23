@@ -246,7 +246,7 @@ test('Daily Visibility\'s Rise and Set are the Optimizer card\'s Window, the lon
     assert.strictEqual(iris.otherStretches.length, 1);
 });
 
-test('Daily Visibility\'s separation is the closest approach over the target\'s night, as the Imaging Log and Yearly find it (Issue #425)', () => {
+test('Daily Visibility\'s separation is the closest approach over the target\'s night, as the Imaging Log finds it (Issue #425)', () => {
     const DailyView = get(context, 'DailyVisibilityView');
     // The Pleiades, which the Moon passes within 2° on 23 February 2026
     const m45 = { object: 'M 45', ra: 3.79, dec: 24.1 };

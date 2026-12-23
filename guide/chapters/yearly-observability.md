@@ -61,11 +61,13 @@ The background shading takes three things into account for each night:
 - how close to the middle of the night (solar midnight) the target crosses
   the meridian (its highest point),
 - how many hours it spends high enough in full darkness, and
-- the Moon: how bright it is, and how close it comes to the target.
+- the Moon: how bright it is, how far it is from the target, and how much
+  of the time it's up.
 
 So the dark stretch of the background is the target's season, and the pale
-gaps that recur inside it, centered on the gold circles, are the full-Moon
-weeks.
+gaps that recur inside it are the nights when a bright Moon is close to the
+target. They fall near the gold circles, but not always on them: a full Moon
+on the other side of the sky takes little or nothing off.
 
 ::: note
 The Minimum Altitude here only moves the dashed line and turns nights below
@@ -102,8 +104,8 @@ Visibility before you plan around them.
 
 - **Find the season.** Look for the dark stretch of background and the flat
   part of the line. That's when to image the target.
-- **Avoid the Moon.** Within the season, plan your nights in the dark gaps
-  between the gold circles.
+- **Avoid the Moon.** Within the season, plan your nights in the dark
+  stretches between the pale gaps.
 - **See why a target isn't available.** If the line never reaches the dashed
   line, the target never gets high enough from this location. If it does,
   but not this month, it's out of season; the graph shows when it comes

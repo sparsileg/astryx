@@ -68,20 +68,25 @@ base score = transit score × transit weight + dark-hours score × dark-hours we
 | Emission nebulae, supernova remnants | 30° | 0.55 | 0.45 |
 | Any other type | 30° | 0.60 | 0.40 |
 
-**The Moon.** The base score is multiplied by a Moon factor:
+**The Moon.** The base score is multiplied by a Moon factor from 0 to 1,
+worked out as the Target Optimizer works out its Moon score. While the
+target is above its type's altitude (or over the whole night if it never
+gets that high), the Moon is checked every 15 minutes. Each check scores 1
+if the Moon is below the horizon, and otherwise:
 
 ```
-Moon factor = (1 − illumination) × (1 − e^(−separation ÷ 30°))
+separation ÷ haze reach, capped at 1
 ```
 
-- *Illumination* is the Moon's illuminated fraction over the night, from 0
-  at new Moon to 1 at full.
-- *Separation* is the closest the Moon comes to the target while the target
-  is above its type's altitude, or over the whole night if it never gets
-  that high.
+- *Separation* is the angle between the Moon and the target.
+- *Haze reach* is how far the Moon's light spreads: 90° for a full Moon,
+  about 66° at 75%, 51° at half, 31° at 25%, and nothing for a crescent
+  under about 5%.
 
-The separation part is 0.63 at 30°, 0.86 at 60°, and 0.95 at 90°. A full
-Moon makes the factor 0, so full-Moon nights are white.
+The Moon factor is the average of the checks. So the Moon takes nothing
+off a night when it's down, near new, or farther from the target than its
+haze reaches, even at full. A full Moon 30° away, up all the while, takes
+off two thirds.
 
 Finally, the score is raised to the power 0.7, which darkens the middle
 grays so the difference between fair and good nights is easier to see:

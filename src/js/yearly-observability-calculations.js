@@ -85,15 +85,16 @@ const YearlyObservabilityCalculations = {
                     const darkHours = getHoursAboveAltitude(samples, inputs.ra, inputs.dec, inputs.latitude, typeAltitudeThreshold).totalHours;
                     const baseScore = BestMonths.nightScore(transitHour, darkHours, maxDarkHours, typeConfig);
 
-                    // Closest moon approach while the target is above threshold;
-                    // if it never gets that high, closest approach all night
-                    const separation =
-                        getMinMoonSeparation(duskJD, dawnJD, inputs.ra, inputs.dec, inputs.latitude, inputs.longitude, typeAltitudeThreshold) ??
-                        getMinMoonSeparation(duskJD, dawnJD, inputs.ra, inputs.dec, inputs.latitude, inputs.longitude, -90);
-
-                    // Exponential moon separation factor
-                    const separationFactor = 1 - Math.exp(-separation / APP_CONFIG.YEARLY_MOON_SEPARATION_SCALE_DEG);
-                    const moonFactor = (1 - moonIllum) * separationFactor;
+                    // The Moon as the Optimizer scores it (Issue #522), while the
+                    // target is above its type's altitude; if it never gets
+                    // that high, all night
+                    const hazeReach = getMoonHazeReach(moonIllum * 100);
+                    // No haze, no need to place the Moon
+                    const moonSamples = hazeReach === 0 ? [] : getMoonSamples(duskJD, dawnJD,
+                        APP_CONFIG.MOON_SCORE_STEP_MINUTES / 1440, inputs.latitude, inputs.longitude, inputs.elevation);
+                    const whileHigh = moonSamples.filter(m =>
+                        getAltitude(m.jd, inputs.ra, inputs.dec, inputs.latitude, inputs.longitude) >= typeAltitudeThreshold);
+                    const moonFactor = getMoonScore(whileHigh.length > 0 ? whileHigh : moonSamples, hazeReach, inputs.ra, inputs.dec);
 
                     // Final adjusted score
                     const adjustedScore = baseScore * moonFactor;

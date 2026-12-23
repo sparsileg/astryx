@@ -91,7 +91,7 @@ const OptimizerCalculations = {
 
         // Moon samples on a session-anchored grid, made once for every
         // candidate (Issue #215); each candidate uses those in its own window
-        const moonSamples = getMoonSamples(sessionStartJD, sessionEndJD, APP_CONFIG.OPTIMIZER_MOON_STEP_MINUTES / 1440,
+        const moonSamples = getMoonSamples(sessionStartJD, sessionEndJD, APP_CONFIG.MOON_SCORE_STEP_MINUTES / 1440,
             location.latitude, location.longitude, location.elevation);
 
         return { location, minAltitude, sessionStartJD, sessionEndJD, sessionMidJD, sessionDurationJD, hazeReach, moonSamples };
@@ -143,25 +143,9 @@ const OptimizerCalculations = {
         const peakAltitude = peak.altitude;
         const peakJD = peak.jd;
 
-        // Time-weighted moon score across target's visible window: a
-        // Moon-down sample scores 1, a Moon-up one its separation as a
-        // share of the Moon's haze reach, the Daily Visibility dial's
-        // model, so a far target scores well under a full Moon and a
-        // thin crescent costs nothing (Issue #381)
-        let moonScoreSamples = 0;
-        let moonScoreSum = 0;
-        for (const m of moonSamples) {
-            if (m.jd < windowStartJD || m.jd > windowEndJD) continue;
-            if (m.up) {
-                const sep = getAngularSeparation(candidate.ra, candidate.dec, m.ra, m.dec);
-                moonScoreSum += hazeReach > 0 ? Math.min(1, sep / hazeReach) : 1;
-            } else {
-                moonScoreSum += 1;
-            }
-            moonScoreSamples++;
-        }
-
-        const moonScore = (moonScoreSamples > 0 ? moonScoreSum / moonScoreSamples : 1.0) * 100;
+        // Time-weighted moon score across the target's visible window
+        const moonScore = 100 * getMoonScore(
+            moonSamples.filter(m => m.jd >= windowStartJD && m.jd <= windowEndJD), hazeReach, candidate.ra, candidate.dec);
 
         // --- Score each component 0-100 ---
 
@@ -234,8 +218,8 @@ const OptimizerCalculations = {
         const steps = Math.ceil(sessionDurationJD / stepJD);
         for (const c of topScored) {
             // The card's Moon figure: the closest approach in the window, as
-            // the Imaging Log and Yearly find it (Issue #428); only for the
-            // cards shown, as it isn't scored (Issue #405)
+            // the Imaging Log finds it (Issue #428); only for the cards
+            // shown, as it isn't scored (Issue #405)
             c.moonSeparation = getMinMoonSeparation(c.windowStartJD, c.windowEndJD, c.ra, c.dec,
                 location.latitude, location.longitude, -90);
             const altitudes = new Array(steps);

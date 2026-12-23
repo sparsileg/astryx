@@ -140,6 +140,7 @@ const YearlyObservabilityView = {
             dec: position?.dec ?? null,
             latitude: location ? location.latitude : null,
             longitude: location ? location.longitude : null,
+            elevation: location ? location.elevation : null,
             timezone: location ? location.timezone : null,
             timeZone: location ? location.timeZone : null,
             minAltitude: minAltitude,
