@@ -901,7 +901,7 @@ test('A focus temperature below zero keeps its sign, so a cooling night isn\'t r
     const cooling = night(['-1.0℃', '-4.0℃']);
     assert.deepStrictEqual([...temperatures(cooling)], [-1, -4]);
     assert.strictEqual(reversal(cooling), null);
-    assert.strictEqual(reversal(night(['-4.0℃', '-1.0℃'])), '-4°C → -1°C');
+    assert.strictEqual(reversal(night(['-4.0℃', '-1.0℃'])), '-4°C to -1°C');
     // Across zero, the changed-temperature wording, and a typographic minus
     assert.deepStrictEqual([...temperatures(night(['2.0℃ changed to -1.5℃', '−3.5℃', '14.8℃']))], [-1.5, -3.5, 14.8]);
 });

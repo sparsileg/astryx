@@ -62,6 +62,14 @@ const SessionReportPdf = {
         };
     },
 
+    // The screen's "⚠" after a number, drawn: Roboto, the PDF's font, has no
+    // such character and prints an empty box (Issue #524)
+    _numberWithWarning(num, colors) {
+        const triangle = `<svg viewBox="0 0 16 16"><path d="M8 1.5 L15 14.5 H1 Z" fill="none" stroke="${colors.warning}" stroke-width="1.6" stroke-linejoin="round"/>`
+            + `<path d="M8 6 V10 M8 11.6 V13" stroke="${colors.warning}" stroke-width="1.6"/></svg>`;
+        return { columns: [{ text: String(num), width: 'auto' }, { svg: triangle, width: 7, margin: [0, 1.5, 0, 0] }], columnGap: 1 };
+    },
+
     // -------------------------------------------------------------------------
     // Entry points
     // -------------------------------------------------------------------------
@@ -432,7 +440,7 @@ const SessionReportPdf = {
                         : `— (all: ${fmt(totRmsAll)})`;
                     const timeRange = Phd2LogParser._sessionTimeRange(s);
                     body.push([
-                        `${s.num}${s.incomplete ? ' ⚠' : ''}`,
+                        s.incomplete ? this._numberWithWarning(s.num, colors) : String(s.num),
                         timeRange,
                         String(s.frames.length),
                         raRms != null ? fmt(raRms) : '—',

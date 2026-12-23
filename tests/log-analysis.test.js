@@ -257,6 +257,24 @@ const pdfText = node => typeof node === 'string' ? node
     : node && typeof node === 'object' ? ['text', 'stack', 'columns', 'table', 'body', 'ul', 'ol'].filter(k => k in node).map(k => pdfText(node[k])).join('|')
     : '';
 
+test('An incomplete guide session\'s warning is drawn in the PDF, whose font has no ⚠ (Issue #524)', async () => {
+    const { SessionReportPdf } = get(context, '({ SessionReportPdf })');
+    const report = async guideLog => {
+        imagingLogSession('2025-10-23');
+        const { fused, context: ctx } = await LogAnalysisManager.analyze(parsed(SESSION_LOG), parsed(guideLog), null);
+        const { content } = SessionReportPdf._docDefinition(fused, ctx);
+        return { incomplete: ctx.phd2Parsed.sessions.map(s => s.incomplete), triangles: JSON.stringify(content).split('<svg').length - 1, text: pdfText(content) };
+    };
+
+    const cut = await report(GUIDE_LOG);
+    assert.deepStrictEqual([...cut.incomplete], [false, true]);
+    assert.strictEqual(cut.triangles, 1);
+    const ended = await report(`${GUIDE_LOG.trimEnd()}\nGuiding Ends at 2025-10-23 20:14:35\n`);
+    assert.deepStrictEqual([...ended.incomplete], [false, false]);
+    assert.strictEqual(ended.triangles, 0);
+    for (const { text } of [cut, ended]) assert.doesNotMatch(text, /[⚠→]/);
+});
+
 test('The screen and the PDF give the same finding counts and Data Quality, and neither has a § (Issue #442)', async () => {
     imagingLogSession('2025-10-23');
     const { fused, context: ctx } = await LogAnalysisManager.analyze(parsed(SESSION_LOG), parsed(GUIDE_LOG), null);

@@ -520,7 +520,8 @@ const SessionDetectors = {
         for (let i = 1; i < nearby.length; i++) {
             const delta = nearby[i].temperatureC - nearby[i - 1].temperatureC;
             if (delta > 0) {
-                return `${nearby[i - 1].temperatureC}°C → ${nearby[i].temperatureC}°C`;
+                // "to", not an arrow: the PDF's font has none (Issue #524)
+                return `${nearby[i - 1].temperatureC}°C to ${nearby[i].temperatureC}°C`;
             }
         }
         return null;
