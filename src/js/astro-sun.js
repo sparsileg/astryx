@@ -4,8 +4,9 @@
  *
  * Accuracy:
  * - getSunPosition uses the low-precision solar position formula from
- *   the Astronomical Almanac (~0.01 deg) — twilight times are good to a
- *   few seconds.
+ *   the Astronomical Almanac (~0.01 deg). Dusk and dawn against astropy, on
+ *   12 nights of 2026 at each of nine sites from the equator to 70 deg
+ *   north: 20 seconds mean, 41 seconds max (Issue #523).
  * - solarBrightnessUltraSmooth and calculateSkyLight are heuristic
  *   quality models, not photometric predictions. The output is a
  *   ranking aid for comparing sessions/times against each other, not a

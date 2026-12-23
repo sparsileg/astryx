@@ -12,9 +12,9 @@
  */
 
 // Shared tolerance for time comparisons, in minutes. Moon rise/set cases are
-// snapshot-only: a ~2-5 min residual vs external sources was measured before
-// Issue #421 tightened the Moon's position, and hasn't been re-checked. Don't loosen this to
-// fit them: the externally verified sun cases rely on it. (Issue #176)
+// snapshot-only: against astropy they come within 1.5 min up to latitude 52
+// but up to 2.9 min at 60 and 70 (Issue #523). Don't loosen this to fit
+// them: the externally verified sun cases rely on it. (Issue #176)
 const TIME_TOLERANCE_MINUTES = 2;
 
 const REFERENCE_CASES = [
@@ -220,12 +220,12 @@ const REFERENCE_CASES = [
     // --- astro-moon.js ---
     // NOTE: all moon rise/set tests below are snapshot-only (compared against
     // this codebase's own previously recorded output), NOT against external
-    // sources like timeanddate.com/USNO. Moon rise/set had a 2-5 minute
-    // residual against external sources (mean-parallax approximation +
-    // truncated lunar position series, see calculateHorizonDepression's
-    // comments), measured before Issue #421 added the series' two missing
-    // large terms and not re-checked since. Until it is, it could fail the
-    // shared ±2 min tolerance by design, not due to a bug. Do NOT "fix" this by loosening TIME_TOLERANCE_MINUTES —
+    // sources like timeanddate.com/USNO. Checked separately against astropy
+    // (Issue #523), moon rise/set was within 1.5 minutes up to latitude 52
+    // and 2.9 minutes at 60 and 70 (mean-parallax approximation + truncated
+    // lunar position series, see calculateHorizonDepression's comments). An
+    // external case at a high latitude could therefore fail the shared
+    // ±2 min tolerance by design, not due to a bug. Do NOT "fix" this by loosening TIME_TOLERANCE_MINUTES —
     // that constant is also used by externally-verified sun tests above, where
     // a looser tolerance would mask real regressions.
     {
