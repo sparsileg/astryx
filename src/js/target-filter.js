@@ -748,7 +748,7 @@ const TargetFilter = {
      * Checks all of the target's known designators (see getTargetDesignators),
      * not just this row's own name, so aliased catalog entries for the same
      * object show consistent badges.
-     * Requires ToDoView._imagingProjects to be loaded for an accurate imaging badge;
+     * Requires ToDoView.loadImagingProjects() to have run for an accurate imaging badge;
      * falls back to 'none' until that cache is populated.
      */
     /**

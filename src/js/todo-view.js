@@ -1591,29 +1591,27 @@ const ToDoView = {
     },
 
     /**
-     * Get imaging status for a target object name.
+     * Get imaging status for a target object name, from the projects that
+     * name it by any of its designations (Issue #517).
      * Returns 'complete', 'active', or 'none'.
-     * Requires _imagingProjects to be loaded via loadImagingProjects().
+     * Requires loadImagingProjects() to have run.
      */
     getImagingStatus(targetObject) {
-        if (!this._imagingProjects || this._imagingProjects.length === 0) return 'none';
-        const matches = this._imagingProjects.filter(p =>
-            p.targetDesignations && p.targetDesignations.some(d => d === targetObject)
-        );
-        if (matches.length === 0) return 'none';
-        if (matches.some(p => p.status === 'Completed')) return 'complete';
-        return 'active';
+        const projects = this._projectsByDesignation?.get(targetObject);
+        if (!projects) return 'none';
+        return [...projects].some(p => p.status === 'Completed') ? 'complete' : 'active';
     },
 
     /**
-     * Load imaging projects into cache for status lookups.
+     * Load imaging projects, by designation, into cache for status lookups.
      * Call once per render cycle.
      */
     async loadImagingProjects() {
         try {
-            this._imagingProjects = await ImagingLogManager.getAllProjects();
+            this._projectsByDesignation = ImagingLogManager.projectsByDesignation(await ImagingLogManager.getAllProjects());
         } catch (e) {
-            this._imagingProjects = [];
+            console.error('Failed to load imaging projects for their status:', e);
+            this._projectsByDesignation = new Map();
         }
     }
 

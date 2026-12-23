@@ -9,7 +9,8 @@
  * and finds a designation held only in other fields, heading the row with
  * it (Issue #490).
  * Result rows show a target's other designations, the searched one
- * highlighted (Issue #488).
+ * highlighted (Issue #488). The imaging status counts a project made under
+ * any of the names (Issue #517).
  */
 
 const { test } = require('node:test');
@@ -26,6 +27,8 @@ const context = loadApp([
     'js/target-search.js',
     'js/target-filter.js',
     'js/ui-manager.js',
+    'js/imaging-log-manager.js',
+    'js/todo-view.js',
 ]);
 const { DataManager, ToDoManager, VisibilityTargets, TargetFilter, UIManager } =
     get(context, '({ DataManager, ToDoManager, VisibilityTargets, TargetFilter, UIManager })');
@@ -277,4 +280,28 @@ test('A result row shows the other designations, highlighting those the search m
     assert.strictEqual(names({ object: 'NGC 5457', other: 'M 101' }, 'M 1'), 'M 101', 'a designation matches whole names only');
     assert.strictEqual(names(lone, 'galaxy'), 'A galaxy');
     TargetFilter._searchQuery = '';
+});
+
+test('A target\'s imaging status counts a project under any of its names, Completed first (Issue #517)', async () => {
+    const { ToDoView, ImagingLogManager } = get(context, '({ ToDoView, ImagingLogManager })');
+    const IC410 = { object: 'IC 410', other: 'Sh 2-236', catalogue: 'IC', type: 'BRTNB' };
+    const SH236 = { object: 'Sh 2-236', other: 'IC 410', catalogue: 'Sharpless', type: 'BRTNB' };
+    const before = DataManager.targetDatabase;
+    DataManager.targetDatabase = [...before, IC410, SH236];
+    try {
+        const project = (status, ...targetDesignations) => ({ id: targetDesignations.join(), status, targetDesignations });
+        const status = async (projects, target) => {
+            ImagingLogManager.getAllProjects = async () => projects;
+            await ToDoView.loadImagingProjects();
+            return ToDoView.getImagingStatus(target);
+        };
+        assert.strictEqual(await status([project('Completed', 'Sh 2-236')], 'IC 410'), 'complete');
+        assert.strictEqual(await status([project('Acquiring Data', 'IC 410'), project('Completed', 'Sh 2-236')], 'IC 410'), 'complete');
+        assert.strictEqual(await status([project('Acquiring Data', 'NGC 224')], 'M 31'), 'active');
+        assert.strictEqual(await status([project('Completed', 'M 31')], 'M 31'), 'complete');
+        assert.strictEqual(await status([project('Completed', 'M 31')], 'M 33'), 'none');
+        assert.strictEqual(await status([], 'M 31'), 'none');
+    } finally {
+        DataManager.targetDatabase = before;
+    }
 });
