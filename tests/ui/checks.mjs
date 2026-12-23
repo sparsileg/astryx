@@ -1322,7 +1322,8 @@ const CHECKS = [
             await page.locator('.tutorial-callout', { hasText: 'Restore Targets' }).waitFor(); // listening for the click
             // Restore: the app reloads, and the tutorial must come back by itself
             await untilReady(page, () => page.click('#modal-save-btn'));
-            await page.waitForFunction(() => TutorialEngine._currentTutorial, null, { timeout: TOAST_MS * 3 });
+            // Its panel, not _currentTutorial: start() sets that before it has read which step was saved
+            await page.waitForFunction(() => TutorialEngine._panelEl, null, { timeout: TOAST_MS * 3 });
             const shown = await page.evaluate(() => TutorialEngine._currentTutorial.steps[TutorialEngine._currentStepIndex].id);
             assert.strictEqual(shown, 'restore-complete', 'resumed at the step after the Restore click');
             assert.ok(await page.locator('.tutorial-modal', { hasText: 'Restore Complete' }).count(), 'its modal is showing');
