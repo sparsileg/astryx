@@ -1,7 +1,7 @@
 /**
  * tutorial-todo.js
  * "To Do List" tutorial definition.
- * Covers: adding targets, the three sort views (Type, Best Month, Rise Time),
+ * Covers: adding targets, the five sort views (Rise Time, Type, Best Month, Year's Best, Planets' Year),
  * the Rise Time chart, and removing targets.
  *
  * Modal — use when there's no specific element to point at (introductions,
@@ -18,7 +18,7 @@ const TUTORIAL_TODO = {
             id: 'welcome',
             type: 'modal',
             title: 'The To Do List',
-            body: 'Your To Do List keeps growing. The To Do List is your personal queue of targets you intend to image. This tutorial walks you through adding targets, the three sort views, and how each one can help you plan your imaging sessions. It takes about 4 minutes.',
+            body: 'Your To Do List keeps growing. The To Do List is your personal queue of targets you intend to image. This tutorial walks you through adding targets, the five sort views, and how each one can help you plan your imaging sessions. It takes about 4 minutes.',
             target: null,
             position: 'center',
             waitFor: 'next',
@@ -60,7 +60,7 @@ const TUTORIAL_TODO = {
             id: 'sort-control',
             type: 'callout',
             title: 'Sort Options',
-            body: 'The <strong>Sort by</strong> dropdown controls how your targets are grouped and ordered. There are three views: <strong>Type</strong>, <strong>Best Month</strong>, and <strong>Rise Time</strong>. Each serves a different planning purpose.',
+            body: 'The <strong>Sort by</strong> dropdown controls how your targets are grouped and ordered. There are five views: <strong>Rise Time</strong>, <strong>Type</strong>, <strong>Best Month</strong>, <strong>Year\'s Best</strong>, and <strong>Planets\' Year</strong>. Each serves a different planning purpose. <strong>Year\'s Best</strong> charts every target\'s year month by month, and <strong>Planets\' Year</strong> does the same for every planet and minor planet, whether it is on your list or not.',
             target: '#todo-sort-dropdown',
             position: 'bottom',
             waitFor: 'next',
@@ -136,7 +136,7 @@ const TUTORIAL_TODO = {
             id: 'rise-time-toggle',
             type: 'callout',
             title: 'List and Chart Views',
-            body: 'The button at the top switches between <strong>Chart</strong> and <strong>List</strong> in all three sort modes. The chart is a Gantt-style visibility timeline of observable targets across the night, grouped by type, month, or rise time depending on your sort selection.<br><br>Each bar also shows an <strong>altitude curve</strong> — a graph of the target\'s altitude across the night on a fixed 0–90° scale, so the curves are comparable across targets. The higher the curve sits within the bar, the higher the target is in the sky at that moment.<br><br>Click any bar to select that target and open its detail view.<br><br>If the button says <strong>List</strong>, click it to show the list, then click Next.',
+            body: 'The button at the top switches between <strong>Chart</strong> and <strong>List</strong> in all five sort views. For Rise Time, Type, and Best Month, the chart is a Gantt-style visibility timeline of observable targets across the night, grouped by your sort selection. For Year\'s Best and Planets\' Year, it has a column for each month.<br><br>Each bar also shows an <strong>altitude curve</strong> — a graph of the target\'s altitude across the night on a fixed 0–90° scale, so the curves are comparable across targets. The higher the curve sits within the bar, the higher the target is in the sky at that moment.<br><br>Click any bar to select that target and open its detail view.<br><br>If the button says <strong>List</strong>, click it to show the list, then click Next.',
             target: '#toggle-rise-chart',
             position: 'bottom',
             scrollTo: true,
@@ -161,7 +161,7 @@ const TUTORIAL_TODO = {
             id: 'complete',
             type: 'modal',
             title: 'To Do List Complete',
-            body: 'You now know how to build and manage your imaging queue, and how to use each sort view for planning. Use <strong>Type</strong> to browse by category, <strong>Best Month</strong> for long-range planning, and <strong>Rise Time</strong> on the night you image.',
+            body: 'You now know how to build and manage your imaging queue, and how to use each sort view for planning. Use <strong>Type</strong> to browse by category, <strong>Best Month</strong> for long-range planning, <strong>Rise Time</strong> on the night you image, <strong>Year\'s Best</strong> to see each target\'s whole year, and <strong>Planets\' Year</strong> for the planets and minor planets.',
             target: null,
             position: 'center',
             waitFor: 'next',

@@ -78,7 +78,7 @@ and your pinned targets, at the sidebar's location. It follows the
 have to work through them by hand.
 
 1. Choose the imaging **Telescope** and **Camera**. Picking a telescope fills
-   in the **Guide Scope** and **Guide Camera** you gave it in ⚙ → Manage
+   in the **Guide Scope** and **Guide Camera** you gave it in ⚙ →
    Equipment ([Getting Started](getting-started.md)); change either for a
    night you guide with something else. **Off-axis guider** guides through
    the imaging telescope.
@@ -165,7 +165,7 @@ nights there to watch it come and go (see
 with each ⚠'s note written out.
 
 A minor planet needs its orbit from the Minor Planet Center. The desktop
-app fetches any it hasn't got, or has had for a day, as the search starts,
+app fetches any it hasn't got, or has had for a week, as the search starts,
 and leaves out one it can't get; the report names it. The web app can't
 fetch orbits, so it leaves the minor planets out, and the report says so.
 

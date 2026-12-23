@@ -254,7 +254,7 @@ saves them all.
 
 | Setting | Default | What it does |
 |:------|:---|:--------------|
-| Minimum Altitude | 35° | The lowest a target can be and still be high enough to image. It's the starting value in Daily Visibility, Yearly Observability, and the Sequence Planner, and the value the Target Optimizer, To Do List, and Visibility filter use. Changing it means recalculating Best Months; Astryx offers to. |
+| Minimum Altitude | 35° | The lowest a target can be and still be high enough to image. It's the starting value in Daily Visibility, Yearly Observability, and the Sequence Planner, and the value the Target Optimizer, To Do List, and Visibility filter use. When you change it, Astryx recalculates Best Months on its own, for every location that has them. |
 | Min Target Size | 4.0′ | The default minimum size, in arcminutes, for the Target Selection filters. Default value can be changed in the search view. |
 | Limiting Magnitude | 14.5 | The default faintest magnitude for the Target Selection filters. Default value can be changed in the search view. |
 

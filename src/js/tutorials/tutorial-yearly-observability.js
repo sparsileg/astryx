@@ -43,7 +43,7 @@ const TUTORIAL_YEARLY_OBSERVABILITY = {
             id: 'overview',
             type: 'callout',
             title: 'What Yearly Observability Shows',
-            body: 'The graph plots 365 days of data — starting from the first of the current month — for the current target and your selected location. Each day shows how high the target rises during astronomical darkness and how favorable conditions are for imaging.',
+            body: 'The graph plots a year of data — starting from the first of the current month — for the current target and your selected location. Each day shows how high the target rises during astronomical darkness and how favorable conditions are for imaging.',
             target: '#yearly-observability-graph',
             position: 'top',
             width: '450px',

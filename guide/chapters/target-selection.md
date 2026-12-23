@@ -104,7 +104,7 @@ A few things about the filters aren't obvious:
   are.
 - **Size uses a target's larger dimension.** A 20′ × 3′ edge-on galaxy
   passes a 10′ minimum.
-- **Targets with no magnitude always pass Limiting Mag.** About 1,300
+- **Targets with no magnitude always pass Limiting Mag.** About 2,800
   targets have no magnitude, most emission and reflection nebulae and all
   dark nebulae among them, so a strict magnitude limit doesn't hide them.
 - **Planets and minor planets always pass Min Size and Limiting Mag.** You
@@ -193,7 +193,7 @@ says "Not observable with current criteria".
 Planet catalog, with the dwarf planets Pluto, Haumea, Makemake and Eris)
 move against the stars from night to night. In the desktop app, Target
 Details works out where one is now, from its orbit at the Minor Planet
-Center (fetched again once a day; offline, the saved one is used): its
+Center (fetched again once a week; offline, the saved one is used): its
 Right Ascension and Declination, its altitude and azimuth from your
 location, the orbit's epoch, and how far to trust the position. Without an
 orbit, and in the web app for now, they read "Changes nightly".

@@ -91,17 +91,16 @@ the slightly earlier transit.
 The Observable months are the longest unbroken run of nights on which the
 target spends at least **2 hours in a row** above the **Min Altitude** in
 Settings during
-astronomical darkness. A run can wrap from December into January, for
+astronomical darkness. A run can wrap from December into January,
 as in "Observable: Nov–Feb" in Yearly Observability.
 
 The Best Month uses the type's own altitude, and the Observable months use
 your Min Altitude. That's why a target can have a Best Month but no
 Observable months, or the other way around.
 
-When you change Min Altitude, the stored Observable months still use the old
-value until you recalculate. Astryx offers to recalculate the location in
-the sidebar when you save the change, and each other location when you
-choose it. Until then, Target Details shows the altitude they were
+When you change Min Altitude, Astryx recalculates every location that has
+Best Months, without asking: the location in the sidebar first, then the
+others one after another. Until a location is done, Target Details shows the altitude they were
 calculated with under **Criteria**, and the new one beside it.
 
 When you change a location's latitude, longitude, or time zone, Astryx
@@ -186,5 +185,3 @@ the twelve months scores 1. The month of that night is the one outlined.
   month or two either side of it; the Observable months show how long.
 - Your weather matters as much. The astronomically best month may be your
   cloudiest.
-- Calculate again for a location you've moved by more than a few degrees of
-  latitude.

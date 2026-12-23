@@ -2,7 +2,7 @@
  * tutorial-utilities.js
  * "Utilities" tutorial definition.
  * Covers: Sky Conditions, Dust Mote Distance
- * Estimator and Close Passes. Session Log Analysis has its own view and tutorial
+ * Estimator, Guide Settings and Close Passes. Session Log Analysis has its own view and tutorial
  * (tutorial-log-analysis.js).
  *
  * Modal  — use when there's no specific element to point at (introductions,
@@ -21,7 +21,7 @@ const TUTORIAL_UTILITIES = {
             id: 'welcome',
             type: 'modal',
             title: 'Utilities',
-            body: 'This tutorial walks you through the Utilities view — a collection of tools that support your planning and post-session analysis. It covers the Sky Conditions links, the Dust Mote Distance Estimator and Close Passes. It takes about 6 minutes.',
+            body: 'This tutorial walks you through the Utilities view — a collection of tools that support your planning and post-session analysis. It covers the Sky Conditions links, the Dust Mote Distance Estimator, Guide Settings and Close Passes. It takes about 7 minutes.',
             target: null,
             position: 'center',
             waitFor: 'next',
@@ -106,6 +106,20 @@ const TUTORIAL_UTILITIES = {
             highlight: 'flash'
         },
 
+        // --- Guide Settings (Issue #507) ---
+        {
+            id: 'guide-settings',
+            type: 'callout',
+            title: 'Guide Settings',
+            body: 'Guide Settings works out starting points for the ASIAIR\'s guide settings for one night, from your rig, the wind and Jet Stream forecast, and your pinned targets, at the sidebar\'s location.<br><br>Choose the imaging <strong>Telescope</strong> and <strong>Camera</strong>, the guide scope and guide camera, the <strong>Guide Binning</strong>, <strong>Guide Rate</strong> and <strong>Mount</strong>, and the <strong>Night</strong>. The table lists each setting, its starting point and why.',
+            target: '#utilities-guide-settings',
+            scrollTo: true,
+            position: 'top',
+            width: '440px',
+            waitFor: 'next',
+            highlight: 'flash'
+        },
+
         // --- Close Passes (Issue #473) ---
         {
             id: 'close-passes-intro',
@@ -147,7 +161,7 @@ const TUTORIAL_UTILITIES = {
             id: 'complete',
             type: 'modal',
             title: 'Utilities Complete',
-            body: 'You now know how to use the tools in the Utilities view. Use the forecast links before every session, the light pollution map to verify your Bortle rating, the Dust Mote Estimator when cleaning your optical train, and Close Passes to find nights when two objects share a field.<br><br>Next, the Log Analysis tutorial covers reviewing your imaging and guiding sessions.',
+            body: 'You now know how to use the tools in the Utilities view. Use the forecast links before every session, the light pollution map to verify your Bortle rating, the Dust Mote Estimator when cleaning your optical train, Guide Settings before a night of guiding, and Close Passes to find nights when two objects share a field.<br><br>Next, the Log Analysis tutorial covers reviewing your imaging and guiding sessions.',
             target: null,
             position: 'center',
             waitFor: 'next',

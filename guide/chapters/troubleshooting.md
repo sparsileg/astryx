@@ -32,21 +32,21 @@ Calculation](appendix-best-months.md).
 ## Times and Dates
 
 **Times are an hour off.** Check the location's **Time Zone** in **Manage
-Observer Locations**. Astryx uses the location's time zone and daylight
+Locations**. Astryx uses the location's time zone and daylight
 saving, not your computer's, so a location with the wrong time zone shows
 wrong times everywhere.
 
-**Times in the Target Optimizer or Sequence Planner don't match Daily
-Visibility.** Daily Visibility shows times in the location's local time.
-The Target Optimizer and Sequence Planner show them in your computer's
-time zone. They agree when your computer is in the location's time zone.
+**The Sequence Planner's times don't match Daily Visibility.** The Sequence
+Planner has its own **Location** and **Min Alt**, which can differ from the
+sidebar's location and Daily Visibility's minimum altitude. Every view shows
+times in its location's local time.
 
 **Daily Visibility shows yesterday's date.** After midnight and before
 noon, it starts at the night you're in, which began yesterday evening.
 
 **"No astronomical darkness: using nautical dusk to dawn".** At high
 latitudes in summer, the Sun never gets 18° below the horizon. Daily
-Visibility, the Target Optimizer, the Sequence Planner, and the To-Do list
+Visibility, the Target Optimizer, the Sequence Planner, and the To Do List
 then work over the darkest window the night has, and say which.
 
 **"The sun doesn't set at … so there's no night".** Near midsummer above
@@ -58,22 +58,20 @@ the Arctic Circle the Sun stays up all night. Choose another date.
 only your Pinned Targets. Pin some in Target Selection, or with **Replace
 Pinned Targets** in the Target Optimizer.
 
-**My exposure lengths went back to 300 seconds.** Changing the date, start,
-location, minimum altitude, or horizon setting, changing your Pinned
-Targets, or clicking **Reset & Optimize** builds a new plan with the
-default length. Set exposure lengths last.
+**A target's exposure length is 300 seconds.** That's what a target starts
+at until you set its own in **Target Allocation**. Astryx then remembers it
+for that target, also when you build a new plan.
 
-**A target was left out of the plan.** With four or more targets, a target
-that can't get enough time above your minimum altitude is left out and
-listed under the Imaging Plan. Unpin it, or lower **Min Alt**.
+**A target was left out of the plan.** A target that isn't above your
+minimum altitude and horizon profile long enough for a sub is left out, and
+with four or more targets, so is one that can't get enough time. It's listed
+under the Imaging Plan. Unpin it, or lower **Min Alt**. A minor planet with
+no orbit is left out too, and the plan says why.
 
-**The Target Optimizer ranks a target highly, but it's behind my trees.**
-The Target Optimizer doesn't use your horizon profile. Check the target in
-Daily Visibility, which does.
-
-**The Daily Visibility button in the Target Optimizer shows the wrong
-night.** The Optimizer's date goes back to today when you leave and return.
-Set the **Date** again before you click.
+**The Target Optimizer suggests a target that's behind my trees.** The
+Optimizer uses the location's horizon profile, so check that the location
+has one (see [Getting Started](getting-started.md)). A target only partly
+hidden can still rank well on the time it's clear.
 
 ## Online Features
 
@@ -96,16 +94,19 @@ internet connection.
 exposures. Open the session and fill in **Used**.
 
 **A session won't save.** It needs a **Date** that isn't in the future, a
-**Sub Length**, and at least one **Original Exposure**. If you record the
-session before imaging, enter the number you plan to take.
+**Location**, **Telescope**, **Sensor** and **Filter**, a **Sub Length**,
+and at least one **Original Exposure**. **Used** can't be more than
+**Original Exposures**. If you record the session before imaging, enter the
+number you plan to take.
 
 **A finished target doesn't count in my program.** Only projects with the
 status **Completed** count as imaged.
 
 ## Log Analysis
 
-**There's no Combined Report.** It needs both logs: the Session Log and the
-PHD2 Guide Log, from the same night.
+**There's no Combined Report.** It's built from the Session Log, so load
+that one; a PHD2 Guide Log alone gives only its own analysis. Add the PHD2
+Guide Log of the same night for the report's guiding sections.
 
 **There's no Meridian Flip Verification.** It needs the night's location,
 which comes from an Imaging Log session dated the night's evening. Add the session,

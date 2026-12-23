@@ -55,7 +55,10 @@ the sidebar.
 After Astryx's target database has been updated, it calculates them again
 on its own for every location that had them, one location after another.
 
-Calculate them again yourself after you move a location's coordinates:
+When you change a location's coordinates or time zone, Astryx calculates
+its Best Months again as soon as you save.
+
+To calculate them again yourself:
 
 1. Click **⚙**, then **Maintenance**, then **Recalculate Best Months**.
 2. Under **Location:**, choose a location, or **All Locations**.
@@ -101,8 +104,8 @@ latest:
   current target database is kept.
 
 It needs an internet connection. The version of your target database is
-the number after "t" at the bottom of the sidebar, for example "v1.11.1 d6
-t12".
+the number after "t" at the bottom of the sidebar, for example "v1.131.0
+d8 t1797702593" (s6 in place of d8 on the desktop app).
 
 The desktop app also checks astryx.tools each time it starts. When a newer
 target database is there, Astryx asks whether to update now. **Yes**

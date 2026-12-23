@@ -107,7 +107,7 @@ It's better to find out now that the galaxy sits in a corner of the frame
 than at midnight. Open **Viewfinder** (see [Viewfinder](viewfinder.md)), which shows the
 Current Target. Choose your telescope and sensor, and tick **DSS image**.
 The frame is your field of view over a real sky survey image. Rotate it to fit the target, or switch to **Wider** and drag the frame
-to move the center. The Center coordinates below the image tell you where to
+to move the center. The Center coordinates beside the image tell you where to
 point the mount.
 
 ## 5. Plan the Night

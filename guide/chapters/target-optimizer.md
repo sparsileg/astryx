@@ -76,7 +76,7 @@ are shown out of how many were checked, and why the rest were left out:
 | window too short | The target is never above your Min Altitude and horizon for an hour at a stretch. |
 | below top 37 | The target qualified, but only the 37 best are shown. |
 
-Once you remove cards with **×**, the line also says how many you removed,
+Once you remove cards with **✕**, the line also says how many you removed,
 for example "Scored the top 37 of 210 targets; 2 removed". When the
 source holds planets or minor planets, it says how many were left out.
 
@@ -90,9 +90,10 @@ The cards are ranked by **Composite Score**, best first. Each card has:
   profile during the night, and for how many hours. If that comes in more
   than one part, it's the longest.
 - **Peak**: the highest it gets during the window, and when.
-- **Moon**: how close the Moon comes to the target, in degrees, while the
-  Moon is up during the window. If the Moon is down all through the window,
-  it's the distance at the middle of the window.
+- **Moon**: how close the Moon comes to the target, in degrees, during
+  the window, whether the Moon is up or not. It isn't what's scored: the
+  **Moon** score below also takes in whether the Moon is up and how bright
+  it is.
 - **Also up**, with the times of each other part, if the target dips below
   your Min Altitude or behind the horizon profile and comes back up during
   the night. Only the Window counts in the scores.
@@ -136,7 +137,7 @@ horizon costs a target, open it in **Daily Visibility** and turn
 |:-----------------|:--------------------------------------------------------|
 | Daily Visibility | Makes the target the Current Target and opens Daily Visibility for the Optimizer's date, with your horizon profile on. |
 | Pin | Adds the target to Pinned Targets, ready for the Sequence Planner. |
-| × | Removes the card from the results. Use it to drop targets you don't want before looking at Best Combinations. |
+| ✕ | Removes the card from the results. Use it to drop targets you don't want before looking at Best Combinations. |
 
 At high latitudes near midsummer the Sun may never get 18° below the
 horizon. On such a night the Optimizer works over the darkest window there is:
@@ -152,7 +153,7 @@ top of the results to see which ones share the night well. Click
 **Individual Targets** to go back to the cards.
 
 The combinations are built from the targets in the results, so anything you
-removed with × is left out. The combinations come in three lists, of up to
+removed with ✕ is left out. The combinations come in three lists, of up to
 five each:
 **Solo Targets**, **Pairs**, and **Triplets**. Each combination shows:
 

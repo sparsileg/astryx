@@ -325,7 +325,7 @@ How far to trust everything above:
   stopped during the flip (the subs after it and the rest of the log
   are still read),
 - where the guide pixel scale came from when the PHD2 Guide Log doesn't
-  state it (see Guide pixel scale below),
+  state it (see Guide pixel scale above),
 - **Meridian Flip Verification**, and
 - **Stated Limits**: what log analysis can never see.
 

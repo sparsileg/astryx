@@ -3,7 +3,7 @@
  * "Backup & Restore" tutorial definition.
  * Covers: why backups matter, the two backup types (user data vs targets),
  * performing a real user data backup, performing a real targets backup,
- * clearing the target database, and restoring from a backup file.
+ * and restoring from a backup file.
  *
  * Modal  — use when there's no specific element to point at
  * Callout — use when pointing at a specific element in the current DOM
@@ -146,7 +146,7 @@ const TUTORIAL_BACKUP_RESTORE = {
             id: 'execute-targets-backup',
             type: 'callout',
             title: 'Save the Target Backup',
-            body: 'Click <strong>Save</strong> to execute the target database backup. This file is large — typically several megabytes — but compresses well. Store it somewhere safe. Repeat it after you calculate Best Months for a new location, or if a new target list is released.',
+            body: 'Click <strong>Save Backup</strong> to execute the target database backup. This file is large — typically several megabytes — but compresses well. Store it somewhere safe. Repeat it after you calculate Best Months for a new location, or if a new target list is released.',
             target: '#modal-save-btn',
             position: 'left',
             waitFor: 'click',
@@ -253,7 +253,7 @@ const TUTORIAL_BACKUP_RESTORE = {
             id: 'strategy',
             type: 'modal',
             title: 'Backup Strategy',
-            body: 'A practical backup routine for Astryx:<br><br>1. <strong>After installation</strong> — back up the Target Database once and store it safely. Do another targets backup after you calculate Best Months for a new location, or if a new targets database is released.<br><br>2. <strong>After every imaging session</strong> — back up User Data. This captures your new sessions, updated projects, and any equipment changes.<br><br>3. <strong>At minimum weekly</strong> — back up User Data even if you haven\'t been imaging, to capture any planning changes.<br><br>4. <strong>Store backups redundantly</strong> — cloud storage, a USB drive, or a second device. A backup on the same machine as the original is not a real backup.<br><br>5. <strong>Turn on automatic backups</strong> — with <strong>Automatic backups on change</strong> in Settings, Astryx saves a User Data backup for you a few minutes after your last change.<br><br>The sidebar indicator shows days since your last backup, turning the warning color and then bold as time passes — use it as your reminder.',
+            body: 'A practical backup routine for Astryx:<br><br>1. <strong>After installation</strong> — back up the Target Database once and store it safely. Do another targets backup after you calculate Best Months for a new location, or if a new targets database is released.<br><br>2. <strong>After every imaging session</strong> — back up User Data. This captures your new sessions, updated projects, and any equipment changes.<br><br>3. <strong>At minimum weekly</strong> — back up User Data even if you haven\'t been imaging, to capture any planning changes.<br><br>4. <strong>Store backups redundantly</strong> — cloud storage, a USB drive, or a second device. A backup on the same machine as the original is not a real backup.<br><br>5. <strong>Turn on automatic backups</strong> — with <strong>Automatic backups on change</strong> in Settings, Astryx saves a User Data backup for you once <strong>Minutes before backup</strong> (60 unless you change it) have passed since your last change.<br><br>The sidebar indicator shows days since your last backup, turning the warning color and then bold as time passes — use it as your reminder.',
             target: null,
             position: 'center',
             waitFor: 'next',
@@ -265,7 +265,7 @@ const TUTORIAL_BACKUP_RESTORE = {
             id: 'complete',
             type: 'modal',
             title: 'Backup & Restore Complete',
-            body: 'You have now performed a real user data backup, a real target database backup, cleared the target database, and restored it from your backup file.<br><br>Check the sidebar indicator regularly — it shows how many days since your last backup and reminds you when it\'s time to back up again. Click it any time to review the storage warning and jump directly to the Backup dialog.',
+            body: 'You have now performed a real user data backup, a real target database backup, and a restore from your backup file.<br><br>Check the sidebar indicator regularly — it shows how many days since your last backup and reminds you when it\'s time to back up again. Click it any time to review the storage warning and jump directly to the Backup dialog.',
             target: null,
             position: 'center',
             waitFor: 'next',

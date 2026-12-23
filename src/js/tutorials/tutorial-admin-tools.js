@@ -3,7 +3,7 @@
  * "Locations, Equipment & Maintenance" tutorial definition: the ⚙ menu's
  * setup items (Issue #493). The id stays 'admin-tools', so saved progress
  * carries over.
- * Covers: Manage Observer Locations, Manage Equipment (telescopes as
+ * Covers: Manage Locations, Manage Equipment (telescopes as
  * example), Recalculate Best Months, Reload Target Database, Check for
  * Target Updates.
  *
@@ -27,7 +27,7 @@ const TUTORIAL_ADMIN_TOOLS = {
             waitFor: 'next',
             highlight: false
         },
-        // --- Manage Observer Locations ---
+        // --- Manage Locations ---
         {
             id: 'open-system-menu',
             type: 'callout',
@@ -94,7 +94,7 @@ const TUTORIAL_ADMIN_TOOLS = {
             id: 'location-bortle',
             type: 'callout',
             title: 'Bortle Scale',
-            body: 'The Bortle scale rates sky darkness from 1 (darkest) to 9 (inner city). This value is used in daily visibility and target scoring.<br><br>If you do not know the Bortle value for your location, create your location and use the <strong>Light Pollution</strong> link in <strong>Utilities >> Sky Conditions</strong> to identify your Bortle value. You can then edit your location to update it. ',
+            body: 'The Bortle scale rates sky darkness from 1 (darkest) to 9 (inner city). Astryx keeps this value for your reference; no calculation uses it.<br><br>If you do not know the Bortle value for your location, create your location and use the <strong>Light Pollution</strong> link in <strong>Utilities >> Sky Conditions</strong> to identify your Bortle value. You can then edit your location to update it. ',
             target: '#manage-bortle-dropdown',
             position: 'left',
             waitFor: 'next',
@@ -207,7 +207,7 @@ const TUTORIAL_ADMIN_TOOLS = {
         {
             id: 'telescope-multiplier',
             type: 'callout',
-            title: 'Focal Multiplier',
+            title: 'Reducer/Barlow Multiplier',
             body: 'The power of any flattener, reducer, or barlow in the optical train. Use <strong>1.0</strong> if none. A 0.8× reducer would be entered as <strong>0.8</strong>; a 2× barlow as <strong>2.0</strong>.',
             target: '#telescope-multiplier',
             position: 'bottom',
@@ -228,7 +228,7 @@ const TUTORIAL_ADMIN_TOOLS = {
             id: 'telescope-list',
             type: 'callout',
             title: 'Saved Telescopes',
-            body: 'Your saved telescopes appear here. You can delete any entry.',
+            body: 'Your saved telescopes appear here. You can edit or delete any entry.',
             target: '#telescope-list',
             position: 'top',
             waitFor: 'next',
@@ -238,7 +238,7 @@ const TUTORIAL_ADMIN_TOOLS = {
             id: 'do-the-rest',
             type: 'callout',
             title: 'Sensors and Filters',
-            body: 'Switch to the <strong>Sensors</strong> and <strong>Filters</strong> tabs to manage those equipment types — no need to close and reopen the dialog. Adding and deleting sensors and filters works the same way. If you need to change any of the information, simply delete the equipment and add a new item with the updated information.',
+            body: 'Switch to the <strong>Sensors</strong> and <strong>Filters</strong> tabs to manage those equipment types — no need to close and reopen the dialog. Adding, editing and deleting sensors and filters works the same way. To change an item, click its <strong>Edit</strong> button.',
             target: '#telescope-list',
             position: 'top',
             waitFor: 'next',
@@ -282,7 +282,7 @@ const TUTORIAL_ADMIN_TOOLS = {
             id: 'best-months-intro',
             type: 'callout',
             title: 'Recalculate Best Months',
-            body: 'Astryx calculates Best Months on its own: when you first select a location, and for every location when you change the Minimum Altitude in Settings. <strong>Recalculate Best Months</strong> is here "just in case".<br><br>Click <strong>Recalculate Best Months</strong>.',
+            body: 'Astryx calculates Best Months on its own: when you first select a location, when you change a location\'s coordinates or time zone, and for every location that has them when you change the Minimum Altitude in Settings or the target database is updated. <strong>Recalculate Best Months</strong> is here "just in case".<br><br>Click <strong>Recalculate Best Months</strong>.',
             target: '[data-action="calculate-best-months"]',
             position: 'right',
             width: '250px',

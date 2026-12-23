@@ -171,7 +171,7 @@ const TUTORIAL_SEQUENCE_PLANNER = {
             id: 'sliders',
             type: 'callout',
             title: 'Time Allocation Sliders',
-            body: 'Each target has a slider that controls what percentage of the total session time is allocated to it. Moving a slider takes time from, or gives time to, the targets after it, split evenly among them; the targets before it keep their share.<br><br>The last target\'s slider cannot go above the share it had when the plan was built, because the night ends when that target sets, or at dawn.<br><br>The allocation display shows the percentage, the number of exposures, and the exposure length for each target. The total image count across all targets is shown at the bottom of the card. Adjust sliders to prioritise targets you most want to image, or to account for targets with shorter available windows.',
+            body: 'Each target has a slider that controls what percentage of the total session time is allocated to it. Moving a slider takes time from, or gives time to, the targets after it, split evenly among them; the targets before it keep their share.<br><br>The last target\'s slider can take whatever time the targets before it leave, and no more, because the session ends when that target sets, or at dawn.<br><br>The allocation display shows the percentage, the number of exposures, and the exposure length for each target. The total image count across all targets is shown at the bottom of the card. Adjust sliders to prioritise targets you most want to image, or to account for targets with shorter available windows.',
             target: '#seqplan-target-allocation',
             position: 'top',
             width: '400px',

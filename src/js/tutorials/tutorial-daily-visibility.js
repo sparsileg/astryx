@@ -151,7 +151,7 @@ const TUTORIAL_DAILY_VISIBILITY = {
             id: 'info-cards-intro',
             type: 'callout',
             title: 'Information Cards',
-            body: 'Below the timeline, three cards summarise the key factors that affect your imaging session: Moon conditions, Target visibility, and Moon–Target separation.',
+            body: 'Below the timeline, three cards summarise the key factors that affect your imaging session: Moon conditions, Target visibility, and Target-Moon Separation.',
             target: '#info-cards-container',
             position: 'top',
             waitFor: 'next',
@@ -180,7 +180,7 @@ const TUTORIAL_DAILY_VISIBILITY = {
         {
             id: 'separation-card',
             type: 'callout',
-            title: 'Moon–Target Separation Card',
+            title: 'Target-Moon Separation Card',
             body: 'The dial shows where the moon is relative to your target. You are the telescope in the centre, the target is the bullseye at the top, and the moon is on the rim, drawn in its current phase. Over a month it travels clockwise round the dial: on the left while it approaches the target, on the right once it has passed. For targets away from the moon\'s path, it lifts outside the rim as it passes.<br><br>The haze is the moon\'s light: the brighter the moon, the further it spreads, and the more it covers the target, the brighter your sky background. The number is the separation in degrees, and <strong>Interference</strong> rates it from <em>Severe</em> to <em>Negligible</em>, taking the moon\'s brightness into account. A moon drawn as an outline stays below the horizon all night.',
             target: '#dv-moon-separation',
             position: 'top',
