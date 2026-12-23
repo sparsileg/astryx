@@ -195,11 +195,14 @@ fn read_zip(path: &str) -> Result<String, String> {
     let mut archive =
         zip::ZipArchive::new(file).map_err(|e| format!("Failed to read ZIP: {}", e))?;
 
-    let name = backup_entry_name((0..archive.len()).filter_map(|i| archive.name_for_index(i)))
-        .ok_or("this zip holds no backup (.json) file.")?
-        .to_string();
+    // A name that can't be read isn't the backup's
+    let names: Vec<String> = (0..archive.len())
+        .filter_map(|i| Some(archive.name_for_index(i)?.ok()?.into_owned()))
+        .collect();
+    let name = backup_entry_name(names.iter().map(String::as_str))
+        .ok_or("this zip holds no backup (.json) file.")?;
     let mut zip_file = archive
-        .by_name(&name)
+        .by_name(name)
         .map_err(|e| format!("Failed to read ZIP entry: {}", e))?;
 
     let mut contents = String::new();
@@ -1045,6 +1048,45 @@ mod tests {
         let result = read_zip(path.to_str().unwrap());
         std::fs::remove_file(&path).unwrap();
         assert_eq!(result.unwrap(), r#"{"version":1}"#);
+    }
+
+    /// Any damaged byte in the backup's data is caught (Issue #521); the
+    /// web's twin is in tests/backup-restore.test.js
+    #[test]
+    fn read_zip_rejects_a_damaged_backup() {
+        let path = temp_path("damaged.zip");
+        let name = "astryx-backup.json";
+        let json: String = (0..200)
+            .map(|i| format!("{{\"targetId\":\"M {i}\",\"notes\":\"{}\"}},", i * 7919))
+            .collect();
+        let mut writer = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+        writer
+            .start_file(name, zip::write::SimpleFileOptions::default())
+            .unwrap();
+        writer.write_all(json.as_bytes()).unwrap();
+        let zipped = writer.finish().unwrap().into_inner();
+
+        // The data follows the 30-byte header and the name; the tables after it
+        let start = 30 + name.len();
+        let end = zipped
+            .windows(4)
+            .position(|w| w == [0x50, 0x4b, 0x01, 0x02])
+            .unwrap();
+        assert!(end > start + 100);
+        let accepted: Vec<usize> = (start..end)
+            .step_by(7)
+            .filter(|&i| {
+                let mut damaged = zipped.clone();
+                damaged[i] ^= 0x10;
+                std::fs::write(&path, damaged).unwrap();
+                read_zip(path.to_str().unwrap()).is_ok()
+            })
+            .collect();
+        std::fs::write(&path, &zipped).unwrap();
+        let whole = read_zip(path.to_str().unwrap());
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(whole.unwrap(), json);
+        assert_eq!(accepted, Vec::<usize>::new());
     }
 
     #[test]
