@@ -163,12 +163,7 @@ const GuideSettingsView = {
         if (!timing) return { message: 'The sun doesn\'t set that night at this location.' };
 
         const guideScale = guideScaleBin1 * c.binning;
-        const targets = DataManager.getPinnedTargets().map(t => ({
-            name: t.name,
-            decDeg: t.dec,
-            peakAltDeg: getPeakAltitude(timing.duskJD, timing.dawnJD, t.ra, t.dec, location.latitude, location.longitude).altitude,
-            subS: SettingsManager.getSeqPlanExposure(t.name),
-        }));
+        const { targets, leftOut, bodies } = this._placeTargets(DataManager.getPinnedTargets(), timing, location);
         const rms = LogAnalysisManager.usualGuideRms();
         return {
             input: {
@@ -181,8 +176,35 @@ const GuideSettingsView = {
                 forecast: null,
                 timeText: jd => TimeUtils.formatLocalTime(jdToDate(jd), location),
             },
-            date, location, locationName, timing,
+            date, location, locationName, timing, leftOut, bodies,
         };
+    },
+
+    /**
+     * The pinned targets for the sums, a planet or minor planet where it is
+     * that night (Issue #514): its peak from its track, its Dec in the
+     * middle of the night. A minor planet with no orbit is left out.
+     * @returns {Object} { targets, leftOut (text for each target left out),
+     *     bodies (the catalogue records whose orbits may need fetching) }
+     */
+    _placeTargets(pinned, timing, location) {
+        const targets = [];
+        const leftOut = [];
+        const records = pinned.map(t => DataManager.getTarget(t.name) ?? t);
+        pinned.forEach((t, i) => {
+            const position = hasFixedPosition(records[i]) ? t : MinorPlanetOrbits.positionOf(records[i], location);
+            if (!position) {
+                leftOut.push(`${t.name} (${MinorPlanetOrbits.noPositionText(records[i])})`);
+                return;
+            }
+            targets.push({
+                name: t.name,
+                decDeg: positionAt(position.ra, position.dec, (timing.duskJD + timing.dawnJD) / 2).dec,
+                peakAltDeg: getPeakAltitude(timing.duskJD, timing.dawnJD, position.ra, position.dec, location.latitude, location.longitude).altitude,
+                subS: SettingsManager.getSeqPlanExposure(t.name),
+            });
+        });
+        return { targets, leftOut, bodies: records.filter(r => MinorPlanetOrbits.needsOrbit(r)) };
     },
 
     /**
@@ -194,10 +216,18 @@ const GuideSettingsView = {
         const report = document.getElementById('gs-report');
         if (!report) return;
         const token = ++this._renderToken;
-        const gathered = this._gather();
+        let gathered = this._gather();
         if (gathered.message) {
             report.innerHTML = `<p class="empty-message">${HtmlUtils.escapeHtml(gathered.message)}</p>`;
             return;
+        }
+        // Started before gathering again, so a missing orbit reads as being
+        // fetched; the settings are worked out again when it arrives
+        if (gathered.bodies.length > 0) {
+            MinorPlanetOrbits.refresh(gathered.bodies).then(fetched => {
+                if (fetched && token === this._renderToken) this.render();
+            });
+            gathered = this._gather();
         }
         this._show(gathered, 'Fetching the forecast…');
         const forecast = await this._forecast(gathered);
@@ -222,7 +252,7 @@ const GuideSettingsView = {
         return GuideSettingsCalculations.nightForecast(hours, timing.duskJD, timing.dawnJD);
     },
 
-    _show({ input, date, locationName }, note) {
+    _show({ input, date, locationName, leftOut }, note) {
         const esc = HtmlUtils.escapeHtml;
         const rows = GuideSettingsCalculations.settings(input);
         const targets = input.targets.length > 0
@@ -231,6 +261,7 @@ const GuideSettingsView = {
         const scales = `Imaging ${input.imagingScale.toFixed(2)}"/px, guide ${input.guideScale.toFixed(2)}"/px`;
         document.getElementById('gs-report').innerHTML = `
             <p class="gs-summary">${esc(TimeUtils.formatDisplayDate(date))} at ${esc(locationName)} • ${scales} • Targets: ${targets}</p>
+            ${leftOut.length > 0 ? `<p class="gs-summary">Left out, no position: ${esc(leftOut.join(', '))}</p>` : ''}
             ${note ? `<p class="gs-summary">${esc(note)}</p>` : ''}
             <table class="session-table gs-table">
                 <thead><tr><th>Setting</th><th>Starting point</th><th>Why</th></tr></thead>

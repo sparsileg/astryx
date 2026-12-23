@@ -86,7 +86,9 @@ have to work through them by hand.
    the ASIAIR's mount settings, and the **Mount** type.
 3. Enter the **Night**; it starts on tonight. Pin the night's targets in
    Target Selection first: the tool checks the calibration step against the
-   highest of them and the dither interval against their planned subs.
+   highest of them and the dither interval against their planned subs. A
+   planet or minor planet is taken where it is that night; a minor planet
+   with no orbit yet is left out, and the report says so.
 
 The table lists each setting, its starting point and why. Your choices are
 kept.
