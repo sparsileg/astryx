@@ -20,6 +20,10 @@ No `package.json`, no bundler, no build step.
 Builds, installers, and the GitHub Actions release workflow:
 `docs/astryx-build-release.md`.
 
+Before a release, `just outdated` must list nothing: the release workflow
+stops if any software Astryx is built from isn't at its latest stable release
+(#519).
+
 ## Deploying and versioning
 
 - **A push to `main` deploys the web app** (Cloudflare, no review step).

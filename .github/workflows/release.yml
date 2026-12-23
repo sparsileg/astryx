@@ -17,9 +17,10 @@ on:
 # and change both the SHA and the comment.
 
 jobs:
-  # Nothing is built unless the versions agree and the checks pass. These are
-  # the steps of `just check`, written out because `just` isn't installed on
-  # the runner.
+  # Nothing is built unless the versions agree, the software Astryx is built
+  # from is up to date, and the checks pass. These are the steps of
+  # `just outdated`, `just audit` and `just check`, written out because `just`
+  # isn't installed on the runner.
   check:
     runs-on: ubuntu-22.04
     steps:
@@ -42,15 +43,8 @@ jobs:
             exit 1
           fi
 
-      - name: install Linux dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev \
-            patchelf xdg-utils
-
       - name: install Rust stable
-        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           components: rustfmt, clippy
 
@@ -58,6 +52,27 @@ jobs:
         uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: 'src-tauri -> target'
+
+      # Issue #519: out-of-date software stops the release here
+      - name: everything is at its latest stable release
+        run: node tests/outdated.mjs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # Reported, not a stop: with every crate at its latest, an advisory
+      # still listed has no fix Astryx could take
+      - name: security advisories
+        run: |
+          cargo install cargo-audit --locked
+          cd src-tauri
+          cargo audit || echo "::warning::cargo audit lists advisories; see this step's output"
+
+      - name: install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev \
+            patchelf xdg-utils
 
       - name: Node tests, in the four time zones
         run: |
@@ -85,8 +100,8 @@ jobs:
     permissions:
       contents: write
     env:
-      PANDOC_VERSION: '3.7.0.2'
-      PANDOC_SHA256: '4db8bad3d9f8451a3d52171664f3c58b08af6450fbd54a28dd05f6b00b0bbb04'
+      PANDOC_VERSION: '3.15'
+      PANDOC_SHA256: '8cb01c687bb34322bbd52e8f159ef91132cba729030f047ffcb4a9cc8b2f35e4'
       TYPST_VERSION: '0.15.1'
       TYPST_SHA256: 'a6d077d0a95eed5a2eba715b2dae06be954f624ccbf85758a03f389ded33118c'
     steps:
@@ -144,7 +159,7 @@ jobs:
       # package.json or frontend build step to run.
 
       - name: install Rust stable
-        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
 
       - name: Rust cache
         uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -152,7 +167,7 @@ jobs:
           # Single crate at src-tauri/, not repo root.
           workspaces: 'src-tauri -> target'
 
-      - uses: tauri-apps/tauri-action@1deb371b0cd8bd54025b384f1cd735e725c4060f # v1.0.0
+      - uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
         id: tauri
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

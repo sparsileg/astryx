@@ -41,7 +41,7 @@ compiled. Every command below uses `cargo tauri`
 directly rather than an `npm run tauri` wrapper, because there is no
 `npm` layer to wrap.
 
-**One version number, two places.** The version (currently `1.116.0`)
+**One version number, two places.** The version
 lives in both of these, and every bump edits both (Issue #414):
 
 - `src-tauri/Cargo.toml`'s `[package] version` — the desktop app's
@@ -56,9 +56,9 @@ version. `just test-js` catches it: it fails if `config.js`,
 version (Issue #446), so run it after every bump. `Cargo.lock` follows
 `Cargo.toml` on the next `cargo` build or check.
 
-**MSRV:** `Cargo.toml` pins `rust-version = "1.89"`. Any Rust
-toolchain at or above that works; `stable` channel is well above it as
-of this writing.
+**MSRV:** `Cargo.toml` pins `rust-version = "1.94"`, the oldest Rust its
+crates accept. `cargo update` never picks a crate that needs a newer one, so
+raise it when `cargo update --verbose` holds a crate back for that.
 
 **Product identity, for reference:**
 
@@ -121,6 +121,23 @@ node --test tests/*.test.js
 cd src-tauri && cargo test --lib
 ```
 
+**Check the software is up to date** (`just outdated`, Issue #519). Astryx
+is released only with the latest stable release of everything it's built
+from: its Rust crates and the compiler, `pdfmake` and `JSZip` in
+`src/include/`, the actions and the pandoc and typst versions `release.yml`
+pins, `serve`, and Playwright where it's installed. `just outdated` lists
+whatever is behind, and what `cargo update` would change; it ends with exit
+code 1 if anything is, or couldn't be looked up. The crates that Astryx's own
+bring in need only the newest version those allow.
+
+`just audit` lists known security advisories (`cargo install cargo-audit
+--locked` once). With everything up to date, an advisory still listed has no
+fix Astryx could take, so it's reported and doesn't stop a release.
+
+To update: crates in `src-tauri/Cargo.toml`, then `cargo update`; `pdfmake`
+and `JSZip` from their npm packages (`npm pack`); then `just check`, `just
+ui-checks`, and a PDF and a backup and restore tried in the app.
+
 **Full compiled binary, no installer:**
 
 ```bash
@@ -159,7 +176,7 @@ the scope note there.
 `rusqlite` is configured with the `bundled` feature:
 
 ```toml
-rusqlite = { version = "0.32", features = ["backup", "bundled"] }
+rusqlite = { version = "0.44", features = ["backup", "bundled"] }
 ```
 
 That compiles SQLite from source as part of the Rust build on every
@@ -362,8 +379,10 @@ platforms are proven out over a few real releases.
 release. It fails unless `Cargo.toml`'s version equals
 `APP_CONFIG.APP_VERSION` and, on a tag push, the tag is `v` plus that
 version (a manual run has a branch for its ref, so only the two files are
-compared). It then runs what `just check` runs, written out because `just`
-isn't on the runner: the Node tests in the four time zones, `cargo fmt
+compared), and unless everything Astryx is built from is at its latest
+stable release (`just outdated`, §1, #519); it reports the security
+advisories `cargo audit` lists. It then runs what `just check` runs, written
+out because `just` isn't on the runner: the Node tests in the four time zones, `cargo fmt
 --check`, clippy with `-D warnings`, and `cargo test --lib`.
 
 **The User Guide (#480).** A `guide` job, also after `check`, installs
@@ -755,6 +774,7 @@ link updates needed on future releases.
 | Hot-reload dev (Tauri)                | `cargo tauri dev`                                                                             |
 | Fast Rust check                       | `cd src-tauri && cargo check`                                                                 |
 | Run tests                             | `just test` (or `just check` to add fmt + clippy)                                             |
+| Software up to date                   | `just outdated`, then `just audit`                                                            |
 | Local build, no installer             | `cargo tauri build --no-bundle`                                                               |
 | Full bundled build (current platform) | `cargo tauri build`                                                                           |
 | macOS: specific arch (CI-only today)  | `cargo tauri build --target aarch64-apple-darwin`                                             |

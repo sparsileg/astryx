@@ -37,6 +37,15 @@ test-rust:
 # Formatting, lints, and tests
 check: fmt-check clippy test
 
+# Compare the software Astryx is built from with its latest stable releases;
+# the release workflow runs it first and stops if anything is out of date (Issue #519)
+outdated:
+    node tests/outdated.mjs
+
+# Known security advisories in the Rust crates (needs: cargo install cargo-audit --locked)
+audit:
+    cd src-tauri && cargo audit
+
 # Format all Rust code
 fmt:
     cd src-tauri && cargo fmt
