@@ -13,11 +13,15 @@ const MPC_TIMEOUT: Duration = Duration::from_secs(15);
 pub async fn fetch_mpc_orbit(designation: String) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
         ureq::get(MPC_ORBIT_URL)
-            .timeout(MPC_TIMEOUT)
-            .set("Content-Type", "application/json")
-            .send_string(&request_body(&designation))
+            .config()
+            .timeout_global(Some(MPC_TIMEOUT))
+            .build()
+            .header("Content-Type", "application/json")
+            .force_send_body()
+            .send(request_body(&designation))
             .map_err(|e| e.to_string())?
-            .into_string()
+            .body_mut()
+            .read_to_string()
             .map_err(|e| e.to_string())
     })
     .await

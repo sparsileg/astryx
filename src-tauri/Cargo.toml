@@ -38,7 +38,7 @@ tauri-plugin-window-state = "2"
 rfd = { version = "0.18", default-features = false, features = ["gtk3", "common-controls-v6"] }
 clap = { version = "4", features = ["derive"] }
 # Issue #462: the Minor Planet Center's orbit API (a GET with a JSON body)
-ureq = "2"
+ureq = "3"
 
 # Issue #292: attach to the console a command-line run was started from
 [target.'cfg(windows)'.dependencies]
