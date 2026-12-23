@@ -37,6 +37,43 @@ test-rust:
 # Formatting, lints, and tests
 check: fmt-check clippy test
 
+# The three browser suites run at once (each has its own port); their output
+# is printed in turn.
+# The complete suite, for a release: check, ui-test, ui-checks and ui-tutorials
+test-all: check
+    #!/usr/bin/env bash
+    suites=(ui-test ui-checks ui-tutorials)
+    out=$(mktemp -d)
+    trap 'rm -rf "$out"' EXIT
+    for suite in "${suites[@]}"; do
+        just "$suite" > "$out/$suite" 2>&1 &
+        pids[$!]=$suite
+    done
+    failed=()
+    for pid in "${!pids[@]}"; do
+        wait "$pid" || failed+=("${pids[$pid]}")
+    done
+    for suite in "${suites[@]}"; do
+        echo "== $suite"
+        cat "$out/$suite"
+    done
+    if [ ${#failed[@]} -gt 0 ]; then echo "FAILED: ${failed[*]}"; exit 1; fi
+    echo "The complete suite passed"
+
+# Set the version in config.js, Cargo.toml and Cargo.lock: just bump 1.132.0
+bump version:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if ! [[ "{{version}}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(beta|rc)\.[0-9]+)?$ ]]; then
+        echo "Not a version: {{version}} (1.132.0, 1.132.0-beta.1 or 1.132.0-rc.1)"; exit 1
+    fi
+    sed -i "s/^\( *APP_VERSION: '\).*\(',\)$/\1{{version}}\2/" src/js/config.js
+    sed -i '0,/^version = ".*"$/s//version = "{{version}}"/' src-tauri/Cargo.toml
+    (cd src-tauri && cargo update --workspace --offline --quiet)
+    grep -Hn "APP_VERSION: '{{version}}'" src/js/config.js
+    grep -Hn '^version = "{{version}}"$' src-tauri/Cargo.toml
+    grep -Hn -A1 '^name = "astryx"$' src-tauri/Cargo.lock | grep '"{{version}}"'
+
 # Compare the software Astryx is built from with its latest stable releases;
 # the release workflow runs it first and stops if anything is out of date (Issue #519)
 outdated:

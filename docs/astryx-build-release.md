@@ -260,6 +260,11 @@ xattr -cr /Applications/Astryx.app
 
 ## 3. Delivering releases on GitHub
 
+In Claude Code, `/release` (`.claude/skills/release/SKILL.md`) does a whole
+stable release: Guide and tutorials, version, complete test suite, commit and
+push, issues, the build (§4), and the `.deb` in `~/Downloads`. The release
+stays a draft. The sections below are the same steps by hand.
+
 Releases are built on **git tags**, using `gh`.
 
 ### Tag/version conventions
@@ -775,6 +780,9 @@ link updates needed on future releases.
 | Fast Rust check                       | `cd src-tauri && cargo check`                                                                 |
 | Run tests                             | `just test` (or `just check` to add fmt + clippy)                                             |
 | Software up to date                   | `just outdated`, then `just audit`                                                            |
+| Complete suite, for a release         | `just test-all`                                                                               |
+| Set the version                       | `just bump X.Y.Z`                                                                             |
+| Whole stable release (Claude Code)    | `/release`, or `/release X.Y.Z`                                                               |
 | Local build, no installer             | `cargo tauri build --no-bundle`                                                               |
 | Full bundled build (current platform) | `cargo tauri build`                                                                           |
 | macOS: specific arch (CI-only today)  | `cargo tauri build --target aarch64-apple-darwin`                                             |
