@@ -6,10 +6,13 @@
  * - getMoonPosition uses a truncated lunar series (15 longitude + 8
  *   latitude periodic terms, a subset of Meeus ch.47): longitude good to
  *   ~0.1 deg worst case (0.06 deg max, 0.02 deg mean, in Moon–Sun
- *   longitude at USNO's 50 primary phases of 2026; Issue #421). That
- *   alone moves moonrise/moonset by well under a minute. Rise/set hasn't
- *   been checked against an external source since, so its reference
- *   cases stay snapshot-only (tests/reference-cases.js).
+ *   longitude at USNO's 50 primary phases of 2026; Issue #421).
+ * - That position is geocentric, with no topocentric parallax, so the
+ *   Moon's altitude reads up to ~1 deg too high near the horizon. Rise
+ *   and set do allow for parallax (calculateHorizonDepression).
+ * - Moonrise/moonset against astropy, on 12 nights of 2026 at each of nine
+ *   sites from the equator to 70 deg north: 1.5 minutes max up to latitude
+ *   52, 2.9 minutes max at 60 and 70 (Issue #523).
  * - getMoonPhase illumination is good to ~1%. Phase-name boundaries
  *   (New/Crescent/Quarter/Gibbous/Full) are approximations derived from
  *   illumination percentage, not from true phase angle — expect the
