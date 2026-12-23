@@ -82,7 +82,7 @@ const SessionReportPdf = {
     bytes(fs, context) {
         const docDefinition = this._docDefinition(fs, context);
         if (!docDefinition) return Promise.resolve(null);
-        return new Promise(resolve => pdfMake.createPdf(docDefinition).getBuffer(resolve));
+        return pdfMake.createPdf(docDefinition).getBuffer();
     },
 
     _docDefinition(fs, context) {

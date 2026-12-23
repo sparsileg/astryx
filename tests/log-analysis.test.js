@@ -173,7 +173,7 @@ async function analyzeLogs(files, log1, log2) {
             },
         },
     };
-    context.pdfMake = { createPdf: docDefinition => ({ getBuffer: done => done(new TextEncoder().encode(JSON.stringify(docDefinition.content))) }) };
+    context.pdfMake = { createPdf: docDefinition => ({ getBuffer: async () => new TextEncoder().encode(JSON.stringify(docDefinition.content)) }) };
     await CliTasks.run({ command: 'analyze-logs', log1, log2 });
     out.learnedNights = SettingsManager.getLearnedNights().length;
     return out;
