@@ -274,7 +274,6 @@ const SeqPlanTimeline = {
      */
     drawEventMarkers(events, sessionStartJD, sessionEndJD) {
         const blockTop = this.LABEL_AREA_HEIGHT;
-        const blockBottom = this.LABEL_AREA_HEIGHT + this.BLOCK_HEIGHT;
 
         // First, draw transit markers for each target
         // Get unique targets and their transit times AND imaging windows

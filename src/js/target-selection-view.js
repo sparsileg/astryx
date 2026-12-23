@@ -20,12 +20,6 @@ const TargetSelectionView = {
         container.innerHTML = '';
         container.appendChild(content);
 
-        // Reset page title (after template is in DOM)
-        const pageTitle = document.getElementById('page-title');
-        if (pageTitle) {
-            pageTitle.textContent = '🔭 Visibility';
-        }
-
         // Initialize components
         VisibilityTargets.init();
         TargetFilter.initUI();

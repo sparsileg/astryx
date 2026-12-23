@@ -494,9 +494,16 @@ const BackupManagerWeb = {
         const fileName = file.name.toLowerCase();
 
         if (fileName.endsWith('.zip')) {
-            // Handle ZIP file
+            // Handle ZIP file. JSZip checks each file's CRC only when asked
+            // (Issue #521); the desktop's zip reader always does
             const zip = new JSZip();
-            const zipContent = await zip.loadAsync(file);
+            let zipContent;
+            try {
+                zipContent = await zip.loadAsync(file, { checkCRC32: true });
+            } catch (error) {
+                console.error('Failed to read backup zip:', error);
+                throw new Error('this zip file is damaged. Nothing was restored; use another backup.');
+            }
 
             const jsonFileName = this.backupEntryName(Object.values(zipContent.files)
                 .filter(entry => !entry.dir).map(entry => entry.name));

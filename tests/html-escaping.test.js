@@ -42,13 +42,23 @@ test('A project card escapes every stored string of the project and its sessions
     // Every name one object, so the card's twins note names them too (Issue #498)
     context.DataManager = { getTarget: designation => ({ object: designation }), twinKey: () => 'one object' };
     const project = {
-        id: CANARY, name: CANARY, status: CANARY, publishedLink: CANARY,
+        id: CANARY, name: CANARY, status: CANARY, publishedLink: `https://example.com/${CANARY}`,
         targetDesignations: [CANARY, `${CANARY} 2`], modified: '2026-11-20T12:00:00Z',
     };
     const session = { id: CANARY, date: '2026-11-19', filter: CANARY, location: CANARY, subLength: 300, usedExposures: 12 };
     const html = ImagingLogView.renderProjectCard(project, [session]);
     assertEscaped(html, 'the project card');
     assert.ok(html.includes(`${ESCAPED} and ${ESCAPED} 2 are the same object`), 'the twins note, escaped');
+});
+
+test('A project card links a published image only by its web address (Issue #521)', () => {
+    const card = publishedLink => ImagingLogView.renderProjectCard(
+        { id: 'p', name: 'M 31', status: 'Completed', targetDesignations: [], modified: '2026-11-20T12:00:00Z', publishedLink }, []);
+    assert.match(card('https://example.com/m31.jpg'), /<a href="https:\/\/example\.com\/m31\.jpg"/);
+    for (const link of ['javascript:alert(1)', 'data:text/html,x', ' https://example.com', '', null, undefined]) {
+        assert.doesNotMatch(card(link), /<a /, `${link}`);
+        assert.match(card(link), /project-published-link-inactive/);
+    }
 });
 
 test('Catalog Coverage escapes a catalogue name from the data (Issue #454)', () => {

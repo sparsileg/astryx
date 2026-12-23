@@ -15,12 +15,15 @@ const Phd2LogParser = {
     // Fallback only — used when a Mount row carries a nonzero error code but no
     // reason string (28 such rows in the 19-log corpus, all code 7).
     // Corrected against the log's own column-18 reason text (see ELR.p1-1).
-    // Codes 1, 5, 8 have never been observed in the corpus and are intentionally
-    // omitted rather than guessed; unmapped codes fall through to "Unknown error N".
+    // Codes 1 and 5 have never been observed in the corpus; their meaning is
+    // from PHD2's own list (Star::FindResult in its star.h). An unmapped code
+    // falls through to "Unknown error N".
     ERROR_CODES: {
+        1: 'Star saturated',
         2: 'Star lost - low SNR',
         3: 'Star lost - low mass',
         4: 'Star lost - low HFD',
+        5: 'Star too near the edge',
         6: 'Star lost - mass changed',
         7: 'No star found',
     },

@@ -905,3 +905,16 @@ test('A focus temperature below zero keeps its sign, so a cooling night isn\'t r
     // Across zero, the changed-temperature wording, and a typographic minus
     assert.deepStrictEqual([...temperatures(night(['2.0℃ changed to -1.5℃', '−3.5℃', '14.8℃']))], [-1.5, -3.5, 14.8]);
 });
+
+test('A Dec between 0° and -1° keeps its sign (Issue #521)', () => {
+    const near = (actual, expected) => assert.ok(Math.abs(actual - expected) < 1e-9, `${actual}, expected ${expected}`);
+    near(AsiairLogParser._extractCoords([`2026/01/15 20:00:00 Target RA:5h36m12s DEC:-0°12'30"`]).decDeg, -(12.5 / 60));
+    near(AsiairLogParser._extractCoords([`2026/01/15 20:00:00 Target RA:5h36m12s DEC:+0°12'30"`]).decDeg, 12.5 / 60);
+    near(AsiairLogParser._extractCoords([`2026/01/15 20:00:00 Target RA:5h36m12s DEC:-5°23'24"`]).decDeg, -5.39);
+    const solve = AsiairLogParser._scanPlateSolve([
+        '2026/01/15 20:00:00 [AutoCenter|Begin] Auto-Center 1#',
+        `2026/01/15 20:00:09 [AutoCenter] Solve succeeded: RA:5h36m12s DEC:-0°12'30" Angle = 12.5, Star number = 200`,
+        '2026/01/15 20:00:10 [AutoCenter|End] The target is centered',
+    ], 0);
+    near(JSON.parse(JSON.stringify(solve)).event.solvedDec, -(12.5 / 60));
+});

@@ -40,7 +40,6 @@ function getMoonPosition(jd) {
     const F = 93.2720950 + 483202.0175233 * T - 0.0036539 * T * T - T * T * T / 3526000.0 + T * T * T * T / 863310000.0;
 
     // Convert to radians
-    const L0_rad = degreesToRadians(L0 % 360);
     const D_rad = degreesToRadians(D % 360);
     const M_rad = degreesToRadians(M % 360);
     const M1_rad = degreesToRadians(M1 % 360);

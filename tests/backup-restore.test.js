@@ -167,3 +167,27 @@ test('The newer-backup message works when desktop calls it with its own this (Is
     delete context.document;
     assert.match(message.innerHTML, /Astryx 9\.0\.0, in backup format\s+<strong>2<\/strong>/);
 });
+
+test('A zipped backup with any damaged byte in its data is refused (Issue #521)', async () => {
+    const JSZip = require('../src/include/jszip.min.js');
+    context.JSZip = JSZip;
+    context.console = { ...console, error: () => {} };
+    const json = JSON.stringify(backup());
+    const zipped = await new JSZip().file('astryx-backup.json', json).generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+    // As a File reaches JSZip in the browser: its bytes, by name
+    const read = bytes => {
+        context.JSZip = class { loadAsync(file, options) { return new JSZip().loadAsync(bytes, options); } };
+        return BackupManagerWeb.readRestoreFile({ name: 'astryx-backup.zip' });
+    };
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(await read(zipped))), backup());
+
+    // The data follows the 30-byte header and the name; the tables after it
+    const start = 30 + 'astryx-backup.json'.length;
+    const end = Buffer.from(zipped).indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+    assert.ok(end > start + 100);
+    for (let i = start; i < end; i += 7) {
+        const damaged = zipped.slice();
+        damaged[i] ^= 0x10;
+        await assert.rejects(read(damaged), /this zip file is damaged/, `byte ${i}`);
+    }
+});

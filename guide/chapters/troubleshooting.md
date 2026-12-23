@@ -160,8 +160,10 @@ back your data as it was then, without the changes made since. See
 [Backup and Restore](backup-restore.md) for where the database is.
 
 **A backup won't restore: "Failed to read backup file".** The message says
-what's wrong: the file isn't an Astryx backup, or a record in it is
-damaged, for example after the file was edited by hand.
+what's wrong: the file isn't an Astryx backup, the file is damaged, for
+example by a copy that didn't finish, or a record in it is damaged, for
+example after the file was edited by hand. Nothing is restored from it; use
+another backup.
 
 ## Desktop App on Linux
 

@@ -953,6 +953,13 @@ const AsiairLogParser = {
             .map(line => this._parseTimestamp(line)).filter(Boolean);
     },
 
+    // A Dec from its written parts. The sign is read from the text: -0°12'30"
+    // has none left once "-0" is a number (Issue #521)
+    _decDegrees(degrees, minutes, seconds) {
+        const size = Math.abs(parseInt(degrees)) + parseInt(minutes) / 60 + parseInt(seconds) / 3600;
+        return degrees.startsWith('-') ? -size : size;
+    },
+
     _extractCoords(lines) {
         const patterns = [
             /Target RA:(\d+)h(\d+)m(\d+)s\s+DEC:([+-]?\d+)°(\d+)'(\d+)"/,
@@ -963,10 +970,7 @@ const AsiairLogParser = {
                 const m = line.match(pattern);
                 if (m) {
                     const raHours = parseInt(m[1]) + parseInt(m[2]) / 60 + parseInt(m[3]) / 3600;
-                    const degWhole = parseInt(m[4]);
-                    const sign = degWhole < 0 ? -1 : 1;
-                    const decDeg = sign * (Math.abs(degWhole) + parseInt(m[5]) / 60 + parseInt(m[6]) / 3600);
-                    return { raHours, decDeg };
+                    return { raHours, decDeg: this._decDegrees(m[4], m[5], m[6]) };
                 }
             }
         }
@@ -1641,11 +1645,9 @@ const AsiairLogParser = {
         while (j < lines.length) {
             const solveMatch = lines[j].match(/Solve succeeded: RA:(\d+)h(\d+)m(\d+)s\s*DEC:([+-]?\d+)°(\d+)'(\d+)"\s*Angle = ([\d.]+), Star number = (\d+)/);
             if (solveMatch) {
-                const degWhole = parseInt(solveMatch[4]);
-                const sign = degWhole < 0 ? -1 : 1;
                 solved = {
                     solvedRa: parseInt(solveMatch[1]) + parseInt(solveMatch[2]) / 60 + parseInt(solveMatch[3]) / 3600,
-                    solvedDec: sign * (Math.abs(degWhole) + parseInt(solveMatch[5]) / 60 + parseInt(solveMatch[6]) / 3600),
+                    solvedDec: this._decDegrees(solveMatch[4], solveMatch[5], solveMatch[6]),
                     angleDeg: parseFloat(solveMatch[7]),
                     starNumber: parseInt(solveMatch[8]),
                 };

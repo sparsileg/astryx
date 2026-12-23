@@ -255,7 +255,7 @@ const ImagingLogView = {
                     <div class="project-card-heading">
                         <div class="project-card-title">
                     ${HtmlUtils.escapeHtml(project.name)}
-                    ${project.publishedLink
+                    ${this.isWebLink(project.publishedLink)
                         ? `<a href="${HtmlUtils.escapeHtml(project.publishedLink)}" target="_blank" rel="noopener noreferrer"
                               title="View published image" class="project-published-link" data-action="noop">🔗</a>`
                         : `<span title="Edit project to add published image link" class="project-published-link-inactive">🔗</span>`
@@ -587,6 +587,14 @@ const ImagingLogView = {
     },
 
     /**
+     * Whether a published link is a web address. Checked when it's typed and
+     * again when it's shown, as a restored backup can hold any text (Issue #521)
+     */
+    isWebLink(link) {
+        return /^https?:\/\/.+/.test(link ?? '');
+    },
+
+    /**
      * Handle save project
      */
     async handleSaveProject(modalBody) {
@@ -595,7 +603,7 @@ const ImagingLogView = {
         const notes = document.getElementById('project-notes')?.value?.trim() ?? '';
         const publishedLink = document.getElementById('project-published-link')?.value?.trim() ?? '';
 
-        if (publishedLink && !/^https?:\/\/.+/.test(publishedLink)) {
+        if (publishedLink && !this.isWebLink(publishedLink)) {
             UIManager.showToast('Published link must be a valid http:// or https:// URL', 'error');
             return;
         }

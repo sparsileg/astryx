@@ -221,7 +221,6 @@ const YearlyObservabilityView = {
      */
     displayYearlyObservabilityGraph(altitudeData, inputs) {
         const graphContainer = document.getElementById('yearly-observability-graph');
-        const headerContainer = document.getElementById('yearly-observability-header');
 
         if (!graphContainer) {
             console.error('Yearly observability graph container not found');
