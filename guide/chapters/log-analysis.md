@@ -268,7 +268,8 @@ for each side of the pier (counting only guide sessions while imaging) and
 for dithering, with the **effective frames per dither**: how many subs
 your ASIAir took between dithers. Below them are the **Guide Sessions** table (each stretch
 of guiding between interruptions, with its RMS, **Peak RA**, **Peak Dec**,
-and SNR; short sessions and locks near the frame edge are noted below it)
+and SNR; a ⚠ after its number marks a stretch whose end isn't in the log;
+short sessions and locks near the frame edge are noted below it)
 and the **Calibrations** table (each PHD2 calibration: **West Rate**,
 **North Rate**, **Orthogonality**, and **Star Lost**, the times the guide
 star was lost during it).
