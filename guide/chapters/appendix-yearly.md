@@ -75,18 +75,21 @@ gets that high), the Moon is checked every 15 minutes. Each check scores 1
 if the Moon is below the horizon, and otherwise:
 
 ```
-separation ÷ haze reach, capped at 1
+1 − moonlight ÷ 5, not below 0
 ```
 
-- *Separation* is the angle between the Moon and the target.
-- *Haze reach* is how far the Moon's light spreads: 90° for a full Moon,
-  about 66° at 75%, 51° at half, 31° at 25%, and nothing for a crescent
-  under about 5%.
+*Moonlight* is how much the Moon brightens the sky behind the target, in
+magnitudes. It depends on the Moon's phase, its distance from the target,
+and how high both are; [Target Optimizer
+Scoring](appendix-optimizer.md) explains it, with a table of examples. With
+**Filter** set to **Narrowband**, a nebula that shines in emission lines
+loses only 40% as much, as that appendix also explains.
 
 The Moon factor is the average of the checks. So the Moon takes nothing
-off a night when it's down, near new, or farther from the target than its
-haze reaches, even at full. A full Moon 30° away, up all the while, takes
-off two thirds.
+off a night when it's down, and next to nothing near new. A full Moon
+that's up all the while takes off more than half, even on the other side of
+the sky, and most of the score when it's close to the target. In
+narrowband, it takes about a quarter to a third off a nebula.
 
 Finally, the score is raised to the power 0.7, which darkens the middle
 grays so the difference between fair and good nights is easier to see:

@@ -4,7 +4,7 @@
  * Covers: navigating to the view, reading the graph, understanding the
  * observability score, the background gradient, the altitude line,
  * flat/ascending/descending curve sections, moon phase markers,
- * best month and observable range, minimum altitude control,
+ * best month and observable range, minimum altitude and filter controls,
  * and how to use the view for planning imaging sessions.
  *
  * Modal  — use when there's no specific element to point at (introductions,
@@ -73,6 +73,17 @@ const TUTORIAL_YEARLY_OBSERVABILITY = {
             highlight: true
         },
 
+        {
+            id: 'moon-filter',
+            type: 'callout',
+            title: 'Broadband or Narrowband',
+            body: 'The filter you will image through, the same choice as in the Target Optimizer. With <strong>Narrowband</strong>, the moon takes less off the score of an emission nebula, a planetary nebula, a supernova remnant, or a cluster with nebulosity, so the full-moon gaps in its season are darker. Other types of target look the same either way.',
+            target: '#yo-moon-filter-dropdown',
+            position: 'bottom',
+            waitFor: 'next',
+            highlight: true
+        },
+
         // --- The graph elements ---
         {
             id: 'altitude-line',
@@ -89,7 +100,7 @@ const TUTORIAL_YEARLY_OBSERVABILITY = {
             id: 'today-marker',
             type: 'callout',
             title: 'Today and Moon Phase Markers',
-            body: 'A vertical orange line marks today\'s date on the graph so you can immediately see where you are in the current imaging season.<br><br>Yellow circles mark full moon dates across the year. A full moon close to the target brightens the sky around it — look for the pale gaps in the background near these markers.',
+            body: 'A vertical orange line marks today\'s date on the graph so you can immediately see where you are in the current imaging season.<br><br>Yellow circles mark full moon dates across the year. A full moon brightens the whole sky, most of all near the moon — look for the pale gaps in the background at these markers, palest when the moon is close to the target.<br><br>A gap often reaches further to one side of its marker: before the full moon for a target that is high in the evening, after it for one that is high in the hours before dawn. That is when the moon and the target are up together.',
             target: '#yearly-observability-graph',
             position: 'top',
             width: '420px',
@@ -100,7 +111,7 @@ const TUTORIAL_YEARLY_OBSERVABILITY = {
             id: 'background-gradient',
             type: 'callout',
             title: 'Observability Score',
-            body: 'The background shading is the observability score — <strong>darker means better conditions, lighter means worse</strong>.<br><br><strong>Black/very dark</strong>: Excellent — target transits near midnight, maximum dark hours, no moonlight near it<br><strong>Medium gray</strong>: Good — target observable but a bright moon fairly near or transit offset from midnight<br><strong>Light gray</strong>: Marginal — limited dark hours or unfavorable moon<br><strong>White</strong>: Poor or impossible — target too low or sun interference',
+            body: 'The background shading is the observability score — <strong>darker means better conditions, lighter means worse</strong>.<br><br><strong>Black/very dark</strong>: Excellent — target transits near midnight, maximum dark hours, little or no moonlight<br><strong>Medium gray</strong>: Good — target observable but some moonlight, or transit offset from midnight<br><strong>Light gray</strong>: Marginal — limited dark hours or unfavorable moon<br><strong>White</strong>: Poor or impossible — target too low or sun interference',
             target: '#yearly-observability-graph',
             position: 'top',
             width: '460px',
@@ -111,7 +122,7 @@ const TUTORIAL_YEARLY_OBSERVABILITY = {
             id: 'score-factors',
             type: 'modal',
             title: 'What Goes Into the Score',
-            body: 'The observability score combines four factors for each night:<br><br><strong>Transit timing</strong> — how close to the middle of the night (solar midnight, when the sun is lowest) the target reaches its highest point. A target that transits at solar midnight is at its best — it is highest during the darkest hours.<br><br><strong>Dark hours</strong> — total time the target is above the altitude threshold during astronomical darkness.<br><br><strong>Moon illumination</strong> — a brighter moon spreads its haze farther across the sky. Time with the moon below the horizon costs nothing.<br><br><strong>Moon-target separation</strong> — how far the moon is from the target. A target outside the moon\'s haze loses nothing: even a full moon has no effect from 90° or more away.<br><br>The score is also weighted by object type — faint nebulae benefit more from long dark hours, while compact objects like galaxies benefit more from a near-midnight transit.',
+            body: 'The observability score combines four factors for each night:<br><br><strong>Transit timing</strong> — how close to the middle of the night (solar midnight, when the sun is lowest) the target reaches its highest point. A target that transits at solar midnight is at its best — it is highest during the darkest hours.<br><br><strong>Dark hours</strong> — total time the target is above the altitude threshold during astronomical darkness.<br><br><strong>Moon illumination</strong> — a full moon lights the sky far more than a half moon. Time with the moon below the horizon costs nothing.<br><br><strong>Moon-target separation</strong> — how far the moon is from the target. The closer it is, the brighter the sky behind the target, but a full moon costs something wherever it is in the sky.<br><br>The score is also weighted by object type — faint nebulae benefit more from long dark hours, while compact objects like galaxies benefit more from a near-midnight transit.',
             target: null,
             position: 'center',
             waitFor: 'next',

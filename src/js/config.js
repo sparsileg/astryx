@@ -165,25 +165,29 @@ const APP_CONFIG = {
     CLOSE_PASS_VISIBILITY_STEP_MIN: 15,     // the night's sampling for a moment both are visible
     CLOSE_PASS_GAP_NIGHTS: 2,               // nights a pass can miss (not visible) and stay one pass
     CLOSE_PASS_YIELD_MS: 50,                // the search lets the page redraw this often
+    // The night sky without the Moon, for every location and view (Issue #528)
+    DARK_SKY_MAG: 21.5,             // mag/arcsec²
+    // Moonlight in the night sky: Krisciunas & Schaefer (1991, PASP 103,
+    // 1033), V band. RAYLEIGH, MIE and MIE_NEAR are its scattering terms
+    // for the air and the aerosols (MIE_NEAR close to the Moon)
+    MOONLIGHT_MODEL: {
+        EXTINCTION_MAG: 0.2,        // magnitudes lost per airmass
+        RAYLEIGH: 10 ** 5.36,
+        MIE: 10 ** 6.15,
+        MIE_NEAR: 6.2e7
+    },
     // Sky quality model (astro-sun.js), a heuristic ranking aid, not
     // photometry; magnitudes are mag/arcsec² (Issue #422)
     SKY_QUALITY_MODEL: {
-        // solarBrightnessUltraSmooth: a tanh step from the dark sky to the
+        // solarBrightnessUltraSmooth: a tanh step from DARK_SKY_MAG to the
         // daylit one, centred and as wide as below in sun altitude
-        SUN_DARK_SKY_MAG: 21.5,
         SUN_BRIGHT_SKY_MAG: 11.5,
         SUN_TRANSITION_WIDTH_DEG: 12.0,
         SUN_TRANSITION_CENTER_DEG: -6.0,
-        // calculateSkyLight: the moon fades in from this far below the
-        // horizon to as far above, not at a hard 0°
-        MOON_FADE_DEG: 15,
-        MOON_PHASE_MAG: 4,       // a full moon brightens the sky this much
-        MOON_ALTITUDE_MAG: 2,    // and a moon at the zenith this much more
-        MOON_SEPARATION_MAG: 2,  // given back across 180° of separation
         // Sky brightness to quality (0-1): from a rung's mag up to the next
         // one, quality rises from base by rise; below the last, it falls to 0
         QUALITY_RUNGS: [
-            { mag: 20.5, base: 1.0 },
+            { mag: 21.5, base: 1.0 },
             { mag: 19.0, base: 0.7, rise: 0.3 },
             { mag: 17.5, base: 0.4, rise: 0.3 },
             { mag: 16.0, base: 0.15, rise: 0.25 },
@@ -302,8 +306,13 @@ const APP_CONFIG = {
     },
     OPTIMIZER_MIN_WINDOW_HOURS: 1,      // shorter windows are left out; this long scores 0
     OPTIMIZER_FULL_WINDOW_HOURS: 8,     // a window this long or longer scores 100
-    MOON_HAZE_FULL_SEPARATION_DEG: 90,  // a full Moon's haze reaches a target this far away (Issue #381)
-    MOON_HAZE_DIMMING_LIMIT_MAG: 6,     // magnitudes below full at which the haze vanishes (thin crescent)
+    MOON_SCORE_ZERO_BRIGHTENING_MAG: 5, // moonlight brightening the sky at the target this much scores 0 (Issue #528)
+    // With a narrowband filter, a target that shines in emission lines loses
+    // this share of what the Moon takes off in broadband (Issue #527). A rule
+    // of thumb for all lines and bandwidths, not a measurement: [O III] gets
+    // more moonlight than this suggests, Hα less
+    MOON_NARROWBAND_SHARE: 0.40,
+    MOON_NARROWBAND_TYPES: ['BRTNB', 'PLNNB', 'SNREM', 'CL+NB'],
     MOON_SCORE_STEP_MINUTES: 15,        // Moon score sample interval, in the Optimizer and Yearly (#522)
     OPTIMIZER_COMBINATIONS_PER_SIZE: 5, // solo targets, pairs and triplets shown
     // Targets scored between repaints, so a long list shows progress (Issue #405)
@@ -424,10 +433,10 @@ const APP_CONFIG = {
 
     // Daily visibility: how long the moon dial takes to move to a new night
     DV_MOON_DIAL_ANIMATION_MS: 600,
+    MOON_HAZE_DIMMING_LIMIT_MAG: 6, // magnitudes below full at which the dial draws no haze (thin crescent)
 
     // Daily Visibility's timeline and forecast (#425)
     DV_TIMELINE_HEIGHT_PX: 300,
-    DV_DARK_SKY_BRIGHTNESS: 21.0,   // the timeline's moonless sky, mag/arcsec²
     DV_SKY_DIM_FRACTION: 0.4,     // the middle of the sky scale, between dark and bright: the timeline's and legend's Dim (Issue #404)
     DV_GRADIENT_STOPS: 100,         // sky-brightness samples across the timeline
     DV_ALTITUDE_CURVE_SAMPLES: 200, // altitude samples in the target's curve

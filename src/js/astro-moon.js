@@ -17,6 +17,10 @@
  *   (New/Crescent/Quarter/Gibbous/Full) are approximations derived from
  *   illumination percentage, not from true phase angle — expect the
  *   named boundary to land within about a day of the exact quarter.
+ * - getMoonlight is the moonlight model of Krisciunas & Schaefer (1991,
+ *   PASP 103, 1033), good to 8-23% by its authors' account: V band, a
+ *   clear sky, light scattered once. Astryx takes one extinction and one
+ *   dark sky (APP_CONFIG) for every location (Issue #528).
  */
 
 /**
@@ -279,7 +283,8 @@ function getMoonPhaseDimming(illuminationPercent) {
 
 /**
  * Moon brightness 0-1 on a magnitude (log) scale, as the eye sees it:
- * 1 at full, 0 at MOON_HAZE_DIMMING_LIMIT_MAG magnitudes fainter.
+ * 1 at full, 0 at MOON_HAZE_DIMMING_LIMIT_MAG magnitudes fainter. How
+ * dense the Moon dial draws its haze.
  * @param {number} illuminationPercent - Illuminated fraction, 0-100
  * @returns {number}
  */
@@ -288,15 +293,50 @@ function getMoonBrightness(illuminationPercent) {
 }
 
 /**
- * How far the moon's haze reaches: MOON_HAZE_FULL_SEPARATION_DEG at full,
- * proportionally less as it fades, 0 for a thin crescent. A target beyond
- * it is untouched. The Daily Visibility dial draws this haze and the Moon
- * scores use it (getMoonScore), so they agree (Issue #381).
- * @param {number} illuminationPercent - Illuminated fraction, 0-100
- * @returns {number} Degrees
+ * Sky brightness from mag/arcsec² (V) to nanolamberts: Garstang (1989),
+ * equation 27, as Krisciunas & Schaefer (1991) use it.
+ * @param {number} mag - Surface brightness, mag/arcsec²
+ * @returns {number} Nanolamberts
  */
-function getMoonHazeReach(illuminationPercent) {
-    return APP_CONFIG.MOON_HAZE_FULL_SEPARATION_DEG * getMoonBrightness(illuminationPercent);
+function skyMagnitudeToNanolamberts(mag) {
+    return 34.08 * Math.exp(20.7233 - 0.92104 * mag);
+}
+
+/**
+ * The moonlight the atmosphere scatters toward the observer from the sky at
+ * the target, by Krisciunas & Schaefer (1991): brighter near the full phase,
+ * near the Moon and low in the sky. The whole sky has some, however far the
+ * Moon is from the target (Issue #528). For a Moon that's up.
+ * @param {number} illuminationPercent - Illuminated fraction, 0-100
+ * @param {number} separation - Moon to target (degrees)
+ * @param {number} moonAltitude - Degrees
+ * @param {number} targetAltitude - Degrees; below the horizon counts as on it
+ * @returns {number} Nanolamberts
+ */
+function getMoonlight(illuminationPercent, separation, moonAltitude, targetAltitude) {
+    const model = APP_CONFIG.MOONLIGHT_MODEL;
+    const extinction = altitude => {
+        const sinZenithDistance = Math.cos(degreesToRadians(Math.max(0, altitude)));
+        const airmass = 1 / Math.sqrt(1 - 0.96 * sinZenithDistance ** 2);
+        return Math.pow(10, -0.4 * model.EXTINCTION_MAG * airmass);
+    };
+    const moonOutsideAtmosphere = Math.pow(10, -0.4 * (3.84 + getMoonPhaseDimming(illuminationPercent)));
+    // The paper changes from one aerosol law to the other at 10°, where they
+    // don't quite meet; the larger of the two is the same to within that
+    // step, and never falls as the Moon comes nearer
+    const aerosols = Math.max(model.MIE * Math.pow(10, -separation / 40), model.MIE_NEAR / separation ** 2);
+    const air = model.RAYLEIGH * (1.06 + Math.cos(degreesToRadians(separation)) ** 2);
+    return (air + aerosols) * moonOutsideAtmosphere * extinction(moonAltitude) * (1 - extinction(targetAltitude));
+}
+
+/**
+ * How much moonlight brightens a sky
+ * @param {number} moonlight - from getMoonlight (nanolamberts)
+ * @param {number} skyMag - The sky without the Moon (mag/arcsec²)
+ * @returns {number} Magnitudes, 0 with no moonlight
+ */
+function getMoonBrightening(moonlight, skyMag) {
+    return 2.5 * Math.log10(1 + moonlight / skyMagnitudeToNanolamberts(skyMag));
 }
 
 /**
@@ -334,33 +374,43 @@ function isMoonUpDuring(startJD, endJD, latitude, longitude, elevation) {
  * @param {number} latitude - Observer latitude (degrees)
  * @param {number} longitude - Observer longitude (degrees, West is negative)
  * @param {number} elevation - Observer elevation (meters)
- * @returns {Array<{jd:number, ra:number, dec:number, up:boolean}>}
+ * @returns {Array<{jd:number, ra:number, dec:number, altitude:number, up:boolean}>}
  */
 function getMoonSamples(startJD, endJD, stepJD, latitude, longitude, elevation) {
     const horizonDepression = calculateHorizonDepression(elevation);
     const samples = [];
     for (let jd = startJD; jd <= endJD; jd += stepJD) {
         const { ra, dec } = getMoonPosition(jd);
-        samples.push({ jd, ra, dec, up: getAltitude(jd, ra, dec, latitude, longitude) >= horizonDepression });
+        const altitude = getAltitude(jd, ra, dec, latitude, longitude);
+        samples.push({ jd, ra, dec, altitude, up: altitude >= horizonDepression });
     }
     return samples;
 }
 
 /**
  * How little the Moon troubles a target, averaged over Moon samples: a
- * Moon-down sample scores 1, a Moon-up one its separation as a share of the
- * Moon's haze reach, the Daily Visibility dial's model. So a far target
- * scores well under a full Moon and a thin crescent costs nothing
- * (Issue #381). The Optimizer and Yearly Observability both score the Moon
- * with it (Issue #522).
+ * Moon-down sample scores 1, a Moon-up one less by the magnitudes its light
+ * brightens the dark sky at the target, down to 0 at
+ * MOON_SCORE_ZERO_BRIGHTENING_MAG (Issue #528). The Optimizer, Yearly
+ * Observability and the Moon dial's Interference all use it (Issue #522).
+ * With a narrowband filter, a target that shines in emission lines loses only
+ * MOON_NARROWBAND_SHARE of the brightening (Issue #527).
  * @param {Array} moonSamples - from getMoonSamples, those in the target's window
- * @param {number} hazeReach - from getMoonHazeReach (degrees)
+ * @param {number} illuminationPercent - The night's Moon, 0-100 (getNightMoonPhase)
  * @param {number|Function} raHours - Target RA (hours), or a moving target's track (positionAt)
  * @param {number|null} decDeg - Target declination (degrees)
+ * @param {number} latitude - Observer latitude (degrees)
+ * @param {number} longitude - Observer longitude (degrees, West is negative)
+ * @param {Object} [imaging]
+ * @param {string} [imaging.filter] - 'broadband' or 'narrowband' (SettingsManager.getMoonFilter)
+ * @param {string|null} [imaging.targetType] - Target type, a key of OBJECT_TYPES
  * @returns {number} 0-1; 1 with no samples
  */
-function getMoonScore(moonSamples, hazeReach, raHours, decDeg) {
-    if (hazeReach === 0 || moonSamples.length === 0) return 1;
+function getMoonScore(moonSamples, illuminationPercent, raHours, decDeg, latitude, longitude,
+    { filter = 'broadband', targetType = null } = {}) {
+    if (moonSamples.length === 0) return 1;
+    const share = filter === 'narrowband' && APP_CONFIG.MOON_NARROWBAND_TYPES.includes(targetType)
+        ? APP_CONFIG.MOON_NARROWBAND_SHARE : 1;
     let sum = 0;
     for (const m of moonSamples) {
         if (!m.up) {
@@ -368,7 +418,9 @@ function getMoonScore(moonSamples, hazeReach, raHours, decDeg) {
             continue;
         }
         const { ra, dec } = positionAt(raHours, decDeg, m.jd);
-        sum += Math.min(1, getAngularSeparation(ra, dec, m.ra, m.dec) / hazeReach);
+        const moonlight = getMoonlight(illuminationPercent, getAngularSeparation(ra, dec, m.ra, m.dec),
+            m.altitude, getAltitude(m.jd, ra, dec, latitude, longitude));
+        sum += Math.max(0, 1 - share * getMoonBrightening(moonlight, APP_CONFIG.DARK_SKY_MAG) / APP_CONFIG.MOON_SCORE_ZERO_BRIGHTENING_MAG);
     }
     return sum / moonSamples.length;
 }

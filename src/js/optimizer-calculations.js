@@ -4,8 +4,8 @@
  *
  * Two-stage pipeline:
  *   1. scoreCandidates() scores each target independently for the night —
- *      window duration, peak altitude, transit centering, and moon
- *      separation combine into one composite score (0-100).
+ *      window duration, peak altitude, transit centering, and moonlight
+ *      combine into one composite score (0-100).
  *   2. generateCombinations() ranks single/pair/triplet groupings so
  *      Stan can pick a full night's targets at once. Since Astryx images
  *      one target at a time (Sequence Planner schedules back-to-back, no
@@ -41,7 +41,8 @@ const OptimizerCalculations = {
     /**
      * Score candidate targets for a given night
      * @param {Array} candidates - Normalized candidate array from assembleCandidatePool
-     * @param {Object} session - { date, location, minAltitude, duskJD, sessionStartJD, sessionEndJD (dawn) }
+     * @param {Object} session - { date, location, minAltitude, duskJD, sessionStartJD, sessionEndJD (dawn),
+     *   moonFilter (as getMoonScore's imaging.filter) }
      * @returns {{scored: Array, eliminationCounts: Object, totalEvaluated: number}} The top N
      *   scored candidates by composite score, best first; how many were left out for each
      *   reason; and how many were checked
@@ -81,27 +82,27 @@ const OptimizerCalculations = {
      * The night's figures every candidate is scored against
      */
     _prepareScoring(session) {
-        const { location, minAltitude, duskJD, sessionStartJD, sessionEndJD } = session;
+        const { location, minAltitude, duskJD, sessionStartJD, sessionEndJD, moonFilter } = session;
         const sessionMidJD = (sessionStartJD + sessionEndJD) / 2;
         const sessionDurationJD = sessionEndJD - sessionStartJD;
 
         // The night's moon illumination, sampled as every other view samples it
         // (the session runs to dawn but may start after dusk)
-        const hazeReach = getMoonHazeReach(getNightMoonPhase(duskJD, sessionEndJD).illumination);
+        const moonIllumination = getNightMoonPhase(duskJD, sessionEndJD).illumination;
 
         // Moon samples on a session-anchored grid, made once for every
         // candidate (Issue #215); each candidate uses those in its own window
         const moonSamples = getMoonSamples(sessionStartJD, sessionEndJD, APP_CONFIG.MOON_SCORE_STEP_MINUTES / 1440,
             location.latitude, location.longitude, location.elevation);
 
-        return { location, minAltitude, sessionStartJD, sessionEndJD, sessionMidJD, sessionDurationJD, hazeReach, moonSamples };
+        return { location, minAltitude, sessionStartJD, sessionEndJD, sessionMidJD, sessionDurationJD, moonIllumination, moonSamples, moonFilter };
     },
 
     /**
      * Score one candidate, adding it to scored or eliminated
      */
     _scoreCandidate(candidate, context, scored, eliminated) {
-        const { location, minAltitude, sessionStartJD, sessionEndJD, sessionMidJD, sessionDurationJD, hazeReach, moonSamples } = context;
+        const { location, minAltitude, sessionStartJD, sessionEndJD, sessionMidJD, sessionDurationJD, moonIllumination, moonSamples, moonFilter } = context;
         // Every stretch above minimum altitude and the horizon in the
         // session, from one pass (Issue #315). The window is the longest;
         // the others are only shown on the card, not scored (Issues #251, #380)
@@ -145,7 +146,9 @@ const OptimizerCalculations = {
 
         // Time-weighted moon score across the target's visible window
         const moonScore = 100 * getMoonScore(
-            moonSamples.filter(m => m.jd >= windowStartJD && m.jd <= windowEndJD), hazeReach, candidate.ra, candidate.dec);
+            moonSamples.filter(m => m.jd >= windowStartJD && m.jd <= windowEndJD), moonIllumination,
+            candidate.ra, candidate.dec, location.latitude, location.longitude,
+            { filter: moonFilter, targetType: candidate.type });
 
         // --- Score each component 0-100 ---
 

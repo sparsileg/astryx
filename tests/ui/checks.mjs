@@ -2193,6 +2193,45 @@ const CHECKS = [
                 'found by another name of its target');
         },
     },
+    {
+        issue: 527, name: 'The Moon filter: Narrowband lifts a nebula and not a galaxy, is remembered, and both views share it',
+        run: async page => {
+            // Full Moon, December 24, 2026
+            const FULL_MOON = '12/24/2026';
+            const moonScores = () => page.evaluate(() => Object.fromEntries(OptimizerView.currentResults.map(r => [r.id, r.scores.moon])));
+            await addLocations(page, 'Test Site');
+            await selectLocation(page, 'Test Site');
+            await page.evaluate(async () => {
+                for (const name of ['M 42', 'M 31']) await ToDoManager.addToToDoList(DataManager.getTarget(name).object);
+                VisibilityTargets.setCurrentTarget(DataManager.getTarget('M 42'));
+            });
+            await openView(page, 'optimizer');
+            await page.fill('#optimizer-date', FULL_MOON);
+            await page.press('#optimizer-date', 'Enter');
+            await page.waitForTimeout(SETTLE_MS);
+            const broadband = await moonScores();
+            assert.ok(broadband['M 42'] < 60, `M 42 at full Moon: ${JSON.stringify(broadband)}`);
+            await pickDropdown(page, 'optimizer-moon-filter', 'Narrowband');
+            await page.waitForTimeout(SETTLE_MS);
+            const filtered = await moonScores();
+            assert.ok(filtered['M 42'] > broadband['M 42'] + 20, `M 42: ${broadband['M 42']} to ${filtered['M 42']}`);
+            assert.strictEqual(filtered['M 31'], broadband['M 31'], 'M 31');
+
+            // Yearly Observability has the same choice, and changing it there changes the Optimizer's
+            await openView(page, 'yearly-observability');
+            assert.strictEqual(await page.textContent('#yo-moon-filter-label'), 'Narrowband');
+            await pickDropdown(page, 'yo-moon-filter', 'Broadband');
+            await openView(page, 'optimizer');
+            assert.strictEqual(await page.textContent('#optimizer-moon-filter-label'), 'Broadband');
+            assert.strictEqual((await moonScores())['M 42'], broadband['M 42'], 'reranked on return');
+
+            // Remembered after a restart
+            await pickDropdown(page, 'optimizer-moon-filter', 'Narrowband');
+            await page.waitForTimeout(SETTLE_MS);
+            await reload(page);
+            assert.strictEqual(await page.evaluate(() => SettingsManager.settings.moonFilter), 'narrowband');
+        },
+    },
 ];
 
 // ---------------------------------------------------------------------------

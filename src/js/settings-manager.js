@@ -22,6 +22,7 @@ const SettingsManager = {
         learnedDitherDurationS: APP_CONFIG.DEFAULT_DITHER_DURATION_S, // Learned dither + settle duration (issue #145)
         framesPerDither: APP_CONFIG.DEFAULT_FRAMES_PER_DITHER,    // User-settable frames between dithers (issue #145)
         seqPlanExposures: {},          // Last exposure (s) typed for each target in Sequence Planner (issue #264)
+        moonFilter: 'broadband',       // Filter the Moon is scored for: 'broadband' or 'narrowband' (issue #527)
         fovAnnotate: false,            // Viewfinder's Annotate checkbox (issue #465)
         fovAnnotateCircleStep: APP_CONFIG.FOV_ANNOTATION_STEPS, // How many Annotate circles, as a step (FOVAnnotation.countAt)
         fovAnnotateNameStep: APP_CONFIG.FOV_ANNOTATION_STEPS    // How many of them it names, as a step
@@ -200,6 +201,11 @@ const SettingsManager = {
         const label = document.getElementById('font-size-dropdown-label');
         if (label) label.textContent = `${px} px`;
         document.dispatchEvent(new CustomEvent('appearance-changed'));
+    },
+
+    /** The filter the Target Optimizer and Yearly Observability score the Moon for (issue #527) */
+    getMoonFilter() {
+        return this.settings.moonFilter;
     },
 
     /**

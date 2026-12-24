@@ -339,7 +339,7 @@ test('Target Optimizer: with every card removed, Best Combinations has empty gro
     assert.deepStrictEqual(JSON.parse(JSON.stringify(Optimizer.generateCombinations([]))), { singles: [], pairs: [], triplets: [] });
 });
 
-test('Target Optimizer: under a full Moon a far target scores well on Moon and a near one doesn\'t; a faint crescent costs little (Issue #381)', () => {
+test('Target Optimizer: under a full Moon a near target scores next to nothing on Moon, a far one more; a faint crescent costs little (Issues #381, #528)', () => {
     const moonScores = (date, targets) => {
         const loc = location('home');
         const timing = SeqPlan.calculateSessionTiming(date, loc);
@@ -347,13 +347,13 @@ test('Target Optimizer: under a full Moon a far target scores well on Moon and a
         const list = Object.entries(targets).map(([id, t]) => ({ id, name: id, common: '', type: 'GALXY', ...t }));
         return Object.fromEntries(Optimizer.scoreCandidates(list, session).scored.map(c => [c.id, c.scores.moon]));
     };
-    // 23 Dec 2026, full Moon: M 63 about 80° away, M 35 about 3°; before, both 0
+    // 23 Dec 2026, full Moon: M 63 about 80° away, M 35 about 3°
     const full = moonScores('2026-12-23', { M63: { ra: 13.264, dec: 42.03 }, M35: { ra: 6.15, dec: 24.33 } });
-    assert.ok(full.M63 >= 70, `M 63 ${full.M63}`);
+    assert.ok(full.M63 >= 30 && full.M63 <= 60, `M 63 ${full.M63}`);
     assert.ok(full.M35 <= 15, `M 35 ${full.M35}`);
-    // 20 Feb 2026, a 16% crescent 22° from M 33: the dial's Negligible; before, 21
+    // 20 Feb 2026, a 16% crescent 22° from M 33
     const crescent = moonScores('2026-02-20', { M33: { ra: 1.564, dec: 30.66 } });
-    assert.ok(crescent.M33 >= 95, `M 33 ${crescent.M33}`);
+    assert.ok(crescent.M33 >= 85, `M 33 ${crescent.M33}`);
 });
 
 test('Target Optimizer scores the longest stretch of a split window and lists the rest (Issue #380)', () => {
@@ -673,7 +673,7 @@ test('Best Months and Yearly Observability score a night the same way (Issue #37
     assert.strictEqual(BestMonths.nightScore(18, 3, 0, config), config.transitWeight / 2);
 });
 
-test('Yearly Observability scores the Moon as the Target Optimizer does: a full Moon far off costs little, one close by nearly all, a new Moon nothing (Issue #522)', () => {
+test('Yearly Observability scores the Moon as the Target Optimizer does: a full Moon costs most close by, some far off, a new Moon nothing (Issues #522, #528)', () => {
     const loc = location('home', Array(360).fill(0));
     const config = BestMonths.getTypeConfiguration('GALXY');
     const contrast = get(context, 'APP_CONFIG.YEARLY_SCORE_CONTRAST');
@@ -682,20 +682,20 @@ test('Yearly Observability scores the Moon as the Target Optimizer does: a full 
         const inputs = { ...target, targetType: 'GALXY', latitude: loc.latitude, longitude: loc.longitude, elevation: loc.elevation,
             timezone: loc.timezone, timeZone: loc.timeZone, minAltitude: config.altitude };
         const nights = Yearly.calculateYearlyAltitudeData(inputs).data;
-        const reach = get(context, 'getMoonHazeReach');
-        get(context, 'getMoonHazeReach = () => 0');
+        const moonlight = context.getMoonlight;
+        context.getMoonlight = () => 0;
         try {
             const moonless = Yearly.calculateYearlyAltitudeData(inputs).data;
             return nights.map((n, i) => ({ ...n, factor: (n.observabilityScore / moonless[i].observabilityScore) ** (1 / contrast) }));
         } finally {
-            context.getMoonHazeReach = reach;
+            context.getMoonlight = moonlight;
         }
     };
     const seen = { near: 1, far: 0 };
     for (const target of [{ ra: 13.264, dec: 42.03 }, { ra: 6.15, dec: 24.33 }]) {
         for (const night of factors(target)) {
             if (!(night.targetAltitude > config.altitude + 5)) continue;
-            if (night.moonIllum < 0.02) assert.ok(night.factor > 1 - 1e-9, `new Moon, night ${night.dayIndex}: ${night.factor}`);
+            if (night.moonIllum < 0.02) assert.ok(night.factor > 0.98, `new Moon, night ${night.dayIndex}: ${night.factor}`);
             if (night.moonIllum > 0.98) {
                 seen.near = Math.min(seen.near, night.factor);
                 seen.far = Math.max(seen.far, night.factor);
@@ -709,8 +709,45 @@ test('Yearly Observability scores the Moon as the Target Optimizer does: a full 
             assert.ok(Math.abs(scored[0].scores.moon / 100 - night.factor) < 0.03, `${date}: Optimizer ${scored[0].scores.moon}, Yearly ${night.factor}`);
         }
     }
-    assert.ok(seen.near < 0.1, `a full Moon close by: ${seen.near}`);
-    assert.ok(seen.far > 0.95, `a full Moon far off: ${seen.far}`);
+    assert.ok(seen.near < 0.15, `a full Moon close by: ${seen.near}`);
+    assert.ok(seen.far > seen.near + 0.15 && seen.far < 0.7, `a full Moon far off: ${seen.far}`);
+});
+
+test('Narrowband: Yearly Observability and the Target Optimizer give an emission nebula the same Moon score, and a galaxy its broadband one (Issue #527)', () => {
+    const loc = location('home', Array(360).fill(0));
+    const contrast = get(context, 'APP_CONFIG.YEARLY_SCORE_CONTRAST');
+    const share = get(context, 'APP_CONFIG.MOON_NARROWBAND_SHARE');
+    const target = { ra: 5.588, dec: -5.39 };
+    const yearly = (type, moonFilter) => Yearly.calculateYearlyAltitudeData({ ...target, targetType: type, moonFilter,
+        latitude: loc.latitude, longitude: loc.longitude, elevation: loc.elevation,
+        timezone: loc.timezone, timeZone: loc.timeZone, minAltitude: BestMonths.getTypeConfiguration(type).altitude }).data;
+    const optimizerMoon = (type, moonFilter, date) => {
+        const timing = SeqPlan.calculateSessionTiming(date, loc);
+        const { scored } = Optimizer.scoreCandidates([{ id: 'x', name: 'x', common: '', type, ...target }], { date, location: loc, moonFilter,
+            minAltitude: BestMonths.getTypeConfiguration(type).altitude, duskJD: timing.duskJD, sessionStartJD: timing.duskJD, sessionEndJD: timing.dawnJD });
+        return scored[0]?.scores.moon / 100;
+    };
+    const scores = nights => nights.map(n => n.observabilityScore);
+    assert.deepStrictEqual(scores(yearly('GALXY', 'narrowband')), scores(yearly('GALXY', 'broadband')));
+
+    const broadband = yearly('BRTNB', 'broadband');
+    const narrowband = yearly('BRTNB', 'narrowband');
+    let compared = 0;
+    for (const [i, night] of broadband.entries()) {
+        assert.ok(narrowband[i].observabilityScore >= night.observabilityScore, `night ${i}`);
+        if (night.dayIndex % 5 !== 0) continue;
+        const date = [night.date.getFullYear(), night.date.getMonth() + 1, night.date.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+        const plain = optimizerMoon('BRTNB', 'broadband', date);
+        // Bright moonlight, and not so much that broadband is cut off at 0
+        if (!(plain > 0.05 && plain < 0.9) || !(night.observabilityScore > 0)) continue;
+        const filtered = optimizerMoon('BRTNB', 'narrowband', date);
+        assert.ok(Math.abs((1 - filtered) - share * (1 - plain)) < 0.011, `${date}: ${plain} to ${filtered}`);
+        assert.strictEqual(optimizerMoon('GALXY', 'narrowband', date), optimizerMoon('GALXY', 'broadband', date), `${date}: a galaxy`);
+        const gain = (narrowband[i].observabilityScore / night.observabilityScore) ** (1 / contrast);
+        assert.ok(Math.abs(gain * plain - filtered) < 0.04, `${date}: Yearly ${gain * plain}, Optimizer ${filtered}`);
+        compared++;
+    }
+    assert.ok(compared > 5, `${compared} compared`);
 });
 
 test('Yearly Observability: altitude and scores through the year', () => {

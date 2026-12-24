@@ -25,6 +25,8 @@ const YearlyObservabilityView = {
         const yoLabel = document.getElementById('yo-min-alt-label');
         if (yoLabel) yoLabel.textContent = `${SettingsManager.getGlobalMinAltitude()}°`;
 
+        MoonFilterDropdown.wire(document.getElementById('yo-moon-filter-dropdown'), () => this.calculateYearly());
+
         // Render from cache if available (pre-calculated before navigation) — no blink
         const cached = this.lastGraphData;
         if (cached) {
@@ -144,6 +146,7 @@ const YearlyObservabilityView = {
             timezone: location ? location.timezone : null,
             timeZone: location ? location.timeZone : null,
             minAltitude: minAltitude,
+            moonFilter: SettingsManager.getMoonFilter(),
             showTargetAltitude: true,
             showMinAltitude: true,
             showSkyglow: true

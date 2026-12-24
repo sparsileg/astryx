@@ -131,13 +131,6 @@ const REFERENCE_CASES = [
         source: "Earth's axial tilt / obliquity of the ecliptic (~23.44°)"
     },
     {
-        name: 'combineMagnitudes: identical source combined with itself',
-        actual: () => combineMagnitudes(10, 10),
-        expected: 10 - 2.5 * Math.log10(2),
-        tolerance: 0.0001,
-        source: 'photometric identity (equal fluxes combine to -2.5·log10(2) brighter)'
-    },
-    {
         name: 'solarBrightnessUltraSmooth: value at transition center',
         actual: () => solarBrightnessUltraSmooth(-6),
         expected: 16.5,
@@ -452,13 +445,6 @@ const REFERENCE_CASES = [
         expected: false,
         tolerance: 0,
         source: 'geometric identity (altitude 10° clears the 5° min but not the 15° horizon obstruction)'
-    },
-    {
-        name: 'combineMagnitudes: negligible second source',
-        actual: () => combineMagnitudes(10, 30),
-        expected: 10,
-        tolerance: 0.001,
-        source: 'formula identity (mag 30 source contributes negligible flux vs mag 10)'
     },
     // --- session-analysis parsers (Issue #244 Part A) ---
     {

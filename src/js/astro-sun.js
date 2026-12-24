@@ -62,19 +62,6 @@ function getSunPosition(jd) {
 
 
 /**
- * Combine two brightness magnitudes
- * @param {number} mag1 - First magnitude
- * @param {number} mag2 - Second magnitude
- * @returns {number} Combined magnitude
- */
-function combineMagnitudes(mag1, mag2) {
-    const flux1 = Math.pow(10, -0.4 * mag1);
-    const flux2 = Math.pow(10, -0.4 * mag2);
-    const totalFlux = flux1 + flux2;
-    return -2.5 * Math.log10(totalFlux);
-}
-
-/**
  * Ultra-smooth solar brightness function
  * @param {number} altitudeDeg - Sun altitude in degrees (-90 to 90)
  * @returns {number} Sky brightness in magnitudes per square arcsecond
@@ -86,41 +73,23 @@ function solarBrightnessUltraSmooth(altitudeDeg) {
     const normalizedInput = (sunAlt - model.SUN_TRANSITION_CENTER_DEG) / model.SUN_TRANSITION_WIDTH_DEG;
     const tanhValue = Math.tanh(normalizedInput);
 
-    const brightness = model.SUN_DARK_SKY_MAG + (model.SUN_BRIGHT_SKY_MAG - model.SUN_DARK_SKY_MAG) * (tanhValue + 1) / 2;
+    const brightness = APP_CONFIG.DARK_SKY_MAG + (model.SUN_BRIGHT_SKY_MAG - APP_CONFIG.DARK_SKY_MAG) * (tanhValue + 1) / 2;
 
     return brightness;
 }
 
 /**
- * Calculate combined sky brightness from sun and moon
- * @param {number} moonAltitude - Moon altitude in degrees
- * @param {number} targetAltitude - Target altitude in degrees
- * @param {number} separation - Angular separation between moon and target (degrees)
- * @param {number} moonIllumination - Moon illumination percentage (0-100)
- * @param {number} baseSkyBrightness - Base sky brightness (mag/arcsec²)
+ * How dark the sky is at the target, from the sun and the moon
+ * @param {number} moonlight - Moonlight in the sky there, from getMoonlight (nanolamberts); 0 with the moon down
  * @param {number} sunAltitude - Sun altitude in degrees
  * @returns {number} Sky quality score (0-1, where 1 is best)
  */
-function calculateSkyLight(moonAltitude, targetAltitude, separation, moonIllumination, baseSkyBrightness, sunAltitude) {
-    const model = APP_CONFIG.SKY_QUALITY_MODEL;
-    const moonPhase = moonIllumination / 100;
-    let lunarBrightness = baseSkyBrightness;
-
-    // Smooth transition across the horizon instead of a hard cutoff at 0°
-    const moonFactor = Math.max(0, Math.min(1, (moonAltitude + model.MOON_FADE_DEG) / (2 * model.MOON_FADE_DEG)));
-
-    if (moonFactor > 0) {
-        lunarBrightness = lunarBrightness - (moonPhase * model.MOON_PHASE_MAG * moonFactor);
-        const altitudeRadians = moonAltitude * Math.PI / 180;
-        lunarBrightness = lunarBrightness - (Math.sin(altitudeRadians) * model.MOON_ALTITUDE_MAG * moonFactor);
-        lunarBrightness = lunarBrightness + (separation / 180) * model.MOON_SEPARATION_MAG * moonFactor;
-    }
-
+function calculateSkyLight(moonlight, sunAltitude) {
     const sunBrightness = solarBrightnessUltraSmooth(sunAltitude);
-    const skyBrightness = combineMagnitudes(sunBrightness, lunarBrightness);
+    const skyBrightness = sunBrightness - getMoonBrightening(moonlight, sunBrightness);
 
     // The first rung at or below the sky's brightness, or the last
-    const rungs = model.QUALITY_RUNGS;
+    const rungs = APP_CONFIG.SKY_QUALITY_MODEL.QUALITY_RUNGS;
     let i = rungs.findIndex(rung => skyBrightness >= rung.mag);
     if (i === -1) i = rungs.length - 1;
     const quality = i === 0

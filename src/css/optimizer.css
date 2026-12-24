@@ -3,14 +3,24 @@
    Target Optimizer styles
    ============================================================ */
 
-/* Date, Start (with its custom time) and Source on one row (Issue #99) */
+/* Date, Start (with its custom time), Source and Filter on one row (Issues #99, #527) */
 .optimizer-settings-row {
-    display: grid;
-    grid-template-columns: repeat(7, auto);
-    justify-content: start;
+    display: flex;
+    flex-wrap: wrap;
     gap: 0.5rem 1rem;
     align-items: center;
     margin-top: 0.5rem;
+}
+
+.optimizer-settings-row label {
+    white-space: nowrap;
+}
+
+/* Goes to a second row, label and dropdown together, in a narrow window */
+.optimizer-moon-filter {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
 }
 
 #optimizer-start-dropdown {
@@ -23,15 +33,13 @@
     max-width: 14rem;
 }
 
+#optimizer-moon-filter-dropdown {
+    width: 10rem;
+}
+
 /* The custom time keeps its place in the row while hidden (Issue #428) */
 #optimizer-custom-time.concealed {
     opacity: 0;
-    pointer-events: none;
-}
-
-/* Filter Targets before a pool is loaded (Issue #428) */
-#optimizer-source-filter.disabled {
-    opacity: 0.4;
     pointer-events: none;
 }
 

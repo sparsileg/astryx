@@ -28,6 +28,7 @@ summary line, and the first three result cards.
 | Date | The night to plan: the evening of this date and the morning after. It starts at tonight; before noon, that's the night you're in. |
 | Start | **Dusk** starts the night at astronomical dusk. **Custom** shows a time field for your own start, for example if you can't be at the telescope until 23:00. It starts out at dusk; type the time as 24-hour HH:MM (2300 works too). |
 | Source | The targets to rank: **To Do List**, or **Filter Targets**, the targets you sent from Target Selection. Minor planets and planets are left out: their positions change from night to night. |
+| Filter | The filter you'll image through. **Broadband** (the default) covers luminance, R, G, B, light-pollution and UV/IR cut filters, and no filter. **Narrowband** covers Hα, [O III], [S II] and dual-band filters. See Broadband or Narrowband below. |
 
 The night always ends at astronomical dawn. The Optimizer uses the location
 chosen in the sidebar and the Min Altitude from Settings.
@@ -45,6 +46,28 @@ Astryx says so and starts at dusk. On the night the clocks change, a time is rea
 as the clock shows it then: 03:00 after the clocks go back is 03:00 on
 the new time, a time in the repeated hour is its first reading, and a
 time the clocks skip can't be used.
+
+### Broadband or Narrowband
+
+A narrowband filter blocks most of the moonlight and passes nearly all of
+the light of a nebula that glows in its line. With **Filter** set to
+**Narrowband**, the Moon takes less off these types of target, 40% of what
+it takes off in broadband:
+
+- emission nebulae,
+- planetary nebulae,
+- supernova remnants, and
+- clusters with nebulosity.
+
+Every other type is scored as in broadband, whatever you choose. Galaxies,
+star clusters and reflection nebulae shine in all colors, so the filter
+dims them along with the moonlight.
+
+The 40% is a rule of thumb, not a measurement. [O III] suffers more from the
+Moon than Hα, so on a bright night choose Hα first.
+
+Astryx remembers the choice, and [Yearly
+Observability](yearly-observability.md) uses the same one.
 
 ### Sending Targets from a Filter
 
@@ -118,7 +141,7 @@ The cards are ranked by **Composite Score**, best first. Each card has:
 | Window | A long window. One hour scores 0; eight hours or more scores 100. |
 | Altitude | A high peak. Peaking at your Min Altitude scores 0; straight overhead scores 100. |
 | Centering | Crossing the meridian, its highest point, in the middle of the night. |
-| Moon | The Moon down, or the target outside its haze, during the window. |
+| Moon | A dark sky behind the target during the window: the Moon down, faint, or far away. A bright Moon costs something wherever it is, but less for a nebula with **Filter** set to **Narrowband**. |
 
 The Composite Score weighs Window and Moon at 30% each, Altitude at 25%,
 and Centering at 15%. [Target Optimizer Scoring](appendix-optimizer.md) gives the

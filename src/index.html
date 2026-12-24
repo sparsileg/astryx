@@ -2661,7 +2661,7 @@
               </div>
               <div class="card-body">
 
-                <!-- Date, Session Start and Source; the results update when any of them changes (Issue #99) -->
+                <!-- Date, Session Start, Source and Filter; the results update when any of them changes (Issue #99) -->
                 <div class="optimizer-settings-row">
                   <label for="optimizer-date" class="tooltip-host has-tip" data-tooltip-key="to_date">Date:</label>
                   <input type="text" id="optimizer-date" class="date-entry" maxlength="10">
@@ -2690,6 +2690,20 @@
                       <div class="astryx-dropdown-item disabled" data-value="filter" id="optimizer-source-filter">Filter Targets (none loaded)</div>
                     </div>
                   </div>
+
+                  <div class="optimizer-moon-filter">
+                    <label class="tooltip-host has-tip" data-tooltip-key="moonFilter">Filter:</label>
+                    <div class="astryx-dropdown" id="optimizer-moon-filter-dropdown">
+                      <div class="astryx-dropdown-trigger" id="optimizer-moon-filter-trigger">
+                        <span id="optimizer-moon-filter-label">Broadband</span>
+                        <span class="astryx-dropdown-arrow">▼</span>
+                      </div>
+                      <div class="astryx-dropdown-menu" id="optimizer-moon-filter-menu">
+                        <div class="astryx-dropdown-item" data-value="broadband">Broadband</div>
+                        <div class="astryx-dropdown-item" data-value="narrowband">Narrowband</div>
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
               </div>
@@ -2710,7 +2724,7 @@
             <h2 class="view-title">Yearly Observability</h2>
             <span id="yo-target-name" class="view-header-target"></span>
           </div>
-          <!-- Peak altitude, best month, and the minimum altitude control (Issue #286) -->
+          <!-- Peak altitude, best month, and the Minimum Altitude and Filter controls (Issue #286) -->
           <div id="yearly-observability-header" class="card controls-card yo-controls">
             <p id="yo-subtitle" class="yo-header-subtitle"></p>
             <div class="yo-header-controls">
@@ -2733,6 +2747,17 @@
                   <div class="astryx-dropdown-item" data-value="50">50°</div>
                   <div class="astryx-dropdown-item" data-value="55">55°</div>
                   <div class="astryx-dropdown-item" data-value="60">60°</div>
+                </div>
+              </div>
+              <label class="tooltip-host has-tip" data-tooltip-key="moonFilter">Filter:</label>
+              <div class="astryx-dropdown compact" id="yo-moon-filter-dropdown">
+                <div class="astryx-dropdown-trigger" id="yo-moon-filter-trigger">
+                  <span id="yo-moon-filter-label">Broadband</span>
+                  <span class="astryx-dropdown-arrow">▼</span>
+                </div>
+                <div class="astryx-dropdown-menu" id="yo-moon-filter-menu">
+                  <div class="astryx-dropdown-item" data-value="broadband">Broadband</div>
+                  <div class="astryx-dropdown-item" data-value="narrowband">Narrowband</div>
                 </div>
               </div>
             </div>
@@ -3008,6 +3033,7 @@
       <script src="js/dropdown-position.js"></script>
       <script src="js/imaging-log-manager.js"></script>
       <script src="js/settings-manager.js"></script>
+      <script src="js/moon-filter-dropdown.js"></script>
       <script src="js/todo-manager.js"></script>
       <script src="js/best-months.js"></script>
       <script src="js/utils-time.js"></script>

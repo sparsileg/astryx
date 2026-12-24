@@ -70,6 +70,13 @@
     display: block;
 }
 
+/* An option that can't be picked now: Filter Targets before a pool is loaded
+   (Issue #428) */
+.astryx-dropdown-item.disabled {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
 /* A long list of short options (the Target Filter's Catalog and Type, the
    Imaging Log's Catalog Prefix): two columns with no height of their own,
    so every option shows whatever the count or font size. DropdownPosition

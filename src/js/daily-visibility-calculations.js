@@ -151,6 +151,7 @@ const DailyVisibilityCalculations = {
             dec: position.dec,
             latitude: location.latitude,
             longitude: location.longitude,
+            elevation: location.elevation,
             locationName: locationName,
             minAltitude: minAltitude,
             useHorizon: useHorizon,

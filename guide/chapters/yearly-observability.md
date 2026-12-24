@@ -29,12 +29,20 @@ At the top are the target's name and common name, and a summary line:
 Below the summary, **Minimum Altitude:** sets the altitude you need, from 5°
 to 60°. It starts at the Min Altitude in Settings.
 
+Beside it, **Filter:** says what you'll image through, **Broadband** or
+**Narrowband**. With Narrowband, the Moon takes less off an emission nebula,
+a planetary nebula, a supernova remnant, or a cluster with nebulosity, so
+the full-Moon gaps in its season are darker. Other types of target look the
+same either way. It's the same choice as in the Target Optimizer, whose
+chapter explains it (see [Broadband or
+Narrowband](target-optimizer.md#broadband-or-narrowband)).
+
 Under the graph, a legend names each part of it: Target Altitude, Minimum
 Altitude, Observability (darker = better), Full Moon, and Current Day.
 
 ::: {.shot id="yearly-observability-overview"}
 Yearly Observability for M 42 from a mid-northern location: the summary line,
-the Minimum Altitude control, and the graph with its dark season and the
+the Minimum Altitude and Filter controls, and the graph with its dark season and the
 full-Moon markers.
 :::
 
@@ -65,9 +73,18 @@ The background shading takes three things into account for each night:
   of the time it's up.
 
 So the dark stretch of the background is the target's season, and the pale
-gaps that recur inside it are the nights when a bright Moon is close to the
-target. They fall near the gold circles, but not always on them: a full Moon
-on the other side of the sky takes little or nothing off.
+gaps that recur inside it are the nights around each full Moon. They fall on
+or near the gold circles. A full Moon lights the whole sky, so every one
+leaves a gap; the closer the Moon is to the target, the paler the gap.
+
+A gap is often lopsided, reaching further to one side of its gold circle
+than the other. The Moon only counts while it's up at the same time as the
+target is high. Before full Moon, the Moon is up in the evening and sets
+before dawn; after full Moon, it rises later each night and stays up until
+dawn. So for a target that's high in the evening, the gap reaches further
+before the full Moon, and for one that's high in the hours before dawn,
+further after it. A target that's high through the middle of the night has a
+more even gap.
 
 ::: note
 The Minimum Altitude here only moves the dashed line and turns nights below

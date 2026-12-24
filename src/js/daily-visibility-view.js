@@ -715,7 +715,13 @@ const DailyVisibilityView = {
             latitude: data.latitude
         };
         DVMoonDial.update(document.getElementById('dv-moon-dial'), night);
-        document.getElementById('dv-moon-interference').textContent = DVMoonDial.interferenceLevel(night);
+
+        // The Optimizer's Moon score for the same stretch (Issue #528), always
+        // for broadband: this view has no Filter choice (Issue #527)
+        const moonSamples = getMoonSamples(data.duskJD, data.dawnJD, APP_CONFIG.MOON_SCORE_STEP_MINUTES / 1440,
+            data.latitude, data.longitude, data.elevation).filter(m => m.jd >= startJD && m.jd <= endJD);
+        const moonScore = getMoonScore(moonSamples, moonPhase.illumination, data.ra, data.dec, data.latitude, data.longitude);
+        document.getElementById('dv-moon-interference').textContent = DVMoonDial.interferenceLevel(moonScore);
     },
 
     /**
@@ -821,16 +827,14 @@ const DailyVisibilityView = {
             const sunPos = getSunPosition(currentJD);
             const sunAltitude = getAltitude(currentJD, sunPos.ra, sunPos.dec, latitude, longitude);
 
-            const moonPos = getMoonPosition(currentJD);
-            const moonAltitude = getAltitude(currentJD, moonPos.ra, moonPos.dec, latitude, longitude);
-            const targetAltitude = getAltitude(currentJD, targetRA, targetDEC, latitude, longitude);
+            const [moon] = getMoonSamples(currentJD, currentJD, 1, latitude, longitude, data.elevation);
             const target = positionAt(targetRA, targetDEC, currentJD);
-            const separation = getAngularSeparation(target.ra, target.dec, moonPos.ra, moonPos.dec);
-
-            const moonPhase = getMoonPhase(currentJD);
-
-            let quality = calculateSkyLight(moonAltitude, targetAltitude, separation,
-                                            moonPhase.illumination, APP_CONFIG.DV_DARK_SKY_BRIGHTNESS, sunAltitude);
+            const moonlight = moon.up
+                ? getMoonlight(getMoonPhase(currentJD).illumination,
+                    getAngularSeparation(target.ra, target.dec, moon.ra, moon.dec),
+                    moon.altitude, getAltitude(currentJD, target.ra, target.dec, latitude, longitude))
+                : 0;
+            const quality = calculateSkyLight(moonlight, sunAltitude);
 
             strategicPoints.push({
                 position: fraction * 100,

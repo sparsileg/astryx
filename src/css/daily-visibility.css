@@ -277,18 +277,6 @@
     stop-color: var(--dv-moon-haze);
 }
 
-.dv-haze-stop-inner {
-    stop-opacity: 1;
-}
-
-.dv-haze-stop-mid {
-    stop-opacity: 0.7;
-}
-
-.dv-haze-stop-outer {
-    stop-opacity: 0;
-}
-
 /* The moon's own colors, lit side light and dark side dark in every
    theme; Night's are dimmed (Issue #404) */
 .dv-dial-moon-dark {

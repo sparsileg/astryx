@@ -49,20 +49,54 @@ the Moon is below the horizon (the same horizon the Moon's rise and set
 times use), and otherwise:
 
 ```
-separation ÷ haze reach, capped at 1
+1 − moonlight ÷ 5, not below 0
 ```
 
-*Separation* is the angle between the Moon and the target. The *haze
-reach* is how far the Moon's light spreads, the haze the Daily Visibility
-dial draws: 90° for a full Moon, about 66° at 75%, 51° at half, 31° at 25%,
-and nothing for a crescent under about 5%. It follows the Moon's brightness
-as the eye sees it, in magnitudes, so it falls off slowly from full and
-quickly near new. A check with no haze scores 1. The Moon score is the
-average of the checks, times 100.
+*Moonlight* is how much the Moon brightens the sky behind the target, in
+magnitudes, over a dark, moonless sky. It comes from the formula
+astronomers use for this (Krisciunas and Schaefer, 1991), and depends on:
 
-So a target outside the haze loses nothing even under a full Moon, a target
-deep in it scores near 0, and a Moon the dial rates Negligible costs
-nothing.
+- **The Moon's phase.** A full Moon gives about ten times the light of a
+  half Moon.
+- **The Moon's distance from the target.** The sky is brightest near the
+  Moon, but a bright Moon lights all of the sky, even the side facing away
+  from it.
+- **How high both are.** A low Moon is dimmed by the air. A low target has
+  more lit air in front of it.
+
+The Moon score is the average of the checks, times 100. For a Moon 45° up
+and a target 60° up through the whole window:
+
+| Moon | 20° away | 45° away | 90° away |
+|:----------------------|------:|------:|------:|
+| Full | 17 | 31 | 43 |
+| 75% | 48 | 60 | 71 |
+| Half | 65 | 75 | 83 |
+| 25% | 83 | 90 | 94 |
+
+With **Filter** set to **Narrowband**, an emission nebula, a planetary
+nebula, a supernova remnant, or a cluster with nebulosity loses only 40% as
+much:
+
+```
+1 − 0.4 × moonlight ÷ 5, not below 0
+```
+
+For the same Moon and target:
+
+| Moon, in narrowband | 20° away | 45° away | 90° away |
+|:----------------------|------:|------:|------:|
+| Full | 67 | 72 | 77 |
+| 75% | 79 | 84 | 88 |
+| Half | 86 | 90 | 93 |
+| 25% | 93 | 96 | 98 |
+
+The 40% is a rule of thumb, one figure for every line and bandwidth. The
+true figure depends on both: [O III] suffers more from the Moon than Hα, and
+a wide filter more than a narrow one.
+
+The dark sky is the same for every location, so the score compares nights
+and targets. It doesn't know how dark your own sky is.
 
 The **Moon** figure on each card is the closest the Moon comes to the target
 during its window, whether the Moon is up or not, found as the Imaging Log

@@ -128,8 +128,8 @@ const OptimizerView = {
     },
 
     /**
-     * Whether the last run was for the location and Min Altitude now in use
-     * (Issue #332), with the location's coordinates, time zone and horizon
+     * Whether the last run was for the location, Min Altitude and Filter now
+     * in use (Issues #332, #527), with the location's coordinates, time zone and horizon
      * and the candidates unchanged (Issue #382)
      */
     resultsCurrent() {
@@ -138,6 +138,7 @@ const OptimizerView = {
         return inputs?.locationName === locationName
             && inputs.date === this._dateToShow(inputs)
             && inputs.minAltitude === SettingsManager.getGlobalMinAltitude()
+            && inputs.moonFilter === SettingsManager.getMoonFilter()
             && inputs.locationKey === JSON.stringify(DataManager.getLocations()[locationName])
             && inputs.poolKey === JSON.stringify(OptimizerCalculations.assembleCandidatePool(this._source(inputs.sourceLabel)))
             && this.movingLeftOut === OptimizerCalculations.countNoFixedPosition(this._source(inputs.sourceLabel));
@@ -270,6 +271,8 @@ const OptimizerView = {
                 onSelect: () => this.execute()
             });
         }
+
+        MoonFilterDropdown.wire(document.getElementById('optimizer-moon-filter-dropdown'), () => this.execute());
     },
 
     /**
@@ -340,7 +343,8 @@ const OptimizerView = {
             customStartTime,
             sourceLabel,
             locationName: SettingsManager.getSelectedLocation(),
-            minAltitude: SettingsManager.getGlobalMinAltitude()
+            minAltitude: SettingsManager.getGlobalMinAltitude(),
+            moonFilter: SettingsManager.getMoonFilter()
         };
 
         const locationName = SettingsManager.getSelectedLocation();
@@ -386,7 +390,8 @@ const OptimizerView = {
             duskJD: timing.duskJD,
             darkness: timing.darkness,
             sessionStartJD,
-            sessionEndJD: timing.dawnJD
+            sessionEndJD: timing.dawnJD,
+            moonFilter: this.resultsInputs.moonFilter
         };
 
         // Assemble candidate pool

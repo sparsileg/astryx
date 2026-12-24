@@ -88,13 +88,13 @@ const YearlyObservabilityCalculations = {
                     // The Moon as the Optimizer scores it (Issue #522), while the
                     // target is above its type's altitude; if it never gets
                     // that high, all night
-                    const hazeReach = getMoonHazeReach(moonIllum * 100);
-                    // No haze, no need to place the Moon
-                    const moonSamples = hazeReach === 0 ? [] : getMoonSamples(duskJD, dawnJD,
+                    const moonSamples = getMoonSamples(duskJD, dawnJD,
                         APP_CONFIG.MOON_SCORE_STEP_MINUTES / 1440, inputs.latitude, inputs.longitude, inputs.elevation);
                     const whileHigh = moonSamples.filter(m =>
                         getAltitude(m.jd, inputs.ra, inputs.dec, inputs.latitude, inputs.longitude) >= typeAltitudeThreshold);
-                    const moonFactor = getMoonScore(whileHigh.length > 0 ? whileHigh : moonSamples, hazeReach, inputs.ra, inputs.dec);
+                    const moonFactor = getMoonScore(whileHigh.length > 0 ? whileHigh : moonSamples, moonIllum * 100,
+                        inputs.ra, inputs.dec, inputs.latitude, inputs.longitude,
+                        { filter: inputs.moonFilter, targetType: inputs.targetType });
 
                     // Final adjusted score
                     const adjustedScore = baseScore * moonFactor;

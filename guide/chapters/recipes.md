@@ -81,11 +81,15 @@ The Moon is nearly full and up for most of the night. A bright Moon doesn't have
 1. Open **Target Optimizer**.
 2. Under **Source**, choose **To Do List**. The results update as soon as
    you choose.
-3. Look at each card's **Moon** score. A high score means the Moon is down,
-   faint, or far away during the target's window.
-4. Prefer emission nebulae, especially with narrowband filters, and
+3. Look at each card's **Moon** score. The higher it is, the less moonlight
+   there is behind the target during its window. A full Moon keeps every
+   score low while it's up, but a target far from it still beats one close
+   to it.
+4. If you'll image in narrowband, set **Filter** to **Narrowband**.
+   Nebulae that suit it move up the list.
+5. Prefer emission nebulae, especially with narrowband filters, and
    globular clusters. Save galaxies and reflection nebulae for dark nights.
-5. In **Daily Visibility**, check your choice: the **Target-Moon
+6. In **Daily Visibility**, check your choice: the **Target-Moon
    Separation** card, and whether the background is dark while the white
    line is up.
 

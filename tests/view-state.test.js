@@ -110,7 +110,7 @@ test('The Jet Stream row asks for the upper winds in the same request and names 
     assert.strictEqual(without.cloud.length, 25);
 });
 
-test('The Optimizer reuses its last run only for the same location, Min Altitude, location record and candidates (Issues #332, #382)', () => {
+test('The Optimizer reuses its last run only for the same location, Min Altitude, Filter, location record and candidates (Issues #332, #382, #527)', () => {
     const home = { latitude: 39.3, longitude: -78.2, timezone: -5, timeZone: 'America/New_York', horizon: [] };
     const locations = { Home: home, 'Dark Site': { ...home, latitude: 38 } };
     let pool = [{ id: 'M 31', ra: 0.71, dec: 41.27 }, { id: 'M 33', ra: 1.56, dec: 30.66 }];
@@ -121,7 +121,7 @@ test('The Optimizer reuses its last run only for the same location, Min Altitude
         SettingsManager.settings.selectedLocation = 'Home';
         SettingsManager.settings.globalMinAltitude = 30;
         OptimizerView.resultsInputs = {
-            date: '2026-10-17', sourceLabel: 'To Do List', locationName: 'Home', minAltitude: 30,
+            date: '2026-10-17', sourceLabel: 'To Do List', locationName: 'Home', minAltitude: 30, moonFilter: 'broadband',
             locationKey: JSON.stringify(home), poolKey: JSON.stringify(pool)
         };
         assert.strictEqual(OptimizerView.resultsCurrent(), true);
@@ -131,6 +131,9 @@ test('The Optimizer reuses its last run only for the same location, Min Altitude
         SettingsManager.settings.globalMinAltitude = 40;
         assert.strictEqual(OptimizerView.resultsCurrent(), false, 'another Min Altitude');
         SettingsManager.settings.globalMinAltitude = 30;
+        SettingsManager.settings.moonFilter = 'narrowband';
+        assert.strictEqual(OptimizerView.resultsCurrent(), false, 'another Filter, chosen in Yearly Observability (Issue #527)');
+        SettingsManager.settings.moonFilter = 'broadband';
 
         locations.Home = { ...home, horizon: [{ az: 180, alt: 45 }] };
         assert.strictEqual(OptimizerView.resultsCurrent(), false, 'a horizon edit under the same name');

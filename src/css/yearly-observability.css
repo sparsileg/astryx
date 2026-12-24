@@ -78,11 +78,19 @@
     margin-right: 0.5rem;
 }
 
+.yo-header-controls .astryx-dropdown + label {
+    margin-left: 1.5rem;
+}
+
 #yo-min-alt-dropdown {
     min-width: 60px;
     max-width: 60px;
     display: inline-block;
     vertical-align: middle;
+}
+
+#yo-moon-filter-dropdown {
+    width: 8rem;
 }
 
 /* Legend items */

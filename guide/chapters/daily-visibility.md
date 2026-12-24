@@ -61,8 +61,8 @@ Moon:
   matter.
 
 The Moon's effect depends on its phase, how high it is, and how close it is
-to the target, so a crescent Moon low in the west barely dims the sky,
-while a full Moon near the target washes out most of the night.
+to the target. A crescent Moon low in the west barely lights the sky. A full
+Moon lights all of it, most of all near the Moon.
 
 ### The Lines
 
@@ -170,39 +170,42 @@ the Moon's path: about 150° for M 42, and about 130° for M 51.
 ::: {.shot id="daily-visibility-moon-dial"}
 The Target-Moon Separation card on a night with a bright Moon near the
 target: the telescope in the center, the bullseye at the top, the Moon on
-the rim with its haze reaching the target, the separation in degrees, and
+the rim with its haze around it, the separation in degrees, and
 the Interference line below.
 :::
 
-The haze around the Moon is its light in your sky. The brighter the Moon,
-the further the haze spreads: a full Moon's reaches 90°, a half Moon's about
-50°, and a thin crescent's hardly at all. The deeper the target sits in the
-haze, the brighter the sky behind it.
+The haze around the Moon is its light in your sky: the brighter the Moon,
+the denser the haze. It's thickest near the Moon and thins out across the
+dial, but it has no edge, because a bright Moon lights the whole sky.
 
 If the Moon stays below the horizon from dusk to dawn, it's drawn as an
 outline, with no haze.
 
-**Interference**, below the dial, sums it up. For a full Moon it goes by
-separation:
+**Interference**, below the dial, sums up how much moonlight the target
+gets during its night. It's the Target Optimizer's Moon score in words,
+always for a broadband filter:
 
-| Separation, full Moon | Interference |
+| Moon score | Interference |
 |:--------------------|:-------------------------------------------------------|
-| Under 20° | Severe |
-| 20° to 40° | Significant |
-| 40° to 60° | Some |
-| 60° to 90° | Minimal |
-| 90° or more | Negligible |
+| Under 40 | Severe |
+| 40 to 60 | Significant |
+| 60 to 80 | Some |
+| 80 to 95 | Minimal |
+| 95 or more | Negligible |
 
-A fainter Moon interferes less at the same separation, in proportion to how
-far its haze reaches. A half Moon 30° from the target rates as a full Moon
-would at about 50°: **Some**, not **Significant**. Interference is
-**Negligible** whenever the haze doesn't reach the target, and when the Moon
-stays below the horizon all night.
+It counts the Moon's phase, its distance from the target, how high both
+are, and how much of the time the Moon is up. A full Moon that's up all
+night is **Severe** or **Significant** wherever it is. A half Moon is
+usually **Some** or **Minimal**. Interference is **Negligible** when the
+Moon stays below the horizon while the target is up. [Target Optimizer
+Scoring](appendix-optimizer.md) has the details. A nebula imaged through a
+narrowband filter suffers less than the word says; the Optimizer's
+**Filter** choice shows how much less.
 
 ::: why
 The Moon is nearly full, and you are about to give up on the night. The Moon's phase alone doesn't tell you whether a night is usable. A bright
-Moon on the far side of the sky, or one that sets early, can still leave
-hours of good imaging. Read the separation together with the timeline: if
+Moon that rises late, or sets early, can still leave hours of good
+imaging. Read the separation together with the timeline: if
 the background is dark while the white line is up, the Moon isn't a
 problem, whatever its phase.
 

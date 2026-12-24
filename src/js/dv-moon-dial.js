@@ -13,12 +13,12 @@
  * than through it. The lift follows a smooth model (the moon on the
  * ecliptic, the target at its ecliptic latitude), so the arc is clean. The angle shown is the true separation.
  *
- * A haze around the moon spreads further and denser the brighter the moon
- * is (its phase dimming, in magnitudes): a full moon's reaches 90°, a
- * fainter moon's proportionally less. It covers the target as much as the
- * true separation deserves, and the Interference level says the same in
- * words. On nights the moon stays below the horizon it is drawn as an
- * outline, with no haze.
+ * A haze around the moon stands for its light: thickest near the moon,
+ * fading across the whole dial with no edge, since a bright moon lights all
+ * of the sky, and denser the brighter the moon is. It is only a picture;
+ * the Interference level is the Moon score of the Optimizer and Yearly
+ * Observability in words (Issue #528). On nights the moon stays below the
+ * horizon it is drawn as an outline, with no haze.
  */
 
 const DVMoonDial = {
@@ -32,15 +32,16 @@ const DVMoonDial = {
     TICK_LENGTH: 6,
     TICK_ANGLES: [20, 40, 60, 90, 180],
     ANGLE_TEXT_INSET: 30,    // label distance inside the rim, at the 90° mark
-    HAZE_TOUCH_FRACTION: 0.75,   // ...at this fraction of the haze radius, where it is still visible
+    HAZE_RADIUS: 400,            // past the card's edges wherever the moon is, so the haze has no edge
+    HAZE_FALLOFF: 5,             // how fast it thins out (exponential, so no ring shows)
+    HAZE_STOPS: 24,              // gradient stops that draw the falloff
     HAZE_OPACITY_MIN: 0.3,       // haze density of the faintest moon that has haze
     HAZE_OPACITY_MAX: 0.9,       // haze density of a full moon
-    // Interference levels by separation for a full moon; a fainter moon's
-    // separations count as larger, in proportion to its shorter haze reach
-    INTERFERENCE_LEVELS: [[20, 'Severe'], [40, 'Significant'], [60, 'Some'], [90, 'Minimal']],
+    // Interference by the Moon score (getMoonScore), up to each limit
+    INTERFERENCE_LEVELS: [[0.4, 'Severe'], [0.6, 'Significant'], [0.8, 'Some'], [0.95, 'Minimal']],
 
     _els: null,
-    _state: null,            // { theta, separation, eclipticLatitude, hazeReach, hazeOpacity } last drawn
+    _state: null,            // { theta, eclipticLatitude, hazeOpacity } last drawn
     _animFrame: null,
 
     /**
@@ -67,9 +68,7 @@ const DVMoonDial = {
         const brightness = getMoonBrightness(night.illumination);
         const target = {
             theta: night.longitudeOffset,
-            separation: night.separation,
             eclipticLatitude: night.eclipticLatitude,
-            hazeReach: getMoonHazeReach(night.illumination),
             hazeOpacity: (night.moonUp && brightness > 0)
                 ? this.HAZE_OPACITY_MIN + (this.HAZE_OPACITY_MAX - this.HAZE_OPACITY_MIN) * brightness
                 : 0
@@ -78,16 +77,12 @@ const DVMoonDial = {
     },
 
     /**
-     * Interference level from the moon's separation and brightness; matches
-     * the haze, so it's Negligible exactly when the haze doesn't reach.
-     * @param {Object} night - Same as update()
+     * Interference level from the Moon score of the target's night
+     * @param {number} moonScore - from getMoonScore (0-1)
      * @returns {string}
      */
-    interferenceLevel(night) {
-        const reach = getMoonHazeReach(night.illumination);
-        if (!night.moonUp || reach <= 0) return 'Negligible';
-        const fullMoonSeparation = night.separation * APP_CONFIG.MOON_HAZE_FULL_SEPARATION_DEG / reach;
-        const level = this.INTERFERENCE_LEVELS.find(([limit]) => fullMoonSeparation < limit);
+    interferenceLevel(moonScore) {
+        const level = this.INTERFERENCE_LEVELS.find(([limit]) => moonScore < limit);
         return level ? level[1] : 'Negligible';
     },
 
@@ -107,9 +102,12 @@ const DVMoonDial = {
         });
 
         const gradient = this.el('radialGradient', { id: 'dv-moon-haze-gradient' });
-        gradient.appendChild(this.el('stop', { offset: '0', class: 'dv-haze-stop dv-haze-stop-inner' }));
-        gradient.appendChild(this.el('stop', { offset: '0.4', class: 'dv-haze-stop dv-haze-stop-mid' }));
-        gradient.appendChild(this.el('stop', { offset: '1', class: 'dv-haze-stop dv-haze-stop-outer' }));
+        for (let i = 0; i <= this.HAZE_STOPS; i++) {
+            const offset = i / this.HAZE_STOPS;
+            gradient.appendChild(this.el('stop', {
+                offset, 'stop-opacity': Math.exp(-this.HAZE_FALLOFF * offset), class: 'dv-haze-stop'
+            }));
+        }
         const defs = this.el('defs', {});
         defs.appendChild(gradient);
         svg.appendChild(defs);
@@ -133,7 +131,7 @@ const DVMoonDial = {
         svg.appendChild(this.target(0, -R));
 
         // Haze is drawn over the target so it visibly covers it
-        const haze = this.el('circle', { fill: 'url(#dv-moon-haze-gradient)', class: 'dv-dial-haze' });
+        const haze = this.el('circle', { r: this.HAZE_RADIUS, fill: 'url(#dv-moon-haze-gradient)', class: 'dv-dial-haze' });
         svg.appendChild(haze);
 
         const moon = this.el('g', { class: 'dv-dial-moon' });
@@ -179,8 +177,6 @@ const DVMoonDial = {
             this.draw({
                 theta: from.theta + dTheta * ease,
                 eclipticLatitude: target.eclipticLatitude,
-                separation: from.separation + (target.separation - from.separation) * ease,
-                hazeReach: from.hazeReach + (target.hazeReach - from.hazeReach) * ease,
                 hazeOpacity: from.hazeOpacity + (target.hazeOpacity - from.hazeOpacity) * ease
             });
             if (t < 1) {
@@ -209,18 +205,9 @@ const DVMoonDial = {
         const R = this.RIM_RADIUS;
         const moonPos = this.point(theta, R + this.lift(theta, state.eclipticLatitude));
 
-        // The moon's distance from the target on the dial is only roughly its
-        // separation, so scale the haze to cover the target as the true
-        // separation deserves
-        const dialDistance = Math.hypot(moonPos.x, moonPos.y + R);
-        const trueDistance = this.chord(state.separation);
-        const scale = trueDistance > 1 ? dialDistance / trueDistance : 1;
-        const hazeRadius = Math.max(this.MOON_RADIUS, this.chord(state.hazeReach) / this.HAZE_TOUCH_FRACTION) * scale;
-
         els.moon.setAttribute('transform', `translate(${moonPos.x} ${moonPos.y})`);
         els.haze.setAttribute('cx', moonPos.x);
         els.haze.setAttribute('cy', moonPos.y);
-        els.haze.setAttribute('r', hazeRadius);
         els.haze.setAttribute('opacity', state.hazeOpacity);
         els.moonLine.setAttribute('x2', moonPos.x);
         els.moonLine.setAttribute('y2', moonPos.y);

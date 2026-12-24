@@ -31,7 +31,7 @@ changes:
 | Altitudes | No allowance for atmospheric refraction, except at the horizon for sunrise, sunset, moonrise, and moonset. | Refraction lifts objects by less than 0.1° above 30°, where you image. |
 | Rise and set times | Searched minute by minute. | Within one minute; for the Moon, see its row above. |
 | Hours above Min Altitude in darkness | Altitude every 10 minutes from dusk to dawn, with each rise or set found between samples. | Within a minute; a target up all night gets exactly the night's length. |
-| Sky brightness | A model for comparing times and nights. | A ranking, not a measured sky brightness. |
+| Sky brightness | Moonlight by the formula of Krisciunas and Schaefer (1991), with one dark sky and one clear air for every location; twilight by a simple curve. | The formula's authors give 8% to 23% for the moonlight. For comparing times and nights: a ranking, not your own sky's brightness. |
 
 ## Measured Against Astropy
 
