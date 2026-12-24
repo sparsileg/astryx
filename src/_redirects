@@ -1,3 +1,5 @@
-# The old MkDocs help (removed, #449) was served at /help/. Send it to the Guide.
+# The old MkDocs help (removed, #449) was served at /help/. Send its front page
+# to the Guide. No /help/* rule: a redirect wins over a file, and the app's own
+# Guide and its pictures are in that folder (#529).
 /help https://astryx.tools/astryx_assets/astryx-guide.pdf 301
-/help/* https://astryx.tools/astryx_assets/astryx-guide.pdf 301
+/help/ https://astryx.tools/astryx_assets/astryx-guide.pdf 301
