@@ -14,7 +14,7 @@ A backup is one of two kinds:
 
 | Kind | What it holds | How often |
 |:----------------|:------------------------------------------------------|:------------------|
-| User data | **Settings**, **Locations**, **Telescopes**, **Sensors**, **Filters**, **Pinned Targets**, your **To Do List**, **Imaging Projects / Sessions**, and **Imaging Programs**. | After every imaging night, or at least weekly. |
+| User data | **Settings**, **Locations**, **Telescopes**, **Sensors**, **Filters**, **Pinned Targets**, your **To Do List**, **Target Notes** (the ones you wrote), **Imaging Projects / Sessions**, and **Imaging Programs**. | After every imaging night, or at least weekly. |
 | Targets | The **Target/Best Months Database**: the over 15,000 targets and the Best Months you calculated for each location. | Once, and again after you calculate Best Months for a new location. |
 
 The target database is large and rarely changes, which is why it has its
@@ -42,7 +42,7 @@ made during the Backup & Restore tutorial keeps that tutorial's place.
 The dialog shows the **Filename**, and the backup's size before and after
 compression. The filename records the Astryx version, the database
 schema version, what the backup holds, and the date and time, for example
-Astryx-v1.102.0-d8-userdata-20261127-210355.zip. The schema version starts
+Astryx-v1.132.0-d9-userdata-20261127-210355.zip. The schema version starts
 with **d** on the web version and **s** on the desktop app: the two keep
 their data in different kinds of database, and count their versions
 separately.

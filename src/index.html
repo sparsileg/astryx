@@ -23,6 +23,7 @@
     <link rel="stylesheet" href="css/titles.css">
     <link rel="stylesheet" href="css/target-filter.css">
     <link rel="stylesheet" href="css/target-search.css">
+    <link rel="stylesheet" href="css/target-notes.css">
     <link rel="stylesheet" href="css/todo.css">
     <link rel="stylesheet" href="css/tutorial.css">
     <link rel="stylesheet" href="css/yearly-observability.css">
@@ -405,6 +406,24 @@
                   <label for="target-filter-magnitude" class="tooltip-host has-tip filter-label"
                          data-tooltip-key="ts_limitMag">Limiting Mag:</label>
                   <input type="number" id="target-filter-magnitude" class="u-flex-1" placeholder="Max..." step="0.1" value="14.5">
+                </div>
+
+                <!-- Notes Filter (Issue #530) -->
+                <div class="form-group form-inline u-mb-075">
+                  <label class="tooltip-host has-tip filter-label"
+                         data-tooltip-key="ts_notes">Notes:</label>
+                  <div class="astryx-dropdown u-flex-1">
+                    <div class="astryx-dropdown-trigger" id="target-filter-notes-trigger">
+                      <span id="target-filter-notes-label">Any</span>
+                      <span class="astryx-dropdown-arrow">▼</span>
+                    </div>
+                    <div class="astryx-dropdown-menu" id="target-filter-notes-menu">
+                      <div class="astryx-dropdown-item" data-value="">Any</div>
+                      <div class="astryx-dropdown-item" data-value="any-note">Has a Note</div>
+                      <div class="astryx-dropdown-item" data-value="astryx">Astryx's Note</div>
+                      <div class="astryx-dropdown-item" data-value="mine">My Note</div>
+                    </div>
+                  </div>
                 </div>
 
                 <!-- Filter Actions -->
@@ -997,7 +1016,7 @@
 
       <template id="target-detail-template">
         <div class="target-detail-content">
-          <div class="detail-section">
+          <div class="detail-section target-designation-section">
             <h4>Designation</h4>
             <div class="detail-group">
               <div class="detail-item">
@@ -1025,6 +1044,12 @@
                 <span class="detail-value" id="detail-const"></span>
               </div>
             </div>
+          </div>
+
+          <!-- Filled by TargetNotesView (Issue #530) -->
+          <div class="detail-section target-notes-section">
+            <h4>Imaging Notes</h4>
+            <div id="target-detail-notes"></div>
           </div>
 
           <div class="detail-section">
@@ -2561,7 +2586,7 @@
         <!-- Wording matches the Guide's Backup and Restore chapter (Issue #288) -->
         <div class="storage-info">
           <p>
-            Everything you enter in Astryx (settings, locations, equipment, pinned targets, your To Do List, imaging projects, sessions and programs) is stored only
+            Everything you enter in Astryx (settings, locations, equipment, pinned targets, your To Do List, your notes on targets, imaging projects, sessions and programs) is stored only
             <span data-storage="web">in this browser.</span>
             <span data-storage="desktop">on this computer.</span>
             <strong>Nothing is stored on any remote server.</strong>
@@ -2853,6 +2878,11 @@
               <label for="backup-todo" class="backup-restore-checkbox-label">To Do List</label>
               <span class="backup-restore-count" id="backup-count-todo">(0)</span>
             </div>
+            <div class="backup-restore-checkbox-item">
+              <input type="checkbox" id="backup-notes" checked>
+              <label for="backup-notes" class="backup-restore-checkbox-label">Target Notes</label>
+              <span class="backup-restore-count" id="backup-count-notes">(0)</span>
+            </div>
           </div>
         </div>
 
@@ -3049,6 +3079,7 @@
       <script src="js/minor-planet-orbits.js"></script>
       <script src="js/target-filter.js"></script>
       <script src="js/target-search.js"></script>
+      <script src="js/target-notes-view.js"></script>
       <script src="js/yearly-observability-view.js"></script>
       <script src="js/yearly-observability-calculations.js"></script>
       <script src="js/target-selection-view.js"></script>

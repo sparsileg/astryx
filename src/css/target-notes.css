@@ -1,0 +1,100 @@
+/* target-notes.css - imaging notes on targets (Issue #530) */
+
+/* The marker beside a target's name */
+.target-note-marker {
+    display: inline-flex;
+    vertical-align: middle;
+    margin-left: 0.3rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+}
+
+.target-note-marker svg {
+    width: 0.95rem;
+    height: 0.95rem;
+}
+
+.target-note-marker:hover {
+    color: var(--primary-color);
+}
+
+/* The Imaging Notes section of Target Details, as wide as the dialog, and the
+   Designation section above it, which would otherwise have a gap beside it */
+.target-designation-section,
+.target-notes-section {
+    grid-column: 1 / -1;
+}
+
+#target-detail-notes {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+}
+
+.target-note {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--text-color);
+}
+
+.target-note-astryx {
+    background: var(--card-bg);
+}
+
+.target-note-mine {
+    background: var(--secondary-color);
+}
+
+.target-note-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.25rem;
+}
+
+.target-note-heading {
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.target-note-text {
+    overflow-wrap: anywhere;
+}
+
+/* As typed, line breaks and all */
+.target-note-mine .target-note-text {
+    white-space: pre-wrap;
+}
+
+/* A long note's first eight lines, until Show more */
+.target-note-short {
+    max-height: calc(8 * 1.5em);
+    overflow: hidden;
+}
+
+.target-note-text p,
+.target-note-text ul {
+    margin: 0 0 0.35rem;
+}
+
+.target-note-text ul {
+    padding-left: 1.25rem;
+}
+
+.target-note-more {
+    margin-top: 0.35rem;
+}
+
+.target-note textarea {
+    width: 100%;
+}
+
+.target-note-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}

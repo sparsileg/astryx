@@ -232,8 +232,8 @@ pub(crate) mod sql {
     use crate::commands::imaging_projects::sql::insert_project_targets;
     use crate::commands::settings::{APP_SETTINGS_ID, TARGET_META_ID, TARGET_VERSION_ID};
     use crate::commands::{
-        filters, locations, pinned_targets, sensors, settings, targets, telescopes, todo_targets,
-        tutorial_progress,
+        filters, locations, pinned_targets, sensors, settings, target_notes, targets, telescopes,
+        todo_targets, tutorial_progress,
     };
     use rusqlite::Connection;
     use serde_json::Value;
@@ -255,6 +255,8 @@ pub(crate) mod sql {
         pub filters: Option<Vec<Value>>,
         pub pinned_targets: Option<Vec<Value>>,
         pub to_do_targets: Option<Vec<Value>>,
+        /// The user's own notes (#530); a backup from before them has none
+        pub target_notes: Option<Vec<Value>>,
         pub targets: Option<Vec<Value>>,
         /// Projects and sessions are restored together, keeping their IDs so
         /// sessions still point at their projects
@@ -329,6 +331,15 @@ pub(crate) mod sql {
                 &["todo_targets"],
                 records,
                 todo_targets::sql::save_todo_target,
+            )?;
+        }
+        if let Some(records) = &restore.target_notes {
+            replace(
+                &tx,
+                "Target Notes",
+                &["target_notes"],
+                records,
+                target_notes::sql::save_target_note,
             )?;
         }
         if let Some(records) = &restore.targets {
@@ -1165,6 +1176,23 @@ mod tests {
     }
 
     #[test]
+    fn target_notes_are_replaced_by_a_backup_that_has_them_and_kept_by_one_that_does_not() {
+        use crate::commands::target_notes::sql::{get_all_target_notes, save_target_note};
+        let note = |designation: &str| json!({ "designation": designation, "text": "Two\nlines", "changed": "2026-12-24T20:00:00.000Z" });
+        let mut conn = test_conn();
+        save_target_note(&conn, &note("M 42")).unwrap();
+
+        let before_notes: sql::Restore = serde_json::from_value(json!({ "filters": [] })).unwrap();
+        sql::restore_stores(&mut conn, &before_notes).unwrap();
+        assert_eq!(get_all_target_notes(&conn).unwrap(), vec![note("M 42")]);
+
+        let with_notes: sql::Restore =
+            serde_json::from_value(json!({ "targetNotes": [note("IC 63")] })).unwrap();
+        sql::restore_stores(&mut conn, &with_notes).unwrap();
+        assert_eq!(get_all_target_notes(&conn).unwrap(), vec![note("IC 63")]);
+    }
+
+    #[test]
     fn a_web_backup_restores_on_desktop_with_every_value() {
         use crate::commands::{
             filters, imaging_sessions, pinned_targets, sensors, targets, todo_targets,
@@ -1180,6 +1208,7 @@ mod tests {
             "filters": backup["filters"],
             "pinnedTargets": backup["pinnedTargets"],
             "toDoTargets": backup["toDoTargets"],
+            "targetNotes": backup["targetNotes"],
             "targets": backup["targetDatabase"],
             "imagingProjects": backup["imagingProjects"],
             "imagingSessions": backup["imagingSessions"],
@@ -1245,6 +1274,13 @@ mod tests {
             &todo_targets::sql::get_all_todo_targets(&conn).unwrap(),
             &backup["toDoTargets"],
             "targetId",
+            &[],
+        );
+        every_record_holds(
+            "Target Notes",
+            &crate::commands::target_notes::sql::get_all_target_notes(&conn).unwrap(),
+            &backup["targetNotes"],
+            "designation",
             &[],
         );
         // A Best Month from before #307 is a single value; it comes back as it was

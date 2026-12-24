@@ -57,6 +57,12 @@ const TargetFilter = {
             label: 'Magnitude',
             value: null,
             placeholder: 'Max magnitude...'
+        },
+        // Issue #530: null, 'any-note', 'astryx' or 'mine'
+        notes: {
+            type: 'single-select',
+            label: 'Notes',
+            value: null
         }
     },
 
@@ -118,7 +124,7 @@ const TargetFilter = {
     },
 
     /**
-     * The targets within the Visibility, Min Size and Limiting Mag limits,
+     * The targets within the Visibility, Min Size, Limiting Mag and Notes limits,
      * which Show all lifts from a name search (Issue #478)
      */
     matchLimits(targets) {
@@ -145,6 +151,15 @@ const TargetFilter = {
         if (this.filters.magnitude.value !== null) {
             filtered = filtered.filter(t =>
                 !hasFixedPosition(t) || !t.mag || t.mag <= this.filters.magnitude.value
+            );
+        }
+
+        // Notes filter (Issue #530)
+        const notes = this.filters.notes.value;
+        if (notes !== null) {
+            filtered = filtered.filter(t =>
+                (notes !== 'mine' && DataManager.getAstryxNote(t) !== null) ||
+                (notes !== 'astryx' && DataManager.getMyNotes(t).length > 0)
             );
         }
 
@@ -266,6 +281,14 @@ const TargetFilter = {
         this.filters.month.value = null;
         this.filters.size.value = null;
         this.filters.magnitude.value = null;
+        this.clearNotesFilter();
+    },
+
+    /** Notes back to Any (Issue #530) */
+    clearNotesFilter() {
+        this.filters.notes.value = null;
+        const label = document.getElementById('target-filter-notes-label');
+        if (label) label.textContent = 'Any';
     },
 
     /**
@@ -344,7 +367,8 @@ const TargetFilter = {
             this.filters.type.values.size > 0 ||
             this.filters.month.value !== null ||
             this.filters.size.value !== null ||
-            this.filters.magnitude.value !== null;
+            this.filters.magnitude.value !== null ||
+            this.filters.notes.value !== null;
     },
 
     /**
@@ -424,6 +448,12 @@ const TargetFilter = {
                 const item = monthMenu.querySelector(`[data-value="${this.filters.month.value}"]`);
                 if (item) label.textContent = item.textContent;
             }
+        }
+
+        // Restore notes dropdown (Issue #530)
+        if (this.filters.notes.value !== null) {
+            const item = document.querySelector(`#target-filter-notes-menu [data-value="${this.filters.notes.value}"]`);
+            if (item) document.getElementById('target-filter-notes-label').textContent = item.textContent;
         }
 
         // Restore size input
@@ -586,6 +616,18 @@ const TargetFilter = {
             });
         }
 
+        // Notes dropdown (Issue #530)
+        const notesDropdown = document.getElementById('target-filter-notes-trigger')?.parentElement;
+        if (notesDropdown) {
+            Dropdown.wire(notesDropdown, {
+                label: document.getElementById('target-filter-notes-label'),
+                onSelect: (item) => {
+                    this.filters.notes.value = item.dataset.value || null;
+                    this.applyFiltersToSearch();
+                }
+            });
+        }
+
         // Size input
         const sizeInput = document.getElementById('target-filter-size');
         if (sizeInput) {
@@ -662,7 +704,7 @@ const TargetFilter = {
     },
 
     /**
-     * Lift the limits (any month, no size or magnitude limit), so the
+     * Lift the limits (any month, no size or magnitude limit, any notes), so the
      * search lists the matches they hid; the ticked catalogs and types
      * stay (Issue #478)
      */
@@ -672,6 +714,7 @@ const TargetFilter = {
         if (monthLabel) monthLabel.textContent = 'Any month';
         this.filters.size.value = null;
         this.filters.magnitude.value = null;
+        this.clearNotesFilter();
         for (const id of ['target-filter-size', 'target-filter-magnitude']) {
             const input = document.getElementById(id);
             if (input) input.value = '';
@@ -946,7 +989,7 @@ const TargetFilter = {
             resultDiv.innerHTML = `
             <div class="target-result-row">
                 <div class="target-result-left">
-                    <span class="target-name">${HtmlUtils.escapeHtml(heading ?? target.object)}</span>
+                    <span class="target-name">${HtmlUtils.escapeHtml(heading ?? target.object)}</span>${TargetNotesView.markerHtml(target)}
                     <span class="target-result-badges">${badgesHtml}</span>
                 </div>
                 <div class="target-result-secondary">${HtmlUtils.escapeHtml(typeDisplay)}</div>

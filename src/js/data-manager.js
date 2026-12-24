@@ -14,6 +14,13 @@ const DataManager = {
     _renamedTo: new Map(),
     _formerNames: new Map(),
     pinnedTargets: [],
+    // Imaging notes (Issue #530): Astryx's, by designation, from the target
+    // database's targets-meta.json; the user's own, as stored; and both by
+    // the object they are about (twinKey), for every twin to find them
+    _astryxNotes: {},
+    targetNotes: [],
+    _astryxNoteByObject: new Map(),
+    _myNotesByObject: new Map(),
     telescopes: {},
     sensors: {},
     filters: {},
@@ -26,6 +33,7 @@ const DataManager = {
             await this.loadLocations();
             await this.loadTargets();
             await this.loadPinnedTargets();
+            await this.loadTargetNotes();
             await this.loadTelescopes();
             await this.loadSensors();
             await this.loadFilters();
@@ -267,13 +275,16 @@ const DataManager = {
      * #477). One saved for another version (targets restored from a backup),
      * or none (targets loaded before they came with them), is replaced from
      * the targets-meta.json of the stored version; when no source has that
-     * version, the bundled one's is used without saving it.
+     * version, the bundled one's is used without saving it. One saved before
+     * the notes came with them (Issue #530) is replaced the same way, and
+     * stays in use when it can't be.
      */
     async loadTargetMeta() {
         const version = await this.getTargetVersion();
         const record = await DBManager.get(APP_CONFIG.STORES.SETTINGS, 'target-meta');
-        if (record && record.value.version === version) {
-            this.setTargetMeta(record.value);
+        const saved = record?.value.version === version ? record.value : null;
+        if (saved?.notes) {
+            this.setTargetMeta(saved);
             return;
         }
         const metas = (await Promise.all(this.targetSources()
@@ -284,7 +295,7 @@ const DataManager = {
         if (matching) {
             await DBManager.put(APP_CONFIG.STORES.SETTINGS, { id: 'target-meta', value: matching });
         }
-        this.setTargetMeta(matching ?? metas[0] ?? { catalogues: [], renames: {} });
+        this.setTargetMeta(matching ?? saved ?? metas[0] ?? { catalogues: [], renames: {} });
     },
 
     /**
@@ -293,10 +304,15 @@ const DataManager = {
      */
     storedTargetMeta(meta) {
         if (!Array.isArray(meta?.catalogues)) return null;
-        return { version: String(meta.version), catalogues: meta.catalogues, renames: meta.renames ?? {} };
+        return {
+            version: String(meta.version),
+            catalogues: meta.catalogues,
+            renames: meta.renames ?? {},
+            notes: meta.notes ?? {}
+        };
     },
 
-    setTargetMeta({ catalogues, renames }) {
+    setTargetMeta({ catalogues, renames, notes = {} }) {
         this._catalogueByPrefix = new Map(catalogues.flatMap(c => c.prefixes.map(prefix => [prefix, c.name])));
         this._catalogueRank = new Map(catalogues.filter(c => c.rank !== null).map(c => [c.name, c.rank]));
         this._renamedTo = new Map(Object.entries(renames));
@@ -304,6 +320,8 @@ const DataManager = {
         for (const [old, name] of this._renamedTo) {
             this._formerNames.set(name, [...(this._formerNames.get(name) ?? []), old]);
         }
+        this._astryxNotes = notes;
+        this.indexTargetNotes();
     },
 
     /**
@@ -592,6 +610,69 @@ const DataManager = {
             warn(`Failed to fetch targets-meta.json from ${base}:`, error.message);
             return null;
         }
+    },
+
+    // ============================================================================
+    // Imaging Notes (Issue #530)
+    // ============================================================================
+
+    /**
+     * Load the user's own notes: { designation, text, changed }, changed an
+     * ISO date. Each is kept under the designation it was written for, not
+     * the object's group, which a later target database can change.
+     */
+    async loadTargetNotes() {
+        this.targetNotes = await DBManager.getAll(APP_CONFIG.STORES.TARGET_NOTES);
+        this.indexTargetNotes();
+    },
+
+    /**
+     * Find each note's object in this target database. A note whose target
+     * isn't in it is kept but shown nowhere.
+     */
+    indexTargetNotes() {
+        this._astryxNoteByObject = new Map();
+        for (const [designation, text] of Object.entries(this._astryxNotes)) {
+            const target = this.getTarget(designation);
+            if (target) this._astryxNoteByObject.set(this.twinKey(target), { designation: target.object, text });
+        }
+        this._myNotesByObject = new Map();
+        for (const note of this.targetNotes) {
+            const target = this.getTarget(note.designation);
+            if (!target) continue;
+            const key = this.twinKey(target);
+            this._myNotesByObject.set(key, [...(this._myNotesByObject.get(key) ?? []), note]);
+        }
+    },
+
+    /** Astryx's note on a target or its twin, { designation, text }, or null */
+    getAstryxNote(target) {
+        return this._astryxNoteByObject.get(this.twinKey(target)) ?? null;
+    },
+
+    /**
+     * The user's own notes on a target or its twins: normally one at most,
+     * more when a target database joined objects that each had one
+     */
+    getMyNotes(target) {
+        return this._myNotesByObject.get(this.twinKey(target)) ?? [];
+    },
+
+    /**
+     * Save the user's note under a designation; an empty one is deleted
+     */
+    async saveMyNote(designation, text) {
+        const trimmed = text.trim();
+        const others = this.targetNotes.filter(note => note.designation !== designation);
+        if (trimmed === '') {
+            await DBManager.delete(APP_CONFIG.STORES.TARGET_NOTES, designation);
+            this.targetNotes = others;
+        } else {
+            const note = { designation, text: trimmed, changed: new Date().toISOString() };
+            await DBManager.put(APP_CONFIG.STORES.TARGET_NOTES, note);
+            this.targetNotes = [...others, note];
+        }
+        this.indexTargetNotes();
     },
 
     // ============================================================================

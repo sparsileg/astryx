@@ -133,6 +133,13 @@ const DBManagerWeb = {
                     }
                 }
 
+                // Version 9: Add the user's target notes (Issue #530)
+                if (oldVersion < 9) {
+                    if (!db.objectStoreNames.contains(APP_CONFIG.STORES.TARGET_NOTES)) {
+                        db.createObjectStore(APP_CONFIG.STORES.TARGET_NOTES, { keyPath: 'designation' });
+                    }
+                }
+
                 console.log('Database setup complete');
             };
         });

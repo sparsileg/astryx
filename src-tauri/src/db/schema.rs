@@ -152,6 +152,17 @@ CREATE TABLE IF NOT EXISTS pinned_targets (
     common  TEXT
 );";
 
+// ── Target Notes ──────────────────────────────────────────────────────────────
+// The user's own notes, by the designation they were written for (#530). Not a
+// FK to targets: a note outlives a target that leaves the database.
+
+pub const CREATE_TARGET_NOTES: &str = "
+CREATE TABLE IF NOT EXISTS target_notes (
+    designation TEXT PRIMARY KEY,
+    text        TEXT NOT NULL,
+    changed     TEXT NOT NULL
+);";
+
 // ── To Do Targets ─────────────────────────────────────────────────────────────
 // added_date is YYYYMMDD string, matching existing JS format.
 

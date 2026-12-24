@@ -88,6 +88,7 @@ updates each time you change one. There's no Apply button.
 | Visibility | Targets that are well placed from your location in the month you choose. **Any month** turns this filter off. |
 | Min Size (′) | Targets at least this large, in arcminutes. It starts at the Min Target Size in Settings. Leave it blank to include every size. |
 | Limiting Mag | Targets at least this bright. Lower numbers are brighter. It starts at the Limiting Magnitude in Settings. Leave it blank to include every magnitude. |
+| Notes | **Has a Note** keeps the targets with an imaging note, **Astryx's Note** those with one that comes with Astryx, and **My Note** those you wrote one for (see [Imaging Notes](#imaging-notes)). **Any** turns this filter off. |
 
 **Reset**, below the filters, puts every filter back to its default; a search in the search box stays and runs again.
 
@@ -141,6 +142,10 @@ small badges sit next to the name:
 | Box | Ticked when the target is on your To Do List. |
 | Circle | Empty: no Imaging Log project. Half filled: a project in progress. Filled: a completed project. |
 
+A small page before the badges marks a target with an imaging note: filled
+for one you wrote, outlined when only Astryx has one. Click it to open the
+target's details.
+
 A dimmed badge means it doesn't apply. The badges check every designation a
 target has, so M 42 shows the same badges as NGC 1976.
 
@@ -174,11 +179,12 @@ The window's header has two buttons:
   targets you'd like to image someday. Once it's there, the button reads
   **Remove from To Do List**.
 
-Below the header are four sections:
+Below the header are five sections:
 
 | Section | What it shows |
 |:------|:------------------------|
 | Designation | Name, Type, Common Name, Other Info (other designations), Catalog, and Constellation. The name, type, and common names link to Wikipedia. |
+| Imaging Notes | Astryx's note on imaging the target, if it has one, and your own. |
 | Visual Information | Max Size and Min Size in arcminutes, Position Angle (which way the long axis points, in degrees from north through east), Magnitude, and Surface Brightness. A dash means the database has no value. |
 | Coordinates | Right Ascension and Declination (J2000). |
 | Observability from *your location* | Criteria, Peak Altitude, Best Month, the months it's Observable, and when these were Calculated. |
@@ -221,6 +227,28 @@ List's Planets' Year shows their best nights over the next twelve months.
 
 Close the window with **Close** or the Esc key. The results list is still
 underneath.
+
+### Imaging Notes
+
+About 70 well-known objects come with a note from Astryx: what the numbers don't
+tell you about imaging them. IC 63's says that it has both glowing
+hydrogen and dust reflecting starlight, which filters suit each, and that Gamma Cassiopeiae is
+close enough to cause halos. These notes are part of the target database.
+You can't change them, and a database update can bring new ones.
+
+Add your own to any target:
+
+1. Click **Add My Note**. If the target has one already, click **Edit** in it.
+2. Type the note. Its line breaks are kept.
+3. Click **Save**, or **Cancel** to leave things as they were. Closing the
+   window without saving loses what you typed.
+
+To delete your note, click **Edit**, clear the text, and click **Save**.
+
+A long note shows its first lines, with **Show more** below them. A note belongs to
+the object, so one you write for M 42 also shows at NGC 1976, with
+"Written for M 42" under it. A database update doesn't touch your notes,
+and they're in your backups as **Target Notes**.
 
 ::: {.shot id="target-selection-detail"}
 The Target Details window for M 31, showing the Pin and Add to To Do List

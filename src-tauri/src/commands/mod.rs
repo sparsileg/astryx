@@ -12,6 +12,7 @@ pub mod minor_planets;
 pub mod pinned_targets;
 pub mod sensors;
 pub mod settings;
+pub mod target_notes;
 pub mod targets;
 pub mod telescopes;
 pub mod todo_targets;

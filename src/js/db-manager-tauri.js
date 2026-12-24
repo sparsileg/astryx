@@ -110,6 +110,7 @@ const DBManagerTauri = {
             [APP_CONFIG.STORES.TARGETS]:           this._targetsHandler,
             [APP_CONFIG.STORES.PINNED_TARGETS]:    this._pinnedTargetsHandler,
             [APP_CONFIG.STORES.TODO_TARGETS]:      this._todoTargetsHandler,
+            [APP_CONFIG.STORES.TARGET_NOTES]:      this._targetNotesHandler,
             [APP_CONFIG.STORES.IMAGING_PROJECTS]:  this._imagingProjectsHandler,
             [APP_CONFIG.STORES.IMAGING_SESSIONS]:  this._imagingSessionsHandler,
             [APP_CONFIG.STORES.IMAGING_PROGRAMS]:  this._imagingProgramsHandler,
@@ -394,6 +395,38 @@ const DBManagerTauri = {
         async putBulk(items) {
             for (const item of items) {
                 await invoke('save_pinned_target', { target: item });
+            }
+        },
+    },
+
+    // ── Target Notes (Issue #530) ─────────────────────────────────────────────
+
+    _targetNotesHandler: {
+        async get(designation) {
+            const all = await invoke('get_all_target_notes');
+            return all.find(n => n.designation === designation);
+        },
+
+        async getAll() {
+            return invoke('get_all_target_notes');
+        },
+
+        async put(data) {
+            await invoke('save_target_note', { note: data });
+            return data.designation;
+        },
+
+        async delete(designation) {
+            await invoke('delete_target_note', { designation });
+        },
+
+        async clear() {
+            await invoke('clear_target_notes');
+        },
+
+        async putBulk(items) {
+            for (const item of items) {
+                await invoke('save_target_note', { note: item });
             }
         },
     },

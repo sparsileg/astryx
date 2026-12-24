@@ -191,6 +191,10 @@ pub fn run() {
             commands::pinned_targets::save_pinned_target,
             commands::pinned_targets::delete_pinned_target,
             commands::pinned_targets::clear_pinned_targets,
+            commands::target_notes::get_all_target_notes,
+            commands::target_notes::save_target_note,
+            commands::target_notes::delete_target_note,
+            commands::target_notes::clear_target_notes,
             // To Do Targets
             commands::todo_targets::get_all_todo_targets,
             commands::todo_targets::save_todo_target,

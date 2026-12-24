@@ -263,6 +263,7 @@ const VisibilityTargets = {
 
             chip.innerHTML = `
                 <span class="sidebar-pinned-chip-name">${HtmlUtils.escapeHtml(label)}</span>
+                ${TargetNotesView.markerHtml(DataManager.getTarget(target.name) ?? { object: target.name })}
                 <button class="sidebar-pinned-chip-remove">×</button>
             `;
 

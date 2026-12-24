@@ -172,7 +172,8 @@ This guide is part of Astryx and works offline too; only **User Guide
 
 The sidebar on the left lists the views. Above them are the color theme and
 text size, the window size (desktop app only), the location you're observing from, and the **Current Target** button. Below
-them is the list of your **Pinned Targets**. Drag the sidebar's right edge
+them is the list of your **Pinned Targets**, with a small page beside each one that has an
+[imaging note](target-selection.md). Drag the sidebar's right edge
 to widen or narrow it, and double-click the edge to return to the default
 width. The arrow at its top collapses it to give the views more room.
 

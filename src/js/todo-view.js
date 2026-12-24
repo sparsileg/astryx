@@ -66,12 +66,14 @@ const ToDoView = {
             document.addEventListener('selected-location-changed', this._locationChangedHandler);
         }
         // A chart takes the theme's colors and font size when drawn: redraw
-        // it from the night already worked out (Issue #443)
+        // it from the night already worked out (Issue #443), as it is for a
+        // changed note's marker (Issue #530)
         if (!this._appearanceHandler) {
             this._appearanceHandler = () => {
                 if (document.getElementById('todo-rise-chart') || document.querySelector('.todo-year-chart')) this.renderCurrentSort();
             };
             document.addEventListener('appearance-changed', this._appearanceHandler);
+            document.addEventListener('target-notes-updated', this._appearanceHandler);
         }
         if (!this._minAltitudeChangedHandler) {
             this._minAltitudeChangedHandler = () => this.renderToDoList();
@@ -470,7 +472,7 @@ const ToDoView = {
         const name = firstName
             ? `${HtmlUtils.escapeHtml(firstName)} <span class="todo-year-designation">${designation}</span>`
             : designation;
-        return `${this.IMAGING_STATUS_ICONS[this.getImagingStatus(target.object)]}${pinIcon}${name}`;
+        return `${this.IMAGING_STATUS_ICONS[this.getImagingStatus(target.object)]}${pinIcon}${name}${TargetNotesView.markerHtml(target)}`;
     },
 
     /** Every common name, for a year view's name title */
@@ -1052,7 +1054,7 @@ const ToDoView = {
                 return `
         <span class="todo-target-item">
             <a href="#" class="todo-target-link${pinnedClass}" data-target-id="${HtmlUtils.escapeHtml(info.target.object)}">
-                ${icon}${pinIcon}${HtmlUtils.escapeHtml(displayName)} - ${info.timesText}
+                ${icon}${pinIcon}${HtmlUtils.escapeHtml(displayName)}${TargetNotesView.markerHtml(info.target)} - ${info.timesText}
             </a>
             <button class="btn-remove-todo" data-target-id="${HtmlUtils.escapeHtml(info.target.object)}">
                 Remove
@@ -1081,7 +1083,7 @@ const ToDoView = {
                 return `
         <span class="todo-target-item">
             <a href="#" class="todo-target-link${pinnedClass}" data-target-id="${HtmlUtils.escapeHtml(info.target.object)}">
-                ${icon}${pinIcon}${HtmlUtils.escapeHtml(displayName)} - ${info.timesText}
+                ${icon}${pinIcon}${HtmlUtils.escapeHtml(displayName)}${TargetNotesView.markerHtml(info.target)} - ${info.timesText}
             </a>
             <button class="btn-remove-todo" data-target-id="${HtmlUtils.escapeHtml(info.target.object)}">
                 Remove
@@ -1382,6 +1384,8 @@ const ToDoView = {
                 ? `${pinIcon}${info.target.object} ${chartTypeDisplay}`
                 : `${pinIcon}${info.target.object}`;
             this._drawBackedText(ctx, chartLabel, labelX + statusWidth, barY + 20, barColors);
+            const markerX = labelX + statusWidth + ctx.measureText(chartLabel).width + 8;
+            TargetNotesView.drawMarker(ctx, info.target, markerX, barY + 8, barColors);
 
             if (info.setJD <= dawnJD) {
                 ctx.font = `${SettingsManager.scaledPx(12)}px sans-serif`;
@@ -1516,7 +1520,7 @@ const ToDoView = {
                 return `
                     <span class="todo-target-item">
                         <a href="#" class="todo-target-link${pinnedClass}" data-target-id="${HtmlUtils.escapeHtml(target.object)}">
-                            ${icon}${pinIcon}${HtmlUtils.escapeHtml(displayName)}
+                            ${icon}${pinIcon}${HtmlUtils.escapeHtml(displayName)}${TargetNotesView.markerHtml(target)}
                         </a>
                         <button class="btn-remove-todo" data-target-id="${HtmlUtils.escapeHtml(target.object)}">
                             Remove
@@ -1629,6 +1633,7 @@ const ToDoView = {
         }
         if (this._appearanceHandler) {
             document.removeEventListener('appearance-changed', this._appearanceHandler);
+            document.removeEventListener('target-notes-updated', this._appearanceHandler);
             this._appearanceHandler = null;
         }
     },

@@ -86,7 +86,9 @@ they rise. Each row shows:
 - the imaging status circle (empty, half filled, or filled, as in Target
   Selection),
 - a pin and a gold background behind the name if the target is pinned,
-- the designation, type, and up to two common names,
+- the designation, type, and up to two common names, with a small page after
+  the designation if the target has an imaging note: filled for yours,
+  outlined when only Astryx has one. Click it to open the target's details,
 - **Rise** and **Set**: the times the target climbs above and sinks below
   your minimum altitude, or the location's horizon profile where that's
   higher, in the location's local time. They match Daily Visibility with
@@ -127,6 +129,7 @@ altitude to when it sets below it, cut off at dusk and dawn:
 - A gold bar with 📌 before the name is a pinned target. In the Night
   theme the bars are dark red, a pinned one a browner red.
 - The circle before the name is the imaging status.
+- A small page by the name marks a target with an imaging note.
 
 Click a bar to make that target the Current Target.
 

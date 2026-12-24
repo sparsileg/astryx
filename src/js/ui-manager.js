@@ -1425,7 +1425,7 @@ const UIManager = {
             'Reload the target database?\n\n' +
                 'Every target is replaced with a fresh copy of the newest target database, ' +
                 'then Astryx restarts and recalculates Best Months for your locations.\n\n' +
-                'Locations, equipment, Pinned Targets, the To Do List and the Imaging Log are kept.'
+                'Locations, equipment, Pinned Targets, the To Do List, your notes on targets and the Imaging Log are kept.'
         );
         if (!confirmed) return;
         const source = await DataManager.fetchNewestTargetMeta(DataManager.targetSources());
@@ -1788,6 +1788,7 @@ const UIManager = {
         $('detail-mag').textContent = target.mag || '—';
         $('detail-subr').textContent = target.subr || '—';
         this.populateObservabilitySection(target, root);
+        TargetNotesView.render(target, $('target-detail-notes'));
     },
 
     /**
@@ -2641,7 +2642,7 @@ const UIManager = {
             const userDataIds = [
                 'backup-settings', 'backup-locations', 'backup-telescopes',
                 'backup-sensors', 'backup-filters', 'backup-pinned',
-                'backup-todo', 'backup-imaging', 'backup-programs'
+                'backup-todo', 'backup-notes', 'backup-imaging', 'backup-programs'
             ];
             const targetId = 'backup-targets';
 
@@ -2653,6 +2654,7 @@ const UIManager = {
                 'backup-filters':    'filters',
                 'backup-pinned':     'pinned-targets',
                 'backup-todo':       'todo-list',
+                'backup-notes':      'target-notes',
                 'backup-imaging':    'projects-sessions',
                 'backup-programs':   'programs'
             };

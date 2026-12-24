@@ -42,6 +42,7 @@ const App = {
             UIManager.init();
             DropdownPosition.init();
             HelpPopup.init();  // F1 (Issue #496)
+            TargetNotesView.init();
 
             // Populate sidebar pinned targets strip (persistent across all views)
             VisibilityTargets.updatePinnedDisplay();

@@ -66,6 +66,10 @@
     { "targetId": "M 42", "addedDate": "20261101" },
     { "targetId": "NGC 7000", "addedDate": "20261115" }
   ],
+  "targetNotes": [
+    { "designation": "M 42", "text": "Short subs for the core.\n- 10 s\n- 60 s", "changed": "2026-11-10T02:00:00.000Z" },
+    { "designation": "NGC 7000", "text": "Try the Wall.", "changed": "2026-11-16T04:30:00.000Z" }
+  ],
   "imagingProjects": [
     {
       "id": 1, "name": "Orion", "targetDesignations": ["M 42", "M 43"], "status": "Imaging",

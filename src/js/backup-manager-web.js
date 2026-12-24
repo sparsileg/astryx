@@ -22,6 +22,7 @@ const BackupManagerWeb = {
             filters: 0,
             pinnedTargets: 0,
             toDoTargets: 0,
+            targetNotes: 0,
             imagingProjects: 0,
             imagingSessions: 0,
             imagingPrograms: 0,
@@ -37,6 +38,7 @@ const BackupManagerWeb = {
             const filters = await DBManager.getAll(APP_CONFIG.STORES.FILTERS);
             const pinnedTargets = await DBManager.getAll(APP_CONFIG.STORES.PINNED_TARGETS);
             const toDoTargets = await DBManager.getAll(APP_CONFIG.STORES.TODO_TARGETS);
+            const targetNotes = await DBManager.getAll(APP_CONFIG.STORES.TARGET_NOTES);
             const imagingProjects = await DBManager.getAll(APP_CONFIG.STORES.IMAGING_PROJECTS);
             const imagingSessions = await DBManager.getAll(APP_CONFIG.STORES.IMAGING_SESSIONS);
             const imagingPrograms = await DBManager.getAll(APP_CONFIG.STORES.IMAGING_PROGRAMS);
@@ -49,6 +51,7 @@ const BackupManagerWeb = {
             counts.filters = filters.length;
             counts.pinnedTargets = pinnedTargets.length;
             counts.toDoTargets = toDoTargets.length;
+            counts.targetNotes = targetNotes.length;
             counts.imagingProjects = imagingProjects.length;
             counts.imagingSessions = imagingSessions.length;
             counts.imagingPrograms = imagingPrograms.length;
@@ -75,6 +78,7 @@ const BackupManagerWeb = {
         document.getElementById('backup-count-filters').textContent = `(${counts.filters})`;
         document.getElementById('backup-count-pinned').textContent = `(${counts.pinnedTargets})`;
         document.getElementById('backup-count-todo').textContent = `(${counts.toDoTargets})`;
+        document.getElementById('backup-count-notes').textContent = `(${counts.targetNotes})`;
         document.getElementById('backup-count-imaging').textContent = `(${counts.imagingProjects} / ${counts.imagingSessions})`;
         document.getElementById('backup-count-programs').textContent = `(${counts.imagingPrograms})`;
         document.getElementById('backup-count-targets').textContent = `(${counts.targets})`;
@@ -131,6 +135,7 @@ const BackupManagerWeb = {
         if (document.getElementById('backup-filters')?.checked) selectedStores.push('filters');
         if (document.getElementById('backup-pinned')?.checked) selectedStores.push('pinnedTargets');
         if (document.getElementById('backup-todo')?.checked) selectedStores.push('toDoTargets');
+        if (document.getElementById('backup-notes')?.checked) selectedStores.push('targetNotes');
         if (document.getElementById('backup-imaging')?.checked) {
             selectedStores.push('imagingProjects');
             selectedStores.push('imagingSessions');
@@ -213,7 +218,7 @@ const BackupManagerWeb = {
 
             const selectedStores = [
                 'settings', 'tutorialBookmark', 'locations', 'telescopes', 'sensors', 'filters',
-                'pinnedTargets', 'toDoTargets', 'imagingProjects', 'imagingSessions', 'imagingPrograms'
+                'pinnedTargets', 'toDoTargets', 'targetNotes', 'imagingProjects', 'imagingSessions', 'imagingPrograms'
             ];
 
             const backupData = await this.generateBackupData(selectedStores);
@@ -320,6 +325,12 @@ const BackupManagerWeb = {
             backup.toDoTargets = toDoTargets;
         }
 
+        // Add the user's target notes if selected (Issue #530)
+        if (selectedStores.includes('targetNotes')) {
+            const targetNotes = await DBManager.getAll(APP_CONFIG.STORES.TARGET_NOTES);
+            backup.targetNotes = targetNotes;
+        }
+
         // Add imaging projects if selected
         if (selectedStores.includes('imagingProjects')) {
             const imagingProjects = await DBManager.getAll(APP_CONFIG.STORES.IMAGING_PROJECTS);
@@ -412,6 +423,7 @@ const BackupManagerWeb = {
                     'filters': 'Filters',
                     'pinnedTargets': 'Pinned Targets',
                     'toDoTargets': 'To Do List',
+                    'targetNotes': 'Target Notes',
                     'imagingProjects': 'Imaging Projects',
                     'imagingSessions': 'Imaging Sessions',
                     'imagingPrograms': 'Imaging Programs',
@@ -658,6 +670,7 @@ const BackupManagerWeb = {
         { key: 'filters', backupKey: 'filters', storesKey: 'FILTERS', name: 'Filters', isArray: true },
         { key: 'pinnedTargets', backupKey: 'pinnedTargets', storesKey: 'PINNED_TARGETS', name: 'Pinned Targets', isArray: true },
         { key: 'toDoTargets', backupKey: 'toDoTargets', storesKey: 'TODO_TARGETS', name: 'To Do List', isArray: true },
+        { key: 'targetNotes', backupKey: 'targetNotes', storesKey: 'TARGET_NOTES', name: 'Target Notes', isArray: true },
         { key: 'imagingProjects', backupKey: 'imagingProjects', storesKey: 'IMAGING_PROJECTS', name: 'Imaging Projects', isArray: true },
         { key: 'imagingSessions', backupKey: 'imagingSessions', storesKey: 'IMAGING_SESSIONS', name: 'Imaging Sessions', isArray: true },
         { key: 'imagingPrograms', backupKey: 'imagingPrograms', storesKey: 'IMAGING_PROGRAMS', name: 'Imaging Programs', isArray: true },

@@ -1604,11 +1604,78 @@ const CHECKS = [
         },
     },
     {
+        issue: 530, name: 'Target notes: Astryx\'s note shows, my own is added, marked, filtered on, kept over a reload, shown on a twin and deleted',
+        run: async page => {
+            const NOTE = 'First line <b>\nSecond line';
+            const openDetails = async name => {
+                await openView(page, 'target-select');
+                await page.fill('#target-name', name);
+                const row = page.locator('#target-filter-results .target-result-row', { has: page.getByText(name, { exact: true }) }).first();
+                await row.locator('.target-name').click();
+                await page.waitForSelector('#target-detail-notes');
+            };
+            const marker = name => page.evaluate(n => TargetNotesView.markerKind(DataManager.getTarget(n)), name);
+            const myText = () => page.locator('.target-note-mine .target-note-text').innerText();
+
+            await openDetails('IC 63');
+            assert.match(await page.locator('.target-note-astryx .target-note-text').innerText(), /Gamma Cassiopeiae/);
+            assert.strictEqual(await page.locator('.target-note-astryx .target-note-edit').count(), 0, 'Astryx\'s note has no Edit');
+            await closeModal(page);
+
+            // A target Astryx has no note for; Cancel saves nothing
+            await openDetails('NGC 891');
+            assert.strictEqual(await page.locator('.target-note').count(), 0);
+            await page.click('.target-note-add');
+            await page.fill('#target-note-textarea', 'not kept');
+            await page.click('.target-note-cancel');
+            assert.strictEqual(await marker('NGC 891'), null);
+            await page.click('.target-note-add');
+            await page.fill('#target-note-textarea', NOTE);
+            await page.click('.target-note-save');
+            await page.waitForSelector('.target-note-mine .target-note-text');
+            assert.strictEqual(await myText(), NOTE);
+            await closeModal(page);
+            assert.strictEqual(await page.locator('#target-filter-results .target-note-marker[title="Your note"]').count() > 0, true, 'the open results list gets the marker');
+
+            // The filter, with every catalog, type, size and magnitude let through
+            await page.fill('#target-name', '');
+            await page.fill('#target-filter-size', '');
+            await page.fill('#target-filter-magnitude', '');
+            await pickDropdown(page, 'target-filter-notes', 'My Note');
+            await page.waitForTimeout(SETTLE_MS);
+            assert.deepStrictEqual(await page.$$eval('#target-filter-results .target-name', els => els.map(e => e.textContent.trim())), ['NGC 891']);
+            // The marker opens the details
+            await page.click('#target-filter-results .target-note-marker');
+            await page.waitForSelector('#target-detail-notes');
+            await closeModal(page);
+
+            await reload(page);
+            await openDetails('NGC 891');
+            assert.strictEqual(await myText(), NOTE, 'kept over a reload');
+            await page.click('.target-note-edit');
+            await page.fill('#target-note-textarea', '');
+            await page.click('.target-note-save');
+            await page.waitForSelector('.target-note-add');
+            assert.strictEqual(await marker('NGC 891'), null, 'an empty note is deleted');
+            await closeModal(page);
+
+            await openDetails('M 42');
+            await page.click('.target-note-add');
+            await page.fill('#target-note-textarea', 'Mine');
+            await page.click('.target-note-save');
+            await page.waitForSelector('.target-note-mine .target-note-text');
+            await closeModal(page);
+            await openDetails('NGC 1976');
+            assert.match(await page.locator('.target-note-mine').innerText(), /Written for M 42/);
+            await closeModal(page);
+        },
+    },
+    {
         issue: 454, name: 'A restored backup with markup in every text field puts none of it in any view, dialog or Imaging Log tab',
         run: async page => {
             const canary = '<b class="canary">"\'&';
             // Fields the app reads as dates, times, versions or zones, not text to show
-            const kept = new Set(['version', 'platform', 'exportDate', 'targetVersion', 'created', 'modified', 'date', 'addedDate',
+            const kept = new Set(['version', 'platform', 'exportDate', 'targetVersion', 'created', 'modified', 'changed', 'date', 'addedDate',
                 'timeZone', 'moonSet', 'moonRise', 'mag', 'subr', 'size_max', 'size_min', 'bin', 'ra', 'dec']);
             const hostile = (value, key) => Array.isArray(value) ? value.map(v => hostile(v, key))
                 : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([k, v]) => [k, hostile(v, k)]))
@@ -1620,6 +1687,7 @@ const CHECKS = [
                 data[store].forEach((record, i) => { record.name = `${canary} ${i}`; });
             }
             data.toDoTargets.forEach((record, i) => { record.targetId = `${canary} ${i}`; });
+            data.targetNotes.forEach((record, i) => { record.designation = `${canary} ${i}`; });
             data.targetDatabase.forEach((record, i) => { record.object = `${canary} ${i}`; });
             data.imagingPrograms.forEach((record, i) => { record.name = `${canary} ${i}`; });
             data.settings = fixture.settings;

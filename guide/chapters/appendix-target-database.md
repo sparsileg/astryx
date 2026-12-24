@@ -1,7 +1,7 @@
 # The Target Database {.appendix}
 
 This appendix describes where Astryx's targets come from and what the
-database holds. The statistics are based on target database t1798130832,
+database holds. The statistics are based on target database t1798132078,
 generated on December 24, 2026, which holds 15,681 targets.
 
 ## Sources
@@ -43,6 +43,13 @@ checked against published catalogs and papers. Many nebulae have both
 glowing gas and dust that reflects starlight; a target has one type, that of
 its main part. For 387 small or obscure nebulae nothing published settles
 the type, and they keep the one their source gives.
+
+## Imaging Notes
+
+71 objects have an imaging note, shown in Target Details as Astryx's note
+(see [Finding Targets](target-selection.md)). The notes are written for
+Astryx, with their facts checked against published papers, reference
+articles and the database itself.
 
 ## Catalogs
 

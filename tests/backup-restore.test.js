@@ -29,7 +29,7 @@ context.DataManager = { getTarget: () => null };
 // The web database's stores: imaging records get their ids from the store,
 // the others are keyed by a name or designation
 const AUTO_INCREMENT = ['imagingProjects', 'imagingSessions', 'imagingPrograms'];
-const KEY_PATHS = { settings: 'id', toDoTargets: 'targetId', targets: 'object', tutorialBookmark: 'id' };
+const KEY_PATHS = { settings: 'id', toDoTargets: 'targetId', targetNotes: 'designation', targets: 'object', tutorialBookmark: 'id' };
 // The desktop database, unless a test says otherwise
 const DESKTOP = { platform: 'desktop', letter: 's', schemaVersion: 2, folder: '/home/user/.local/share/Astryx' };
 context.DBManager = {

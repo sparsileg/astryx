@@ -96,6 +96,16 @@ const TUTORIAL_TARGET_FILTERING = {
             highlight: true
         },
         {
+            id: 'filter-notes',
+            type: 'callout',
+            title: 'Filter by Notes',
+            body: 'Some targets come with an imaging note from Astryx, and you can add your own to any target in its Target Details. <em>Has a Note</em> keeps the targets with either, <em>Astryx\'s Note</em> or <em>My Note</em> those with that one, and <em>Any</em> turns this filter off.',
+            target: '#target-filter-notes-trigger',
+            position: 'right',
+            waitFor: 'next',
+            highlight: true
+        },
+        {
             id: 'filtered-results',
             type: 'callout',
             title: 'Filtered Results',

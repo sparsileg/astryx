@@ -150,6 +150,7 @@ const TOOLTIPS = {
     ts_limitMag:    'Include targets at least this bright;\nlower is brighter. Targets with\nno magnitude always pass.\nBlank includes every magnitude',
     ts_minSize:     'Include targets at least this large,\nby their larger dimension.\nBlank includes every size',
     ts_month:       'Include targets with two unbroken\ndark hours above your Min Altitude\non nights in this month,\nfrom your location',
+    ts_notes:       'Include only targets with an\nimaging note: Astryx\'s, your\nown, or either one',
     ts_sendOpt:     'Rank every target in\nthe results for a night\nin the Target Optimizer;\nchoose Filter Targets\nas its source',
     ts_tgtName:     'A designation, such as M 31 or\nNGC 7000, or part of a name.\nLists the matches that pass the filters',
     ts_type:        'Include targets of the types\nyou tick. None ticked\nmatches nothing',

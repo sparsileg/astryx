@@ -15,6 +15,7 @@ const MIGRATIONS: &[Migration] = &[
     migrate_v4, // version 3 → 4: target twin groups (Issue #477)
     migrate_v5, // version 4 → 5: filter and sensor details for SPCC (Issue #504)
     migrate_v6, // version 5 → 6: guide scopes and guide cameras (Issue #506)
+    migrate_v7, // version 6 → 7: the user's target notes (Issue #530)
 ];
 
 pub const CURRENT_SCHEMA_VERSION: u32 = MIGRATIONS.len() as u32;
@@ -106,6 +107,10 @@ fn migrate_v6(conn: &Connection) -> Result<()> {
         schema::ADD_TELESCOPES_GUIDE_GEAR,
         schema::ADD_SENSORS_ROLE
     ))
+}
+
+fn migrate_v7(conn: &Connection) -> Result<()> {
+    conn.execute_batch(schema::CREATE_TARGET_NOTES)
 }
 
 #[cfg(test)]

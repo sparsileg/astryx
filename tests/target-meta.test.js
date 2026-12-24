@@ -116,7 +116,7 @@ const SNR_ONLY = [{ name: 'SNR', prefixes: ['SNR'], rank: null, count: 1 }];
 const RENAMES = { 'SNR G179.+02.6': 'SNR G179.0+02.6' };
 
 test('A table saved with the stored version is used as it is', async () => {
-    const saved = { version: '7', catalogues: SNR_ONLY, renames: RENAMES };
+    const saved = { version: '7', catalogues: SNR_ONLY, renames: RENAMES, notes: {} };
     const puts = stub({ 'target-version': { value: '7' }, 'target-meta': { value: saved } }, []);
     await DataManager.loadTargetMeta();
     assert.strictEqual(DataManager.catalogueForPrefix('SNR'), 'SNR');
@@ -131,7 +131,20 @@ test("A table for another version is replaced from the stored version's meta, an
     await DataManager.loadTargetMeta();
     assert.strictEqual(DataManager.catalogueForPrefix('M'), 'Messier');
     assert.strictEqual(DataManager.currentTargetName('SNR G179.+02.6'), 'SNR G179.0+02.6');
-    assert.deepStrictEqual(JSON.parse(JSON.stringify(puts)), [{ id: 'target-meta', value: { version: '8', catalogues, renames: RENAMES } }]);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(puts)), [{ id: 'target-meta', value: { version: '8', catalogues, renames: RENAMES, notes: {} } }]);
+});
+
+test("A table saved before the notes came with it is replaced by the stored version's, or kept when there is none (Issue #530)", async () => {
+    const saved = { version: '7', catalogues: SNR_ONLY, renames: RENAMES };
+    const stored = () => ({ 'target-version': { value: '7' }, 'target-meta': { value: saved } });
+    const notes = { 'M 1': 'A note.' };
+    let puts = stub(stored(), [{ version: 7, catalogues, renames: RENAMES, notes }]);
+    await DataManager.loadTargetMeta();
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(puts)), [{ id: 'target-meta', value: { version: '7', catalogues, renames: RENAMES, notes } }]);
+    puts = stub(stored(), [{ version: 9, catalogues }]);
+    await DataManager.loadTargetMeta();
+    assert.strictEqual(DataManager.catalogueForPrefix('M'), '', "the saved version's table");
+    assert.strictEqual(puts.length, 0);
 });
 
 test("With no meta for the stored version, the bundled table is used but not saved", async () => {
