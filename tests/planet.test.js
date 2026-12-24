@@ -43,7 +43,11 @@ const context = loadApp([
     'js/astro-planet.js',
     'js/minor-planet-orbits.js',
     'js/optimizer-calculations.js',
-], [], { now: NOW });
+], [], {
+    now: NOW,
+    // The elements below only hold text; ui-checks 530 covers the notes
+    globals: { TargetNotesView: { render() {} } },
+});
 const { CSVUtils, MinorPlanetOrbits, OptimizerCalculations, UIManager, getMinorPlanetPosition, getPlanetPosition,
     hasFixedPosition, isMajorPlanet } = get(context, `({ CSVUtils, MinorPlanetOrbits, OptimizerCalculations,
     UIManager, getMinorPlanetPosition, getPlanetPosition, hasFixedPosition, isMajorPlanet })`);

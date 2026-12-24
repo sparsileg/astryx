@@ -23,7 +23,11 @@ page.getElementById = id => elements[id] ?? null;
 page.documentElement = { style: {} };
 
 const context = loadApp(['js/config.js', 'js/early-appearance.js', 'js/settings-manager.js', 'js/yearly-observability-view.js', 'js/daily-visibility-view.js'], [], {
-    globals: { document: page, CustomEvent, localStorage: { getItem: () => null } },
+    globals: {
+        document: page, CustomEvent, localStorage: { getItem: () => null },
+        // The page has no dropdowns; ui-checks 527 covers this one
+        MoonFilterDropdown: { wire() {} },
+    },
 });
 const { SettingsManager, YearlyObservabilityView, DailyVisibilityView } =
     get(context, '({ SettingsManager, YearlyObservabilityView, DailyVisibilityView })');

@@ -32,7 +32,10 @@ const context = loadApp([
     'js/todo-view.js',
     'js/seqplan-view.js',
     'js/optimizer-calculations.js',
-]);
+], [], {
+    // The elements below only hold text; ui-checks 530 covers the notes
+    globals: { TargetNotesView: { render() {} } },
+});
 const { APP_CONFIG, BestMonths, CSVUtils, OptimizerCalculations, SeqPlanView, SettingsManager, ToDoView, UIManager,
     VisibilityTargets, hasFixedPosition } = get(context, `({ APP_CONFIG, BestMonths, CSVUtils, OptimizerCalculations,
     SeqPlanView, SettingsManager, ToDoView, UIManager, VisibilityTargets, hasFixedPosition })`);

@@ -36,7 +36,11 @@ const context = loadApp([
     'js/astro-minor-planet.js',
     'js/astro-planet.js',
     'js/minor-planet-orbits.js',
-], [], { now: NOW });
+], [], {
+    now: NOW,
+    // The elements below only hold text; ui-checks 530 covers the notes
+    globals: { TargetNotesView: { render() {} } },
+});
 const { MinorPlanetOrbits, UIManager, getMinorPlanetPosition, solveKepler } = get(context,
     '({ MinorPlanetOrbits, UIManager, getMinorPlanetPosition, solveKepler })');
 
