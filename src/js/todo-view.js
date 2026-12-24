@@ -105,6 +105,26 @@ const ToDoView = {
     },
 
     /**
+     * The chart's vertical lines: midnight on the location's clock and every
+     * TODO_HOUR_LINE_STEP hours either side of it, in the selected night
+     * (Issue #525)
+     * @returns {Array} { fraction: 0 at duskJD to 1 at dawnJD, isMidnight, label }
+     */
+    hourLines(duskJD, dawnJD, location) {
+        const [year, month, day] = this.selectedDate.split('-').map(Number);
+        const step = APP_CONFIG.TODO_HOUR_LINE_STEP;
+        const lines = [];
+        for (let n = -Math.floor(12 / step); n * step <= 12; n++) {
+            const instant = TimeUtils.wallClockToInstant(new Date(Date.UTC(year, month - 1, day + 1, n * step)), location);
+            const fraction = (dateToJD(instant) - duskJD) / (dawnJD - duskJD);
+            if (fraction < 0 || fraction > 1) continue;
+            const isMidnight = n === 0;
+            lines.push({ fraction, isMidnight, label: isMidnight ? 'Midnight' : TimeUtils.formatLocalTime(instant, location) });
+        }
+        return lines;
+    },
+
+    /**
      * Initialize sort dropdown and toggle button from template
      */
     addSortDropdown() {
@@ -1171,7 +1191,9 @@ const ToDoView = {
             bar: styles.getPropertyValue('--todo-bar').trim(),
             pinned: styles.getPropertyValue('--todo-bar-pinned').trim(),
             text: styles.getPropertyValue('--todo-chart-text').trim(),
-            labelBand: styles.getPropertyValue('--todo-chart-label-band').trim()
+            labelBand: styles.getPropertyValue('--todo-chart-label-band').trim(),
+            midnightLine: styles.getPropertyValue('--todo-midnight-line').trim(),
+            hourLine: styles.getPropertyValue('--todo-hour-line').trim()
         };
 
         ctx.fillStyle = bgColor;
@@ -1192,6 +1214,10 @@ const ToDoView = {
         ctx.fillText('Dusk', chartLeft + 5, padding + 15);
         ctx.textAlign = 'right';
         ctx.fillText('Dawn', chartRight - 5, padding + 15);
+        ctx.font = `${SettingsManager.scaledPx(14)}px sans-serif`;
+        ctx.fillText(dawnTime, chartRight - 5, padding + 35);
+        ctx.textAlign = 'left';
+        ctx.fillText(duskTime, chartLeft + 5, padding + 35);
 
         const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
         const formattedDate = this.selectedNoon().toLocaleDateString('en-US', dateOptions);
@@ -1199,8 +1225,16 @@ const ToDoView = {
         ctx.font = '0.9rem sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(`${formattedDate}  •  Minimum altitude: ${minAltitude}°`, chartCenter, padding + 15);
-        const edges = DARK_WINDOWS[darkness];
-        ctx.fillText(`${edges.dusk}: ${duskTime}  •  ${edges.dawn}: ${dawnTime}${edges.note ? `  •  ${edges.note}` : ''}`, chartCenter, padding + 35);
+        // Says so when dusk and dawn aren't the astronomical ones
+        const { note } = DARK_WINDOWS[darkness];
+        if (note) ctx.fillText(note, chartCenter, padding + 35);
+
+        const hourLines = this.hourLines(duskJD, dawnJD, location);
+        ctx.font = `${SettingsManager.scaledPx(12)}px sans-serif`;
+        for (const line of hourLines) {
+            ctx.fillStyle = line.isMidnight ? textColor : textSecondary;
+            ctx.fillText(line.label, chartLeft + chartWidth * line.fraction, padding + headerHeight - 5);
+        }
 
         // Reset hit regions for click handling
         this._chartHitRegions = [];
@@ -1224,7 +1258,7 @@ const ToDoView = {
             if (!info) { currentY += rowHeight; return; }
 
             const y = currentY;
-            this._drawTargetBar(ctx, info, y, { chartLeft, chartWidth, duskJD, dawnJD, location, barColors });
+            this._drawTargetBar(ctx, info, y, { chartLeft, chartWidth, rowHeight, hourLines, duskJD, dawnJD, location, barColors });
 
             // Row separator
             ctx.strokeStyle = borderColor;
@@ -1257,9 +1291,10 @@ const ToDoView = {
 
     /**
      * Draw one target's bar in a chart row starting at y: altitude graph,
-     * rise and set times, imaging status, and label (Issue #335)
+     * hour lines, rise and set times, imaging status, and label
+     * (Issue #335)
      */
-    _drawTargetBar(ctx, info, y, { chartLeft, chartWidth, duskJD, dawnJD, location, barColors }) {
+    _drawTargetBar(ctx, info, y, { chartLeft, chartWidth, rowHeight, hourLines, duskJD, dawnJD, location, barColors }) {
         const startJD = Math.max(info.riseJD, duskJD);
         const endJD = Math.min(info.setJD, dawnJD);
         if (endJD > startJD) {
@@ -1286,15 +1321,25 @@ const ToDoView = {
             ctx.strokeRect(barX, barY, barWidth, barHeight);
 
             // Draw altitude graph inside bar
-            if (info.position) this.drawAltitudeGraph(ctx, info.position, barX, barY, barWidth, barHeight, duskJD, dawnJD, location);
+            if (info.position) this.drawAltitudeGraph(ctx, info.position, { barX, barY, barWidth, barHeight, chartLeft, chartWidth, duskJD, dawnJD, location });
 
-            ctx.fillStyle = barColors.text;
+            // Over the graph and under the texts (Issue #525)
+            for (const { fraction, isMidnight } of hourLines) {
+                const x = chartLeft + chartWidth * fraction;
+                ctx.strokeStyle = isMidnight ? barColors.midnightLine : barColors.hourLine;
+                ctx.lineWidth = isMidnight ? APP_CONFIG.TODO_MIDNIGHT_LINE_WIDTH : APP_CONFIG.TODO_HOUR_LINE_WIDTH;
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(x, y + rowHeight);
+                ctx.stroke();
+            }
+
             ctx.font = `${SettingsManager.scaledPx(12)}px sans-serif`;
 
             let labelX = barX + 5;
             if (info.riseJD >= duskJD) {
                 ctx.textAlign = 'left';
-                ctx.fillText(info.riseTime, barX + 5, barY + 20);
+                this._drawBackedText(ctx, info.riseTime, barX + 5, barY + 20, barColors);
                 labelX = barX + 5 + ctx.measureText(info.riseTime).width + 30;
             } else {
                 labelX = barX + 30;
@@ -1328,7 +1373,6 @@ const ToDoView = {
             }
             const statusWidth = circleR * 2 + 6;
 
-            // Draw target label with dark backing for contrast
             ctx.font = `bold ${SettingsManager.scaledPx(13)}px sans-serif`;
             ctx.textAlign = 'left';
             const chartTypeDisplay = OBJECT_TYPES[info.target.type] || info.target.type || '';
@@ -1337,36 +1381,46 @@ const ToDoView = {
             const chartLabel = chartTypeDisplay
                 ? `${pinIcon}${info.target.object} ${chartTypeDisplay}`
                 : `${pinIcon}${info.target.object}`;
-            const labelTextX = labelX + statusWidth;
-            const labelTextY = barY + 20;
-            const labelTextWidth = ctx.measureText(chartLabel).width;
-            const backingPad = 3;
-            ctx.fillStyle = barColors.labelBand;
-            ctx.fillRect(labelTextX - backingPad, labelTextY - 13, labelTextWidth + backingPad * 2, 16);
-            ctx.fillStyle = barColors.text;
-            ctx.fillText(chartLabel, labelTextX, labelTextY);
+            this._drawBackedText(ctx, chartLabel, labelX + statusWidth, barY + 20, barColors);
 
             if (info.setJD <= dawnJD) {
                 ctx.font = `${SettingsManager.scaledPx(12)}px sans-serif`;
                 ctx.textAlign = 'right';
-                ctx.fillText(info.setTime, barX + barWidth - 5, barY + 20);
+                this._drawBackedText(ctx, info.setTime, barX + barWidth - 5, barY + 20, barColors);
             }
         }
     },
 
     /**
-     * Draw altitude graph inside a chart bar for a target.
+     * Draw text on a chart bar over a translucent dark band, so it reads on
+     * any bar color, in the context's font and alignment ('left' or 'right')
+     */
+    _drawBackedText(ctx, text, x, y, barColors) {
+        const pad = 3;
+        const width = ctx.measureText(text).width;
+        const left = ctx.textAlign === 'right' ? x - width : x;
+        ctx.fillStyle = barColors.labelBand;
+        ctx.fillRect(left - pad, y - 13, width + pad * 2, 16);
+        ctx.fillStyle = barColors.text;
+        ctx.fillText(text, x, y);
+    },
+
+    /**
+     * Draw altitude graph inside a chart bar for a target, on the row's
+     * time scale: the bar shows its part of the night's curve (Issue #525)
      * @param {CanvasRenderingContext2D} ctx
      * @param {Object} position - { ra, dec }, or a moving target's track (getTargetPosition)
      * @param {number} barX - left edge of bar in canvas pixels
      * @param {number} barY - top edge of bar in canvas pixels
      * @param {number} barWidth - width of bar in canvas pixels
      * @param {number} barHeight - height of bar in canvas pixels
+     * @param {number} chartLeft - dusk in canvas pixels
+     * @param {number} chartWidth - dusk to dawn in canvas pixels
      * @param {number} duskJD - start of window (JD)
      * @param {number} dawnJD - end of window (JD)
      * @param {Object} location - location object with latitude, longitude
      */
-    drawAltitudeGraph(ctx, position, barX, barY, barWidth, barHeight, duskJD, dawnJD, location) {
+    drawAltitudeGraph(ctx, position, { barX, barY, barWidth, barHeight, chartLeft, chartWidth, duskJD, dawnJD, location }) {
         const samplePoints = APP_CONFIG.TODO_ALTITUDE_SAMPLE_POINTS;
         const style = APP_CONFIG.TODO_ALTITUDE_GRAPH_STYLE;
         const alpha = APP_CONFIG.TODO_ALTITUDE_GRAPH_ALPHA;
@@ -1382,7 +1436,7 @@ const ToDoView = {
             const alt = getAltitude(jd, position.ra, position.dec, location.latitude, location.longitude);
             // Map alt 0-90 to bar coordinates (bottom to top of bar)
             const clampedAlt = Math.max(0, Math.min(90, alt));
-            const px = barX + (i / samplePoints) * barWidth;
+            const px = chartLeft + (i / samplePoints) * chartWidth;
             const py = barY + barHeight - (clampedAlt / 90) * barHeight;
             points.push({ px, py });
         }

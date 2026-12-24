@@ -552,6 +552,9 @@ const APP_CONFIG = {
     TODO_ALTITUDE_GRAPH_STYLE: 'fill',   // 'fill' or 'line'
     TODO_ALTITUDE_GRAPH_ALPHA: 0.65,     // opacity of fill or line
     TODO_ALTITUDE_GRAPH_LINE_WIDTH: 4.0, // line width (used for both 'line' mode and fill outline)
+    TODO_MIDNIGHT_LINE_WIDTH: 2.5,       // the chart's line at midnight (Issue #525)
+    TODO_HOUR_LINE_WIDTH: 1,             // the chart's other hour lines
+    TODO_HOUR_LINE_STEP: 2,              // hours between them, counted from midnight
 
     // Guiding Settings section of the combined log report: one night's
     // judgement of each guide setting from what the logs show. Persistence

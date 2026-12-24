@@ -35,7 +35,8 @@ If the list is empty, Astryx says so and points you to Target Selection.
 ::: {.shot id="todo-list-chart"}
 To Do List sorted by Rise Time, chart view: the header with
 the night's date, Minimum altitude, and dusk and dawn times, and a dozen bars,
-one of them gold, with a pin before its name, for a pinned target.
+one of them gold, with a pin before its name, for a pinned target. A red line
+marks midnight in every row, and thin lines every 2 hours.
 :::
 
 ## Adding and Removing Targets
@@ -99,14 +100,17 @@ they rise. Each row shows:
 ### The Chart
 
 The chart shows only the Observable targets. Its header gives
-the night's date, your **Minimum altitude**, and the **Astronomical dusk** and
-**Astronomical dawn** times. The left edge of the chart is dusk and the
-right edge is dawn.
+the night's date and your **Minimum altitude**. The left edge of the chart is
+astronomical dusk and the right edge is astronomical dawn, with their times
+under **Dusk** and **Dawn** at the top. The red line down every row, labeled
+**Midnight** at the top, is 00:00 on the clock at your location. Thin lines mark every 2 hours either side of it,
+each with its time at the top. On some short summer nights at high latitudes
+midnight isn't between dusk and dawn, and there's no red line.
 
 At high latitudes near midsummer the Sun may never get 18° below the
 horizon. On such a night the list works over the darkest window there is:
 from nautical dusk to nautical dawn (the Sun 12° below), or from sunset to
-sunrise when even that never comes. The chart's header then names that window's dusk and dawn and says which, such as "No astronomical darkness: using nautical dusk to dawn". Where the Sun doesn't set at
+sunrise when even that never comes. The times under **Dusk** and **Dawn** are then that window's, and the chart's header says which it is, such as "No astronomical darkness: using nautical dusk to dawn". Where the Sun doesn't set at
 all, there's no night, and the list says so.
 
 Each target gets a bar that runs from when it rises above your minimum
@@ -115,9 +119,11 @@ altitude to when it sets below it, cut off at dusk and dawn:
 - A rise time at the left end of the bar means the target rises after dusk.
   A set time at the right end means it sets before dawn. No time means the
   bar runs to the edge of the night.
-- The line inside the bar is the target's altitude through the night, from
-  the horizon at the bottom of the bar to straight overhead at the top. The
-  peak of the line is when the target is highest.
+- The curve inside the bar is the target's altitude, from the horizon at
+  the bottom of the bar to straight overhead at the top. It keeps the
+  chart's time scale, so its peak is when the target is highest: before
+  midnight if it's left of the red line, after midnight if it's right of it.
+  A curve still climbing at the end of the bar peaks after dawn.
 - A gold bar with 📌 before the name is a pinned target. In the Night
   theme the bars are dark red, a pinned one a browner red.
 - The circle before the name is the imaging status.

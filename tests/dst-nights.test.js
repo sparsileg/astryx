@@ -194,3 +194,62 @@ test('Sequence Planner timeline: each hour label is the clock time where it sits
         SettingsManager.scaledPx = savedScaledPx;
     }
 });
+
+test('To Do\'s midnight line is 00:00 on the location\'s clock, daylight time and change nights included, and missing outside the night (Issue #525)', () => {
+    const target = { object: 'Test', ra: 19, dec: 60, type: 'G' };
+    const nights = [['home', '2026-01-15'], ['home', '2026-07-15'], ['home', '2026-10-31'], ['home', '2027-03-13'],
+        ['london', '2026-10-24'], ['cerroTololo', '2026-07-15']];
+    for (const [name, dateStr] of nights) {
+        const { duskJD, dawnJD } = toDoNight(dateStr, SITES[name], target);
+        const lines = ToDoView.hourLines(duskJD, dawnJD, SITES[name]);
+        // Every line stands where its label's time is on the location's clock
+        for (const line of lines) {
+            const at = new Date(jdToDate(duskJD + line.fraction * (dawnJD - duskJD)).getTime() + 500);
+            assert.strictEqual(line.isMidnight ? 'Midnight' : intlTime(at, SITES[name]), line.label, `${name} ${dateStr}`);
+        }
+        assert.ok(lines.length >= 3, `${name} ${dateStr}: ${lines.length} lines`);
+        const { fraction } = lines.find(line => line.isMidnight);
+        assert.ok(fraction > 0 && fraction < 1, `${name} ${dateStr}: ${fraction}`);
+        const midnight = jdToDate(duskJD + fraction * (dawnJD - duskJD));
+        assert.strictEqual(intlTime(new Date(midnight.getTime() + 500), SITES[name]), '00:00', `${name} ${dateStr}`);
+        const day = new Intl.DateTimeFormat('en-CA', { timeZone: SITES[name].timeZone }).format(new Date(midnight.getTime() + 500));
+        assert.strictEqual(new Date(day) - new Date(dateStr), 86400000, `${name} ${dateStr}: the next day's midnight, ${day}`);
+    }
+    const { duskJD, dawnJD } = toDoNight('2026-07-15', SITES.home, target);
+    const midnight = (dusk, dawn) => ToDoView.hourLines(dusk, dawn, SITES.home).find(line => line.isMidnight);
+    const midnightJD = duskJD + midnight(duskJD, dawnJD).fraction * (dawnJD - duskJD);
+    assert.strictEqual(midnight(midnightJD + 0.01, dawnJD), undefined, 'dusk after midnight');
+    assert.strictEqual(midnight(duskJD, midnightJD - 0.01), undefined, 'dawn before midnight');
+});
+
+test('To Do\'s altitude curve keeps the row\'s time scale: at Min Altitude at the bar\'s ends, highest at transit (Issue #525)', () => {
+    const getAltitude = get(context, 'getAltitude');
+    context.getComputedStyle = () => ({ getPropertyValue: () => '#fff' });
+    context.document.documentElement ??= {};
+    const chartLeft = 20, chartWidth = 1000, barY = 5, barHeight = 30, site = SITES.home;
+    // One that rises after dusk and one that sets before dawn, 15 October
+    for (const [ra, end] of [[5, 'rise'], [22, 'set']]) {
+        const target = { object: 'Test', ra, dec: 20, type: 'G' };
+        const { duskJD, dawnJD, observable: [info] } = toDoNight('2026-10-15', site, target);
+        const x = jd => chartLeft + chartWidth * (jd - duskJD) / (dawnJD - duskJD);
+        const barX = x(Math.max(info.riseJD, duskJD)), barEnd = x(Math.min(info.setJD, dawnJD));
+        const curve = [];
+        const ctx = new Proxy({}, { get: (_, name) => (name === 'lineTo' ? (px, py) => curve.push([px, py]) : () => {}), set: () => true });
+        ToDoView.drawAltitudeGraph(ctx, target, { barX, barY, barWidth: barEnd - barX, barHeight, chartLeft, chartWidth, duskJD, dawnJD, location: site });
+        // The curve's altitude where the bar rises or sets
+        const at = end === 'rise' ? barX : barEnd;
+        assert.ok(at > chartLeft + 50 && at < chartLeft + chartWidth - 50, `${end} inside the night: ${at}`);
+        const next = curve.findIndex(([px]) => px >= at);
+        const [[x0, y0], [x1, y1]] = [curve[next - 1], curve[next]];
+        const altitude = 90 * (barY + barHeight - (y0 + (y1 - y0) * (at - x0) / (x1 - x0))) / barHeight;
+        assert.ok(Math.abs(altitude - 30) < 1, `altitude at ${end}: ${altitude}`);
+        // Its peak, to one sample, where the target is highest
+        const step = chartWidth / get(context, 'APP_CONFIG.TODO_ALTITUDE_SAMPLE_POINTS');
+        const peakX = curve.slice(0, get(context, 'APP_CONFIG.TODO_ALTITUDE_SAMPLE_POINTS')).reduce((best, p) => (p[1] < best[1] ? p : best))[0];
+        let highest = duskJD;
+        for (let jd = duskJD; jd <= dawnJD; jd += 1 / 1440) {
+            if (getAltitude(jd, ra, 20, site.latitude, site.longitude) > getAltitude(highest, ra, 20, site.latitude, site.longitude)) highest = jd;
+        }
+        assert.ok(Math.abs(peakX - x(highest)) <= step, `peak at ${peakX}, highest at ${x(highest)}`);
+    }
+});

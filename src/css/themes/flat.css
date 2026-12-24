@@ -182,6 +182,8 @@ tr:nth-child(even) {
     --todo-year-contrast: 12;            /* Year's Best: amber on brown shows faint shading plainly, so it falls off faster (#482) */
     --todo-chart-text: #ffffff;
     --todo-chart-label-band: rgba(0, 0, 0, 0.5);
+    --todo-midnight-line: #ff3b30;
+    --todo-hour-line: #7d6a58;
     --on-error-color: #ffffff;           /* text on an --error-color background */
     --status-planning: rgb(100, 150, 255);
     --status-acquiring: rgb(251, 191, 36);

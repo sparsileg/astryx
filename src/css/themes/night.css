@@ -106,6 +106,8 @@
     --todo-year-contrast: 8;       /* Year's Best and Planets' Year shading falloff (#482) */
     --todo-chart-text: #cc5555;
     --todo-chart-label-band: rgba(0, 0, 0, 0.5);
+    --todo-midnight-line: #ff3333;
+    --todo-hour-line: #7a3a3a;
     --on-error-color: #000000;           /* text on an --error-color background */
     --status-planning: #994444;
     --status-acquiring: #dd6644;
