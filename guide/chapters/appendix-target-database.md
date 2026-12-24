@@ -1,8 +1,8 @@
 # The Target Database {.appendix}
 
 This appendix describes where Astryx's targets come from and what the
-database holds. The statistics are based on target database t1797702593,
-generated on December 19, 2026, which holds 15,682 targets.
+database holds. The statistics are based on target database t1798130832,
+generated on December 24, 2026, which holds 15,681 targets.
 
 ## Sources
 
@@ -24,7 +24,7 @@ such as common names, that make targets easier to find.
 When the sources were merged, duplicate entries were combined so that no
 data was lost. An object that appears in several catalogs still has one
 entry per catalog, and each entry lists the others in its Other Info field.
-The Orion Nebula, for example, is both M 42 and NGC 1976. In all, 3,014
+The Orion Nebula, for example, is both M 42 and NGC 1976. In all, 3,027
 targets share an object with at least one other entry. Filter results show
 each such object once, under its most familiar catalog, so the same object
 doesn't fill the list twice. A name search still finds every entry (see
@@ -34,9 +34,15 @@ Some targets have only one of the two sizes. Where a target had a maximum
 size but no minimum, or the reverse, the value it had was copied to the
 other. Those targets look circular, with the same minimum and maximum size.
 
-11,585 targets (74%) also have a position angle: which way the long axis
+11,586 targets (74%) also have a position angle: which way the long axis
 points, in degrees from north through east, from OpenNGC. The Viewfinder draws a
 target's ellipse along it. A target without one is drawn as a circle.
+
+Each nebula's type (emission, reflection, planetary, supernova remnant) was
+checked against published catalogs and papers. Many nebulae have both
+glowing gas and dust that reflects starlight; a target has one type, that of
+its main part. For 387 small or obscure nebulae nothing published settles
+the type, and they keep the one their source gives.
 
 ## Catalogs
 
@@ -45,7 +51,7 @@ target's ellipse along it. A target without one is drawn as a circle.
 | NGC | 8,225 |
 | IC | 4,732 |
 | LDN (Lynds Dark Nebulae) | 659 |
-| LBN (Lynds Bright Nebulae) | 623 |
+| LBN (Lynds Bright Nebulae) | 622 |
 | Sharpless | 313 |
 | PNe (HASH planetary nebulae) | 270 |
 | Barnard | 169 |
@@ -64,17 +70,17 @@ target's ellipse along it. A target without one is drawn as a circle.
 
 | Type | Targets |
 |:-------------|-------:|
-| Galaxy | 11,427 |
-| Emission nebula | 1,040 |
+| Galaxy | 11,429 |
+| Emission nebula | 969 |
 | Dark nebula | 829 |
 | Open cluster | 709 |
-| Planetary nebula | 500 |
+| Planetary nebula | 522 |
+| Reflection nebula | 323 |
 | Galaxy cluster | 322 |
-| Reflection nebula | 275 |
 | Globular cluster | 273 |
-| Supernova remnant | 128 |
+| Supernova remnant | 129 |
 | Cluster with nebulosity | 100 |
-| Stars | 54 |
+| Stars | 51 |
 | Minor planet | 17 |
 | Planet | 7 |
 | Quasar | 1 |
@@ -90,15 +96,15 @@ Most targets are small, and most small targets are galaxies:
 | Size (arcminutes) | Targets | Share | Galaxies |
 |:-----------|-------:|-------:|-------:|
 | Under 1 | 4,809 | 30.7% | 92.9% |
-| 1 to 2 | 5,450 | 34.8% | 88.6% |
-| 2 to 3 | 1,503 | 9.6% | 81.7% |
+| 1 to 2 | 5,451 | 34.8% | 88.6% |
+| 2 to 3 | 1,501 | 9.6% | 81.9% |
 | 3 to 4 | 654 | 4.2% | 66.5% |
-| 4 to 10 | 1,377 | 8.8% | 27.7% |
+| 4 to 10 | 1,375 | 8.8% | 27.8% |
 | 10 to 30 | 1,065 | 6.8% | 7.7% |
-| 30 to 100 | 603 | 3.8% | 0.3% |
+| 30 to 100 | 605 | 3.9% | 0.3% |
 | 100 and over | 221 | 1.4% | 1.4% |
 
-75% of targets are under 3′. At the default Min Size of 4′, 2,570 objects
+75% of targets are under 3′. At the default Min Size of 4′, 2,566 objects
 remain (a target listed under several names counts once). Above 10′, most
 targets are nebulae and star clusters, but 119 galaxies and galaxy
 clusters are larger than that, and some of them are superb imaging
@@ -111,9 +117,9 @@ a blue (B) magnitude in OpenNGC; theirs is that value converted to visual,
 by the typical difference between the two for galaxies, and is good to a
 few tenths of a magnitude.
 
-2,805 targets have no magnitude: 930 of the 1,040 emission nebulae, all of
+2,802 targets have no magnitude: 862 of the 969 emission nebulae, all of
 the dark nebulae, nearly all the PNe planetaries, most reflection nebulae
-and supernova remnants, and only 78 galaxies. The Limiting Mag filter always
+and supernova remnants, and only 80 galaxies. The Limiting Mag filter always
 keeps targets that have no magnitude.
 
 ## Using This

@@ -1,9 +1,9 @@
 {
     "format": 3,
-    "filename": "astryx-targets-1797702593.csv",
-    "version": 1797702593,
-    "count": 15682,
-    "generated": "2026-12-19 17:49:53 UTC",
+    "filename": "astryx-targets-1798130832.csv",
+    "version": 1798130832,
+    "count": 15681,
+    "generated": "2026-12-24 16:47:13 UTC",
     "catalogues": [
         {
             "name": "Messier",
@@ -91,7 +91,7 @@
                 "LBN"
             ],
             "rank": null,
-            "count": 623
+            "count": 622
         },
         {
             "name": "PNe",
