@@ -18,7 +18,8 @@ Open **Target Selection** in the sidebar. The view has two cards:
   its details over the list.
 
 Until you change them, the filters are at their defaults (every catalog
-and type, any month, and the size and magnitude limits from your Settings),
+and type, any month, the size and magnitude limits from your Settings, and
+Notes at Any),
 so the Results card already shows a list.
 
 ::: {.shot id="target-selection-overview"}
@@ -58,11 +59,11 @@ you typed one of its designations (**NGC 1952** lists NGC 1952), otherwise
 under its first catalog in the order given below (**crab** lists M 1). Its
 other names follow in brackets.
 
-When Visibility, Min Size or Limiting Mag leave matches out, the Results
+When Visibility, Min Size, Limiting Mag or Notes leave matches out, the Results
 card says how many, such as **3 more matches outside the limits**. The
 default Min Size and Limiting Mag hide small and faint targets, so this is
 often why a search finds less than you expect. **Show all** sets Visibility
-to Any month, blanks Min Size and Limiting Mag, and lists them; the catalogs
+to Any month, blanks Min Size and Limiting Mag, sets Notes to Any, and lists them; the catalogs
 and types you ticked stay as they are.
 
 When matches are only in catalogs or types you haven't ticked, the Results

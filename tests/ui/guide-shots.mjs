@@ -233,6 +233,8 @@ const SHOTS = {
     },
     'first-night-filters': async page => {
         await openView(page, 'sidebar-target-selection');
+        // An earlier shot leaves its search in the box
+        await page.fill('#target-name', '');
         await pickDropdown(page, 'target-filter-month', 'December');
         await tickTypes(page, ['Emission nebula', 'Galaxy', 'Open cluster']);
         await page.click('h2.view-title');

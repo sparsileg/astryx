@@ -86,8 +86,8 @@ filter search all of the over 15,000 targets instantly.
 Replaces every target with a fresh copy of the newest target database, the
 same one **Check for Target Updates** would install. Astryx asks first, then
 restarts and recalculates Best Months for every location that had them.
-Your locations, equipment, Pinned Targets, To Do List, and Imaging Log are
-kept.
+Your locations, equipment, Pinned Targets, To Do List, notes on targets, and
+Imaging Log are kept.
 
 Use it if the targets ever look wrong, for example after an import.
 
@@ -104,8 +104,8 @@ latest:
   current target database is kept.
 
 It needs an internet connection. The version of your target database is
-the number after "t" at the bottom of the sidebar, for example "v1.131.0
-d9 t1797702593" (s7 in place of d9 on the desktop app).
+the number after "t" at the bottom of the sidebar, for example "v1.132.0
+d9 t1798132078" (s7 in place of d9 on the desktop app).
 
 The desktop app also checks astryx.tools each time it starts. When a newer
 target database is there, Astryx asks whether to update now. **Yes**

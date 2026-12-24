@@ -84,7 +84,7 @@ doesn't count as a change.
   desktop app writes the file itself and says if that fails.
 
 An automatic backup's name has **-auto-** before the date and time, for
-example Astryx-v1.103.0-s2-userdata-auto-20261202-134501.zip. A backup you
+example Astryx-v1.132.0-s7-userdata-auto-20261202-134501.zip. A backup you
 make yourself has no **-auto-**.
 
 See [Getting Started](getting-started.md) for these settings.
@@ -157,7 +157,7 @@ back up your current data first, so you can go back.
 The top of the dialog describes the file: when it was **Created**, the
 Astryx **Version** and **Database** schema version that made it, with
 whether it came from the web version or the desktop app (for example
-"8 (web)"), the **Target** database version, and its **Size**. Below that, Astryx compares the backup
+"9 (web)"), the **Target** database version, and its **Size**. Below that, Astryx compares the backup
 with your current data:
 
 | Message | What it means |
