@@ -769,6 +769,7 @@ input[type="number"] {
 
 .detail-item {
   display: flex;
+  justify-content: space-between;
   gap: 0.5rem;
   font-size: 0.9rem;
 }
@@ -780,6 +781,7 @@ input[type="number"] {
 }
 
 .detail-value {
+  font-weight: 500;
   color: var(--text-color);
   word-break: break-word;
 }

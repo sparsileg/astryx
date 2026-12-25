@@ -99,7 +99,7 @@ const TUTORIAL_TARGET_SEARCH = {
             id: 'details-modal',
             type: 'callout',
             title: 'Reading the Target Details',
-            body: 'The Target Details window shows the target\'s designations, imaging notes, visual information (type, size, magnitude), coordinates, and observability from your current location.<br><br>Under <strong>Imaging Notes</strong>, some targets have a note from Astryx, and <strong>Add My Note</strong> adds your own to any target.<br><br>The <strong>Pin</strong> and <strong>Add to To Do List</strong> buttons at the top act on this target. The same window opens wherever you click a target: a search result, a pinned target, the Current Target, or a target on your To Do List.',
+            body: 'The Target Details window shows the target\'s designations, visual information (size, magnitude), coordinates, observability from your current location, and imaging notes.<br><br>Under <strong>Imaging Notes</strong>, some targets have a note from Astryx, and <strong>Add My Note</strong> adds your own to any target.<br><br>The <strong>Pin</strong> and <strong>Add to To Do List</strong> buttons at the top act on this target. The same window opens wherever you click a target: a search result, a pinned target, the Current Target, or a target on your To Do List.',
             target: '#modal-body',
             position: 'left',
             width: '450px',

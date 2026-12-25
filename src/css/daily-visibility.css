@@ -34,29 +34,6 @@
     z-index: 10;
 }
 
-/* Daily Visibilty Info */
-.detail-item {
-    display: flex;
-    justify-content: space-between;
-    padding: 0.75rem 0;
-    border-bottom: 1px solid var(--border-color);
-}
-
-.detail-item:last-child {
-    border-bottom: none;
-}
-
-.detail-label {
-    color: var(--text-secondary);
-    font-size: 0.9rem;
-}
-
-.detail-value {
-    color: var(--text-color);
-    font-weight: 500;
-    font-size: 0.9rem;
-}
-
 /* Controls row */
 .dv-controls-row {
     display: flex;

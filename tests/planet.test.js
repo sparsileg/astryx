@@ -161,12 +161,11 @@ test('Object Detail shows a planet\'s position, altitude/azimuth and accuracy no
     const root = { querySelector: selector => (elements[selector] ??= { textContent: '', innerHTML: '', hidden: true }) };
     UIManager.populateObjectDetail(MARS, root);
 
-    // Horizons' topocentric Mars at 2026-12-03 00:00 UT, shown in JNow as
-    // the catalogue's positions are; the elements put it within an arcminute
-    const jnow = get(context, 'precessFromJ2000')(155.136166614 / 15, 12.866988648);
+    // Horizons' topocentric Mars at 2026-12-03 00:00 UT, J2000; the
+    // elements put it within an arcminute
     const TimeUtils = get(context, 'TimeUtils');
-    assert.strictEqual(elements['#detail-ra'].textContent.slice(0, 6), TimeUtils.formatRAHMS(jnow.ra).slice(0, 6));
-    assert.strictEqual(elements['#detail-dec'].textContent.slice(0, 6), TimeUtils.formatDecDMS(jnow.dec).slice(0, 6));
+    assert.strictEqual(elements['#detail-ra'].textContent.slice(0, 6), TimeUtils.formatRAHMS(155.136166614 / 15).slice(0, 6));
+    assert.strictEqual(elements['#detail-dec'].textContent.slice(0, 6), TimeUtils.formatDecDMS(12.866988648).slice(0, 6));
     assert.strictEqual(elements['#detail-position-time'].textContent, '19:00 Dec 2, 2026, from Home');
     assert.match(elements['#detail-altaz'].textContent, /^-?\d+\.\d° \/ \d+\.\d°$/);
     for (const row of ['position-time', 'altaz']) assert.strictEqual(elements[`#detail-${row}-row`].hidden, false);

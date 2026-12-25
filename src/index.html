@@ -1016,7 +1016,7 @@
 
       <template id="target-detail-template">
         <div class="target-detail-content">
-          <div class="detail-section target-designation-section">
+          <div class="detail-section">
             <h4>Designation</h4>
             <div class="detail-group">
               <div class="detail-item">
@@ -1046,12 +1046,6 @@
             </div>
           </div>
 
-          <!-- Filled by TargetNotesView (Issue #530) -->
-          <div class="detail-section target-notes-section">
-            <h4>Imaging Notes</h4>
-            <div id="target-detail-notes"></div>
-          </div>
-
           <div class="detail-section">
             <h4>Visual Information</h4>
             <div class="detail-group">
@@ -1079,7 +1073,7 @@
           </div>
 
           <div class="detail-section">
-            <h4>Coordinates</h4>
+            <h4>Coordinates (J2000)</h4>
             <div class="detail-group">
               <div class="detail-item">
                 <span class="detail-label">Right Ascension:</span>
@@ -1110,6 +1104,12 @@
           <div class="detail-section">
             <h4 id="target-detail-ob-title">Observability from </h4>
             <div id="target-detail-observability"></div>
+          </div>
+
+          <!-- Filled by TargetNotesView (Issue #530) -->
+          <div class="detail-section target-notes-section">
+            <h4>Imaging Notes</h4>
+            <div id="target-detail-notes"></div>
           </div>
 
         </div>

@@ -1640,16 +1640,6 @@ const UIManager = {
         }
     },
 
-    formatRA(decimalHours, decimalDeg) {
-        const precessed = precessFromJ2000(decimalHours, decimalDeg);
-        return `${TimeUtils.formatRAHMS(precessed.ra)} (${precessed.epochLabel})`;
-    },
-
-    formatDec(decimalHours, decimalDeg) {
-        const precessed = precessFromJ2000(decimalHours, decimalDeg);
-        return `${TimeUtils.formatDecDMS(precessed.dec)} (${precessed.epochLabel})`;
-    },
-
     /**
      * Open target detail modal
      */
@@ -1778,8 +1768,8 @@ const UIManager = {
             $('detail-dec').textContent = 'Fetching the orbit…';
             this.showMinorPlanetPosition(target, root, positionRequest);
         } else {
-            $('detail-ra').textContent = (target.ra != null && target.dec != null) ? UIManager.formatRA(target.ra, target.dec) : '—';
-            $('detail-dec').textContent = (target.ra != null && target.dec != null) ? UIManager.formatDec(target.ra, target.dec) : '—';
+            $('detail-ra').textContent = (target.ra != null && target.dec != null) ? TimeUtils.formatRAHMS(target.ra) : '—';
+            $('detail-dec').textContent = (target.ra != null && target.dec != null) ? TimeUtils.formatDecDMS(target.dec) : '—';
         }
         $('detail-const').textContent = target.constellation ? (CONSTELLATIONS[target.constellation] || target.constellation) : '—';
         $('detail-size-max').textContent = target.size_max ? `${target.size_max}′` : '—';
@@ -1841,8 +1831,8 @@ const UIManager = {
         const jd = dateToJD(now);
         const location = DataManager.getLocation(SettingsManager.getSelectedLocation());
         const position = positionAt(jd, location);
-        $('detail-ra').textContent = UIManager.formatRA(position.ra, position.dec);
-        $('detail-dec').textContent = UIManager.formatDec(position.ra, position.dec);
+        $('detail-ra').textContent = TimeUtils.formatRAHMS(position.ra);
+        $('detail-dec').textContent = TimeUtils.formatDecDMS(position.dec);
         $('detail-position-time').textContent = location
             ? `${TimeUtils.formatLocalTimeWithDate(now, location)}, from ${SettingsManager.getSelectedLocation()}`
             : `${MinorPlanetOrbits.formatUTC(now.getTime())}, from the Earth's centre`;
@@ -1953,10 +1943,6 @@ const UIManager = {
         if (endMonth > 12) endMonth = endMonth - 12; // Convert 13->1, 14->2, etc.
         const endMonthName = monthNames[endMonth - 1];
 
-        // Single detail-group so all five fields share one bordered list -
-        // splitting Peak Altitude and Best Month into separate groups made
-        // the separator line between them disappear (last-child of the
-        // first group), even though they sit adjacent in the card.
         observabilitySection.innerHTML = `
         <div class="detail-group">
             ${criteriaFieldsHTML}

@@ -185,10 +185,10 @@ Below the header are five sections:
 | Section | What it shows |
 |:------|:------------------------|
 | Designation | Name, Type, Common Name, Other Info (other designations), Catalog, and Constellation. The name, type, and common names link to Wikipedia. |
-| Imaging Notes | Astryx's note on imaging the target, if it has one, and your own. |
 | Visual Information | Max Size and Min Size in arcminutes, Position Angle (which way the long axis points, in degrees from north through east), Magnitude, and Surface Brightness. A dash means the database has no value. |
-| Coordinates | Right Ascension and Declination (J2000). |
+| Coordinates | Right Ascension and Declination (J2000), the same as in the Viewfinder and most capture and plate-solving software. |
 | Observability from *your location* | Criteria, Peak Altitude, Best Month, the months it's Observable, and when these were Calculated. |
+| Imaging Notes | Astryx's note on imaging the target, if it has one, and your own. |
 
 The **Best Month** is when the target is best placed for imaging from your
 location: high in the sky around midnight, with plenty of dark hours.

@@ -224,10 +224,9 @@ test('Object Detail shows a minor planet\'s position, altitude/azimuth, orbit ep
     await UIManager.showMinorPlanetPosition(VESTA, root, UIManager._minorPlanetPositionRequest);
 
     // Horizons' topocentric Vesta at 2026-12-03 00:00 UT is 14.9692°, -3.6125°
-    // (J2000), shown in JNow as the catalogue's positions are
-    const jnow = get(context, 'precessFromJ2000')(14.969196849 / 15, -3.612533431);
-    assert.strictEqual(elements['#detail-ra'].textContent.slice(0, 7), get(context, 'TimeUtils').formatRAHMS(jnow.ra).slice(0, 7));
-    assert.strictEqual(elements['#detail-dec'].textContent.slice(0, 6), get(context, 'TimeUtils').formatDecDMS(jnow.dec).slice(0, 6));
+    // (J2000)
+    assert.strictEqual(elements['#detail-ra'].textContent.slice(0, 7), get(context, 'TimeUtils').formatRAHMS(14.969196849 / 15).slice(0, 7));
+    assert.strictEqual(elements['#detail-dec'].textContent.slice(0, 6), get(context, 'TimeUtils').formatDecDMS(-3.612533431).slice(0, 6));
     assert.strictEqual(elements['#detail-position-time'].textContent, '19:00 Dec 2, 2026, from Home');
     assert.match(elements['#detail-altaz'].textContent, /^\d+\.\d° \/ \d+\.\d°$/);
     assert.strictEqual(elements['#detail-orbit'].textContent,

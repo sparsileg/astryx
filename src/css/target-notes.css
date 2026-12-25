@@ -18,9 +18,7 @@
     color: var(--primary-color);
 }
 
-/* The Imaging Notes section of Target Details, as wide as the dialog, and the
-   Designation section above it, which would otherwise have a gap beside it */
-.target-designation-section,
+/* The Imaging Notes section of Target Details, last and as wide as the dialog */
 .target-notes-section {
     grid-column: 1 / -1;
 }

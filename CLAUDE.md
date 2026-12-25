@@ -123,9 +123,8 @@ stops if any software Astryx is built from isn't at its latest stable release
 - When several views show the same quantity for the same night (moon
   illumination, moon separation, dusk/dawn), they must sample it the same way.
 - Accuracy limits are documented at the top of each `astro-*.js` file.
-  The calculations use J2000 coordinates as-is, with no precession; only
-  Object Detail's JNow RA/Dec is precessed (`precessFromJ2000` in
-  `astro-core.js`).
+  The calculations use J2000 coordinates as-is, with no precession, and
+  every view shows J2000.
 - RA is in **hours** throughout; Dec, altitude, and azimuth are in degrees.
   Longitude is negative west. A location's `timezone` is its standard-time
   offset in hours (derived from `timeZone`, its IANA name); DST is applied
