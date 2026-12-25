@@ -79,6 +79,17 @@ const FOVCalculations = {
     },
 
     /**
+     * How far a frame's corners are from its center, whatever its rotation (Issue #531)
+     * @returns {number} Degrees
+     */
+    getCornerRadiusDegrees(telescope, sensor) {
+        const { width, height } = this.getSensorDimensions(
+            sensor.resolutionX, sensor.resolutionY, sensor.pixelSizeX, sensor.pixelSizeY);
+        const focalLength = this.getEffectiveFocalLength(telescope.focalLength, telescope.multiplier ?? 1);
+        return this.getFOVDegrees(Math.hypot(width, height), focalLength) / 2;
+    },
+
+    /**
      * Calculate Dawes limit in arcseconds
      * @param {number} aperture - Telescope aperture in mm
      * @returns {number} Dawes limit in arcseconds

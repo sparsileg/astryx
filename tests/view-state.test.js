@@ -256,6 +256,7 @@ test('A pin keeps the name and position, as the detail modal pins (Issue #332)',
 
 test('A failed plan leaves the Sequence Planner responsive and clears the old plan (Issue #330)', async () => {
     context.SeqPlanTimeline = { ctx: null };
+    context.SeqPlanAsteroids = { planChanged() {} };
     SeqPlanView.saveSettings = async () => {};
     SeqPlanView.buildSessionConfig = () => ({ date: '2026-06-21', locationName: 'Tromsø' });
 

@@ -162,6 +162,9 @@ const ImagingLogView = {
                 case 'show-session':
                     this.showSessionModal(sessionId, projectId);
                     break;
+                case 'session-asteroids':
+                    SessionAsteroids.open(sessionId);
+                    break;
                 case 'delete-session':
                     this.deleteSession(sessionId);
                     break;
@@ -323,6 +326,10 @@ const ImagingLogView = {
                                             <td>${this.formatIntegrationTime(integrationSeconds)}</td>
                                             <td>${HtmlUtils.escapeHtml(session.location)}</td>
                                             <td>
+                                                <button class="btn-secondary btn-sm tooltip-host" data-tooltip-key="ilog_sessionAsteroids"
+                                                        data-action="session-asteroids" data-session-id="${HtmlUtils.escapeHtml(session.id)}">
+                                                    Asteroids
+                                                </button>
                                                 <button class="btn-danger btn-sm"
                                                         data-action="delete-session" data-session-id="${HtmlUtils.escapeHtml(session.id)}">
                                                     Delete

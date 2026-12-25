@@ -88,6 +88,10 @@ internet connection.
 **Check for Target Updates says the file isn't available.** It needs an
 internet connection.
 
+**The asteroid orbits won't download.** The download comes from JPL and
+needs an internet connection for a few minutes. If it fails, try again
+later; orbits you already have are kept and still work.
+
 ## Imaging Log
 
 **A session shows 0 exposures and 0.0h.** Integration counts only **Used**

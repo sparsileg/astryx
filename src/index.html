@@ -7,6 +7,7 @@
          adds none of its own; setting one there would inject nonces and hashes (Issues #181, #453) -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' ipc: http://ipc.localhost https://app.astryx.tools https://api.open-meteo.com https://skies.esac.esa.int https://stpubdata.s3.us-east-1.amazonaws.com https://casda.csiro.au https://alasky.cds.unistra.fr https://hips.china-vo.org; img-src 'self' data: blob:; font-src 'self' data:; base-uri 'none'; form-action 'none'">
     <title id="app-title"></title>
+    <link rel="stylesheet" href="css/asteroid-check.css">
     <link rel="stylesheet" href="css/backup-restore.css">
     <link rel="stylesheet" href="css/base.css">
     <link rel="stylesheet" href="css/daily-visibility.css">
@@ -1467,6 +1468,42 @@
       </template>
       <!-- END OF Import Program Modal Template -->
 
+      <!-- Session Asteroids Modal Template (Issue #531) -->
+      <template id="session-asteroids-template">
+        <p id="session-asteroids-web" hidden>The desktop app can list the asteroids that were in the field during a session.</p>
+        <div id="session-asteroids-desktop" hidden>
+          <div class="asteroid-check-controls">
+            <div>
+              <label>Target</label>
+              <div class="astryx-dropdown" id="session-asteroids-target-dropdown">
+                <div class="astryx-dropdown-trigger" id="session-asteroids-target-trigger">
+                  <span id="session-asteroids-target-label"></span>
+                  <span class="astryx-dropdown-arrow">▼</span>
+                </div>
+                <div class="astryx-dropdown-menu" id="session-asteroids-target-menu"></div>
+              </div>
+            </div>
+            <div>
+              <label for="session-asteroids-start">First sub started</label>
+              <input type="text" id="session-asteroids-start" class="seq-plan-exposure-input" placeholder="HH:MM" maxlength="5">
+            </div>
+            <div>
+              <label for="session-asteroids-end">Last sub ended</label>
+              <input type="text" id="session-asteroids-end" class="seq-plan-exposure-input" placeholder="HH:MM" maxlength="5">
+            </div>
+            <div>
+              <label for="session-asteroids-limit">Magnitude limit <span class="tooltip-icon tooltip-host" data-tooltip-key="sp_asteroidLimit">?</span></label>
+              <input type="number" id="session-asteroids-limit" class="seq-plan-exposure-input" step="0.1" placeholder="Auto">
+            </div>
+            <button type="button" class="btn btn-primary" id="session-asteroids-btn">Check for asteroids</button>
+          </div>
+          <p id="session-asteroids-missing" class="asteroid-check-message"></p>
+          <p id="session-asteroids-status" class="asteroid-check-message"></p>
+          <div id="session-asteroids-report"></div>
+        </div>
+      </template>
+      <!-- END OF Session Asteroids Modal Template -->
+
       <!-- Manage Session Modal Template -->
       <template id="manage-session-template">
         <input type="hidden" id="session-project-id">
@@ -2300,6 +2337,28 @@
 
           <!-- Results Display -->
           <div id="seq-plan-results"></div>
+
+          <!-- Asteroids in each target's field (Issue #531) -->
+          <div class="card" id="seq-plan-asteroids">
+            <div class="card-header">
+              <h3>Asteroids <span class="tooltip-icon tooltip-host" data-tooltip-key="sp_asteroids">?</span></h3>
+            </div>
+            <div class="card-body">
+              <p id="seq-plan-asteroids-web" hidden>The desktop app can list the asteroids that cross each target's field while you image it.</p>
+              <div id="seq-plan-asteroids-desktop" hidden>
+                <p>Field: <span id="seq-plan-asteroids-field"></span></p>
+                <div class="asteroid-check-controls">
+                  <div>
+                    <label for="seq-plan-asteroids-limit">Magnitude limit <span class="tooltip-icon tooltip-host" data-tooltip-key="sp_asteroidLimit">?</span></label>
+                    <input type="number" id="seq-plan-asteroids-limit" class="seq-plan-exposure-input" step="0.1" placeholder="Auto">
+                  </div>
+                  <button type="button" class="btn btn-primary" id="seq-plan-asteroids-btn">Check for asteroids</button>
+                </div>
+                <p id="seq-plan-asteroids-status" class="asteroid-check-message"></p>
+                <div id="seq-plan-asteroids-report"></div>
+              </div>
+            </div>
+          </div>
         </div>
       </template>
       <!-- END OF Sequence Planner Template -->
@@ -3076,7 +3135,9 @@
       <script src="js/astro-target.js"></script>
       <script src="js/astro-minor-planet.js"></script>
       <script src="js/astro-planet.js"></script>
+      <script src="js/astro-asteroid.js"></script>
       <script src="js/minor-planet-orbits.js"></script>
+      <script src="js/asteroid-orbits.js"></script>
       <script src="js/target-filter.js"></script>
       <script src="js/target-search.js"></script>
       <script src="js/target-notes-view.js"></script>
@@ -3096,7 +3157,10 @@
       <script src="js/seqplan-calculations.js"></script>
       <script src="js/seqplan-optimizer.js"></script>
       <script src="js/seqplan-timeline.js"></script>
+      <script src="js/asteroid-check-view.js"></script>
+      <script src="js/seqplan-asteroids-view.js"></script>
       <script src="js/seqplan-view.js"></script>
+      <script src="js/session-asteroids-view.js"></script>
       <script src="js/imaging-log-view.js"></script>
       <script src="js/imaging-log-activity-view.js"></script>
       <script src="js/session-invariants.js"></script>

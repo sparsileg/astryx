@@ -581,6 +581,7 @@ const FOVView = {
     placeTarget(target) {
         this._unplaced = null;
         this._closestText = null;
+        if (this._asteroid?.targetName !== target?.object || this._asteroid?.date !== this.nightDate) this._asteroid = null;
         const location = DataManager.getLocation(SettingsManager.getSelectedLocation());
         this.nightDate ??= TimeUtils.getTonightStringAt(location);
         this.sky = this.skyTime(location, this.nightDate);
@@ -607,7 +608,8 @@ const FOVView = {
 
     /**
      * When planets and minor planets are placed on a night: a close pass's
-     * moment on its night (Issue #473), else the time now, during tonight's
+     * moment on its night (Issue #473), or the middle of the time an
+     * asteroid was looked for in (Issue #531), else the time now, during tonight's
      * darkness, or else the middle of the night's darkness; and its track
      * times, dusk, each hour and dawn. With no darkness or no location,
      * local midnight and no track (Issue #469)
@@ -618,7 +620,7 @@ const FOVView = {
     skyTime(location, date) {
         const nowJD = dateToJD(new Date());
         const tonight = date === TimeUtils.getTonightStringAt(location);
-        const passJD = this._passTime?.date === date ? this._passTime.jd : null;
+        const passJD = [this._passTime, this._asteroid].find(moment => moment?.date === date)?.jd ?? null;
         const night = location ? DailyVisibilityCalculations.calculateTwilightTimes(date, location) : null;
         if (!night?.duskJD) {
             const [year, month, day] = date.split('-').map(Number);
@@ -653,6 +655,7 @@ const FOVView = {
     setNight(date) {
         this.nightDate = date;
         this._passTime = null;
+        this._asteroid = null;
         this.updateTonightButton();
         const target = VisibilityTargets.currentTarget;
         if (!target) return;
@@ -677,6 +680,34 @@ const FOVView = {
     openOnPass(target, date, jd) {
         this.nightDate = date;
         this._passTime = { date, jd };
+        this._asteroid = null;
+        VisibilityTargets.setCurrentTarget(target);
+        window.location.hash = '#fov';
+    },
+
+    /**
+     * Open the Viewfinder on a target with an asteroid's track over it, from
+     * where it is in the first sub to where it is in the last (Issue #531).
+     * It stays until another target or night is shown.
+     * @param {Object} target - the target imaged
+     * @param {Object} imaged - { date (the night, YYYY-MM-DD), location,
+     *   middleJD (halfway through the target's time) }
+     * @param {Object} asteroid - from findAsteroidsInField, with its name
+     */
+    openOnAsteroid(target, { date, location, middleJD }, { name, magnitude, arcsecPerHour, elements, fromJD, toJD }) {
+        const place = getMinorPlanetTrack(elements, location);
+        const steps = Math.max(1, Math.ceil((toJD - fromJD) * 1440 / APP_CONFIG.ASTEROID_TRACK_STEP_MINUTES));
+        const track = Array.from({ length: steps + 1 }, (_, i) => {
+            const jd = fromJD + (toJD - fromJD) * i / steps;
+            return { ...place(jd), label: TimeUtils.formatLocalTime(jdToDate(jd), location) };
+        });
+        const times = `${track[0].label} – ${track.at(-1).label}`;
+        this.nightDate = date;
+        this._passTime = null;
+        this._asteroid = { targetName: target.object, date, jd: middleJD, name, track,
+            text: `${name}, magnitude ${magnitude.toFixed(1)}, ${times}, ${arcsecPerHour.toFixed(0)}″ an hour`,
+            caption: `Asteroid ${name}  ·  Magnitude ${magnitude.toFixed(1)}  ·  Night of ${TimeUtils.formatDisplayDate(date)}, ${times}` };
+        this.wideField = false;
         VisibilityTargets.setCurrentTarget(target);
         window.location.hash = '#fov';
     },
@@ -737,6 +768,7 @@ const FOVView = {
             grid.className = 'fov-target-rows';
             const rows = [['Object:', `${this.currentTarget.object} has left the frame`], ['Size:', '—']];
             if (this.currentTarget.moving) rows.push(['Position:', '—'], ['Closest:', '—']);
+            if (this._asteroid) rows.push(['Asteroid:', this._asteroid.text]);
             for (const [label, value] of rows) {
                 const labelEl = document.createElement('strong');
                 labelEl.textContent = label;
@@ -772,6 +804,7 @@ const FOVView = {
             rows.push(['Position:', `at ${when}${motion}`]);
             rows.push(['Closest:', this._closestText ?? '—']);
         }
+        if (this._asteroid) rows.push(['Asteroid:', this._asteroid.text]);
         const grid = document.createElement('div');
         grid.className = 'fov-target-rows';
         for (const [label, value] of rows) {
@@ -1202,11 +1235,20 @@ const FOVView = {
     },
 
     /**
+     * What's drawn over a frame: the asteroid the view was opened on, whether
+     * or not Annotate is ticked (Issue #531), and the objects to annotate
+     */
+    annotations(frame) {
+        const asteroid = this._asteroid && FOVAnnotation.asteroidIn(frame, this._asteroid);
+        return [...(asteroid ? [asteroid] : []), ...this.catalogAnnotations(frame)];
+    },
+
+    /**
      * The objects to annotate in a frame ({raDeg, decDeg, tanWidthArcmin,
      * tanHeightArcmin, angleDeg}), the current target marked; none with
      * Annotate unticked (Issue #465)
      */
-    annotations(frame) {
+    catalogAnnotations(frame) {
         const moving = Boolean(this.currentTarget?.moving);
         if (!this.annotate && !moving) return [];
         const objects = FOVAnnotation.annotate({ ...frame, time: this.sky }, this.currentTarget?.object ?? null);
@@ -1456,7 +1498,8 @@ const FOVView = {
     /**
      * The snapshot caption: target, frame center and rotation, equipment.
      * A planet or minor planet adds the night and time it is placed at, and
-     * the 15° field says so after the equipment (Issue #469). Parts that
+     * the 15° field says so after the equipment (Issue #469). An asteroid
+     * the view was opened on has a line (Issue #531). Parts that
      * aren't known are left out (#343).
      * @returns {string[]}
      */
@@ -1469,6 +1512,7 @@ const FOVView = {
             const time = sky?.location ? `, ${TimeUtils.formatLocalTime(jdToDate(sky.jd), sky.location)}` : '';
             lines.push(sky ? `${name}  ·  Night of ${TimeUtils.formatDisplayDate(sky.date)}${time}` : name);
         }
+        if (this._asteroid) lines.push(this._asteroid.caption);
 
         const rotation = FOVCalculations.normalizeRotation(FOVCanvas.dragBoxAngle);
         const rotationText = `Rotation ${Number(rotation.toFixed(1))}°`;

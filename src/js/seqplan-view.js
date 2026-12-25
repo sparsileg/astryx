@@ -63,6 +63,8 @@ const SeqPlanView = {
             this._resizeObserver.observe(canvasParent);
         }
 
+        SeqPlanAsteroids.init();
+
         // A plan made earlier this session comes back as it was left;
         // otherwise a plan is made from the inputs
         if (!this._restorePlan()) this.debouncedGenerate();
@@ -475,6 +477,7 @@ const SeqPlanView = {
         const totalImages = document.getElementById('seq-plan-total-images');
         if (totalImages) totalImages.textContent = '';
         if (SeqPlanTimeline.ctx) SeqPlanTimeline.clear();
+        SeqPlanAsteroids.planChanged();
     },
 
     /**
@@ -747,6 +750,7 @@ const SeqPlanView = {
     `;
 
         resultsDiv.innerHTML = html;
+        SeqPlanAsteroids.planChanged();
 
         if (!resultsDiv._listenerAttached) {
             resultsDiv._listenerAttached = true;
@@ -1167,6 +1171,7 @@ const SeqPlanView = {
      * Cleanup when view is destroyed
      */
     destroy() {
+        SeqPlanAsteroids.destroy();
         if (this._redrawTimeline) {
             document.removeEventListener('appearance-changed', this._redrawTimeline);
             this._redrawTimeline = null;

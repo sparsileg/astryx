@@ -235,6 +235,18 @@ const TUTORIAL_SEQUENCE_PLANNER = {
             highlight: true
         },
         {
+            id: 'asteroids',
+            type: 'callout',
+            title: 'Asteroids',
+            body: 'In the desktop app, <strong>Check for asteroids</strong> lists the asteroids that will be in the field while each target is imaged, with the telescope and sensor chosen in the Viewfinder. Click one to see its track there, and where to look when you blink your first and last subs.<br><br>The first check downloads the orbits from JPL, about 115 MB; after that it works offline. The web app shows a note here instead.',
+            target: '#seq-plan-asteroids',
+            position: 'top',
+            scrollTo: true,
+            width: '420px',
+            waitFor: 'next',
+            highlight: true
+        },
+        {
             id: 'workflow',
             type: 'modal',
             title: 'Typical Planning Workflow',

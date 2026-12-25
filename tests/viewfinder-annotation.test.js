@@ -304,7 +304,7 @@ test('Planets and minor planets in the frame are marked where they are at its ti
     assert.ok(saturn.track[0].frameX * saturn.track[2].frameX < 0, 'from one side to the other');
 });
 
-test('A track is a line with a bar and its times, a dot when it\'s short (Issue #465)', () => {
+test('A track is a circle at each end, a line with a tick and its times; one circle when it\'s short (Issues #465, #531)', () => {
     const { ctx, drawn } = recordingCtx();
     let lines = 0;
     ctx.lineTo = () => { lines++; };
@@ -314,18 +314,39 @@ test('A track is a line with a bar and its times, a dot when it\'s short (Issue 
             colors: { annotation: 'theme-annotation', annotationCurrent: 'theme-current', annotationHalo: 'theme-halo' } });
         const moving = (label, length) => ({ label, frameX: 0, frameY: 0, sizeArcmin: null, current: true, labeled: true,
             track: [{ frameX: -length / 2, frameY: 0, label: '18:00' }, { frameX: 0, frameY: 0, label: '23:00' }, { frameX: length / 2, frameY: 0, label: '05:00' }] });
-        // 60 px at 2 px an arcminute: the line (2 segments) and bar (1), each on its halo, and both times
+        // Every circle is drawn with its halo; two circles also cut the line out of their insides, once each a pass.
+        // 60 px at 2 px an arcminute: two circles, the line (2 segments) and tick (1), each on its halo, and both times
         FOVCanvas.drawAnnotations([moving('Mars', 30)], 2);
-        assert.strictEqual(drawn.arcs, 0);
+        assert.strictEqual(drawn.arcs, 8);
         assert.strictEqual(lines, 6);
         assert.deepStrictEqual(drawn.labels.map(l => l.text).sort(), ['05:00', '18:00', 'Mars']);
-        // 2 px: a dot on its halo, no times
+        // 20 px: two circles and the tick, no times
         lines = 0;
+        drawn.arcs = 0;
+        drawn.labels.length = 0;
+        FOVCanvas.drawAnnotations([moving('Jupiter', 10)], 2);
+        assert.strictEqual(drawn.arcs, 8);
+        assert.strictEqual(lines, 6);
+        assert.deepStrictEqual(drawn.labels.map(l => l.text), ['Jupiter']);
+        // 2 px: one circle on its halo, no times
+        lines = 0;
+        drawn.arcs = 0;
         drawn.labels.length = 0;
         FOVCanvas.drawAnnotations([moving('Saturn', 1)], 2);
         assert.strictEqual(drawn.arcs, 2);
         assert.strictEqual(lines, 0);
         assert.deepStrictEqual(drawn.labels.map(l => l.text), ['Saturn']);
+        // No darkness that night, so no track: one circle
+        drawn.arcs = 0;
+        FOVCanvas.drawAnnotations([{ ...moving('Venus', 1), track: [] }], 2);
+        assert.strictEqual(drawn.arcs, 2);
+        // An asteroid (Issue #531): both circles, both times, its name and no tick, even 2 px apart
+        drawn.arcs = 0;
+        drawn.labels.length = 0;
+        FOVCanvas.drawAnnotations([{ ...moving('2026 AB12', 1), current: false, endsMarked: true }], 2);
+        assert.strictEqual(drawn.arcs, 8);
+        assert.strictEqual(lines, 4);
+        assert.deepStrictEqual(drawn.labels.map(l => l.text).sort(), ['05:00', '18:00', '2026 AB12']);
     } finally {
         Object.assign(FOVCanvas, saved);
     }

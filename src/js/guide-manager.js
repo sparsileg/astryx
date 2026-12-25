@@ -64,6 +64,7 @@ const GuideManager = {
         'filter-results-too-many-template': 'target-selection/filter-the-database',
         'manage-project-template': 'imaging-log/creating-a-project',
         'manage-session-template': 'imaging-log/adding-a-session',
+        'session-asteroids-template': 'imaging-log/asteroids-in-a-session',
         'create-program-from-filter-template': 'imaging-log/creating-a-program',
         'import-program-template': 'imaging-log/creating-a-program',
     },

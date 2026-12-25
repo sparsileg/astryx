@@ -148,6 +148,7 @@ web. The most important differences are below. In the web version, **?** →
 | Keeps your data in a database on your computer, which clearing the browser doesn't touch. | Keeps your data in the browser, which can clear it (see above). Astryx asks the browser to keep it; Safari ignores the request unless the site is added to the Dock or Home Screen. |
 | Saves backups to a folder you choose, and deletes old automatic backups beyond the number you keep. | Saves backups to the browser's downloads folder, and keeps them all. |
 | Charts minor planets in the To Do List and finds their close passes, with orbits it fetches from the Minor Planet Center. | Lists minor planets by name only: a browser can't fetch their orbits. |
+| Lists the asteroids in the field of a planned or logged session, with about 700,000 orbits from JPL. | Shows a note in its place: the orbits are too large a file to keep in a browser. |
 | Has a [command line](appendix-command-line.md) for scripts. | No command line. |
 | Asks where to save a Viewfinder snapshot. | Saves it to the downloads folder. |
 | Remembers its window's size and position. | Runs in the browser's window. |
@@ -161,7 +162,8 @@ field. A few things need a connection when you use them: the weather
 forecast in Daily Visibility, the sky images in the Viewfinder, the
 cloud and light-pollution websites that Utilities opens, the Wikipedia
 links in a target's details, the minor planets' orbits (desktop app only,
-from the Minor Planet Center), and updates to the target database. These
+from the Minor Planet Center), the asteroids' orbits (desktop app only, from
+JPL), and updates to the target database. These
 send only your location's coordinates, or the target's position, name or
 designation. Sky images you've
 already viewed are kept for about two weeks, so they still work offline.

@@ -34,6 +34,9 @@ pixels and noise land in different places on each sub and stack out.
 **DSS.** The Digitized Sky Survey, the photographic survey of the whole
 sky that the Viewfinder's sky images come from.
 
+**Epoch.** The date an orbit describes exactly. The further a night is from
+it, the further off a planet or asteroid's worked-out position can be.
+
 **Field of view.** How much sky your camera records through your
 telescope, in degrees.
 

@@ -29,7 +29,7 @@ from nautical dusk to nautical dawn (the Sun 12° below), or from sunset to
 sunrise when even that never comes. The plan's summary then says which, such as "No astronomical darkness: using nautical dusk to dawn". Where the Sun doesn't set at
 all, there's no night, and the planner says so in place of a plan.
 
-From top to bottom, the view has four cards:
+From top to bottom, the view has five cards:
 
 - **Session Settings**: the night, the place, and how long your rig takes
   for autofocus, meridian flips, guide calibration, and dithering. Click
@@ -40,6 +40,8 @@ From top to bottom, the view has four cards:
   interruption.
 - **Imaging Plan**: when to start and stop each target, and how many
   exposures you'll get.
+- **Asteroids**: the asteroids that will cross each target's field (desktop
+  app only).
 
 ::: {.shot id="sequence-planner-overview"}
 The Sequence Planner with three pinned targets: Session Settings, Target
@@ -212,6 +214,88 @@ Click a target's name in the Target Sequence to see its turn event by
 event: each **Calibration**, **Autofocus**, **Imaging**, and **Meridian
 Flip**, with its start, end, and length. Click **Download PDF** to save the
 list for the night.
+
+## Asteroids
+
+A point of light that moves from one sub to the next is usually an
+asteroid. The **Asteroids** card lists the ones that will be in the field
+while each target is imaged, so you can look for them, or tell what you
+found. It's in the desktop app only; the web app shows a note.
+
+1. Choose your telescope and sensor in the [Viewfinder](viewfinder.md). The
+   card names the ones it uses.
+2. Click **Check for asteroids**. The first time, it asks to download the
+   orbits (see The Orbits below): click **Download orbits**.
+3. Read each target's list, brightest first. A plan near the ecliptic, the
+   path the planets follow, often has several; far from it there are
+   usually none.
+
+| Column | What it says |
+|:---------------|:--------------------------------------------|
+| Asteroid | Its number and name, or its designation if it has none. A ⚠ marks one so close to the Earth that its position is approximate. |
+| Magnitude | How bright it is that night. |
+| Speed | How fast it moves against the stars, in arcseconds an hour. |
+| From center | The closest it comes to the center of the field, in arcminutes. |
+| In the field | "All the time", or the times it enters and leaves. |
+
+The field is a circle that reaches the corners of the frame, so it holds
+however the camera is turned. An asteroid near its edge may be just outside
+the frame. Click an asteroid's name to open the Viewfinder with its track
+over the frame (see [An Asteroid's
+Track](viewfinder.md#an-asteroids-track)).
+
+The list stays until you change the plan, the telescope or the sensor. To
+check a night you've already imaged, use the
+[Imaging Log](imaging-log.md#asteroids-in-a-session).
+
+### Finding One in Your Subs
+
+Most asteroids move very roughly 20″ to 40″ an hour, so in a long stack
+each is in a different place in every sub, and pixel rejection usually
+removes it. Look in the subs instead, by blinking them:
+
+1. Register the subs, so the stars stay still. Use subs from one filter.
+2. Take two about an hour apart, or the first and the last, and give both
+   the same stretch.
+3. Switch back and forth between them at the two places the Viewfinder
+   marks. The stars stay; the asteroid jumps.
+
+If it's too faint for one sub, stack the first few subs and the last few,
+and blink the two short stacks. The high rejection map of the full stack,
+if your software saves one, can show the whole trail.
+
+### The Magnitude Limit
+
+The list goes down to the faintest asteroid a single sub is likely to show.
+With **Magnitude limit** empty, **Auto**, Astryx works that out for each
+target from the telescope's aperture and focal length, the sensor's pixels, the exposure
+length, the location's Bortle scale, and the Moon's light on the target's
+part of the sky that night. It's an estimate: seeing, haze, and a narrowband filter all
+make the real limit brighter.
+
+To use your own, find the faintest star you can make out in one of your
+subs, look up its magnitude in a star catalog, and type that number. It
+applies to every target. Clear the box to go back to Auto. The downloaded
+orbits hold nearly every known asteroid that gets brighter than about
+magnitude 19.5; past that, a list misses more and more of them.
+
+### The Orbits
+
+The check needs the orbits of about 700,000 asteroids. They come from JPL,
+NASA's Jet Propulsion Laboratory, as one download of about 115 MB that takes
+a few minutes. After that the check works offline.
+
+Under the list are the orbits' **epoch**, the date they describe exactly,
+and the day you downloaded them. The planets keep pulling on every asteroid,
+so the further a night is from the epoch, the further off the positions
+drift. More than 6 months from it, a warning says that positions may be
+tens of arcseconds off, or more.
+
+JPL moves its orbits to a new epoch about twice a year. When you check,
+Astryx asks JPL whether that has happened, and if so says "Newer asteroid
+orbits are available", with an **Update** button. Until you click it, the
+saved orbits are used. An update replaces them, so check an old night before
+you update, not after.
 
 ## How the Plan Is Built
 

@@ -150,11 +150,12 @@ them where they are at one time on the night shown (see Following One
 Through the Nights below): on tonight, now
 during its darkness, or the middle of the coming night in daytime; on any
 other night, the middle of its darkness. Each is marked by its track
-through the night, a line from where it is at dusk to where it is at
-dawn, with a bar across it where it is at the time shown. When the line
-is long enough, the dusk and dawn times are at its ends. A planet that
-moves only a few pixels in a night, as most do in a narrow field, is a
-dot. Each is named like any other object: Saturn, or Pluto (MP 134340).
+through the night: a circle where it is at dusk, another where it is at
+dawn, and a line joining them, with a tick across it where it is at the
+time shown. When the track is long enough, the dusk and dawn times are
+beside the circles. A planet that moves too little in a night for the two
+circles to stand apart has one circle, where it is at the time shown. Each
+is named like any other object: Saturn, or Pluto (MP 134340).
 Every planet and minor planet in the view is drawn as the current target
 is, in its brighter color, and always circled and named, whatever the
 **Circle** and **Name** choices. A minor planet is marked once its orbit
@@ -181,6 +182,24 @@ every orbit to a new epoch every 200 days, and the warning names the next
 date while it's still to come; Astryx fetches the new orbit after it. The
 warning flashes three times as it appears, then stays. Point at it to read
 all of a long one. A close approach is worth checking against JPL Horizons.
+
+### An Asteroid's Track
+
+Clicking an asteroid's name in the Sequence Planner's **Asteroids** card, or
+in an imaging session's **Asteroids** list, opens the Viewfinder on the
+target with that asteroid's track over it (desktop app only). It looks like a
+planet's track, but its ends are the asteroid's first and last places while
+the target is imaged, not dusk and dawn, and it has no tick. A circle marks
+where it is at each end of the target's time, with the time beside it, and a
+line joins the two when they're far enough apart. Those are the two places
+to compare when you blink your first and last subs. An asteroid that is in
+the field for only part of the time is marked where it enters or leaves.
+
+It's drawn whether or not **Annotate** is ticked, and the Current Target card
+has an **Asteroid:** line with its name, magnitude, times and speed. When
+only the line shows and no track, the asteroid is outside the frame as it's
+turned and centered: rotate the frame or switch to **Wider** to find it. The
+track stays until you choose another target or another night.
 
 ### Following One Through the Nights
 
@@ -323,7 +342,8 @@ too.
 A caption at the bottom left records how to frame it again: the target's
 designation and common name, the frame's center (as in the **Center** box)
 and rotation, and the telescope and camera. For a planet or minor planet it
-gives the night and the time it's placed at, and it says "15° field" when
+gives the night and the time it's placed at, for an asteroid's track the
+asteroid, its magnitude, the night and the times, and it says "15° field" when
 that's on. It's part of the image, so it's kept when you save it.
 
 ## Tips

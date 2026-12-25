@@ -1,5 +1,6 @@
 // src-tauri/src/commands/mod.rs
 
+pub mod asteroids;
 pub mod backup;
 pub mod cli;
 pub mod database;

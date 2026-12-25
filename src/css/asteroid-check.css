@@ -1,0 +1,37 @@
+/* The asteroid check: the Sequence Planner's Asteroids card and a session's
+   Asteroids dialog (Issue #531) */
+.asteroid-check-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 0.75rem 1.25rem;
+    margin: 0.75rem 0;
+}
+
+.asteroid-check-controls label {
+    display: block;
+    margin-bottom: 0.25rem;
+}
+
+.asteroid-check-target {
+    margin: 1rem 0 0.4rem;
+}
+
+.asteroid-check-target span {
+    margin-left: 0.5rem;
+    font-weight: normal;
+    color: var(--text-secondary);
+}
+
+.asteroid-check-table td {
+    padding: 0.4rem 0.75rem;
+}
+
+.asteroid-check-orbits {
+    margin-top: 1rem;
+    color: var(--text-secondary);
+}
+
+.asteroid-check-message:empty {
+    display: none;
+}

@@ -189,6 +189,26 @@ const FOVAnnotation = {
             || a.label.localeCompare(b.label));
     },
 
+    /**
+     * An asteroid's track over the frame (Issue #531), its ends marked and
+     * always named; null when none of it is in the frame
+     * @param {Object} frame
+     * @param {{name: string, track: Object[]}} asteroid - track: [{ ra, dec,
+     *   label }] in time order
+     */
+    asteroidIn(frame, { name, track }) {
+        const placed = track.map(point => ({ ...point, ...this.offsetInFrame(frame, point.ra, point.dec) }));
+        // The name goes by the middle, or the point in the frame nearest it
+        const middle = (placed.length - 1) / 2;
+        const [anchor] = placed.map((point, i) => ({ point, off: Math.abs(i - middle) }))
+            .filter(({ point }) => this.placeInFrame(frame, point.ra, point.dec) !== null)
+            .sort((a, b) => a.off - b.off);
+        if (!anchor) return null;
+        const { frameX, frameY } = anchor.point;
+        return { label: name, sizeArcmin: null, minArcmin: null, axis: null, frameX, frameY, track: placed,
+            endsMarked: true, labeled: true, current: false };
+    },
+
     /*
      * How many to circle and how many to name is a step, 0 to
      * FOV_ANNOTATION_STEPS: step 0 is one object (the current target),

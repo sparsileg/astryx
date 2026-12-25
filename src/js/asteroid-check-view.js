@@ -1,0 +1,271 @@
+/**
+ * asteroid-check-view.js
+ * The asteroid check (Issue #531) as the Sequence Planner's Asteroids card
+ * (seqplan-asteroids-view.js) and an imaging session's dialog
+ * (session-asteroids-view.js) share it: the search of each target's time,
+ * the magnitude limit box, the report, whose names open the Viewfinder on
+ * the asteroid, and the download of the orbits. The field is a circle over
+ * the frame's corners, so its rotation doesn't matter. Desktop only.
+ *
+ * Each of the two is a copy of AsteroidCheck with its own `prefix`, the
+ * start of its elements' IDs (-limit, -btn, -status, -report), and
+ * _request(), what to check.
+ */
+
+const AsteroidCheck = {
+    // The last check: { key, equipment, location, date, targets: [{ target,
+    // limit, found }], epochJD, epochFar, downloadedAt, newerEpoch, problem }
+    report: null,
+    // The magnitude limit typed, for every target; null for the one worked out
+    typedLimit: null,
+    _needsOrbits: false,    // a check found no orbits saved
+    _checking: false,
+
+    _element(name) {
+        return document.getElementById(`${this.prefix}-${name}`);
+    },
+
+    /** Wire the limit, the button and the report */
+    _wire() {
+        const { MIN, MAX } = APP_CONFIG.ASTEROID_LIMIT_RANGE;
+        const input = this._element('limit');
+        input.min = MIN;
+        input.max = MAX;
+        input.value = this.typedLimit ?? '';
+        input.addEventListener('change', () => {
+            const typed = parseFloat(input.value);
+            this.typedLimit = Number.isFinite(typed) ? Math.min(MAX, Math.max(MIN, typed)) : null;
+            input.value = this.typedLimit ?? '';
+            if (this.report) this.check();
+        });
+        this._element('btn').addEventListener('click', () => this.check());
+        this._element('report').addEventListener('click', (e) => {
+            const action = e.target.closest('[data-action]');
+            if (action?.dataset.action === 'download-asteroids') this.download();
+            if (action?.dataset.action === 'show-asteroid') {
+                e.preventDefault();
+                this._show(Number(action.dataset.target), Number(action.dataset.asteroid));
+            }
+        });
+        this._followDownload();
+    },
+
+    /** A download the other check started: its progress shows here too */
+    async _followDownload() {
+        if (!AsteroidOrbits.downloading()) return;
+        try {
+            await AsteroidOrbits.download(() => this._renderStatus());
+            this._needsOrbits = false;
+        } catch (e) {
+            console.warn('AsteroidCheck: the download failed, as its own check reports:', e);
+        }
+        this.render();
+    },
+
+    /**
+     * A telescope and sensor by name: { telescopeName, sensorName,
+     * telescope, sensor }, or null when either isn't in Equipment
+     */
+    _equipmentNamed(telescopeName, sensorName) {
+        const telescope = DataManager.getImagingTelescopes()[telescopeName];
+        const sensor = DataManager.getImagingSensors()[sensorName];
+        return telescope && sensor ? { telescopeName, sensorName, telescope, sensor } : null;
+    },
+
+    _equipmentText({ telescopeName, sensorName }) {
+        return `${telescopeName} with ${sensorName}`;
+    },
+
+    /** What a check depends on, to tell when the last one is out of date */
+    _key() {
+        const request = this._request();
+        return request && JSON.stringify([
+            request.location, request.equipment,
+            request.targets.map(t => [t.name, t.imagingStartJD, t.imagingEndJD, t.exposureTime]),
+        ]);
+    },
+
+    /** Search each target's time for asteroids in the field */
+    async check() {
+        const request = this._request();
+        if (this._checking || !request) return;
+        const { equipment, location, date, targets: turns } = request;
+        this._checking = true;
+        this._needsOrbits = false;
+        this.report = null;
+        this.render();
+        const key = this._key();
+        try {
+            await this._repaint();
+            const loaded = await AsteroidOrbits.load();
+            if (!loaded) {
+                this._needsOrbits = true;
+                return;
+            }
+            const { orbits, table } = loaded;
+            const targets = [];
+            for (const target of turns) {
+                await this._repaint();
+                targets.push(this._checkTarget(target, orbits, table, equipment, location));
+            }
+            // What was asked may have changed during the search
+            if (key !== this._key()) return;
+            const nightJD = turns[0].imagingStartJD;
+            const report = {
+                key, equipment, location, date, targets,
+                epochJD: orbits.epochJD,
+                epochFar: Math.abs(nightJD - orbits.epochJD) / APP_CONFIG.DAYS_PER_MONTH > APP_CONFIG.MINOR_PLANET_EPOCH_WARN_MONTHS,
+                downloadedAt: orbits.downloadedAt,
+                newerEpoch: AsteroidOrbits.newerEpoch(orbits),
+                problem: null,
+            };
+            this.report = report;
+            AsteroidOrbits.checkForNewer().then(problem => {
+                report.problem = problem;
+                report.newerEpoch = AsteroidOrbits.newerEpoch(orbits);
+                this.render();
+            });
+        } catch (e) {
+            console.error('AsteroidCheck: the check failed:', e);
+            UIManager.showToast(`The asteroid check failed: ${e.message ?? e}`, 'error', APP_CONFIG.TOAST_LONG_DURATION_MS);
+        } finally {
+            this._checking = false;
+            this.render();
+        }
+    },
+
+    /**
+     * One target's asteroids
+     * @param {Object} target - { name, ra, dec, imagingStartJD,
+     *   imagingEndJD, exposureTime, body }: ra a moving target's track, body
+     *   its catalogue record, null for a fixed one
+     * @returns {Object} { target, limit (magnitude), found }
+     */
+    _checkTarget(target, orbits, table, { telescope, sensor }, location) {
+        const { imagingStartJD: startJD, imagingEndJD: endJD } = target;
+        // A planet's or minor planet's field is where it is halfway through
+        const { ra, dec } = positionAt(target.ra, target.dec, (startJD + endJD) / 2);
+        const limit = this.typedLimit ?? getMagnitudeLimit({
+            apertureMm: telescope.aperture,
+            arcsecPerPixel: FOVCalculations.plateScale(telescope, sensor),
+            exposureS: target.exposureTime,
+            skyMag: getDarkestSkyMag(ra, dec, startJD, endJD, location),
+        }) - APP_CONFIG.ASTEROID_LIMIT_EYE_MARGIN_MAG;
+        const radiusDeg = FOVCalculations.getCornerRadiusDegrees(telescope, sensor);
+        const own = target.body && MinorPlanetOrbits.needsOrbit(target.body)
+            ? MinorPlanetOrbits.designation(target.body) : null;
+        const found = findAsteroidsInField(orbits, table, { ra, dec, radiusDeg }, startJD, endJD, location, limit)
+            .map(asteroid => ({ ...asteroid, name: orbits.name(asteroid.index) }))
+            // Not the minor planet being imaged
+            .filter(({ name }) => own === null || name.split(' ')[0] !== own);
+        return { target, limit, found };
+    },
+
+    /** Let the page show where the work has got to */
+    _repaint() {
+        return new Promise(resolve => setTimeout(resolve, APP_CONFIG.CLOSE_PASS_YIELD_MS));
+    },
+
+    /** Download the orbits, then check if the check is still on the screen */
+    async download() {
+        if (AsteroidOrbits.downloading()) return;
+        try {
+            const done = AsteroidOrbits.download(() => this._renderStatus());
+            this.render();
+            await done;
+            this._needsOrbits = false;
+            UIManager.showToast('Asteroid orbits downloaded', 'success');
+            if (this._element('report')) await this.check();
+        } catch (e) {
+            console.error('AsteroidCheck: the download failed:', e);
+            UIManager.showToast(`The asteroid orbits couldn't be downloaded from JPL: ${e.message ?? e}`, 'error', APP_CONFIG.TOAST_LONG_DURATION_MS);
+        } finally {
+            this.render();
+        }
+    },
+
+    /**
+     * Open the Viewfinder on the target with the asteroid's track over it,
+     * with the telescope and sensor of the check
+     */
+    async _show(targetIndex, asteroidIndex) {
+        const { equipment, location, date, targets } = this.report;
+        const { target, found } = targets[targetIndex];
+        const { telescopeName, sensorName } = equipment;
+        if (telescopeName !== SettingsManager.getSelectedTelescope() || sensorName !== SettingsManager.getSelectedSensor()) {
+            await SettingsManager.setSelectedTelescope(telescopeName);
+            await SettingsManager.setSelectedSensor(sensorName);
+            UIManager.showToast(`The Viewfinder is set to ${this._equipmentText(equipment)}`, 'info');
+        }
+        FOVView.openOnAsteroid(DataManager.getTarget(target.name) ?? { object: target.name, ra: target.ra, dec: target.dec },
+            { date, location, middleJD: (target.imagingStartJD + target.imagingEndJD) / 2 }, found[asteroidIndex]);
+    },
+
+    render() {
+        const container = this._element('report');
+        if (!container || !window.__TAURI__) return;
+        const button = this._element('btn');
+        button.disabled = this._checking || AsteroidOrbits.downloading() || !this._request();
+        button.textContent = this._checking ? 'Checking…' : 'Check for asteroids';
+        container.innerHTML = this.report ? this._reportHtml(this.report) : this._needsOrbits ? this._downloadHtml() : '';
+        this._renderStatus();
+    },
+
+    _renderStatus() {
+        const status = this._element('status');
+        if (!status) return;
+        status.textContent = AsteroidOrbits.downloading()
+            ? `Downloading asteroid orbits from JPL: ${AsteroidOrbits.receivedMB()} of about ${APP_CONFIG.ASTEROID_DOWNLOAD_MB} MB. You can go on working.`
+            : '';
+    },
+
+    _downloadHtml() {
+        if (AsteroidOrbits.downloading()) return '';
+        return `
+            <p>The check needs the orbits of about 700,000 asteroids, from JPL: a download of about
+                ${APP_CONFIG.ASTEROID_DOWNLOAD_MB} MB that takes a few minutes. After that it works offline.</p>
+            <button type="button" class="btn btn-primary" data-action="download-asteroids">Download orbits</button>`;
+    },
+
+    _reportHtml(report) {
+        const escape = HtmlUtils.escapeHtml;
+        const localTime = jd => TimeUtils.formatLocalTime(jdToDate(jd), report.location);
+        const targets = report.targets.map(({ target, limit, found }, targetIndex) => {
+            const { imagingStartJD: startJD, imagingEndJD: endJD } = target;
+            const heading = `<h4 class="asteroid-check-target">${escape(target.name)}
+                <span>${localTime(startJD)} – ${localTime(endJD)}, ${target.exposureTime}s subs, to magnitude ${limit.toFixed(1)}</span></h4>`;
+            if (found.length === 0) return `${heading}<p>No asteroids in the field.</p>`;
+            const rows = found.map((asteroid, i) => `
+                <tr>
+                    <td><a href="#" class="block-link" data-action="show-asteroid" data-target="${targetIndex}" data-asteroid="${i}"
+                        title="Show it in the Viewfinder">${escape(asteroid.name)}</a>${asteroid.approximate
+        ? ' <span class="seq-plan-constraint-warning" title="Close to the Earth: its position is approximate">⚠︎</span>' : ''}</td>
+                    <td>${asteroid.magnitude.toFixed(1)}</td>
+                    <td>${asteroid.arcsecPerHour.toFixed(0)}″ an hour</td>
+                    <td>${(asteroid.closestDeg * 60).toFixed(0)}′</td>
+                    <td>${asteroid.fromJD === startJD && asteroid.toJD === endJD
+        ? 'All the time' : `${localTime(asteroid.fromJD)} – ${localTime(asteroid.toJD)}`}</td>
+                </tr>`).join('');
+            return `${heading}
+            <table class="session-table asteroid-check-table">
+                <thead><tr><th>Asteroid</th><th>Magnitude</th><th>Speed</th><th>From center</th><th>In the field</th></tr></thead>
+                <tbody>${rows}</tbody>
+            </table>`;
+        }).join('');
+        return targets + this._orbitsHtml(report);
+    },
+
+    /** The orbits' epoch and age, with what's wrong with them and Update */
+    _orbitsHtml({ epochJD, epochFar, downloadedAt, newerEpoch, problem }) {
+        const day = jd => TimeUtils.formatDisplayDate(jdToDate(jd).toISOString().slice(0, 10));
+        const lines = [`Orbits from JPL, epoch ${day(epochJD)}, downloaded ${day(dateToJD(new Date(downloadedAt)))}.`];
+        if (epochFar) {
+            lines.push(`⚠ This night is more than ${APP_CONFIG.MINOR_PLANET_EPOCH_WARN_MONTHS} months from the epoch, so positions may be tens of arcseconds off, or more.`);
+        }
+        if (problem) lines.push('JPL couldn\'t be asked whether newer orbits are out.');
+        const update = newerEpoch && !AsteroidOrbits.downloading()
+            ? `<p>Newer asteroid orbits are available (epoch ${day(newerEpoch)}).
+                <button type="button" class="btn btn-secondary btn-sm" data-action="download-asteroids">Update</button></p>` : '';
+        return `<div class="asteroid-check-orbits">${lines.map(line => `<p>${HtmlUtils.escapeHtml(line)}</p>`).join('')}${update}</div>`;
+    },
+};

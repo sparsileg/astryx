@@ -233,7 +233,7 @@ const TUTORIAL_IMAGING_PROJECTS = {
             id: 'edit-delete',
             type: 'callout',
             title: 'Editing and Deleting',
-            body: 'Each project card has <strong>Edit Project</strong> and <strong>Delete Project</strong> buttons. Edit opens the project form pre-filled with current data. Delete permanently removes the project and all its sessions — a confirmation is required.<br><br>Individual sessions can be edited by clicking their row in the expanded sessions table, or deleted with the Delete button in the Actions column.',
+            body: 'Each project card has <strong>Edit Project</strong> and <strong>Delete Project</strong> buttons. Edit opens the project form pre-filled with current data. Delete permanently removes the project and all its sessions — a confirmation is required.<br><br>Individual sessions can be edited by clicking their row in the expanded sessions table, or deleted with the <strong>Delete</strong> button in the Actions column. <strong>Asteroids</strong>, beside it, lists the asteroids that were in the field that night (desktop app only).',
             target: '.project-card-actions',
             position: 'left',
             width: '420px',

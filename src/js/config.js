@@ -149,6 +149,30 @@ const APP_CONFIG = {
     // The MPC moves every orbit to a new epoch on a fixed grid, this many
     // days apart (2026-06-09, 2026-12-26, ...). Issue #473
     MPC_EPOCH_INTERVAL_DAYS: 200,
+    // The asteroid check (Issue #531). Orbits of asteroids
+    // to this absolute magnitude are downloaded: 99.6% of those brighter than
+    // magnitude 19.5 in the sky, against a third more to download for the rest
+    ASTEROID_MAX_H: 17.5,
+    ASTEROID_DOWNLOAD_MB: 115,                          // about, for the download's text
+    // JPL is asked whether newer orbits are out this long after the last time
+    ASTEROID_EPOCH_CHECK_MS: 21 * 24 * 60 * 60 * 1000,
+    ASTEROID_EPOCH_KEY: 'asteroidEpoch',                // localStorage key: JPL's epoch, and when it was asked
+    ASTEROID_TRACK_STEP_MINUTES: 5,
+    ASTEROID_SKY_SAMPLES: 12,                           // the Moon's light is looked at this often in a target's time
+    // The search's rough first look: room for light-time and the Earth's
+    // approximate place, and how much farther than its speed takes it an
+    // asteroid is allowed to get
+    ASTEROID_SEARCH_MARGIN_DEG: 0.03,
+    ASTEROID_SEARCH_PATH_MARGIN: 1.2,
+    // The magnitude limit offered is this much brighter than the one worked
+    // out, for finding an asteroid by eye
+    ASTEROID_LIMIT_EYE_MARGIN_MAG: 0.5,
+    ASTEROID_LIMIT_RANGE: { MIN: 5, MAX: 22 },          // what can be typed
+    // What the magnitude limit takes a camera and sky to be: electrons per
+    // second per cm² from a magnitude 0 star, for a one-shot color camera;
+    // read noise; a star's width; and how far above the noise a star shows
+    ASTEROID_LIMIT_MODEL: { ZERO_MAG_ELECTRONS: 6.4e5, READ_NOISE_ELECTRONS: 1.5, STAR_FWHM_ARCSEC: 3, SNR: 6 },
+    BORTLE_SKY_MAG: [21.9, 21.7, 21.4, 20.8, 19.8, 18.9, 18.3, 17.8, 17.0],  // mag/arcsec², classes 1 to 9
     // Close passes (Issue #473): the Utilities card's choices, its first
     // ones, and the search's steps (close-pass-calculations.js)
     CLOSE_PASS_SEPARATIONS_ARCMIN: [1, 5, 15, 60, 120],
@@ -165,7 +189,8 @@ const APP_CONFIG = {
     CLOSE_PASS_VISIBILITY_STEP_MIN: 15,     // the night's sampling for a moment both are visible
     CLOSE_PASS_GAP_NIGHTS: 2,               // nights a pass can miss (not visible) and stay one pass
     CLOSE_PASS_YIELD_MS: 50,                // the search lets the page redraw this often
-    // The night sky without the Moon, for every location and view (Issue #528)
+    // The night sky without the Moon, for every location and view (Issue #528);
+    // only the asteroid check's magnitude limit goes by BORTLE_SKY_MAG
     DARK_SKY_MAG: 21.5,             // mag/arcsec²
     // Moonlight in the night sky: Krisciunas & Schaefer (1991, PASP 103,
     // 1033), V band. RAYLEIGH, MIE and MIE_NEAR are its scattering terms
@@ -284,14 +309,14 @@ const APP_CONFIG = {
     FOV_ANNOTATION_LINE_PX: 1.5,
     FOV_ANNOTATION_HALO_PX: 3,
     // A planet's or minor planet's track in Annotate (Issue #465): a point
-    // every TRACK_STEP_HOURS from dusk to dawn, a line TRACK_LINE_PX wide
-    // with a bar TRACK_BAR_PX long where it is at the time shown; a dot
-    // when shorter than TRACK_MIN_PX, the times at its ends from
-    // TRACK_TIMES_MIN_PX long; in canvas pixels
+    // every TRACK_STEP_HOURS from dusk to dawn, a circle TRACK_MARK_RADIUS_PX
+    // in radius round each end, a tick TRACK_TICK_PX long where it is at the
+    // time shown, and the times at its ends from TRACK_TIMES_MIN_PX long; in
+    // canvas pixels. An asteroid's track (Issue #531) is drawn the same, with
+    // its times however short it is and no tick
     FOV_TRACK_STEP_HOURS: 1,
-    FOV_TRACK_LINE_PX: 3,
-    FOV_TRACK_BAR_PX: 10,
-    FOV_TRACK_MIN_PX: 6,
+    FOV_TRACK_MARK_RADIUS_PX: 7,
+    FOV_TRACK_TICK_PX: 10,
     FOV_TRACK_TIMES_MIN_PX: 40,
 
     // Number of the top-ranked targets used to generate combinations

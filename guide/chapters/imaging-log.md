@@ -119,7 +119,8 @@ length from the project's most recent session, so a second night on the
 same target takes only a few changes.
 
 To change a session later, click its row in the project's table. To
-delete it, click **Delete** in its row.
+delete it, click **Delete** in its row. **Asteroids**, beside it, is
+described below.
 
 ::: note
 A session needs a **Date**, a **Location**, a **Telescope**, a **Sensor**, a
@@ -148,6 +149,28 @@ Started](getting-started.md)). The condition lists start at **Unknown**:
 | Smoke | None, Light, Moderate |
 | Seeing | Poor, Below Average, Average, Good, Excellent |
 | Transparency | Poor, Below Average, Average, Good, Excellent |
+
+### Asteroids in a Session
+
+Click **Asteroids** in a session's row to list the asteroids that were in
+the field that night. It's the Sequence Planner's check (see
+[Asteroids](sequence-planner.md#asteroids)) with the session's own
+telescope, sensor, location, date, and sub length, and it's in the desktop
+app only.
+
+1. With several targets in the project, choose the **Target**.
+2. Set **First sub started** and **Last sub ended**, as 24-hour times. The
+   log doesn't keep these, so they start as a guess: dusk, and the time the
+   Original Exposures take from then. The closer they are to the truth, the better the
+   positions.
+3. Click **Check for asteroids**. The list, the **Magnitude limit**, and the
+   orbits work as they do in the Sequence Planner.
+
+Click an asteroid's name to see its track in the Viewfinder, which switches to
+the session's telescope and sensor. The times aren't saved with the session.
+
+For an HDR set logged as several sessions, check the one with the longest
+subs: it shows the faintest asteroids.
 
 ### The Moon
 

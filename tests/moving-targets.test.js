@@ -212,6 +212,7 @@ test('Reset & Optimize keeps a minor planet whose orbit is still being fetched, 
         context.document = { getElementById: element };
         context.requestAnimationFrame = fn => fn();
         context.SeqPlanTimeline = { render: () => {}, clear: () => {} };
+        context.SeqPlanAsteroids = { planChanged: () => {} };
         const planning = (target, body) => ({ targetId: target.object, name: target.object, ra: target.ra, dec: target.dec,
             body, common: '', exposureTime: 300, allocatedPercent: 33 });
         let regenerated = 0;
