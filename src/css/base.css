@@ -1181,6 +1181,14 @@ select.altitude-override-active,
     margin-bottom: 1rem;
 }
 
+.new-version-error {
+    color: var(--error-color);
+}
+
+#new-version-download-btn[hidden] {
+    display: none;
+}
+
 .about-content .disclaimer {
     transition: font-size 0.3s ease, opacity 0.3s ease;
 }

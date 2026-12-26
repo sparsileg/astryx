@@ -248,6 +248,10 @@
           <span class="menu-icon">🌐</span>
           Web Preview…
         </div>
+        <div class="menu-item menu-group-start" data-action="new-version" id="new-version-item" hidden>
+          <span class="menu-icon">🆕</span>
+          Check for a New Version…
+        </div>
         <div class="menu-item" data-action="about" id="about-item">
           <span class="menu-icon">ℹ️</span>
           About Astryx
@@ -1127,6 +1131,19 @@
       </template>
 
       <!-- About Modal Template -->
+      <!-- ? → Check for a New Version…, desktop only (Issue #535) -->
+      <template id="new-version-template">
+        <div class="about-content">
+          <p id="new-version-status" role="status">Asking GitHub…</p>
+          <p id="new-version-note" hidden>
+            Astryx doesn't install it for you. The downloads page opens in your
+            browser: download the new version there and install it over this one.
+          </p>
+          <p id="new-version-error" class="new-version-error" role="alert"></p>
+          <button id="new-version-download-btn" class="btn-primary" data-action="download" hidden>Open downloads page</button>
+        </div>
+      </template>
+
       <template id="about-template">
         <div class="about-content">
           <h4>Version</h4>

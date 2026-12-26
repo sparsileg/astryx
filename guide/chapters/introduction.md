@@ -153,6 +153,7 @@ web. The most important differences are below. In the web version, **?** →
 | Has a [command line](appendix-command-line.md) for scripts. | No command line. |
 | Asks where to save a Viewfinder snapshot. | Saves it to the downloads folder. |
 | Remembers its window's size and position. | Runs in the browser's window. |
+| Checks for a newer version when you ask ([New Versions](#new-versions)). | Is always the latest version. |
 
 To move to the desktop app, make a backup in the web version (**⚙** →
 **Backup**), install the desktop app from the **Downloads** page at
@@ -164,12 +165,26 @@ forecast in Daily Visibility, the sky images in the Viewfinder, the
 cloud and light-pollution websites that Utilities opens, the Wikipedia
 links in a target's details, the minor planets' orbits (desktop app only,
 from the Minor Planet Center), the asteroids' orbits (desktop app only, from
-JPL), and updates to the target database. These
+JPL), updates to the target database, and the check for a new version of
+Astryx (desktop app only, from GitHub). These
 send only your location's coordinates, or the target's position, name or
 designation. Sky images you've
 already viewed are kept for about two weeks, so they still work offline.
 This guide is part of Astryx and works offline too; only **User Guide
 (PDF)** opens from astryx.tools and needs a connection.
+
+## New Versions
+
+The web version is always the latest. In the desktop app, **?** → **Check
+for a New Version…** asks GitHub, where Astryx is published, for the newest
+version. It says **You have the latest version**, or **Version … is
+available** with an **Open downloads page** button, which opens the page in
+your browser.
+
+Astryx checks for a new version of itself only when you choose this, and
+never installs one: download the new version and install it over the old one.
+Your data stays as it is. New versions of the target database are separate
+(see [Check for Target Updates](admin-tools.md)).
 
 ## Moving Around
 
@@ -205,4 +220,5 @@ Two buttons at the top of the sidebar open the menus ([Setup and
 Maintenance](admin-tools.md) has both). **⚙** holds **Settings**, your
 locations and equipment, [Backup and Restore](backup-restore.md), and
 target database maintenance. **?** holds the tutorials, this guide (in
-Astryx and as a PDF), help for the screen you're on, and **About Astryx**.
+Astryx and as a PDF), help for the screen you're on, **About Astryx**, and in the desktop app
+**Check for a New Version…**.

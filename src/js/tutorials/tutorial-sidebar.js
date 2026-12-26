@@ -58,7 +58,7 @@ const TUTORIAL_SIDEBAR = {
             id: 'help-menu',
             type: 'callout',
             title: 'Tutorials and Help',
-            body: 'The <strong>?</strong> menu holds the tutorials, the User Guide, and About Astryx, and on the web, <strong>Web Preview…</strong>, which lists what the desktop app adds. A tutorial you left part way through can be resumed from here.<br><br>Press <strong>F1</strong> anywhere for help on the view or dialog you\'re in.',
+            body: 'The <strong>?</strong> menu holds the tutorials, the User Guide, and About Astryx. The desktop app also has <strong>Check for a New Version…</strong>, and the web <strong>Web Preview…</strong>, which lists what the desktop app adds. A tutorial you left part way through can be resumed from here.<br><br>Press <strong>F1</strong> anywhere for help on the view or dialog you\'re in.',
             target: '#help-menu-btn',
             position: 'right',
             width: '170px',

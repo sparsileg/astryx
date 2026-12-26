@@ -231,6 +231,8 @@ pub fn run() {
             commands::asteroids::get_asteroid_orbits,
             commands::asteroids::download_asteroid_orbits,
             commands::asteroids::fetch_asteroid_epoch,
+            // The app's own version
+            commands::new_version::check_new_version,
             // Tutorial Progress
             commands::tutorial_progress::get_tutorial_progress,
             commands::tutorial_progress::save_tutorial_progress,

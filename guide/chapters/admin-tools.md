@@ -30,6 +30,8 @@ under **Tutorials**, and, when you left one partway through, **Resume
 tutorial** with its name under it. **User Guide** opens this guide in
 Astryx, **Help for this screen** (or **F1**) opens the part of it about the
 view or dialog you're in, and **User Guide (PDF)** opens it as a PDF.
+In the desktop app, **Check for a New Version…** says whether a newer
+Astryx is out (see [New Versions](introduction.md#new-versions)).
 **About Astryx** shows the versions and where your data is kept. See
 [Getting Help as You Go](introduction.md#getting-help-as-you-go).
 

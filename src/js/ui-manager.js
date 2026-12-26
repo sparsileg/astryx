@@ -162,13 +162,10 @@ const UIManager = {
             });
         }
 
-        // What the web preview lacks, on the web only (Issue #509); the group
-        // starts at About on the desktop
-        if (!window.__TAURI__) {
-            document.getElementById('web-preview-item')?.removeAttribute('hidden');
-        } else {
-            document.getElementById('about-item')?.classList.add('menu-group-start');
-        }
+        // What the web preview lacks, on the web only (Issue #509); the check
+        // for a new version on desktop only, since the web is always the
+        // latest (Issue #535)
+        document.getElementById(window.__TAURI__ ? 'new-version-item' : 'web-preview-item')?.removeAttribute('hidden');
 
         this.SYSTEM_MENUS.forEach(({ button, menu }) =>
             this.setupSystemMenu(document.getElementById(button), document.getElementById(menu)));
@@ -388,6 +385,9 @@ const UIManager = {
         case 'web-preview':
             HelpPopup.open(GuideManager.WEB_PREVIEW, false);
             break;
+        case 'new-version':
+            this.openNewVersionModal();
+            break;
         case 'about':
             this.openAboutModal();
             break;
@@ -577,6 +577,38 @@ const UIManager = {
             set('about-database-folder', v.folder);
             document.getElementById('about-database-folder-row')?.removeAttribute('hidden');
         }
+    },
+
+    /**
+     * Ask GitHub once whether a newer Astryx is out (Issue #535). Installs
+     * nothing: the button opens the downloads page in the browser.
+     */
+    async openNewVersionModal() {
+        let found = null;
+        this.openModal('new-version-template', 'Check for a New Version', async action => {
+            if (action !== 'download') return;
+            try {
+                await window.__TAURI__.opener.openUrl(found.downloads);
+                this.closeModal();
+            } catch (e) {
+                console.warn('Opening the downloads page failed:', e);
+                error.textContent = `No browser opened. The downloads page is ${found.downloads}`;
+            }
+        });
+        // This dialog's own, in case it's closed before the answer comes
+        const [status, note, error, button] = ['status', 'note', 'error', 'download-btn']
+            .map(id => document.getElementById(`new-version-${id}`));
+        try {
+            found = await window.__TAURI__.core.invoke('check_new_version');
+        } catch (e) {
+            status.textContent = '';
+            error.textContent = String(e.message ?? e);
+            return;
+        }
+        status.textContent = found.newer
+            ? `Version ${found.newer} is available. You have ${found.current}.`
+            : `You have the latest version, ${found.current}.`;
+        note.hidden = button.hidden = !found.newer;
     },
 
     /**

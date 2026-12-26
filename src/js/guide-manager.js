@@ -50,6 +50,7 @@ const GuideManager = {
     /** The dialogs (UIManager.openModal's templates) and theirs */
     DIALOG_SECTIONS: {
         'about-template': 'admin-tools/what-youll-see',
+        'new-version-template': 'introduction/new-versions',
         'settings-template': 'getting-started/settings',
         'manage-locations-template': 'getting-started/add-your-location',
         'manage-equipment-template': 'getting-started/add-your-equipment',
