@@ -1,8 +1,8 @@
 # The Target Database {.appendix}
 
 This appendix describes where Astryx's targets come from and what the
-database holds. The statistics are based on target database t1798245086,
-generated on December 26, 2026, which holds 15,681 targets.
+database holds. The statistics are based on target database t1798260612,
+generated on December 26, 2026, which holds 15,683 targets.
 
 ## Sources
 
@@ -34,7 +34,7 @@ Some targets have only one of the two sizes. Where a target had a maximum
 size but no minimum, or the reverse, the value it had was copied to the
 other. Those targets look circular, with the same minimum and maximum size.
 
-11,586 targets (74%) also have a position angle: which way the long axis
+11,590 targets (74%) also have a position angle: which way the long axis
 points, in degrees from north through east, from OpenNGC. The Viewfinder draws a
 target's ellipse along it. A target without one is drawn as a circle.
 
