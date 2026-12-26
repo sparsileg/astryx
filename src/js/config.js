@@ -258,12 +258,13 @@ const APP_CONFIG = {
     DSS_HIPS_JPEG_QUALITY: 0.9,
     DSS_HIPS_PAINT_WAIT_MS: 100,
     FOV_VIEW_MAX_HEIGHT_VH: 70,
-    // Viewfinder's 15° field: the frame's long side whatever the equipment,
-    // and the line of the real frame's outline drawn in it; Recenter target
-    // is highlighted once the target is within this percent of the frame's
-    // half-width or half-height of an edge, or past it (Issue #469)
+    // Viewfinder's 15° field: the frame's long side whatever the equipment;
+    // the least width and height a frame can be grabbed by to drag it, for
+    // a long telescope's small one there; Recenter target is highlighted
+    // once the target is within this percent of the frame's half-width or
+    // half-height of an edge, or past it (Issue #469)
     FOV_WIDE_FIELD_DEG: 15,
-    FOV_REAL_FRAME_LINE_PX: 1.5,
+    FOV_DRAG_MIN_GRAB_PX: 44,
     FOV_RECENTER_EDGE_PCT: 10,
     // Viewfinder: suggest a shorter focal length when the target spans more
     // than this percent of the field width or covers more than this percent

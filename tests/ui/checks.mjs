@@ -1064,6 +1064,94 @@ const CHECKS = [
         },
     },
     {
+        issue: 536, name: 'Viewfinder: Wider without the DSS image: the frame drags over a black sky, and ticking or unticking the image leaves it there',
+        async run(page) {
+            await openViewfinder(page, 'M 42');
+            await page.waitForFunction(() => FOVCanvas.dssImage, null, { timeout: DSS_MS });
+            const center = () => page.textContent('#fov-center-coords');
+            const start = await center();
+            await page.uncheck('#fov-show-dss');
+            await page.click('#fov-mode-toggle [data-mode="larger"]');
+            const box = () => page.evaluate(() => {
+                const r = FOVCanvas.canvas.getBoundingClientRect();
+                const b = FOVCanvas.dragBox;
+                return [r.left + b.x + b.width / 2, r.top + b.y + b.height / 2];
+            });
+            await page.locator('#fov-canvas').scrollIntoViewIfNeeded();
+            const [x, y] = await box();
+            await page.mouse.move(x, y);
+            await page.mouse.down();
+            await page.mouse.move(x + 70, y - 50, { steps: 4 });
+            await page.mouse.up();
+            const dragged = await center();
+            assert.notStrictEqual(dragged, start);
+
+            // The sky's brightest pixel in the corner, away from the frame, N and any circles
+            const corner = () => page.evaluate(() => Math.max(...FOVCanvas.ctx.getImageData(0, FOVCanvas.canvas.height - 40, 40, 40).data.filter((_, i) => i % 4 < 3)));
+            const black = await corner();
+            await page.check('#fov-show-dss');
+            await page.waitForFunction(() => FOVCanvas.largeImage, null, { timeout: DSS_MS });
+            assert.strictEqual(await center(), dragged, 'the image leaves the frame where it is');
+            assert.notStrictEqual(await corner(), black, 'the image is drawn');
+
+            await page.uncheck('#fov-show-dss');
+            await page.fill('#fov-rotation-input', '30');
+            assert.strictEqual(await corner(), black, 'the unticked image stays away');
+            assert.strictEqual(await center(), dragged);
+            assert.ok(await page.locator('#fov-mode-toggle [data-mode="larger"].active').count(), 'still in Wider');
+
+            await page.click('#fov-mode-toggle [data-mode="actual"]');
+            assert.strictEqual(await center(), dragged, 'Actual opens where the frame was left');
+        },
+    },
+    {
+        issue: 469, name: 'Viewfinder: a frame dragged in Wider is the box in the 15° field, which drags with the mouse, and turning the field off opens on it',
+        async run(page) {
+            await openViewfinder(page, 'M 42');
+            await page.waitForFunction(() => FOVCanvas.dssImage, null, { timeout: DSS_MS });
+            const center = () => page.textContent('#fov-center-coords');
+            // Drag the box by (dx, dy) CSS pixels, from an offset off its center
+            const drag = async (dx, dy, off = 0) => {
+                await page.locator('#fov-canvas').scrollIntoViewIfNeeded();
+                const [x, y] = await page.evaluate(() => {
+                    const r = FOVCanvas.canvas.getBoundingClientRect();
+                    const b = FOVCanvas.dragBox;
+                    return [r.left + b.x + b.width / 2, r.top + b.y + b.height / 2];
+                });
+                await page.mouse.move(x + off, y);
+                assert.strictEqual(await page.evaluate(() => FOVCanvas.canvas.style.cursor), 'grab');
+                await page.mouse.down();
+                await page.mouse.move(x + off + dx, y + dy, { steps: 4 });
+                await page.mouse.up();
+            };
+            const start = await center();
+            await page.click('#fov-mode-toggle [data-mode="larger"]');
+            await page.waitForFunction(() => FOVCanvas.dragBox, null, { timeout: DSS_MS });
+            await drag(60, -40);
+            const wider = await center();
+            assert.notStrictEqual(wider, start);
+
+            await page.check('#fov-wide-field');
+            assert.strictEqual(await center(), wider, 'the box is where Wider left the frame');
+            // The loading panel is over the box until the field's image is there
+            await page.locator('#fov-sky-loading').waitFor({ state: 'visible' });
+            await page.locator('#fov-sky-loading').waitFor({ state: 'hidden', timeout: DSS_MS });
+            await page.fill('#fov-rotation-input', '35');
+            assert.strictEqual(await center(), wider, 'turning the camera keeps its center');
+            const field = await page.evaluate(() => JSON.stringify(FOVView.viewCenter()));
+            await drag(90, 50, 20);
+            const dragged = await center();
+            assert.notStrictEqual(dragged, wider);
+            assert.strictEqual(await page.evaluate(() => JSON.stringify(FOVView.viewCenter())), field, 'the sky stays put');
+            assert.ok(await canvasReadable(page));
+
+            await page.uncheck('#fov-wide-field');
+            assert.strictEqual(await center(), dragged, 'off opens on the box');
+            await page.click('#fov-recenter-btn');
+            assert.strictEqual(await center(), start);
+        }
+    },
+    {
         issue: 342, name: 'Viewfinder: with the first two mirrors down the image comes from the third, without a toast',
         run: async page => {
             const mirrors = await page.evaluate(() => APP_CONFIG.APIS.DSS_HIPS_MIRRORS);
@@ -1351,6 +1439,62 @@ const CHECKS = [
             assert.strictEqual(count, about.targets.toLocaleString('en-US'));
             assert.strictEqual(about.sidebar, `v${about.app} d${about.dbVersion} t${target}`);
             assert.ok(!about.folderShown, 'database folder hidden on the web');
+        },
+    },
+    {
+        issue: 535, name: 'Check for a New Version: hidden on the web; on desktop it says what it found, and the button opens the downloads page',
+        run: async page => {
+            await page.click('#help-menu-btn');
+            assert.ok(!await page.isVisible('#new-version-item'), 'hidden on the web');
+            assert.ok(await page.isVisible('#web-preview-item'));
+            await page.click('#help-menu-btn');
+
+            // The desktop app's item, with its answers in GitHub's place
+            const downloads = 'https://github.com/sparsileg/astryx/releases/latest';
+            const check = async (answer, opens = true) => {
+                await page.evaluate(([reply, canOpen]) => {
+                    window.opened = [];
+                    window.__TAURI__ = {
+                        core: { invoke: async command => {
+                            if (command !== 'check_new_version') throw new Error(command);
+                            if (typeof reply === 'string') throw reply;
+                            return reply;
+                        } },
+                        opener: { openUrl: async url => {
+                            if (!canOpen) throw new Error('no browser');
+                            window.opened.push(url);
+                        } }
+                    };
+                    document.getElementById('new-version-item').hidden = false;
+                }, [answer, opens]);
+                await openMenuItem(page, 'new-version');
+                await page.waitForFunction(() => document.getElementById('new-version-status')?.textContent !== 'Asking GitHub…');
+                return page.evaluate(() => ({
+                    status: document.getElementById('new-version-status').textContent,
+                    error: document.getElementById('new-version-error').textContent
+                }));
+            };
+            const button = '#new-version-download-btn';
+
+            assert.deepStrictEqual(await check({ current: '1.135.0', newer: null, downloads }),
+                { status: 'You have the latest version, 1.135.0.', error: '' });
+            assert.ok(!await page.isVisible(button) && !await page.isVisible('#new-version-note'));
+            await closeModal(page);
+
+            assert.deepStrictEqual(await check('Astryx could not reach GitHub.'), { status: '', error: 'Astryx could not reach GitHub.' });
+            assert.ok(!await page.isVisible(button));
+            await closeModal(page);
+
+            assert.deepStrictEqual(await check({ current: '1.95.0', newer: '1.110.0', downloads }),
+                { status: 'Version 1.110.0 is available. You have 1.95.0.', error: '' });
+            await page.click(button);
+            await modalClosed(page);
+            assert.deepStrictEqual(await page.evaluate(() => window.opened), [downloads]);
+
+            await check({ current: '1.95.0', newer: '1.110.0', downloads }, false);
+            await page.click(button);
+            await page.waitForFunction(url => document.getElementById('new-version-error').textContent.includes(url), downloads);
+            assert.ok(await modalOpen(page), 'stays open with the address');
         },
     },
     {
@@ -1702,10 +1846,13 @@ const CHECKS = [
             await page.waitForTimeout(SETTLE_MS);
             assert.strictEqual(await page.inputValue('#target-filter-notes-text'), '');
             assert.ok((await names()).includes('NGC 1023'));
-            await page.fill('#target-name', '');
+            // Reset clears the search too, one still waiting to run included
             await page.fill('#target-filter-notes-text', 'mosaic');
+            await page.fill('#target-name', 'NGC 1023');
             await page.click('#target-filter-reset-btn');
             await page.waitForTimeout(SETTLE_MS);
+            assert.strictEqual(await page.inputValue('#target-name'), '');
+            assert.strictEqual(await page.evaluate(() => localStorage.getItem('lastSearchQuery')), '');
             assert.strictEqual(await page.inputValue('#target-filter-notes-text'), '');
             assert.strictEqual(await count(), all);
         },

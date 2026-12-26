@@ -221,7 +221,7 @@
     outline: 1px solid var(--border-color);
 }
 
-/* In Wider, a touch on the canvas drags the frame instead of scrolling (Issue #433) */
+/* In Wider and the 15° field, a touch on the canvas drags the frame instead of scrolling (Issue #433) */
 #fov-canvas.fov-canvas-draggable {
     touch-action: none;
 }
@@ -242,6 +242,8 @@
     color: var(--text-color);
     font-size: 0.9rem;
     text-align: center;
+    /* The frame under it can be dragged while the image loads (Issue #536) */
+    pointer-events: none;
 }
 
 .fov-sky-loading.active {

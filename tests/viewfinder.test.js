@@ -290,7 +290,7 @@ test('a sky image whose every server timed out blames a slow connection, not the
     const toasts = [];
     context.UIManager = { showToast: (message, type) => toasts.push({ message, type }) };
     const saved = { ...FOVView };
-    Object.assign(FOVView, { frameCenter: () => ({ raDeg: 83.8, decDeg: -5.4 }), lastDSSFailureToastKey: null });
+    Object.assign(FOVView, { frameCenter: () => ({ raDeg: 83.8, decDeg: -5.4 }), _widerCenter: { raDeg: 83.8, decDeg: -5.4 }, lastDSSFailureToastKey: null });
     try {
         const fov = { tanWidthArcmin: 60, tanHeightArcmin: 40 };
         FOVView.currentTarget = { ra: 5.59, dec: -5.4 };
@@ -406,9 +406,10 @@ test('the snapshot closes on Escape and when the Viewfinder is left (Issue #433)
     }
 });
 
-test('Wider can\'t be chosen without the DSS image, and unticking it in Wider goes back to Actual (Issue #392)', async () => {
+test('Wider works without the DSS image, and ticking or unticking it there keeps the mode and the dragged frame (Issue #536)', async () => {
     const doc = stubDocument();
     context.document = doc;
+    context.FOVHips = FOVHipsReal;
     const option = mode => ({ dataset: { mode }, disabled: false, active: false,
         classList: { toggle(name, on) { if (name === 'active') option[mode].active = on; } }, closest() { return this; } });
     option.actual = option('actual');
@@ -417,38 +418,118 @@ test('Wider can\'t be chosen without the DSS image, and unticking it in Wider go
     toggle.querySelectorAll = () => [option.actual, option.larger];
     doc.querySelector = selector => selector.includes('larger') ? option.larger : null;
 
+    const frame = { tanWidthArcmin: 60, tanHeightArcmin: 40 };
     const saved = { ...FOVView };
-    const savedRemove = FOVCanvas.removeDragListeners;
-    let calculations = 0, removed = 0;
-    Object.assign(FOVView, { calculate() { calculations++; }, hideSkyLoading() {}, largerMode: false, showDSS: true });
-    FOVCanvas.removeDragListeners = () => { removed++; FOVCanvas.largeImage = null; FOVCanvas.dragBox = null; };
+    const canvas = { width: FOVCanvas.width, height: FOVCanvas.height, dragBox: FOVCanvas.dragBox, dragBoxAngle: FOVCanvas.dragBoxAngle,
+        largeImage: FOVCanvas.largeImage, removeDragListeners: FOVCanvas.removeDragListeners, setupDragListeners: FOVCanvas.setupDragListeners,
+        renderBackground: FOVCanvas.renderBackground, drawDragBox: FOVCanvas.drawDragBox, clear: FOVCanvas.clear,
+        drawNorthMarker: FOVCanvas.drawNorthMarker, drawAnnotations: FOVCanvas.drawAnnotations };
+    let drawn = [], onDrag = null, answer = null;
+    Object.assign(FOVCanvas, { width: 900, height: 600, dragBox: null, dragBoxAngle: 0, largeImage: null,
+        removeDragListeners() { FOVCanvas.dragBox = null; FOVCanvas.largeImage = null; },
+        setupDragListeners(callback) { onDrag = callback; },
+        clear() { drawn = []; }, renderBackground() { drawn.push('sky'); }, drawDragBox() { drawn.push('frame'); },
+        drawNorthMarker() {}, drawAnnotations() {} });
+    context.DSSCache = { get: () => new Promise(resolve => { answer = resolve; }), save: async () => {} };
+    context.Image = class { set src(url) { this.onload(); } };
+    Object.assign(FOVView, { largerMode: false, wideField: false, showDSS: false, annotate: false, lastFOVData: frame,
+        currentTarget: { ra: 5, dec: 20 }, _offsetCenter: null, _frameDragged: false, _boxDragged: false, _targetInView: true,
+        displayTargetInfo() {}, displayResults() {}, getFieldCoverage: () => null, drawActual() { drawn = ['actual']; },
+        // calculate() with the equipment chosen
+        calculate() {
+            if (this.largerMode) { FOVCanvas.largeImage = null; this.startWider(frame); this.redrawLargeMode(frame); }
+            else this.drawActual(frame);
+        } });
+    const drag = (dx, dy) => { FOVCanvas.dragBox.x += dx; FOVCanvas.dragBox.y += dy; onDrag(); };
+    const box = () => ({ ...FOVCanvas.dragBox });
     try {
         FOVView.setupEventListeners();
         const click = opt => toggle.listeners.click({ target: opt });
         const dss = checked => doc.elements['fov-show-dss'].listeners.change({ target: { checked } });
+        const overlay = () => doc.elements['fov-show-crosshair'].listeners.change({ target: { checked: true } });
 
-        click(option.larger);
-        assert.strictEqual(FOVView.largerMode, true);
-        assert.ok(option.larger.active && !option.actual.active, 'the switch names Wider');
-
-        FOVCanvas.largeImage = 'wider sky';
-        await dss(false);
-        assert.strictEqual(FOVView.largerMode, false);
-        assert.ok(option.actual.active && !option.larger.active, 'the switch names Actual');
-        assert.strictEqual(removed, 1);
-        assert.strictEqual(FOVCanvas.largeImage, null, 'the wider image can\'t come back');
-        assert.strictEqual(option.larger.disabled, true);
-
-        click(option.larger);
-        assert.strictEqual(FOVView.largerMode, false, 'Wider chosen without the image');
-
-        await dss(true);
+        FOVView.updateWiderAvailability();
         assert.strictEqual(option.larger.disabled, false);
         click(option.larger);
-        assert.strictEqual(FOVView.largerMode, true);
+        assert.ok(FOVView.largerMode && option.larger.active && !option.actual.active, 'the switch names Wider');
+        assert.deepStrictEqual(drawn, ['frame'], 'the frame over a black sky');
+        drag(0, -100);
+        const put = box();
+        // 100 of 600 px up, the view 120′ high
+        assert.ok(Math.abs(FOVView._shownCenter.decDeg - 20 - 20 / 60) < 1e-3, 'the center follows the frame');
+
+        // The image comes behind the frame, wherever it is by then
+        let done = dss(true);
+        assert.deepStrictEqual(drawn, ['frame']);
+        drag(50, 0);
+        put.x += 50;
+        answer('sky');
+        await done;
+        assert.deepStrictEqual(drawn, ['sky', 'frame']);
+        assert.deepStrictEqual(box(), put, 'the image leaves the frame where it is');
+
+        // Unticked, it's gone for good, and the frame stays
+        await dss(false);
+        assert.ok(FOVView.largerMode && option.larger.active, 'still in Wider');
+        for (const redraw of [() => {}, overlay, () => drag(0, 0)]) {
+            redraw();
+            assert.deepStrictEqual(drawn, ['frame']);
+        }
+        assert.deepStrictEqual(box(), put);
+
+        // Unticked while it downloads, it never arrives
+        done = dss(true);
+        await dss(false);
+        answer('sky');
+        await done;
+        assert.deepStrictEqual(drawn, ['frame']);
+
+        // Actual opens where the frame was left
+        const center = { ...FOVView._shownCenter };
+        click(option.actual);
+        assert.deepStrictEqual(drawn, ['actual']);
+        assert.deepStrictEqual({ ...FOVView.frameCenter() }, center);
+
+        FOVView.wideField = true;
+        FOVView.updateWiderAvailability();
+        assert.strictEqual(option.larger.disabled, true, 'not in the 15° field');
     } finally {
         Object.assign(FOVView, saved);
-        FOVCanvas.removeDragListeners = savedRemove;
+        Object.assign(FOVCanvas, canvas);
+        delete FOVView.lastFOVData;
+        delete context.DSSCache;
+    }
+});
+
+test('Without the DSS image, Wider follows a moving target from night to night until its frame is dragged (Issue #536)', () => {
+    context.document = stubDocument();
+    context.FOVHips = FOVHipsReal;
+    const frame = { tanWidthArcmin: 60, tanHeightArcmin: 40 };
+    const saved = { view: { ...FOVView }, width: FOVCanvas.width, height: FOVCanvas.height, dragBox: FOVCanvas.dragBox,
+        setup: FOVCanvas.setupDragListeners, vt: context.VisibilityTargets };
+    let ra = 5;
+    Object.assign(FOVCanvas, { width: 900, height: 600, setupDragListeners() {} });
+    Object.assign(FOVView, { largerMode: true, wideField: false, showDSS: false, lastFOVData: frame, _offsetCenter: null,
+        _frameDragged: false, currentTarget: { ra, dec: 10, moving: true }, placeTarget: () => ({ ra, dec: 10, moving: true }),
+        updateTonightButton() {}, displayTargetInfo() {}, redrawView() {} });
+    context.VisibilityTargets = { currentTarget: {} };
+    try {
+        FOVView.startWider(frame);
+        ra = 5.1;
+        FOVView.setNight('2027-01-01');
+        assert.ok(Math.abs(FOVView._widerCenter.raDeg - 76.5) < 1e-9, 'follows the target');
+
+        FOVCanvas.dragBox.x += 90;
+        FOVView._boxDragged = true;
+        const put = { ...FOVView.dragBoxCenter(frame) };
+        ra = 5.2;
+        FOVView.setNight('2027-01-02');
+        assert.deepStrictEqual({ ...FOVView.dragBoxCenter(frame) }, put, 'a dragged frame stays');
+    } finally {
+        Object.assign(FOVView, saved.view);
+        delete FOVView.lastFOVData;
+        Object.assign(FOVCanvas, { width: saved.width, height: saved.height, dragBox: saved.dragBox, setupDragListeners: saved.setup });
+        context.VisibilityTargets = saved.vt;
     }
 });
 
@@ -552,7 +633,7 @@ test('Every overlay drawn over the sky takes its color and blend from the theme 
         '--fov-moon-fill': 'rgba(221, 102, 68, 0.2)', '--fov-moon-ring': '#771a1a',
         '--fov-moon-dash': 'rgba(221, 102, 68, 0.9)', '--fov-wider-shade': 'rgba(10, 0, 0, 0.6)',
         '--fov-annotation': 'rgba(204, 68, 68, 0.9)', '--fov-annotation-current': '#e06050',
-        '--fov-annotation-halo': 'rgba(0, 0, 0, 0.85)', '--fov-real-frame': 'rgba(204, 68, 68, 0.45)',
+        '--fov-annotation-halo': 'rgba(0, 0, 0, 0.85)',
     };
     const used = new Set();
     const ctx = new Proxy({ measureText: text => ({ width: text.length * 6 }) }, {
@@ -579,12 +660,10 @@ test('Every overlay drawn over the sky takes its color and blend from the theme 
         FOVCanvas.showMoon = true;
         FOVCanvas.showCrosshair = true;
 
-        // Actual, with the target, the Moon, Annotate's markers (Issue #465)
-        // and the 15° field's real frame (Issue #469)
+        // Actual, with the target, the Moon and Annotate's markers (Issue #465)
         const annotated = (label, frameX, current) => ({ label, frameX, frameY: 0, sizeArcmin: 5, current, labeled: true });
         FOVCanvas.render({ tanWidthArcmin: 60, tanHeightArcmin: 40 }, { size_max: 20, size_min: 10, skyX: 0, skyY: 0 },
-            [annotated('M 1', 0, true), annotated('M 2', 20, false)],
-            { frameX: 0, frameY: 0, tanWidthArcmin: 20, tanHeightArcmin: 12 });
+            [annotated('M 1', 0, true), annotated('M 2', 20, false)]);
         // Wider: its shade, frame and crosshair
         FOVCanvas.clear();
         FOVCanvas.initDragBox();
@@ -598,6 +677,69 @@ test('Every overlay drawn over the sky takes its color and blend from the theme 
         context.document = saved.document;
         context.getComputedStyle = saved.getComputedStyle;
         context.SettingsManager = saved.SettingsManager;
+    }
+});
+
+test('The box dragged in the 15° field is where it was put, at any camera angle, and turning the field off opens there', () => {
+    context.FOVHips = FOVHipsReal;
+    const frame = { tanWidthArcmin: 48, tanHeightArcmin: 48 };
+    const saved = { view: { ...FOVView }, width: FOVCanvas.width, height: FOVCanvas.height,
+        dragBox: FOVCanvas.dragBox, angle: FOVCanvas.dragBoxAngle, remove: FOVCanvas.removeDragListeners };
+    // Where the field draws the box for the frame's center
+    const place = () => {
+        const { raDeg, decDeg } = FOVView.frameCenter();
+        FOVCanvas.placeDragBox(FOVCalculations.getTargetFrameOffset(FOVView.viewCenter(), { ra: raDeg / 15, dec: decDeg },
+            FOVCanvas.dragBoxAngle), frame, FOVView.viewFOVData(frame));
+    };
+    Object.assign(FOVCanvas, { width: 600, height: 600, removeDragListeners() { FOVCanvas.dragBox = null; } });
+    Object.assign(FOVView, { calculate() {}, updateWiderAvailability() {}, updateTonightButton() {}, displayTargetInfo() {},
+        redrawView() {}, drawActual: place, lastFOVData: frame, largerMode: false, showDSS: true });
+    const vt = context.VisibilityTargets;
+    context.VisibilityTargets = { currentTarget: {} };
+    try {
+        for (const [dec, angle] of [[0, 0], [41, 30], [-70, -125], [80, 180]]) {
+            const target = { ra: 0.1, dec, moving: true };
+            Object.assign(FOVView, { currentTarget: target, placeTarget: () => ({ ra: 0.2, dec, moving: true }),
+                _offsetCenter: null, _wideCenter: null, _frameDragged: false, wideField: false });
+            FOVCanvas.dragBoxAngle = angle;
+            FOVView.setWideField(true);
+            place();
+            // A 48′ frame in 15° across 600 px: 32 px, in the middle
+            assert.ok(Math.abs(FOVCanvas.dragBox.width - 32) < 1e-9 && Math.abs(FOVCanvas.dragBox.x - 284) < 1e-6);
+            // Dragged up by a third of the field; the box is then drawn where it was put
+            FOVCanvas.dragBox.x = 384;
+            FOVCanvas.dragBox.y = 84;
+            FOVView.dragRealFrame();
+            assert.ok(Math.abs(FOVCanvas.dragBox.x - 384) < 1e-6 && Math.abs(FOVCanvas.dragBox.y - 84) < 1e-6, `Dec ${dec}, ${angle}°`);
+            const put = { ...FOVView.frameCenter() };
+            assert.ok(Math.abs(separationArcmin(put, { raDeg: 1.5, decDeg: dec })
+                - Math.atan(Math.hypot(100, 200) * 1.5 / 60 * Math.PI / 180) * 180 / Math.PI * 60) < 0.01);
+            if (angle === 0) assert.ok(put.decDeg > dec && put.raDeg > 300, 'up is north, right is west');
+
+            // Another night moves the target; a dragged box and the field stay
+            FOVView.setNight('2027-01-01');
+            assert.deepStrictEqual({ ...FOVView.frameCenter() }, put);
+            assert.ok(Math.abs(FOVView.viewCenter().raDeg - 1.5) < 1e-9);
+            FOVView.setWideField(false);
+            assert.deepStrictEqual({ ...FOVView.viewCenter() }, put, 'off opens on the box');
+            // On again, the field is centered on it
+            FOVView.setWideField(true);
+            assert.deepStrictEqual({ ...FOVView.viewCenter() }, put);
+            FOVView.recenter();
+            assert.ok(Math.abs(FOVView.viewCenter().raDeg - 3) < 1e-9 && Math.abs(FOVView.frameCenter().raDeg - 3) < 1e-9);
+
+            // Not dragged, the box follows the target over the held field
+            FOVView.currentTarget = target;
+            FOVView.setNight('2027-01-02');
+            assert.ok(Math.abs(FOVView.frameCenter().raDeg - 3) < 1e-9 && Math.abs(FOVView.viewCenter().raDeg - 1.5) < 1e-9);
+            FOVView.setWideField(false);
+            assert.ok(Math.abs(FOVView.viewCenter().raDeg - 3) < 1e-9, 'off centers on the target');
+        }
+    } finally {
+        Object.assign(FOVView, saved.view);
+        Object.assign(FOVCanvas, { width: saved.width, height: saved.height, dragBox: saved.dragBox,
+            dragBoxAngle: saved.angle, removeDragListeners: saved.remove });
+        context.VisibilityTargets = vt;
     }
 });
 

@@ -90,7 +90,6 @@ const FOVCanvas = {
             annotation: read('annotation'),
             annotationCurrent: read('annotation-current'),
             annotationHalo: read('annotation-halo'),
-            realFrame: read('real-frame'),
         };
     },
 
@@ -153,10 +152,10 @@ const FOVCanvas = {
      *   axis (radians, FOVCalculations.getAxisAngles' sky)}, and skyX/skyY:
      *   its offset from the frame's center in arcminutes; or null
      * @param {Object[]} annotations - from FOVAnnotation.annotate, or none
-     * @param {Object} [realFrame] - in the 15° field, the real frame to
-     *   outline: {frameX, frameY, tanWidthArcmin, tanHeightArcmin} (Issue #469)
+     * @param {boolean} [wideField] - the 15° field: the drag box is the real
+     *   frame in it, and the crosshair is at its center (Issue #469)
      */
-    render(fovData, target, annotations, realFrame) {
+    render(fovData, target, annotations, wideField = false) {
         if (!this.ctx) return;
 
         this.clear();
@@ -187,10 +186,13 @@ const FOVCanvas = {
         }
         this.ctx.restore();
 
-        if (realFrame) this.drawRealFrame(realFrame, scale);
+        // Square to the view, since the camera turns both
+        const box = wideField ? this.dragBox : null;
+        const center = box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : { x: width / 2, y: height / 2 };
+        if (box) this.strokeDragBox(center.x, center.y, 0);
         this.drawAnnotations(annotations, scale);
         this.drawFOVBorder(width, height);
-        if (this.showCrosshair) this.drawCrosshair(width / 2, height / 2, 0);
+        if (this.showCrosshair) this.drawCrosshair(center.x, center.y, 0);
         this.drawNorthMarker(skyAngle);
     },
 
@@ -414,7 +416,7 @@ const FOVCanvas = {
     },
 
     /**
-     * Setup drag event listeners on canvas for larger mode
+     * Setup drag event listeners on canvas, for Wider and the 15° field
      */
     setupDragListeners(onDragCallback) {
         // Once per canvas: Wider reloads its image on every telescope, sensor
@@ -434,9 +436,12 @@ const FOVCanvas = {
                 my: (e.clientY - rect.top) * (this.height / rect.height)
             };
         };
+        // A small box, a long telescope's in the 15° field, can be grabbed
+        // from a little outside it
         const inBox = ({ mx, my }) => {
             const { x, y, width, height } = this.dragBox;
-            return mx >= x && mx <= x + width && my >= y && my <= y + height;
+            const reach = size => Math.max(size, APP_CONFIG.FOV_DRAG_MIN_GRAB_PX) / 2;
+            return Math.abs(mx - (x + width / 2)) <= reach(width) && Math.abs(my - (y + height / 2)) <= reach(height);
         };
 
         this.canvas.addEventListener('pointerdown', (e) => {
@@ -475,7 +480,8 @@ const FOVCanvas = {
 
     /**
      * Draw the crosshair, in the markers' blend: at the canvas center in
-     * Actual, at the drag box's center and turned with it in Wider (Issue #433)
+     * Actual, at the drag box's center in the 15° field, and turned with it
+     * in Wider (Issue #433)
      * @param {number} cx - Center X in canvas pixels
      * @param {number} cy - Center Y in canvas pixels
      * @param {number} angle - Rotation in radians
@@ -527,26 +533,6 @@ const FOVCanvas = {
         this.ctx.textAlign = 'center';
         this.ctx.textBaseline = 'middle';
         this.ctx.fillText('N', this.width / 2 + ux * reach, this.height / 2 + uy * reach);
-        this.ctx.restore();
-    },
-
-    /**
-     * The real telescope-and-camera frame in the 15° field: a faint outline
-     * on the target, square to the view, since the camera turns both
-     * (Issue #469)
-     * @param {{frameX: number, frameY: number, tanWidthArcmin: number, tanHeightArcmin: number}} frame - arcminutes
-     * @param {number} scale - pixels per arcminute
-     */
-    drawRealFrame(frame, scale) {
-        const w = frame.tanWidthArcmin * scale;
-        const h = frame.tanHeightArcmin * scale;
-        const cx = this.width / 2 + frame.frameX * scale;
-        const cy = this.height / 2 + frame.frameY * scale;
-        this.ctx.save();
-        this.ctx.setLineDash([]);
-        this.ctx.strokeStyle = this.colors.realFrame;
-        this.ctx.lineWidth = APP_CONFIG.FOV_REAL_FRAME_LINE_PX;
-        this.ctx.strokeRect(cx - w / 2, cy - h / 2, w, h);
         this.ctx.restore();
     },
 
@@ -625,7 +611,16 @@ const FOVCanvas = {
         this.ctx.fill('evenodd');
         this.ctx.restore();
 
-        // FOV box border — rotated around center, in the markers' blend
+        this.strokeDragBox(cx, cy, angle);
+        if (this.showCrosshair) this.drawCrosshair(cx, cy, angle);
+    },
+
+    /**
+     * The drag box's dashed border, rotated around its center, in the
+     * markers' blend
+     */
+    strokeDragBox(cx, cy, angle) {
+        const { width, height } = this.dragBox;
         this.ctx.save();
         this.ctx.translate(cx, cy);
         this.ctx.rotate(angle);
@@ -636,8 +631,31 @@ const FOVCanvas = {
         this.ctx.strokeRect(-width / 2, -height / 2, width, height);
         this.ctx.setLineDash([]);
         this.ctx.restore();
+    },
 
-        if (this.showCrosshair) this.drawCrosshair(cx, cy, angle);
+    /**
+     * Put the drag box where the real frame is in the 15° field, at its size
+     * there (Issue #469)
+     * @param {{frameX: number, frameY: number}|null} place - its center's
+     *   offset from the field's, in arcminutes; no box with none, or with
+     *   the frame on the far side of the sky
+     * @param {Object} frame - the real frame's FOV data
+     * @param {Object} field - the 15° field's
+     */
+    placeDragBox(place, frame, field) {
+        if (!place || !Number.isFinite(place.frameX)) {
+            this.dragBox = null;
+            return;
+        }
+        const scale = this.width / field.tanWidthArcmin;
+        const width = frame.tanWidthArcmin * scale;
+        const height = frame.tanHeightArcmin * scale;
+        this.dragBox = {
+            x: this.width / 2 + place.frameX * scale - width / 2,
+            y: this.height / 2 + place.frameY * scale - height / 2,
+            width,
+            height
+        };
     },
 
     /**

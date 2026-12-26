@@ -85,7 +85,9 @@ const FOVView = {
         this.dssRenderGeneration++;
         this._skyRequest?.abort();
         this.actualModeState = null;
-        this._offsetCenter = null;
+        this._offsetCenter = null;     // the frame's center once off the target
+        this._frameDragged = false;    // it was dragged there, not held while the night stepped
+        this._wideCenter = null;       // the 15° field's center once off the target
         this._widerCenter = null;
         this._shownCenter = null;
         this._boxDragged = false;
@@ -289,40 +291,63 @@ const FOVView = {
                 if (showMoon) { showMoon.checked = this.actualModeState.showMoon; FOVCanvas.setShowMoon(this.actualModeState.showMoon); }
             }
 
-            // A dragged frame becomes the new center, and the original
-            // target stops being the reference — Issue #96
-            if (FOVCanvas.dragBox && this.largeFOVData && this._boxDragged) {
-                this._offsetCenter = this.dragBoxCenter(this.largeFOVData);
-            }
-
+            this.keepDraggedFrame();
             FOVCanvas.removeDragListeners();
         }
         this.calculate();
     },
 
     /**
-     * Wider is three times the sky image, so it can't be chosen without
-     * DSS image ticked (Issue #392), nor in the 15° field, three times
-     * which is too wide for one sky image (Issue #469)
+     * A frame dragged in Wider becomes the new center, and the original
+     * target stops being the reference (Issue #96)
      */
-    updateWiderAvailability() {
-        const wider = document.querySelector('#fov-mode-toggle .mode-toggle-option[data-mode="larger"]');
-        if (wider) wider.disabled = !this.showDSS || this.wideField;
+    keepDraggedFrame() {
+        if (!FOVCanvas.dragBox || !this.largeFOVData || !this._boxDragged) return;
+        this._offsetCenter = this.dragBoxCenter(this.largeFOVData);
+        this._frameDragged = true;
+        this._boxDragged = false;
     },
 
     /**
-     * Turn the 15° field on or off, leaving Wider for it. Off, the frame
-     * is the real one outlined on the target, so it centers there (Issue #469)
+     * Wider can't be chosen in the 15° field, three times which is too
+     * wide for one sky image (Issue #469)
+     */
+    updateWiderAvailability() {
+        const wider = document.querySelector('#fov-mode-toggle .mode-toggle-option[data-mode="larger"]');
+        if (wider) wider.disabled = this.wideField;
+    },
+
+    /**
+     * Turn the 15° field on or off, leaving Wider for it. On, it's centered
+     * where the frame is, with the real frame outlined there if it was
+     * dragged there, else on the target. Off, the frame is the one outlined
+     * (Issue #469)
      */
     setWideField(on) {
+        if (on) {
+            if (this.largerMode) this.keepDraggedFrame();
+            this._wideCenter = this._offsetCenter;
+            if (!this._frameDragged) this._offsetCenter = null;
+        } else {
+            this._wideCenter = null;
+            FOVCanvas.removeDragListeners();
+        }
         this.wideField = on;
         this.updateWiderAvailability();
-        if (!on) this._offsetCenter = null;
-        if (on && this.largerMode) {
-            this.setMode(false);
-            return;
-        }
-        this.calculate();
+        if (this.largerMode) this.setMode(false);
+        else this.calculate();
+    },
+
+    /**
+     * The real frame dragged in the 15° field: it stays where it's put, and
+     * the field stays where it is, nothing downloaded
+     */
+    dragRealFrame() {
+        const viewData = this.viewFOVData(this.lastFOVData);
+        this._wideCenter ??= this.viewCenter();
+        this._offsetCenter = this.dragBoxCenter(viewData);
+        this._frameDragged = true;
+        this.drawActual(viewData);
     },
 
     /**
@@ -339,6 +364,8 @@ const FOVView = {
      */
     recenter() {
         this._offsetCenter = null;
+        this._frameDragged = false;
+        this._wideCenter = null;
         this._boxDragged = false;
         this.calculate();
     },
@@ -456,20 +483,22 @@ const FOVView = {
         if (showDSSCheckbox) {
             showDSSCheckbox.addEventListener('change', async (e) => {
                 this.showDSS = e.target.checked;
-                this.updateWiderAvailability();
                 if (!this.showDSS) {
                     FOVCanvas.dssImage = null;
+                    FOVCanvas.largeImage = null;
                     // An image still downloading is no longer wanted
                     this.dssRenderGeneration++;
                     this._skyRequest?.abort();
                     this.hideSkyLoading();
-                    // Wider needs the image (Issue #392)
-                    if (this.largerMode) {
-                        this.setMode(false);
-                        return;
-                    }
                 }
-                await this.calculate();
+                // In Wider only the image comes or goes: the frame stays
+                // where it was dragged (Issue #536)
+                if (this.largerMode && FOVCanvas.dragBox) {
+                    this.redrawView();
+                    if (this.showDSS) await this.fetchAndRenderDSSLarge(this.largeFOVData);
+                } else {
+                    await this.calculate();
+                }
             });
         }
 
@@ -656,7 +685,10 @@ const FOVView = {
      * the frame move to it over the sky image already shown, which stays
      * put, nothing downloaded. A moving target's frame is held where it is,
      * so the target moves across it; with the DSS image off, the frame
-     * follows the target instead (Issue #469)
+     * follows the target instead, unless it was dragged in Wider (Issue
+     * #536). In the 15° field it's the field that is held, and the frame
+     * outlined in it follows the target, unless it was dragged off it
+     * (Issue #469)
      * @param {string} date - YYYY-MM-DD
      */
     setNight(date) {
@@ -669,12 +701,23 @@ const FOVView = {
         // Without the sky image there's no sky to hold still: the frame
         // follows the target, and the objects around it move past
         if (this.currentTarget?.moving) {
-            if (this.showDSS) this._offsetCenter ??= this.frameCenter();
-            else this._offsetCenter = null;
+            if (this.wideField) {
+                if (this.showDSS || this._frameDragged) this._wideCenter ??= this.viewCenter();
+                else this._wideCenter = null;
+            } else if (this.showDSS || (this.largerMode && (this._frameDragged || this._boxDragged))) {
+                this._offsetCenter ??= this.frameCenter();
+            } else {
+                this._offsetCenter = null;
+                this._frameDragged = false;
+            }
         }
         this.currentTarget = this.placeTarget(target);
         this.displayTargetInfo();
-        if (this.lastFOVData) this.redrawView();
+        if (this.lastFOVData) {
+            // Wider's sky goes where the frame does, unless it's being dragged about in it
+            if (this.largerMode && !this._boxDragged) this.startWider(this.lastFOVData);
+            this.redrawView();
+        }
     },
 
     /**
@@ -897,7 +940,14 @@ const FOVView = {
         this.displayResults(fovData, fieldCoverage);
 
         FOVCanvas.sizeToFrame(viewData);
-        this.drawActual(viewData);
+        if (this.wideField) FOVCanvas.setupDragListeners(() => this.dragRealFrame());
+        if (this.largerMode) {
+            FOVCanvas.largeImage = null;
+            this.startWider(fovData);
+            this.redrawLargeMode(fovData);
+        } else {
+            this.drawActual(viewData);
+        }
 
         // Fetch and render DSS background if enabled
         if (this.showDSS && this.currentTarget) {
@@ -933,25 +983,25 @@ const FOVView = {
         const shape = this.targetShape();
         const targetForCanvas = shape && !this.currentTarget.moving && this.showTarget && inView ? {
             ...shape,
-            axis: shape.positionAngle === null ? 0 : FOVCalculations.getAxisAngles(this.frameCenter(),
+            axis: shape.positionAngle === null ? 0 : FOVCalculations.getAxisAngles(this.viewCenter(),
                 this.currentTarget, shape.positionAngle, FOVCanvas.dragBoxAngle).sky,
             skyX: offset.skyX,
             skyY: offset.skyY
         } : null;
         const annotations = this.currentTarget ? this.annotations({
-            ...this.frameCenter(),
+            ...this.viewCenter(),
             tanWidthArcmin: fovData.tanWidthArcmin,
             tanHeightArcmin: fovData.tanHeightArcmin,
             angleDeg: FOVCanvas.dragBoxAngle
         }) : [];
-        // The real frame on the target in the 15° field (Issue #469)
-        const realFrame = this.wideField && this.currentTarget && Number.isFinite(offset.frameX) ? {
-            frameX: offset.frameX,
-            frameY: offset.frameY,
-            tanWidthArcmin: this.lastFOVData.tanWidthArcmin,
-            tanHeightArcmin: this.lastFOVData.tanHeightArcmin
-        } : null;
-        FOVCanvas.render(fovData, targetForCanvas, annotations, realFrame);
+        // The real frame, to drag, in the 15° field (Issue #469)
+        if (this.wideField) {
+            const center = this.currentTarget ? this.frameCenter() : null;
+            const place = center && FOVCalculations.getTargetFrameOffset(this.viewCenter(),
+                { ra: center.raDeg / 15, dec: center.decDeg }, FOVCanvas.dragBoxAngle);
+            FOVCanvas.placeDragBox(place, this.lastFOVData, fovData);
+        }
+        FOVCanvas.render(fovData, targetForCanvas, annotations, this.wideField);
 
         const moonNote = document.getElementById('fov-moon-note');
         if (moonNote) {
@@ -1102,7 +1152,7 @@ const FOVView = {
         const signal = this.startSkyRequest();
         this.hideSkyLoading();
 
-        const { raDeg, decDeg } = this.frameCenter();
+        const { raDeg, decDeg } = this.viewCenter();
         // A square covering the frame's diagonal, so the sky can turn inside
         // the frame without bare corners
         // (on the tangent plane the image is projected to, Issue #433; the
@@ -1147,7 +1197,29 @@ const FOVView = {
     },
 
     /**
-     * Fetch and render larger DSS image (3x FOV) for panning mode
+     * Start Wider with the frame, to drag, in the middle of it. It's
+     * centered on the current center, not the target, so each Wider → drag
+     * → Actual moves one step across the sky. The sky image, if it's on,
+     * comes later, behind the frame (Issue #536)
+     */
+    startWider(fovData) {
+        this.largeFOVData = fovData;
+        this._boxDragged = false;
+        this._widerCenter = this.currentTarget ? this.frameCenter() : null;
+        if (!this._widerCenter) {
+            FOVCanvas.dragBox = null;
+            return;
+        }
+        FOVCanvas.initDragBox();
+        FOVCanvas.setupDragListeners(() => {
+            this._boxDragged = true;
+            this.redrawLargeMode(fovData);
+        });
+    },
+
+    /**
+     * Fetch the larger DSS image (3x FOV) and draw it behind Wider's frame,
+     * wherever that has been dragged by then
      */
     async fetchAndRenderDSSLarge(fovData) {
         if (this.currentTarget?.ra == null || this.currentTarget?.dec == null) {
@@ -1160,9 +1232,7 @@ const FOVView = {
         const signal = this.startSkyRequest();
         this.hideSkyLoading();
 
-        // Centered on the current center, not the target, so each Wider →
-        // drag → Actual moves one step across the sky
-        const { raDeg, decDeg } = this.frameCenter();
+        const { raDeg, decDeg } = this._widerCenter;
 
         // The sensor's shape, 3x the frame each way on the tangent plane
         // (Issue #433); the span applies to the longer side
@@ -1195,30 +1265,17 @@ const FOVView = {
 
         if (myGeneration !== this.dssRenderGeneration) return;
 
-        // Store for use by canvas drag rendering
-        this.largeDSSDataUrl = dataUrl;
-        this.largeFOVData = fovData;
-
         const img = new Image();
         img.onload = () => {
             if (myGeneration !== this.dssRenderGeneration) return;
-
             FOVCanvas.largeImage = img;
-
-            this._widerCenter = { raDeg, decDeg };
-            this._boxDragged = false;
-            FOVCanvas.initDragBox();
-            FOVCanvas.setupDragListeners(() => {
-                this._boxDragged = true;
-                this.redrawLargeMode(fovData);
-            });
             this.redrawLargeMode(fovData);
         };
         img.src = dataUrl;
     },
 
     /**
-     * Redraw the large mode canvas: background + drag box
+     * Redraw the large mode canvas: the sky image, if it's on and there, + drag box
      */
     redrawLargeMode(fovData) {
         FOVCanvas.clear();
@@ -1237,6 +1294,8 @@ const FOVView = {
             FOVCanvas.drawAnnotations(annotations, FOVCanvas.width / (fovData.tanWidthArcmin * 3));
         }
         FOVCanvas.drawNorthMarker(0);
+        // The Moon isn't drawn in Wider, so nor is its note
+        document.getElementById('fov-moon-note')?.classList.remove('active');
         if (FOVCanvas.dragBox && this._widerCenter) {
             this.showCenterCoords(this.dragBoxCenter(fovData));
         }
@@ -1350,26 +1409,42 @@ const FOVView = {
     },
 
     /**
+     * The center of the sky the Actual view shows: the frame's, or in the
+     * 15° field the field's own, which the frame can be dragged about in
+     * @returns {{raDeg: number, decDeg: number}}
+     */
+    viewCenter() {
+        if (!this.wideField) return this.frameCenter();
+        return this._wideCenter ?? { raDeg: this.currentTarget.ra * 15, decDeg: this.currentTarget.dec };
+    },
+
+    /**
      * RA/Dec of the drag box center, from its offset from the center of the
-     * Wider image (3x the FOV, so 3x the arcsec per pixel). Flat
-     * approximation; each step starts from the new center, so errors don't
-     * build up.
+     * view it's dragged in: the Wider image, 3x the frame and north up, or
+     * the 15° field, whose sky is turned by the camera angle
+     * @param {Object} fovData - the frame's, or the 15° field's (viewFOVData)
      * @returns {{raDeg: number, decDeg: number}}
      */
     dragBoxCenter(fovData) {
         const box = FOVCanvas.dragBox;
-        const arcSecPerPixelX = (fovData.tanWidthArcmin * 60 * 3) / FOVCanvas.width;
-        const arcSecPerPixelY = (fovData.tanHeightArcmin * 60 * 3) / FOVCanvas.height;
+        const [center, span, angleDeg] = this.wideField
+            ? [this.viewCenter(), 1, FOVCanvas.dragBoxAngle] : [this._widerCenter, 3, 0];
+        const arcSecPerPixelX = (fovData.tanWidthArcmin * 60 * span) / FOVCanvas.width;
+        const arcSecPerPixelY = (fovData.tanHeightArcmin * 60 * span) / FOVCanvas.height;
 
-        // Offset in plane arcseconds (positive X = east = increasing RA, positive Y = north = increasing Dec)
-        const offsetX = (FOVCanvas.width / 2 - (box.x + box.width / 2)) * arcSecPerPixelX;
-        const offsetY = (FOVCanvas.height / 2 - (box.y + box.height / 2)) * arcSecPerPixelY;
+        // Offset in the view in plane arcseconds (positive X = left, positive Y = up)
+        const viewX = (FOVCanvas.width / 2 - (box.x + box.width / 2)) * arcSecPerPixelX;
+        const viewY = (FOVCanvas.height / 2 - (box.y + box.height / 2)) * arcSecPerPixelY;
+        // Turned to the sky (positive X = east = increasing RA, positive Y = north = increasing Dec)
+        const angle = angleDeg * Math.PI / 180;
+        const offsetX = viewX * Math.cos(angle) - viewY * Math.sin(angle);
+        const offsetY = viewX * Math.sin(angle) + viewY * Math.cos(angle);
 
-        // The offsets are tangent-plane coordinates of the Wider image, which
+        // The offsets are tangent-plane coordinates of the sky image, which
         // was projected about its center, so the inverse projection is exact
         // (Issue #390)
         const rad = Math.PI / 180;
-        const { raDeg, decDeg } = this._widerCenter;
+        const { raDeg, decDeg } = center;
         const { ra, dec } = FOVHips.tanToSky(raDeg * rad, decDeg * rad, offsetX / 3600 * rad, offsetY / 3600 * rad);
         return {
             raDeg: ((ra / rad % 360) + 360) % 360,
@@ -1378,7 +1453,8 @@ const FOVView = {
     },
 
     /**
-     * Show the Actual frame's center
+     * Show the Actual frame's center; in the 15° field, that of the frame
+     * outlined in it
      */
     showActualModeCoords() {
         if (!this.currentTarget) return;
@@ -1413,11 +1489,13 @@ const FOVView = {
     /**
      * The target's offset in the frame once the frame has been moved off
      * it: dragged in Wider, now or earlier, or held while the night steps
-     * (Issue #469); null while the frame is centered on the target
+     * (Issue #469); null while the frame is centered on the target. In the
+     * 15° field, its offset in that field
      */
     targetFrameOffset() {
         const dragged = this.largerMode && this._boxDragged && FOVCanvas.dragBox && this._widerCenter && this.largeFOVData;
-        const center = dragged ? this.dragBoxCenter(this.largeFOVData) : this._offsetCenter;
+        const center = dragged ? this.dragBoxCenter(this.largeFOVData)
+            : this.wideField ? this._wideCenter : this._offsetCenter;
         if (!center || !this.currentTarget) return null;
         return FOVCalculations.getTargetFrameOffset(center, this.currentTarget, FOVCanvas.dragBoxAngle || 0);
     },
@@ -1721,6 +1799,7 @@ const FOVView = {
         }
         const recenter = document.getElementById('fov-recenter-btn');
         if (recenter) recenter.disabled = true;
+        FOVCanvas.dragBox = null;
         FOVCanvas.clear();
     },
 

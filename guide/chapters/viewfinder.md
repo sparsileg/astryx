@@ -107,9 +107,10 @@ it says "the sky survey servers stopped answering in time. Your connection
 may be slow; try again, or on a faster connection."
 
 Without the image, the canvas is black and shows only the frame and the
-**Target size**, **Full moon**, **Crosshair**, and **Annotate** overlays. **Wider** needs
-the image: with **DSS image** unticked it can't be chosen, and unticking
-**DSS image** in Wider goes back to Actual.
+**Target size**, **Full moon**, **Crosshair**, and **Annotate** overlays. **Wider**
+works without it too: tick **Annotate** to see what's around your target.
+Ticking or unticking **DSS image** in Wider leaves the frame where you
+dragged it.
 
 ### The Overlays
 
@@ -232,24 +233,26 @@ image it, and what it will pass. Point at the group's title for a summary.
   with Shift a week, unless you're typing in a box.
 - **15° field:** makes the frame 15° along its long side, the shape of
   your sensor, whatever the telescope. A planet can then be followed for
-  weeks without changing equipment. A faint outline of your real frame sits
-  on the target, turned by the camera angle, and moves with it. The results
-  card still describes your real equipment, and **Wider** can't be chosen
-  while it's on.
+  weeks without changing equipment. A dashed box shows your real frame,
+  turned by the camera angle. It sits on the target and moves with it, until
+  you drag it somewhere else (see *Moving the Center in the 15° Field*
+  below). The results card still describes your real equipment, and
+  **Wider** can't be chosen while it's on.
 
 Stepping the night moves the target, and every planet and minor planet in
 the view, to where it is that night; nothing is downloaded. With **DSS
 image** ticked, the sky image and the frame stay put and the target moves
 across them, so you can see it travel against the stars. With **DSS
 image** unticked, there's no sky to hold still: the frame follows the
-target, and the objects around it move past. A planet or minor planet
+target, and the objects around it move past, unless you've dragged the
+frame in Wider: there it stays where you put it. A planet or minor planet
 passing a fixed target is drawn as well, so you can also choose the galaxy
 and step the night to watch the planet go by.
 
 **Recenter target**, under the group, centres the frame on the target
 where it is on the night shown and loads a new sky image; in Wider, a new
 Wider image. It can be clicked once the frame is off the target, after
-stepping the night or dragging the frame in Wider, and it lights up once
+stepping the night or dragging the frame, and it lights up once
 the target nears an edge of the frame or leaves it. The Viewfinder never
 recentres on its own while the sky image is shown, so the sky doesn't jump
 as you step.
@@ -289,21 +292,23 @@ The **Actual** / **Wider** switch at the top of the Field of View controls chang
 the canvas shows:
 
 - **Actual** shows your field, centered on the target, or on the center you
-  chose in Wider.
-- **Wider** shows a sky image three times as wide, centered on the same
+  chose in Wider or the 15° field.
+- **Wider** shows the sky three times as wide, centered on the same
   center as Actual, with your field as a dashed frame you can drag with the
   mouse, or with a finger on a touch screen. The pointer becomes a hand over the frame.
-  The **Center:** coordinates beside the image follow the frame as you drag.
+  The **Center:** coordinates beside the view follow the frame as you drag.
+  You can drag it while the sky image is still downloading, or with **DSS
+  image** unticked.
 
 To move the center:
 
 1. Click **Wider**.
 2. Drag the frame to where you want it, and rotate it if you like.
-3. Click **Actual**. Astryx fetches a new image centered where you left the
-   frame.
+3. Click **Actual**. The view is centered where you left the frame, with a
+   new sky image if **DSS image** is ticked.
 
-To keep going, click **Wider** again: Astryx fetches a new wider image
-around the new center, and you can drag on from there. Step by step, you
+To keep going, click **Wider** again: the wider view opens around the new
+center, and you can drag on from there. Step by step, you
 can walk the frame as far across the sky as you like.
 
 Once you've moved the frame far enough that the target's center is outside
@@ -315,8 +320,7 @@ target. A frame moved only a
 little, with the target's center still inside it, keeps all of these, and
 **Target size** draws the target where it now sits in the frame. Moving the
 frame back over the target brings them back.
-The **Center:** coordinates always show the center of what you're looking
-at. Choose a target again (from the Pinned Targets, for example) to start
+The **Center:** coordinates always show the center of your frame. Choose a target again (from the Pinned Targets, for example) to start
 over from it; leaving the Viewfinder starts over too.
 
 **Target size** and **Full moon** are turned off in Wider. **Full moon**
@@ -334,6 +338,19 @@ shows. For lenses of 50 mm and longer the difference is too small to see.
 The Viewfinder in Wider mode: the larger sky image, the dashed frame moved
 off-center and rotated, and the Center coordinates beside it.
 :::
+
+### Moving the Center in the 15° Field
+
+For a longer move, tick **15° field**. The dashed box in it is your real
+frame, where you left it in Wider, or on the target if you haven't moved it.
+Drag the box as you would in Wider: the sky image stays put, nothing is
+downloaded, and the **Center:** coordinates follow the box. Untick **15°
+field** and the view opens on the box, with a new sky image.
+
+The box is small with a long telescope, so get it close here and finish in
+Wider. For a planet or minor planet, a box you've dragged stays where you put
+it as you step the night, instead of following the target; **Recenter
+target** puts it back on the target.
 
 ## The Center Coordinates
 
