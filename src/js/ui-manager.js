@@ -1651,7 +1651,7 @@ const UIManager = {
         });
 
         // Fetch fresh target from DataManager to ensure we have latest bestMonth data
-        const freshTarget = DataManager.getTarget(target.object);
+        const freshTarget = MinorPlanetOrbits.isFromCheck(target) ? target : DataManager.getTarget(target.object);
 
         // Populate target details with fresh data
         this.populateObjectDetail(freshTarget || target, document.getElementById('modal-body'));
@@ -1720,6 +1720,15 @@ const UIManager = {
             TargetFilter.refreshResultBadges();
         });
 
+        // Pins and the To Do List are kept by designation in the target
+        // database (Issue #532)
+        if (MinorPlanetOrbits.isFromCheck(target)) {
+            for (const button of [pinBtn, todoBtn]) {
+                button.disabled = true;
+                button.title = 'This asteroid isn\'t in the target database';
+            }
+        }
+
         headerButtons.appendChild(pinBtn);
         headerButtons.appendChild(todoBtn);
     },
@@ -1778,6 +1787,8 @@ const UIManager = {
         $('detail-mag').textContent = target.mag || '—';
         $('detail-subr').textContent = target.subr || '—';
         this.populateObservabilitySection(target, root);
+        // Notes are kept by designation in the target database too (Issue #532)
+        $('target-notes-section').hidden = MinorPlanetOrbits.isFromCheck(target);
         TargetNotesView.render(target, $('target-detail-notes'));
     },
 
@@ -1787,7 +1798,9 @@ const UIManager = {
      */
     async showMinorPlanetPosition(target, root, positionRequest) {
         const $ = (id) => root.querySelector('#' + id);
-        const { orbit, fetchedAt, note } = await MinorPlanetOrbits.get(target);
+        const fromCheck = MinorPlanetOrbits.isFromCheck(target);
+        const { orbit, fetchedAt, note } = fromCheck
+            ? { orbit: target.elements, note: null } : await MinorPlanetOrbits.get(target);
         if (this._minorPlanetPositionRequest !== positionRequest) return;
 
         const notes = note ? [note] : [];
@@ -1796,11 +1809,17 @@ const UIManager = {
             $('detail-dec').textContent = 'Changes nightly';
         } else {
             const position = this._showPositionNow(root, (jd, location) => getMinorPlanetPosition(orbit, jd, location));
-            $('detail-orbit').textContent = `Minor Planet Center, epoch ${jdToDate(orbit.epochJD).toISOString().slice(0, 10)}, fetched ${MinorPlanetOrbits.formatUTC(fetchedAt)}`;
+            const epoch = `epoch ${jdToDate(orbit.epochJD).toISOString().slice(0, 10)}`;
+            $('detail-orbit').textContent = fromCheck
+                ? `JPL, ${epoch}`
+                : `Minor Planet Center, ${epoch}, fetched ${MinorPlanetOrbits.formatUTC(fetchedAt)}`;
             $('detail-orbit-row').hidden = false;
             notes.push(position.approximate
                 ? `${position.distance.toFixed(3)} AU from the Earth: this two-body position is approximate this close; check it against JPL Horizons.`
                 : 'A two-body position from the orbit, good to about an arcminute for months around its epoch.');
+        }
+        if (fromCheck) {
+            notes.push('It comes from the asteroid check and isn\'t in the target database, so it can\'t be pinned or added to the To Do List.');
         }
         const noteElement = $('detail-position-note');
         noteElement.textContent = notes.join(' ');
@@ -2071,7 +2090,9 @@ const UIManager = {
             newEl.classList.toggle('has-target', !!targetName);
             if (targetName) {
                 newEl.addEventListener('click', () => {
-                    const target = DataManager.getTarget(targetName);
+                    // An asteroid from the check is only here (Issue #532)
+                    const current = VisibilityTargets.currentTarget;
+                    const target = MinorPlanetOrbits.isFromCheck(current) ? current : DataManager.getTarget(targetName);
                     if (target) this.openObjectDetailModal(target);
                 });
             }

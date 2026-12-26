@@ -13,6 +13,10 @@
  * The views place a target with positionOf, at once from the saved orbit,
  * and call refresh to fetch a missing or week-old one, calculating again
  * when it brings a new orbit (Issue #462 step 2).
+ *
+ * An asteroid from the asteroid check, made the current target, isn't in the
+ * target database: its record carries its orbit from JPL as `elements`
+ * (Issue #532), and nothing is fetched for it.
  */
 
 const MinorPlanetOrbits = {
@@ -28,6 +32,41 @@ const MinorPlanetOrbits = {
         return !hasFixedPosition(target) && !isMajorPlanet(target);
     },
 
+    /** Whether a target is an asteroid from the check, not the target database (Issue #532) */
+    isFromCheck(target) {
+        return Boolean(target?.elements);
+    },
+
+    /**
+     * The number at the start of an asteroid's name in JPL's list, "4" of
+     * "4 Vesta"; null for a provisional designation, "2019 AB12"
+     */
+    asteroidNumber(name) {
+        if (/^\d{4} ([A-Z]{2}\d*|P-L|T-[123])$/.test(name)) return null;
+        return name.match(/^\d+(?= |$)/)?.[0] ?? null;
+    },
+
+    /**
+     * The target for an asteroid the check found: the target database's
+     * record when it's there, else one that carries its orbit (Issue #532)
+     * @param {Object} asteroid - { name, elements }
+     */
+    targetForAsteroid({ name, elements }) {
+        const number = this.asteroidNumber(name);
+        const known = number && DataManager.getTargets().find(t => this.needsOrbit(t) && this.designation(t) === number);
+        return known || this.recordFromCheck(name, elements);
+    },
+
+    /** The record of an asteroid from the check, with no fixed position */
+    recordFromCheck(name, elements) {
+        return { object: name, common: '', type: APP_CONFIG.MINOR_PLANET_TYPE, ra: null, dec: null, elements };
+    },
+
+    /** A minor planet's orbit: the one it carries, or the one saved; null with neither */
+    _orbitOf(target) {
+        return target.elements ?? this._load(this.designation(target))?.orbit ?? null;
+    },
+
     /**
      * A target's position for the astro-*.js functions (getTargetPosition),
      * topocentric from a location. A minor planet uses its saved orbit,
@@ -37,7 +76,7 @@ const MinorPlanetOrbits = {
      * @returns {Object|null} { ra, dec }; null for a minor planet with no orbit
      */
     positionOf(target, location) {
-        const orbit = this.needsOrbit(target) ? this._load(this.designation(target))?.orbit ?? null : null;
+        const orbit = this.needsOrbit(target) ? this._orbitOf(target) : null;
         return getTargetPosition(target, location ?? null, orbit);
     },
 
@@ -53,7 +92,7 @@ const MinorPlanetOrbits = {
         const now = Date.now();
         const fetches = [];
         for (const target of targets) {
-            if (!this.needsOrbit(target)) continue;
+            if (!this.needsOrbit(target) || this.isFromCheck(target)) continue;
             const designation = this.designation(target);
             const saved = this._load(designation);
             if (saved && now - saved.fetchedAt < APP_CONFIG.MINOR_PLANET_ORBIT_CACHE_MS) continue;
@@ -88,18 +127,19 @@ const MinorPlanetOrbits = {
      * The warning a view shows for a minor planet placed more than
      * APP_CONFIG.MINOR_PLANET_EPOCH_WARN_MONTHS from its saved orbit's
      * epoch, or null (Issue #469). After the epoch, it names the date of the
-     * MPC's next one, until that date (Issue #473)
+     * MPC's next one, until that date (Issue #473); JPL's orbits are updated
+     * by hand (Issue #532)
      */
     epochNote(target, jd) {
         if (!this.needsOrbit(target)) return null;
-        const orbit = this._load(this.designation(target))?.orbit;
+        const orbit = this._orbitOf(target);
         if (!orbit) return null;
         const months = Math.abs(jd - orbit.epochJD) / APP_CONFIG.DAYS_PER_MONTH;
         if (months <= APP_CONFIG.MINOR_PLANET_EPOCH_WARN_MONTHS) return null;
         const note = `Position approximate: ${Math.round(months)} months from the orbit's epoch`;
         // After the epoch, name the MPC's next one while it's still to come (Issue #473)
         const next = jdToDate(orbit.epochJD + APP_CONFIG.MPC_EPOCH_INTERVAL_DAYS);
-        if (jd < orbit.epochJD || next.getTime() <= Date.now()) return `${note}.`;
+        if (this.isFromCheck(target) || jd < orbit.epochJD || next.getTime() <= Date.now()) return `${note}.`;
         return `${note}; epoch scheduled to be updated ${TimeUtils.formatDisplayDate(next.toISOString().slice(0, 10))}.`;
     },
 

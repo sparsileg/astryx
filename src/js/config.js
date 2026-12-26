@@ -132,6 +132,7 @@ const APP_CONFIG = {
     // The views place them with getTargetPosition (Issue #462); the Optimizer
     // leaves them out (Issues #374, #464)
     NO_FIXED_POSITION_TYPES: ['MPLAN', 'PLNET'],
+    MINOR_PLANET_TYPE: 'MPLAN',
     PLANET_TYPE: 'PLNET',   // the major planets, positioned by astro-planet.js (Issue #464)
     // Minor planet orbits from the Minor Planet Center (Issue #462): a saved
     // orbit is fetched again once it's this old; offline, it's used as it is

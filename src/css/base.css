@@ -938,6 +938,8 @@ input[type="number"] {
 }
 
 /* Wider without the DSS image (Issue #392) */
+#modal-pin-btn:disabled,
+#modal-todo-btn:disabled,
 .mode-toggle-option:disabled {
     cursor: not-allowed;
     opacity: 0.5;

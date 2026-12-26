@@ -227,6 +227,29 @@ const FOVCalculations = {
     },
 
     /**
+     * How an asteroid's path crosses a frame (Issue #531)
+     * @param {{raDeg: number, decDeg: number}} frameCenter
+     * @param {{ra: number, dec: number}[]} track - its places in time order
+     * @param {number} cameraAngleDeg
+     * @param {Object} fovData - from calculateFOV
+     * @returns {{inFrame: string, outsideArcmin: number}} inFrame 'all',
+     *     'part' or 'none' of the track; how far outside the frame's edge
+     *     it is at its closest, 0 when it's ever inside
+     */
+    getFramePassage(frameCenter, track, cameraAngleDeg, fovData) {
+        const outside = track.map(place => {
+            const { frameX, frameY } = this.getTargetFrameOffset(frameCenter, place, cameraAngleDeg);
+            return Math.hypot(Math.max(0, Math.abs(frameX) - fovData.tanWidthArcmin / 2),
+                Math.max(0, Math.abs(frameY) - fovData.tanHeightArcmin / 2));
+        });
+        const inside = outside.filter(distance => distance === 0).length;
+        return {
+            inFrame: inside === track.length ? 'all' : inside > 0 ? 'part' : 'none',
+            outsideArcmin: Math.min(...outside)
+        };
+    },
+
+    /**
      * Whether a frame offset is within margin (a fraction of the frame's
      * half-width or half-height) of an edge, or out of the frame (Issue #469)
      */

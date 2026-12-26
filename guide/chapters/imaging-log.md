@@ -135,7 +135,7 @@ in the morning.
 
 | Section | Fields |
 |:---------------------|:------------------------------------------------------|
-| Equipment | **Date**, **Location**, **Telescope**, **Sensor**, **Filter**, plus **Rotation (°)** (the camera angle your plate solver reported), **Temp Setpoint (°C)**, **Bin**, **Gain**, and **Offset**. |
+| Equipment | **Date**, **Location**, **Telescope**, **Sensor**, **Filter**, plus **Rotation (°)** (the camera angle your plate solver reported, which the session's **Asteroids** list uses too), **Temp Setpoint (°C)**, **Bin**, **Gain**, and **Offset**. |
 | Moon & Conditions | **Moon Set**, **Moon Rise**, **Illumination (%)**, **Angle from Moon (°)**, and the four condition lists. A number you leave blank stays blank; it isn't saved as 0. |
 | Acquisition | **Sub Length (seconds)**, **Original Exposures**, **Used**, and **Integration Time**, which Astryx works out. |
 | Notes | Anything about the night. Notes are kept as plain text; if you write them in Markdown, they render when you paste them into a Markdown document. |
@@ -164,10 +164,14 @@ app only.
    Original Exposures take from then. The closer they are to the truth, the better the
    positions.
 3. Click **Check for asteroids**. The list, the **Magnitude limit**, and the
-   orbits work as they do in the Sequence Planner.
+   orbits work as they do in the Sequence Planner. **In frame** uses the
+   session's **Rotation (°)**. Without one it shows "—", and the list is
+   brightest first.
 
 Click an asteroid's name to see its track in the Viewfinder, which switches to
-the session's telescope and sensor. The times aren't saved with the session.
+the session's telescope and sensor and is turned to its Rotation. **Make
+current target** beside the name follows the asteroid itself through the
+nights instead. The times aren't saved with the session.
 
 For an HDR set logged as several sessions, check the one with the longest
 subs: it shows the faintest asteroids.

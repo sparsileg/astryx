@@ -4,17 +4,20 @@
  * (seqplan-asteroids-view.js) and an imaging session's dialog
  * (session-asteroids-view.js) share it: the search of each target's time,
  * the magnitude limit box, the report, whose names open the Viewfinder on
- * the asteroid, and the download of the orbits. The field is a circle over
- * the frame's corners, so its rotation doesn't matter. Desktop only.
+ * the asteroid, and the download of the orbits. The search is of a circle
+ * over the frame's corners, so it holds at any rotation; In frame is worked
+ * out from it for the camera angle, each time the report is drawn. Desktop
+ * only.
  *
  * Each of the two is a copy of AsteroidCheck with its own `prefix`, the
- * start of its elements' IDs (-limit, -btn, -status, -report), and
- * _request(), what to check.
+ * start of its elements' IDs (-limit, -btn, -status, -report), _request(),
+ * what to check, _cameraAngle(), the frame's rotation in degrees or null when
+ * it isn't known, and _angleSource, where that comes from.
  */
 
 const AsteroidCheck = {
     // The last check: { key, equipment, location, date, targets: [{ target,
-    // limit, found }], epochJD, epochFar, downloadedAt, newerEpoch, problem }
+    // limit, center, found }], epochJD, epochFar, downloadedAt, newerEpoch, problem }
     report: null,
     // The magnitude limit typed, for every target; null for the one worked out
     typedLimit: null,
@@ -42,10 +45,12 @@ const AsteroidCheck = {
         this._element('report').addEventListener('click', (e) => {
             const action = e.target.closest('[data-action]');
             if (action?.dataset.action === 'download-asteroids') this.download();
+            const picked = [Number(action?.dataset.target), Number(action?.dataset.asteroid)];
             if (action?.dataset.action === 'show-asteroid') {
                 e.preventDefault();
-                this._show(Number(action.dataset.target), Number(action.dataset.asteroid));
+                this._show(...picked);
             }
+            if (action?.dataset.action === 'make-current-asteroid') this._makeCurrent(...picked);
         });
         this._followDownload();
     },
@@ -139,7 +144,8 @@ const AsteroidCheck = {
      * @param {Object} target - { name, ra, dec, imagingStartJD,
      *   imagingEndJD, exposureTime, body }: ra a moving target's track, body
      *   its catalogue record, null for a fixed one
-     * @returns {Object} { target, limit (magnitude), found }
+     * @returns {Object} { target, limit (magnitude), center (the frame's,
+     *   { ra, dec }), found }
      */
     _checkTarget(target, orbits, table, { telescope, sensor }, location) {
         const { imagingStartJD: startJD, imagingEndJD: endJD } = target;
@@ -155,10 +161,14 @@ const AsteroidCheck = {
         const own = target.body && MinorPlanetOrbits.needsOrbit(target.body)
             ? MinorPlanetOrbits.designation(target.body) : null;
         const found = findAsteroidsInField(orbits, table, { ra, dec, radiusDeg }, startJD, endJD, location, limit)
-            .map(asteroid => ({ ...asteroid, name: orbits.name(asteroid.index) }))
+            .map(asteroid => ({
+                ...asteroid,
+                name: orbits.name(asteroid.index),
+                allTime: asteroid.fromJD === startJD && asteroid.toJD === endJD,
+            }))
             // Not the minor planet being imaged
-            .filter(({ name }) => own === null || name.split(' ')[0] !== own);
-        return { target, limit, found };
+            .filter(({ name }) => own === null || MinorPlanetOrbits.asteroidNumber(name) !== own);
+        return { target, limit, center: { ra, dec }, found };
     },
 
     /** Let the page show where the work has got to */
@@ -184,21 +194,79 @@ const AsteroidCheck = {
         }
     },
 
-    /**
-     * Open the Viewfinder on the target with the asteroid's track over it,
-     * with the telescope and sensor of the check
-     */
-    async _show(targetIndex, asteroidIndex) {
-        const { equipment, location, date, targets } = this.report;
-        const { target, found } = targets[targetIndex];
+    /** Give the Viewfinder the telescope and sensor of the check */
+    async _useEquipment() {
+        const { equipment } = this.report;
         const { telescopeName, sensorName } = equipment;
         if (telescopeName !== SettingsManager.getSelectedTelescope() || sensorName !== SettingsManager.getSelectedSensor()) {
             await SettingsManager.setSelectedTelescope(telescopeName);
             await SettingsManager.setSelectedSensor(sensorName);
             UIManager.showToast(`The Viewfinder is set to ${this._equipmentText(equipment)}`, 'info');
         }
+    },
+
+    /** Open the Viewfinder on the target with the asteroid's track over it */
+    async _show(targetIndex, asteroidIndex) {
+        const { location, date, targets } = this.report;
+        const { target, found } = targets[targetIndex];
+        await this._useEquipment();
         FOVView.openOnAsteroid(DataManager.getTarget(target.name) ?? { object: target.name, ra: target.ra, dec: target.dec },
-            { date, location, middleJD: (target.imagingStartJD + target.imagingEndJD) / 2 }, found[asteroidIndex]);
+            { date, location, middleJD: (target.imagingStartJD + target.imagingEndJD) / 2, cameraAngleDeg: this._cameraAngle() ?? 0 },
+            found[asteroidIndex]);
+    },
+
+    /**
+     * Make the asteroid the current target, and open the Viewfinder on it
+     * halfway through the target's time, to follow it through the nights
+     * (Issue #532)
+     */
+    async _makeCurrent(targetIndex, asteroidIndex) {
+        const { date, targets } = this.report;
+        const { target, found } = targets[targetIndex];
+        await this._useEquipment();
+        FOVView.openOnPass(MinorPlanetOrbits.targetForAsteroid(found[asteroidIndex]), date,
+            (target.imagingStartJD + target.imagingEndJD) / 2, this._cameraAngle() ?? 0);
+    },
+
+    /**
+     * A target's asteroids as the list shows them: with how each crosses the
+     * frame at the camera angle, those in it first, the brightest first
+     * among them and among the rest. With no angle, brightest first
+     * @returns {Object[]} { asteroid, index (in found), passage or null }
+     */
+    _rows({ center, found }, { equipment, location }) {
+        const angle = this._cameraAngle();
+        const rows = found.map((asteroid, index) => ({ asteroid, index, passage: null }));
+        if (angle === null) return rows;
+        const fovData = FOVCalculations.calculateFOV(equipment.telescope, equipment.sensor);
+        const frameCenter = { raDeg: center.ra * 15, decDeg: center.dec };
+        for (const row of rows) {
+            const { elements, fromJD, toJD, allTime } = row.asteroid;
+            const place = getMinorPlanetTrack(elements, location);
+            const steps = Math.max(1, Math.ceil((toJD - fromJD) * 1440 / APP_CONFIG.ASTEROID_TRACK_STEP_MINUTES));
+            const track = Array.from({ length: steps + 1 }, (_, n) => place(fromJD + (toJD - fromJD) * n / steps));
+            row.passage = FOVCalculations.getFramePassage(frameCenter, track, angle, fovData);
+            // In the circle for part of the time is in the frame for part at most
+            if (row.passage.inFrame === 'all' && !allTime) row.passage.inFrame = 'part';
+        }
+        return rows.sort((a, b) => (a.passage.inFrame === 'none') - (b.passage.inFrame === 'none'));
+    },
+
+    /** The In frame column's text */
+    _inFrameText(passage) {
+        if (!passage) return '—';
+        if (passage.inFrame === 'all') return 'Yes';
+        if (passage.inFrame === 'part') return 'Part of the time';
+        const arcmin = Math.round(passage.outsideArcmin);
+        return arcmin < 1 ? 'Outside by less than 1′' : `Outside by ${arcmin}′`;
+    },
+
+    /** Which frame the In frame column is for */
+    _frameText() {
+        const angle = this._cameraAngle();
+        return angle === null
+            ? 'In frame isn\'t worked out: the session has no Rotation (°), so its frame\'s angle isn\'t known.'
+            : `In frame is for the camera at ${Number(angle.toFixed(1))}°, ${this._angleSource}, centered on the target.`;
     },
 
     render() {
@@ -230,29 +298,34 @@ const AsteroidCheck = {
     _reportHtml(report) {
         const escape = HtmlUtils.escapeHtml;
         const localTime = jd => TimeUtils.formatLocalTime(jdToDate(jd), report.location);
-        const targets = report.targets.map(({ target, limit, found }, targetIndex) => {
+        const targets = report.targets.map((checked, targetIndex) => {
+            const { target, limit, found } = checked;
             const { imagingStartJD: startJD, imagingEndJD: endJD } = target;
             const heading = `<h4 class="asteroid-check-target">${escape(target.name)}
                 <span>${localTime(startJD)} – ${localTime(endJD)}, ${target.exposureTime}s subs, to magnitude ${limit.toFixed(1)}</span></h4>`;
             if (found.length === 0) return `${heading}<p>No asteroids in the field.</p>`;
-            const rows = found.map((asteroid, i) => `
+            const rows = this._rows(checked, report).map(({ asteroid, index, passage }) => `
                 <tr>
-                    <td><a href="#" class="block-link" data-action="show-asteroid" data-target="${targetIndex}" data-asteroid="${i}"
-                        title="Show it in the Viewfinder">${escape(asteroid.name)}</a>${asteroid.approximate
-        ? ' <span class="seq-plan-constraint-warning" title="Close to the Earth: its position is approximate">⚠︎</span>' : ''}</td>
+                    <td><a href="#" class="block-link" data-action="show-asteroid" data-target="${targetIndex}" data-asteroid="${index}"
+                        title="Show its track in the Viewfinder, over ${escape(target.name)}">${escape(asteroid.name)}</a>${asteroid.approximate
+        ? ' <span class="seq-plan-constraint-warning" title="Close to the Earth: its position is approximate">⚠︎</span>' : ''}
+                        <button type="button" class="btn btn-secondary btn-sm" data-action="make-current-asteroid" data-target="${targetIndex}" data-asteroid="${index}"
+                            title="Follow it through the nights in the Viewfinder">Make current target</button></td>
                     <td>${asteroid.magnitude.toFixed(1)}</td>
                     <td>${asteroid.arcsecPerHour.toFixed(0)}″ an hour</td>
+                    <td>${this._inFrameText(passage)}</td>
                     <td>${(asteroid.closestDeg * 60).toFixed(0)}′</td>
-                    <td>${asteroid.fromJD === startJD && asteroid.toJD === endJD
+                    <td>${asteroid.allTime
         ? 'All the time' : `${localTime(asteroid.fromJD)} – ${localTime(asteroid.toJD)}`}</td>
                 </tr>`).join('');
             return `${heading}
             <table class="session-table asteroid-check-table">
-                <thead><tr><th>Asteroid</th><th>Magnitude</th><th>Speed</th><th>From center</th><th>In the field</th></tr></thead>
+                <thead><tr><th>Asteroid</th><th>Magnitude</th><th>Speed</th><th>In frame</th><th>From center</th><th>In the field</th></tr></thead>
                 <tbody>${rows}</tbody>
             </table>`;
         }).join('');
-        return targets + this._orbitsHtml(report);
+        const frame = report.targets.some(({ found }) => found.length > 0) ? `<p>${escape(this._frameText())}</p>` : '';
+        return frame + targets + this._orbitsHtml(report);
     },
 
     /** The orbits' epoch and age, with what's wrong with them and Update */

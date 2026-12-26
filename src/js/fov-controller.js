@@ -28,6 +28,9 @@ const FOVView = {
     annotate: false,                // the Annotate checkbox, remembered (Issue #465)
     annotateSteps: null,            // how many it circles and names, as steps, remembered
     annotated: [],                  // the objects last circled, for Copy visible targets
+    // The camera angle an asteroid list opened its target with, until another
+    // target is shown: { targetName, angleDeg } (Issue #531)
+    _listAngle: null,
     _closestText: null,             // a moving target's Closest line (Issue #469)
     largerMode: false,
     actualModeState: null,
@@ -89,7 +92,6 @@ const FOVView = {
         this._targetInView = true;
         this.lastDSSFailureToastKey = null;
         FOVCanvas.dssImage = null;
-        FOVCanvas.dragBoxAngle = 0;
 
         // Initialize canvas
         FOVCanvas.init('fov-canvas');
@@ -109,6 +111,10 @@ const FOVView = {
                 this.displayTargetInfo();
             }
         }
+
+        // North up, or the angle an asteroid list opened its target with (Issue #531)
+        if (this._listAngle?.targetName !== VisibilityTargets.currentTarget?.object) this._listAngle = null;
+        FOVCanvas.dragBoxAngle = FOVCalculations.normalizeRotation(this._listAngle?.angleDeg ?? 0);
 
         // Setup event listeners
         this.setupEventListeners();
@@ -181,7 +187,7 @@ const FOVView = {
         }
 
         const rotInput = document.getElementById('fov-rotation-input');
-        if (rotInput) rotInput.value = 0;
+        if (rotInput) rotInput.value = FOVCanvas.dragBoxAngle;
 
         const dateInput = document.getElementById('fov-date');
         if (dateInput) DateInput.set(dateInput, this.nightDate);
@@ -499,6 +505,7 @@ const FOVView = {
         const rotInput = document.getElementById('fov-rotation-input');
         const setRotation = (deg) => {
             FOVCanvas.dragBoxAngle = FOVCalculations.normalizeRotation(deg);
+            if (this._listAngle) this._listAngle.angleDeg = FOVCanvas.dragBoxAngle;
             this.redrawView();
         };
         if (rotInput) {
@@ -676,9 +683,11 @@ const FOVView = {
      * @param {Object} target - the planet or minor planet
      * @param {string} date - the night, YYYY-MM-DD
      * @param {number} jd - the closest moment
+     * @param {number} [cameraAngleDeg] - the angle to open at
      */
-    openOnPass(target, date, jd) {
+    openOnPass(target, date, jd, cameraAngleDeg = 0) {
         this.nightDate = date;
+        this._listAngle = { targetName: target.object, angleDeg: cameraAngleDeg };
         this._passTime = { date, jd };
         this._asteroid = null;
         VisibilityTargets.setCurrentTarget(target);
@@ -691,10 +700,10 @@ const FOVView = {
      * It stays until another target or night is shown.
      * @param {Object} target - the target imaged
      * @param {Object} imaged - { date (the night, YYYY-MM-DD), location,
-     *   middleJD (halfway through the target's time) }
+     *   middleJD (halfway through the target's time), cameraAngleDeg }
      * @param {Object} asteroid - from findAsteroidsInField, with its name
      */
-    openOnAsteroid(target, { date, location, middleJD }, { name, magnitude, arcsecPerHour, elements, fromJD, toJD }) {
+    openOnAsteroid(target, { date, location, middleJD, cameraAngleDeg }, { name, magnitude, arcsecPerHour, elements, fromJD, toJD }) {
         const place = getMinorPlanetTrack(elements, location);
         const steps = Math.max(1, Math.ceil((toJD - fromJD) * 1440 / APP_CONFIG.ASTEROID_TRACK_STEP_MINUTES));
         const track = Array.from({ length: steps + 1 }, (_, i) => {
@@ -704,6 +713,7 @@ const FOVView = {
         const times = `${track[0].label} – ${track.at(-1).label}`;
         this.nightDate = date;
         this._passTime = null;
+        this._listAngle = { targetName: target.object, angleDeg: cameraAngleDeg };
         this._asteroid = { targetName: target.object, date, jd: middleJD, name, track,
             text: `${name}, magnitude ${magnitude.toFixed(1)}, ${times}, ${arcsecPerHour.toFixed(0)}″ an hour`,
             caption: `Asteroid ${name}  ·  Magnitude ${magnitude.toFixed(1)}  ·  Night of ${TimeUtils.formatDisplayDate(date)}, ${times}` };

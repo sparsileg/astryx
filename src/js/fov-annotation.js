@@ -125,7 +125,8 @@ const FOVAnnotation = {
         /**
          * The planets, and the minor planets whose orbit is saved, whose
          * position at the frame's time is in the frame, each named by its
-         * designation and common name (Issue #465)
+         * designation and common name (Issue #465); a current target that
+         * is an asteroid from the check too (Issue #532)
          */
         objectsIn(frame) {
             if (!frame.time) return [];
@@ -137,7 +138,10 @@ const FOVAnnotation = {
         },
 
         place({ jd, location, marks }) {
-            return DataManager.getTargets().filter(t => !hasFixedPosition(t)).flatMap(t => {
+            const current = VisibilityTargets.currentTarget;
+            const targets = DataManager.getTargets().filter(t => !hasFixedPosition(t));
+            if (MinorPlanetOrbits.isFromCheck(current)) targets.push(current);
+            return targets.flatMap(t => {
                 const position = MinorPlanetOrbits.positionOf(t, location);
                 if (!position) return [];
                 const { ra, dec } = position.ra(jd);

@@ -24,6 +24,7 @@ const context = loadApp([
     'js/data-manager.js',
     'js/todo-manager.js',
     'js/astro-target.js',
+    'js/minor-planet-orbits.js',
     'js/target-search.js',
     'js/target-filter.js',
     'js/ui-manager.js',

@@ -226,7 +226,8 @@ found. It's in the desktop app only; the web app shows a note.
    card names the ones it uses.
 2. Click **Check for asteroids**. The first time, it asks to download the
    orbits (see The Orbits below): click **Download orbits**.
-3. Read each target's list, brightest first. A plan near the ecliptic, the
+3. Read each target's list: the asteroids in the frame first, then those
+   just outside it, each brightest first. A plan near the ecliptic, the
    path the planets follow, often has several; far from it there are
    usually none.
 
@@ -235,14 +236,23 @@ found. It's in the desktop app only; the web app shows a note.
 | Asteroid | Its number and name, or its designation if it has none. A ⚠ marks one so close to the Earth that its position is approximate. |
 | Magnitude | How bright it is that night. |
 | Speed | How fast it moves against the stars, in arcseconds an hour. |
+| In frame | "Yes", "Part of the time", or how far outside the frame it stays, e.g. "Outside by 4′". |
 | From center | The closest it comes to the center of the field, in arcminutes. |
 | In the field | "All the time", or the times it enters and leaves. |
 
-The field is a circle that reaches the corners of the frame, so it holds
-however the camera is turned. An asteroid near its edge may be just outside
-the frame. Click an asteroid's name to open the Viewfinder with its track
-over the frame (see [An Asteroid's
-Track](viewfinder.md#an-asteroids-track)).
+The field is a circle that reaches the corners of the frame, so the list
+holds however the camera is turned. **In frame** is for the frame itself, at
+the camera angle last set in the Viewfinder; the line above the lists names
+the angle. Turn the camera there, come back, and the column is worked out
+again without a new check. It takes the frame to be centered on the
+target's catalog position, so for a shot you center elsewhere it can differ.
+
+Click an asteroid's name to open the Viewfinder on the target with the
+asteroid's track over the frame (see [An Asteroid's
+Track](viewfinder.md#an-asteroids-track)). Click **Make current target**
+beside it to make the asteroid itself the current target and follow it
+through the nights (see [Following an
+Asteroid](viewfinder.md#following-an-asteroid)).
 
 The list stays until you change the plan, the telescope or the sensor. To
 check a night you've already imaged, use the

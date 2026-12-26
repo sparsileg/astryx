@@ -10,6 +10,7 @@
 const SessionAsteroids = {
     ...AsteroidCheck,
     prefix: 'session-asteroids',
+    _angleSource: 'the session\'s Rotation',
     session: null,
     _targets: [],           // the project's, to choose from: { name, ra, dec, body }
     _targetName: null,
@@ -123,6 +124,11 @@ const SessionAsteroids = {
         return null;
     },
 
+    /** The session's Rotation, the plate solver's angle, which the Viewfinder's is too */
+    _cameraAngle() {
+        return this.session.rotation ?? null;
+    },
+
     /** The chosen target between the times; null when something is missing */
     _request() {
         const { session } = this;
@@ -151,6 +157,11 @@ const SessionAsteroids = {
     async _show(targetIndex, asteroidIndex) {
         UIManager.closeModal();
         await AsteroidCheck._show.call(this, targetIndex, asteroidIndex);
+    },
+
+    async _makeCurrent(targetIndex, asteroidIndex) {
+        UIManager.closeModal();
+        await AsteroidCheck._makeCurrent.call(this, targetIndex, asteroidIndex);
     },
 
     render() {

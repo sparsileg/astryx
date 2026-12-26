@@ -201,6 +201,24 @@ only the line shows and no track, the asteroid is outside the frame as it's
 turned and centered: rotate the frame or switch to **Wider** to find it. The
 track stays until you choose another target or another night.
 
+The frame opens at the camera angle the list's **In frame** column is for,
+so the two agree.
+
+### Following an Asteroid
+
+**Make current target**, beside an asteroid's name in either list, makes the
+asteroid the current target and opens the Viewfinder on it, on the night of
+the check. It then works as a minor planet from the target database does:
+step the night to watch it travel over the sky image (see Following One
+Through the Nights below), and the sidebar shows its name. It stays the
+current target when you close Astryx, until you choose another.
+
+Its position comes from the orbit the check found it with, so nothing is
+fetched from the Minor Planet Center, and it works offline. Because it isn't
+in the target database, it can't be pinned, added to the To Do List, or
+given a note, and a search doesn't find it. An asteroid that is in the
+target database, such as Vesta, opens as that target, without these limits.
+
 ### Following One Through the Nights
 
 The **Planets & minor planets** group shows a planet or minor planet on
@@ -261,7 +279,9 @@ becomes −90 and 400 becomes 40. The snapshot caption uses the same angle.
 
 Use it to fit a long target along the diagonal or the long side of the
 sensor, or to keep a bright star out of a corner. The angle starts at 0°
-(north up) each time you open the view.
+(north up) each time you open the view, unless you come from an asteroid
+list: then it starts at the list's angle, and keeps the angle you turn it to
+until you choose another target.
 
 ## Moving the Center: Wider
 

@@ -413,6 +413,23 @@ test('The current target is saved by name and read back from the catalogue (Issu
     assert.deepStrictEqual({ ...VisibilityTargets.currentTarget }, { object: 'M 31', ra: 0.71, dec: 41.27, common: 'Andromeda Galaxy' });
 });
 
+test('An asteroid from the check, as the current target, is saved with its orbit and read back whole (Issue #532)', () => {
+    const { MinorPlanetOrbits } = get(context, '({ MinorPlanetOrbits })');
+    DataManager.targetDatabase = [{ object: 'M 31', ra: 0.71, dec: 41.27 }];
+    const elements = { epochJD: 2461200.5, e: 0.0796123456789, a: 2.76, i: 10.6, node: 80.2, argperi: 73.3, meanAnomaly: 231.5 };
+    for (const name of ['2026 AB12', '4321 P-L', '12345 Somebody']) {
+        const asteroid = MinorPlanetOrbits.targetForAsteroid({ name, elements });
+        VisibilityTargets.setCurrentTarget(asteroid);
+        VisibilityTargets.refreshCurrentTarget();
+        assert.deepStrictEqual({ ...VisibilityTargets.currentTarget }, { ...asteroid }, 'kept when the targets are reloaded');
+        VisibilityTargets.currentTarget = null;
+        VisibilityTargets.loadLastTarget();
+        const { ra, dec, ...rest } = VisibilityTargets.currentTarget;
+        assert.ok(ra === null && dec === null, 'no fixed position');
+        assert.deepStrictEqual({ ...rest, elements: { ...rest.elements } }, { object: name, common: '', type: 'MPLAN', elements });
+    }
+});
+
 test('The Optimizer\'s summary keeps the scored count and why the rest were left out after a card is removed (Issue #427)', () => {
     const container = { innerHTML: '', querySelectorAll: () => [] };
     const savedDocument = context.document;

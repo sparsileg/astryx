@@ -1671,6 +1671,70 @@ const CHECKS = [
         },
     },
     {
+        issue: 532, name: 'An asteroid from the check, made the current target, is followed in the Viewfinder, and kept over a restart',
+        run: async page => {
+            await addLocations(page, 'Test Site');
+            await selectLocation(page, 'Test Site');
+            await openViewfinder(page, 'M 31');
+            await openView(page, 'seqplan');
+            const NAME = '2026 AB12';
+            // The web app has no orbits: a report as the desktop app's check makes it
+            const requests = [];
+            page.on('request', r => requests.push(r.url()));
+            await page.evaluate(name => {
+                const elements = { epochJD: 2461200.5, e: 0.0796, a: 2.7656, i: 10.588, node: 80.249, argperi: 73.3, meanAnomaly: 231.5 };
+                const location = DataManager.getLocation(SettingsManager.getSelectedLocation());
+                const start = dateToJD(new Date());
+                const place = getMinorPlanetTrack(elements, location)(start + 1 / 24);
+                const equipment = SeqPlanAsteroids._equipment();
+                const found = [[{ ...elements, meanAnomaly: 229 }, '4321 Somebody', 11.2], [elements, name, 12.1]].map(([orbit, n, magnitude]) => ({
+                    name: n, elements: orbit, magnitude, arcsecPerHour: 31, closestDeg: 0.1, allTime: true, fromJD: start, toJD: start + 2 / 24
+                }));
+                document.getElementById('seq-plan-asteroids-desktop').hidden = false;
+                SeqPlanAsteroids._wire();
+                SeqPlanAsteroids.report = {
+                    equipment, location, date: FOVView.nightDate, epochJD: 2461200.5, downloadedAt: Date.now(),
+                    targets: [{ target: { name: 'Field', ...place, body: null, imagingStartJD: start, imagingEndJD: start + 2 / 24, exposureTime: 300 },
+                        limit: 17, center: place, found }]
+                };
+                document.getElementById('seq-plan-asteroids-report').innerHTML = SeqPlanAsteroids._reportHtml(SeqPlanAsteroids.report);
+            }, NAME);
+            const card = page.locator('#seq-plan-asteroids-report');
+            assert.match(await card.locator('tbody tr').first().innerText(), /2026 AB12[^]*Yes/, 'in the frame first');
+            await card.locator('tbody tr').first().locator('[data-action="make-current-asteroid"]').click();
+            await page.waitForSelector('#fov-canvas');
+            await page.waitForTimeout(SETTLE_MS);
+            const state = () => page.evaluate(() => ({
+                hash: location.hash, object: VisibilityTargets.currentTarget?.object, date: FOVView.nightDate,
+                ra: FOVView.currentTarget?.ra, sidebar: document.getElementById('sidebar-current-target').textContent
+            }));
+            const first = await state();
+            assert.strictEqual(first.hash, '#fov');
+            assert.strictEqual(first.object, NAME);
+            assert.ok(first.sidebar.includes(NAME), 'named in the sidebar');
+            assert.ok(Number.isFinite(first.ra) && first.ra !== 0);
+            await page.keyboard.press('ArrowRight');
+            await page.waitForTimeout(SETTLE_MS);
+            const next = await state();
+            assert.ok(next.date > first.date && next.ra !== first.ra, 'it moves with the night');
+
+            await reload(page);
+            assert.strictEqual((await state()).object, NAME, 'kept over a restart');
+            await page.evaluate(() => UIManager.openObjectDetailModal(VisibilityTargets.currentTarget));
+            await page.waitForSelector('#target-detail-notes', { state: 'attached' });
+            await page.waitForTimeout(SETTLE_MS);
+            assert.strictEqual(await page.locator('#target-notes-section').isVisible(), false);
+            assert.strictEqual(await page.locator('.modal button[title*="target database"]:disabled').count(), 2, 'no Pin or To Do');
+            assert.match(await page.locator('#detail-orbit').textContent(), /^JPL, epoch/);
+            await closeModal(page);
+            for (const view of ['daily-visibility', 'yearly-observability']) {
+                await openView(page, view);
+                await page.waitForTimeout(SETTLE_MS);
+            }
+            assert.deepStrictEqual(requests.filter(u => u.includes('minorplanetcenter')), []);
+        },
+    },
+    {
         issue: 454, name: 'A restored backup with markup in every text field puts none of it in any view, dialog or Imaging Log tab',
         run: async page => {
             const canary = '<b class="canary">"\'&';

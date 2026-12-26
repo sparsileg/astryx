@@ -35,3 +35,7 @@
 .asteroid-check-message:empty {
     display: none;
 }
+
+.asteroid-check-table td .btn {
+    margin-left: 0.5rem;
+}

@@ -9,6 +9,7 @@
 const SeqPlanAsteroids = {
     ...AsteroidCheck,
     prefix: 'seq-plan-asteroids',
+    _angleSource: 'as in the Viewfinder',
 
     /** Wire the card; the web app gets the note in its place */
     init() {
@@ -34,6 +35,11 @@ const SeqPlanAsteroids = {
     /** The Viewfinder's telescope and sensor, or null */
     _equipment() {
         return this._equipmentNamed(SettingsManager.getSelectedTelescope(), SettingsManager.getSelectedSensor());
+    },
+
+    /** The angle the Viewfinder was last turned to */
+    _cameraAngle() {
+        return FOVCanvas.dragBoxAngle;
     },
 
     /** The plan's targets that get subs; null when there's nothing to check */

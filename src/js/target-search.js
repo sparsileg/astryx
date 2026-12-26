@@ -133,10 +133,11 @@ const VisibilityTargets = {
         }
 
         // Save its name and position only, never a copy of the record, so
-        // a restart finds the catalogue's current values (Issue #333)
-        localStorage.setItem(this.LAST_TARGET_KEY, JSON.stringify({
-            name: target.object, ra: target.ra, dec: target.dec, common: target.common ?? ''
-        }));
+        // a restart finds the catalogue's current values (Issue #333). An
+        // asteroid from the check isn't there, so its orbit is saved (Issue #532)
+        localStorage.setItem(this.LAST_TARGET_KEY, JSON.stringify(MinorPlanetOrbits.isFromCheck(target)
+            ? { name: target.object, elements: target.elements }
+            : { name: target.object, ra: target.ra, dec: target.dec, common: target.common ?? '' }));
 
         // Update sidebar current target display
         UIManager.updateSidebarCurrentTarget(target.object);
@@ -144,10 +145,14 @@ const VisibilityTargets = {
 
     /**
      * The catalogue's current record for a saved { name, ra, dec, common },
-     * or those saved fields when it's no longer in the catalogue
+     * or those saved fields when it's no longer in the catalogue; for a
+     * saved asteroid from the check, { name, elements }, its record (Issue #532)
      * @returns {{ target: Object, limited: boolean }}
      */
     _resolveSaved(saved) {
+        if (MinorPlanetOrbits.isFromCheck(saved)) {
+            return { target: MinorPlanetOrbits.recordFromCheck(saved.name, saved.elements), limited: false };
+        }
         const fullTarget = DataManager.getTarget(saved.name);
         if (fullTarget) return { target: fullTarget, limited: false };
         return {

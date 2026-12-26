@@ -2,8 +2,9 @@
  * asteroids.test.js
  * The asteroids in a field (Issue #531): the orbits file, the search against
  * each asteroid's own track, magnitudes, the magnitude limit, asking JPL for
- * newer orbits, the check of a target, a session's times, and the track in the
- * Viewfinder.
+ * newer orbits, the check of a target, a session's times, the track in the
+ * Viewfinder, which asteroids are in the frame, and one made the current
+ * target (Issue #532).
  *
  * The orbits are the Minor Planet Center's from fixtures/mpc/ (see
  * minor-planet.test.js), and copies of them that are elsewhere.
@@ -268,9 +269,10 @@ test('the Viewfinder opened on an asteroid has its track, from the first sub to 
     const middleJD = (START + END) / 2;
     const night = '2026-01-15';
     const target = { object: 'M 44', ra: place(middleJD).ra, dec: place(middleJD).dec };
-    const open = () => view.openOnAsteroid(target, { date: night, location: SITES.home, middleJD },
+    const open = () => view.openOnAsteroid(target, { date: night, location: SITES.home, middleJD, cameraAngleDeg: 30 },
         { name: '1 Ceres', magnitude: 8.84, arcsecPerHour: 31.2, elements: CERES, fromJD: START, toJD: END });
     open();
+    assert.deepStrictEqual({ ...view._listAngle }, { targetName: 'M 44', angleDeg: 30 });
     const { track, text } = view._asteroid;
     assert.ok(Math.abs(track[0].ra - place(START).ra) < 1e-9 && Math.abs(track.at(-1).dec - place(END).dec) < 1e-9);
     assert.ok(text.startsWith(`1 Ceres, magnitude 8.8, ${track[0].label} – ${track.at(-1).label}`), text);
@@ -287,4 +289,97 @@ test('the Viewfinder opened on an asteroid has its track, from the first sub to 
     assert.ok(view._asteroid, 'kept on the same target and night');
     view.placeTarget({ object: 'M 45', ra: 3.79, dec: 24.1 });
     assert.strictEqual(view._asteroid, null);
+});
+
+test('an asteroid is in the frame all the time, part of it, or outside by its distance to the edge, as the frame is turned', () => {
+    // 60′ square: its corners are 42′ from its center
+    const frame = { tanWidthArcmin: 60, tanHeightArcmin: 60 };
+    const passage = (places, angle, dec = 0) => app.FOVCalculations.getFramePassage({ raDeg: 90, decDeg: dec },
+        places.map(([east, north]) => ({ ra: (90 + east / 60 / Math.cos(dec * Math.PI / 180)) / 15, dec: dec + north / 60 })), angle, frame);
+    const inside = [[-5, 0], [5, 3]];
+    const crossing = [[20, 0], [35, 0]];
+    const betweenEdgeAndCircle = [[34, 0], [36, 1]];
+    const corner = [[27, 27], [28, 28]];
+
+    assert.deepStrictEqual({ ...passage(inside, 0) }, { inFrame: 'all', outsideArcmin: 0 });
+    assert.strictEqual(passage(crossing, 0).inFrame, 'part');
+    const outside = passage(betweenEdgeAndCircle, 0);
+    assert.strictEqual(outside.inFrame, 'none');
+    assert.ok(Math.abs(outside.outsideArcmin - 4) < 0.05, `${outside.outsideArcmin}`);
+    assert.strictEqual(passage(corner, 0).inFrame, 'all');
+
+    // Turned 45°, a corner points east, and the old corners are cut off
+    assert.strictEqual(passage(inside, 45).inFrame, 'all');
+    assert.strictEqual(passage(crossing, 45).inFrame, 'all');
+    assert.strictEqual(passage(betweenEdgeAndCircle, 45).inFrame, 'all');
+    assert.strictEqual(passage(corner, 45).inFrame, 'none');
+    assert.ok(Math.abs(passage(corner, 45).outsideArcmin - (27 * Math.SQRT2 - 30)) < 0.05);
+
+    // A positive angle turns the frame's top toward the west, as in the Viewfinder
+    const long = { tanWidthArcmin: 20, tanHeightArcmin: 80 };
+    const at30 = [[-15, 26]];
+    const turned = angle => app.FOVCalculations.getFramePassage({ raDeg: 90, decDeg: 0 },
+        at30.map(([east, north]) => ({ ra: (90 + east / 60) / 15, dec: north / 60 })), angle, long).inFrame;
+    assert.strictEqual(turned(30), 'all');
+    assert.strictEqual(turned(-30), 'none');
+});
+
+test('the list has the asteroids in the frame first, follows the camera angle, and says when it isn\'t known', () => {
+    const telescope = { focalLength: 360, aperture: 60, multiplier: 1 };
+    const sensor = { resolutionX: 3008, resolutionY: 3008, pixelSizeX: 3.76, pixelSizeY: 3.76 };
+    const place = app.getMinorPlanetTrack(CERES, SITES.home);
+    const middle = place((START + END) / 2);
+    // The frame is 108′ square; Ceres is 62′ east of its center, off its edge but in its corner turned 45°
+    const center = { ra: middle.ra - 62 / 60 / 15 / Math.cos(middle.dec * Math.PI / 180), dec: middle.dec };
+    const behind = app.getMinorPlanetTrack(ASTEROIDS[3].elements, SITES.home)((START + END) / 2);
+    assert.ok(app.getAngularSeparation(center.ra, center.dec, behind.ra, behind.dec) < 1.27, 'both are in the circle');
+
+    let angle = 0;
+    const check = Object.assign(Object.create(app.AsteroidCheck), { _cameraAngle: () => angle, _angleSource: 'as in the test' });
+    const equipment = { telescope, sensor, telescopeName: 'T', sensorName: 'S' };
+    const checked = check._checkTarget({ name: 'Field', ...center, body: null, imagingStartJD: START, imagingEndJD: END, exposureTime: 300 },
+        orbits, table, equipment, SITES.home);
+    assert.deepStrictEqual(Array.from(checked.found, f => f.name), ['1 Ceres', '2026 AB12'], 'brightest first');
+    const report = { equipment, location: SITES.home, targets: [checked], epochJD: 2461200.5, downloadedAt: Date.parse(NOW) };
+    const rows = () => Array.from(check._rows(checked, report), r => [r.asteroid.name, r.index, check._inFrameText(r.passage)]);
+
+    const [first, last] = rows();
+    assert.deepStrictEqual(first, ['2026 AB12', 1, 'Yes'], 'the fainter one, in the frame, comes first');
+    assert.deepStrictEqual(last.slice(0, 2), ['1 Ceres', 0]);
+    assert.match(last[2], /^Outside by \d+′$/);
+    const html = check._reportHtml(report);
+    assert.match(html, /camera at 0°, as in the test/);
+    assert.ok(html.indexOf('2026 AB12') < html.indexOf('1 Ceres'));
+
+    angle = 45;
+    assert.deepStrictEqual(rows()[0], ['1 Ceres', 0, 'Yes']);
+    angle = null;
+    assert.deepStrictEqual(rows().map(r => r[2]), ['—', '—']);
+    assert.match(check._reportHtml(report), /has no Rotation/);
+    assert.strictEqual(check._inFrameText({ inFrame: 'none', outsideArcmin: 0.3 }), 'Outside by less than 1′');
+});
+
+test('an asteroid made the current target is the target database\'s record, or carries its orbit and is never fetched (Issue #532)', async () => {
+    const { MinorPlanetOrbits } = app;
+    const vesta = { object: 'MP 4', common: 'Vesta', type: 'MPLAN' };
+    context.DataManager = { getTargets: () => [{ object: 'M 31', ra: 0.71, dec: 41.27 }, vesta] };
+    assert.strictEqual(MinorPlanetOrbits.targetForAsteroid({ name: '4 Vesta', elements: VESTA }), vesta);
+    assert.deepStrictEqual(['4 Vesta', '12345', '2019 AB12', '2019 AB', '4321 P-L', '2040 T-2', '1950 Wyse'].map(n => MinorPlanetOrbits.asteroidNumber(n)),
+        ['4', '12345', null, null, null, null, '1950']);
+
+    const target = MinorPlanetOrbits.targetForAsteroid({ name: '2026 AB12', elements: ASTEROIDS[3].elements });
+    let requests = 0;
+    context.fetch = async () => { requests++; throw new Error('no network'); };
+    const invoked = invoke;
+    invoke = async () => { requests++; throw new Error('no network'); };
+    await MinorPlanetOrbits.refresh([target]);
+    invoke = invoked;
+    assert.strictEqual(requests, 0);
+
+    // The same place as the list's track, and no other night's
+    const track = app.getMinorPlanetTrack(target.elements, SITES.home);
+    const position = MinorPlanetOrbits.positionOf(target, SITES.home);
+    for (const jd of [START, START + 30]) {
+        assert.ok(app.getAngularSeparation(position.ra(jd).ra, position.ra(jd).dec, track(jd).ra, track(jd).dec) < 1e-9);
+    }
 });

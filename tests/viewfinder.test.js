@@ -157,6 +157,7 @@ const stubDocument = () => {
 };
 
 test('a sky image still downloading from a previous visit never replaces the new one (Issue #391)', async () => {
+    context.VisibilityTargets = { currentTarget: null, loadLastTarget() {} };
     context.document = stubDocument();
     context.window = { addEventListener() {}, removeEventListener() {} };
     // init() reads the remembered Annotate setting (Issue #465), and

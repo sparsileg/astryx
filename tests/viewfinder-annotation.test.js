@@ -15,6 +15,7 @@ const { APP_CONFIG, FOVAnnotation, FOVCanvas, FOVView, SettingsManager } =
     get(context, '({ APP_CONFIG, FOVAnnotation, FOVCanvas, FOVView, SettingsManager })');
 // FOVView.init sets and wires the night's date box (Issue #469); its own tests are date-input.test.js
 context.DateInput = { set() {}, attach() {}, attachStepButtons() {} };
+context.VisibilityTargets = { currentTarget: null, loadLastTarget() {} };
 
 const rad = Math.PI / 180;
 // A catalogue record as the CSV parser leaves it: RA and Dec numbers, the rest strings
@@ -279,8 +280,9 @@ test('Planets and minor planets in the frame are marked where they are at its ti
     const frame = { raDeg: 8, decDeg: 0.6, tanWidthArcmin: 48, tanHeightArcmin: 48, angleDeg: 0 };
     const near = at(frame, 5, 2);
     // A stand-in orbit: 1′ east an hour from the time, each planet at its own place
-    const placedAt = { Saturn: at(frame, 0, 0), 'MP 134340': at(frame, -10, 10), Mars: { ra: 12, dec: 0 } };
+    const placedAt = { Saturn: at(frame, 0, 0), 'MP 134340': at(frame, -10, 10), Mars: { ra: 12, dec: 0 }, '2026 AB12': at(frame, 8, -8) };
     context.MinorPlanetOrbits = {
+        isFromCheck: t => Boolean(t?.elements),
         positionOf: t => (t.object === 'MP 1' ? null : { ra: jd => ({ ra: placedAt[t.object].ra + (jd - 100) / 15 / 60 / 24 * 24, dec: placedAt[t.object].dec }) })
     };
     withTargets([
@@ -302,6 +304,13 @@ test('Planets and minor planets in the frame are marked where they are at its ti
     assert.deepStrictEqual(plain(saturn.track.map(p => p.label)), ['18:00', '20:24', '22:48']);
     assert.ok(Math.abs(saturn.track[1].frameX) < 1e-6 && Math.abs(saturn.track[1].frameY) < 1e-6, 'its track runs through where it is');
     assert.ok(saturn.track[0].frameX * saturn.track[2].frameX < 0, 'from one side to the other');
+
+    // An asteroid from the check is drawn while it's the current target (Issue #532)
+    context.VisibilityTargets.currentTarget = { object: '2026 AB12', common: '', type: 'MPLAN', ra: null, dec: null, elements: {} };
+    const [asteroid] = FOVAnnotation.annotate({ ...frame, time: { ...time } }, '2026 AB12');
+    context.VisibilityTargets.currentTarget = null;
+    assert.strictEqual(asteroid.label, '2026 AB12');
+    assert.ok(asteroid.current && asteroid.track.length === 3);
 });
 
 test('A track is a circle at each end, a line with a tick and its times; one circle when it\'s short (Issues #465, #531)', () => {
