@@ -80,10 +80,53 @@ test('The Notes filter', async () => {
     TargetFilter.filters.notes.value = null;
 });
 
+test('Text the notes contain, in the notes the Notes filter picks (Issue #534)', async () => {
+    await DataManager.saveMyNote('M 42', 'A dual-band filter\nCRAB pots');
+    const limits = (text, value = null) => {
+        TargetFilter.filters.notes.value = value;
+        TargetFilter.filters.notesText.value = text;
+        return plain(TargetFilter.matchLimits([M1, M42, M31]).map(t => t.object));
+    };
+    assert.deepStrictEqual(limits(' crab '), ['M 1', 'M 42']);
+    assert.deepStrictEqual(limits('crab', 'any-note'), ['M 1', 'M 42']);
+    assert.deepStrictEqual(limits('crab', 'astryx'), ['M 1']);
+    assert.deepStrictEqual(limits('crab', 'mine'), ['M 42']);
+    assert.deepStrictEqual(limits('DUAL-BAND'), ['M 42']);
+    assert.deepStrictEqual(limits('mosaic'), []);
+    assert.deepStrictEqual(limits('  '), ['M 1', 'M 42', 'M 31'], 'only spaces is no text');
+    TargetFilter.filters.notes.value = null;
+    TargetFilter.filters.notesText.value = '';
+});
+
+test('A cluster with a nebula is also shown with its kind of nebula (Issue #533)', () => {
+    const targets = ['BRTNB', 'REFNB', 'OPNCL', 'CL+EN', 'CL+RN'].map(type => ({ object: type, catalogue: 'NGC', type }));
+    TargetFilter.filters.catalog.values = new Set(['NGC']);
+    const shown = (...ticked) => {
+        TargetFilter.filters.type.values = new Set(ticked);
+        return plain(TargetFilter.matchChoices(targets).map(t => t.type));
+    };
+    assert.deepStrictEqual(shown('BRTNB'), ['BRTNB', 'CL+EN']);
+    assert.deepStrictEqual(shown('REFNB'), ['REFNB', 'CL+RN']);
+    assert.deepStrictEqual(shown('OPNCL'), ['OPNCL']);
+    assert.deepStrictEqual(shown('CL+EN'), ['CL+EN']);
+    TargetFilter.filters.catalog.values = new Set();
+    TargetFilter.filters.type.values = new Set();
+});
+
 test('A note is shown as text, its "- " lines as a list', () => {
     assert.strictEqual(TargetNotesView.astryxNoteHtml('One <b>\n- two\n- three\nfour'),
         '<p>One &lt;b&gt;</p><ul><li>two</li><li>three</li></ul><p>four</p>');
     assert.strictEqual(TargetNotesView.astryxNoteHtml('- end'), '<ul><li>end</li></ul>');
+});
+
+test('Every type in the bundled target database has a name', () => {
+    const OBJECT_TYPES = get(context, 'OBJECT_TYPES');
+    const dataDir = path.join(__dirname, '..', 'src', 'data');
+    const meta = JSON.parse(fs.readFileSync(path.join(dataDir, 'targets-meta.json'), 'utf8'));
+    const { targets } = CSVUtils.parseTargetCSV(fs.readFileSync(path.join(dataDir, meta.filename), 'utf8'));
+    const types = [...new Set(targets.map(t => t.type))];
+    assert.deepStrictEqual(types.filter(type => !OBJECT_TYPES[type] && type !== 'Stars'), []);
+    assert.ok(types.includes('CL+EN') && types.includes('CL+RN'));
 });
 
 test('Every note in the bundled target database is on a target in it, one to an object', () => {

@@ -1,10 +1,10 @@
 {
     "format": 3,
-    "filename": "astryx-targets-1798245086.csv",
-    "notesFilename": "astryx-target-notes-1798245086.json",
-    "version": 1798245086,
-    "count": 15681,
-    "generated": "2026-12-26 00:31:27 UTC",
+    "filename": "astryx-targets-1798260612.csv",
+    "notesFilename": "astryx-target-notes-1798260612.json",
+    "version": 1798260612,
+    "count": 15683,
+    "generated": "2026-12-26 04:50:13 UTC",
     "catalogues": [
         {
             "name": "Messier",
@@ -92,7 +92,7 @@
                 "LBN"
             ],
             "rank": null,
-            "count": 622
+            "count": 624
         },
         {
             "name": "PNe",
@@ -220,7 +220,10 @@
         }
     ],
     "renames": {
-        "SNR G179.+02.6": "SNR G179.0+02.6"
+        "SNR G179.+02.6": "SNR G179.0+02.6",
+        "LBN 470": "LBN 473",
+        "LBN 866": "LBN 867",
+        "LBN 74": "LBN 73"
     },
     "sources": {
         "openngc": "v20231203",

@@ -63,6 +63,12 @@ const TargetFilter = {
             type: 'single-select',
             label: 'Notes',
             value: null
+        },
+        // Issue #534: text the note contains, as typed; desktop only
+        notesText: {
+            type: 'text',
+            label: 'Notes contain',
+            value: ''
         }
     },
 
@@ -113,7 +119,7 @@ const TargetFilter = {
         // Type filter
         if (this.filters.type.values.size > 0) {
             filtered = filtered.filter(t =>
-                t.type && this.filters.type.values.has(t.type)
+                t.type && this.typeTicked(t.type)
             );
         } else {
             // No types selected = show no results
@@ -121,6 +127,12 @@ const TargetFilter = {
         }
 
         return filtered;
+    },
+
+    /** Whether a type is ticked, or shown with one that is (Issue #533) */
+    typeTicked(type) {
+        const ticked = this.filters.type.values;
+        return ticked.has(type) || ticked.has(APP_CONFIG.FILTER_TYPE_SHOWN_WITH[type]);
     },
 
     /**
@@ -154,12 +166,14 @@ const TargetFilter = {
             );
         }
 
-        // Notes filter (Issue #530)
+        // Notes filter (Issue #530), and the text a note contains (Issue #534)
         const notes = this.filters.notes.value;
-        if (notes !== null) {
+        const text = this.filters.notesText.value.trim().toLowerCase();
+        if (notes !== null || text !== '') {
+            const matches = note => note !== null && note.text.toLowerCase().includes(text);
             filtered = filtered.filter(t =>
-                (notes !== 'mine' && DataManager.getAstryxNote(t) !== null) ||
-                (notes !== 'astryx' && DataManager.getMyNotes(t).length > 0)
+                (notes !== 'mine' && matches(DataManager.getAstryxNote(t))) ||
+                (notes !== 'astryx' && DataManager.getMyNotes(t).some(matches))
             );
         }
 
@@ -198,7 +212,7 @@ const TargetFilter = {
         const names = new Set();
         for (const target of left) {
             if (!this.filters.catalog.values.has(target.catalogue)) names.add(target.catalogue);
-            if (!this.filters.type.values.has(target.type)) names.add(OBJECT_TYPES[target.type] ?? target.type);
+            if (!this.typeTicked(target.type)) names.add(OBJECT_TYPES[target.type] ?? target.type);
         }
         const objects = this.deduplicateTwins(left, rank);
         const where = names.size > APP_CONFIG.SEARCH_UNTICKED_NAMES_SHOWN
@@ -284,11 +298,14 @@ const TargetFilter = {
         this.clearNotesFilter();
     },
 
-    /** Notes back to Any (Issue #530) */
+    /** Notes back to Any, with any text (Issues #530, #534) */
     clearNotesFilter() {
         this.filters.notes.value = null;
         const label = document.getElementById('target-filter-notes-label');
         if (label) label.textContent = 'Any';
+        this.filters.notesText.value = '';
+        const textInput = document.getElementById('target-filter-notes-text');
+        if (textInput) textInput.value = '';
     },
 
     /**
@@ -368,7 +385,8 @@ const TargetFilter = {
             this.filters.month.value !== null ||
             this.filters.size.value !== null ||
             this.filters.magnitude.value !== null ||
-            this.filters.notes.value !== null;
+            this.filters.notes.value !== null ||
+            this.filters.notesText.value !== '';
     },
 
     /**
@@ -454,6 +472,15 @@ const TargetFilter = {
         if (this.filters.notes.value !== null) {
             const item = document.querySelector(`#target-filter-notes-menu [data-value="${this.filters.notes.value}"]`);
             if (item) document.getElementById('target-filter-notes-label').textContent = item.textContent;
+        }
+
+        // Restore the notes text; the web app has a line in its place (Issue #534)
+        const desktop = Boolean(window.__TAURI__);
+        const textRow = document.getElementById('target-filter-notes-text-desktop');
+        if (textRow) {
+            textRow.hidden = !desktop;
+            document.getElementById('target-filter-notes-text-web').hidden = desktop;
+            document.getElementById('target-filter-notes-text').value = this.filters.notesText.value;
         }
 
         // Restore size input
@@ -628,6 +655,15 @@ const TargetFilter = {
             });
         }
 
+        // Notes text input (Issue #534)
+        const notesTextInput = document.getElementById('target-filter-notes-text');
+        if (notesTextInput) {
+            notesTextInput.addEventListener('input', (e) => {
+                this.filters.notesText.value = e.target.value;
+                this.applyFiltersToSearch();
+            });
+        }
+
         // Size input
         const sizeInput = document.getElementById('target-filter-size');
         if (sizeInput) {
@@ -704,7 +740,7 @@ const TargetFilter = {
     },
 
     /**
-     * Lift the limits (any month, no size or magnitude limit, any notes), so the
+     * Lift the limits (any month, no size or magnitude limit, any notes and text), so the
      * search lists the matches they hid; the ticked catalogs and types
      * stay (Issue #478)
      */

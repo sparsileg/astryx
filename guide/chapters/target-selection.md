@@ -63,7 +63,8 @@ When Visibility, Min Size, Limiting Mag or Notes leave matches out, the Results
 card says how many, such as **3 more matches outside the limits**. The
 default Min Size and Limiting Mag hide small and faint targets, so this is
 often why a search finds less than you expect. **Show all** sets Visibility
-to Any month, blanks Min Size and Limiting Mag, sets Notes to Any, and lists them; the catalogs
+to Any month, blanks Min Size and Limiting Mag, sets Notes to Any,
+blanks Notes contain, and lists them; the catalogs
 and types you ticked stay as they are.
 
 When matches are only in catalogs or types you haven't ticked, the Results
@@ -85,11 +86,12 @@ updates each time you change one. There's no Apply button.
 | Filter | What it keeps |
 |:-------|:--------------------------|
 | Catalog | Targets from the catalogs you tick. Use **Select All** and **Select None** at the top of the list. |
-| Type | Targets of the types you tick, such as Emission nebula or Galaxy. **Select All** and **Select None** work here too. |
+| Type | Targets of the types you tick, such as Emission nebula or Galaxy. **Emission nebula** also keeps the clusters with an emission nebula, and **Reflection nebula** those with a reflection nebula. **Select All** and **Select None** work here too. |
 | Visibility | Targets that are well placed from your location in the month you choose. **Any month** turns this filter off. |
 | Min Size (′) | Targets at least this large, in arcminutes. It starts at the Min Target Size in Settings. Leave it blank to include every size. |
 | Limiting Mag | Targets at least this bright. Lower numbers are brighter. It starts at the Limiting Magnitude in Settings. Leave it blank to include every magnitude. |
 | Notes | **Has a Note** keeps the targets with an imaging note, **Astryx's Note** those with one that comes with Astryx, and **My Note** those you wrote one for (see [Imaging Notes](#imaging-notes)). **Any** turns this filter off. |
+| Notes contain | Targets whose imaging note has this text, in capitals or not. With **Astryx's Note** or **My Note** chosen in Notes, only those notes are searched. Leave it blank to turn this filter off. Desktop app only. |
 
 **Reset**, below the filters, puts every filter back to its default; a search in the search box stays and runs again.
 
@@ -109,6 +111,14 @@ A few things about the filters aren't obvious:
 - **Targets with no magnitude always pass Limiting Mag.** About 2,800
   targets have no magnitude, most emission and reflection nebulae and all
   dark nebulae among them, so a strict magnitude limit doesn't hide them.
+- **A cluster with a nebula has its own type**, **Cluster with emission
+  nebula** or **Cluster with reflection nebula**. Tick only that to leave
+  out the nebulae without a cluster. Unticking it doesn't hide these
+  clusters while Emission nebula or Reflection nebula is ticked.
+- **Notes contain looks for the text exactly as typed**, so **dual-band**
+  finds the notes that suggest that filter and **dual band** doesn't. The
+  other filters still apply: blank Min Size and Limiting Mag to search the
+  notes of small and faint targets too.
 - **Planets and minor planets always pass Min Size and Limiting Mag.** You
   don't frame a planet by its size, so tick Planet or Minor Planet under
   Catalog and they're listed whatever the two limits are.
@@ -231,7 +241,7 @@ underneath.
 
 ### Imaging Notes
 
-About 70 well-known objects come with a note from Astryx: what the numbers don't
+Almost 500 objects come with a note from Astryx: what the numbers don't
 tell you about imaging them. IC 63's says that it has both glowing
 hydrogen and dust reflecting starlight, which filters suit each, and that Gamma Cassiopeiae is
 close enough to cause halos. These notes are part of the target database.

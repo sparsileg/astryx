@@ -1671,6 +1671,46 @@ const CHECKS = [
         },
     },
     {
+        issue: 534, name: 'Notes contain: the web has a line in its place; the text narrows a search, survives a change of view, and Show all and Reset clear it',
+        run: async page => {
+            const showRow = () => page.evaluate(() => { document.getElementById('target-filter-notes-text-desktop').hidden = false; });
+            const names = () => page.$$eval('#target-filter-results .target-name', els => els.map(e => e.textContent.trim()));
+            const count = async () => Number((await page.textContent('#target-filter-results-count')).match(/of (\d+)/)?.[1] ?? 0);
+            await openView(page, 'target-select');
+            assert.strictEqual(await page.isVisible('#target-filter-notes-text-web'), true);
+            assert.strictEqual(await page.isVisible('#target-filter-notes-text'), false);
+            await showRow();
+            await page.waitForTimeout(SETTLE_MS);
+            const all = await count();
+            await page.fill('#target-filter-notes-text', 'DUAL-BAND');
+            await page.waitForTimeout(SETTLE_MS);
+            const some = await count();
+            assert.ok(some > 0 && some < all, `${some} of ${all}`);
+
+            await page.fill('#target-filter-notes-text', 'gamma cassiopeiae');
+            await page.fill('#target-name', 'IC 63');
+            await page.waitForTimeout(SETTLE_MS);
+            assert.deepStrictEqual(await names(), ['IC 63']);
+            await openView(page, 'yearly-observability');
+            await openView(page, 'target-select');
+            assert.strictEqual(await page.inputValue('#target-filter-notes-text'), 'gamma cassiopeiae');
+            await showRow();
+            await page.fill('#target-name', 'NGC 1023');
+            await page.waitForTimeout(SETTLE_MS);
+            assert.deepStrictEqual(await names(), []);
+            await page.click('#target-filter-show-all-btn');
+            await page.waitForTimeout(SETTLE_MS);
+            assert.strictEqual(await page.inputValue('#target-filter-notes-text'), '');
+            assert.ok((await names()).includes('NGC 1023'));
+            await page.fill('#target-name', '');
+            await page.fill('#target-filter-notes-text', 'mosaic');
+            await page.click('#target-filter-reset-btn');
+            await page.waitForTimeout(SETTLE_MS);
+            assert.strictEqual(await page.inputValue('#target-filter-notes-text'), '');
+            assert.strictEqual(await count(), all);
+        },
+    },
+    {
         issue: 532, name: 'An asteroid from the check, made the current target, is followed in the Viewfinder, and kept over a restart',
         run: async page => {
             await addLocations(page, 'Test Site');

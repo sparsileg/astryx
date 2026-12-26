@@ -124,7 +124,16 @@ async function pinTargets(page, names) {
 }
 
 // Open the Type list, clear it, and tick just the named types
+// The filters as the desktop app has them (Issue #534)
+async function showNotesText(page) {
+    await page.evaluate(() => {
+        document.getElementById('target-filter-notes-text-desktop').hidden = false;
+        document.getElementById('target-filter-notes-text-web').hidden = true;
+    });
+}
+
 async function tickTypes(page, names) {
+    await showNotesText(page);
     await page.click('#target-filter-type-trigger');
     await page.click('#type-select-none');
     for (const name of names) {
@@ -166,6 +175,9 @@ const SHOTS = {
         await pickDropdown(page, 'target-filter-month', 'December');
         await tickTypes(page, ['Emission nebula']);
         await page.click('h2.view-title');
+        // The first shot: the Best Months message goes, and the view is drawn again
+        await page.waitForFunction(() => !document.querySelector('.toast'));
+        await showNotesText(page);
     },
     'todo-list-chart': async page => {
         await openView(page, 'sidebar-to-do-list');

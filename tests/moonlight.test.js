@@ -131,7 +131,7 @@ test('Yearly\'s pale bands fall on the full Moons for M 31 and M 42, and are pal
 
 test('Narrowband takes 40% of the brightening off an emission-line target, nothing changes for the rest or with the Moon down (Issue #527)', () => {
     const score = f('getMoonScore');
-    const LINE_TYPES = ['BRTNB', 'PLNNB', 'SNREM', 'CL+NB'];
+    const LINE_TYPES = ['BRTNB', 'PLNNB', 'SNREM', 'CL+EN'];
     const sample = (up) => ({ jd: 2461400, ra: 5, dec: 20, altitude: up ? 40 : -40, up });
     const moonlit = (filter, targetType) => score([sample(true)], 100, 8, 20, 40, -74, { filter, targetType });
     const plain = score([sample(true)], 100, 8, 20, 40, -74);

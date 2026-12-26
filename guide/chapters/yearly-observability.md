@@ -31,10 +31,10 @@ to 60°. It starts at the Min Altitude in Settings.
 
 Beside it, **Filter:** says what you'll image through, **Broadband** or
 **Narrowband**. With Narrowband, the Moon takes less off an emission nebula,
-a planetary nebula, a supernova remnant, or a cluster with nebulosity, so
-the full-Moon gaps in its season are darker. Other types of target look the
-same either way. It's the same choice as in the Target Optimizer, whose
-chapter explains it (see [Broadband or
+a planetary nebula, a supernova remnant, or a cluster with an emission
+nebula, so the full-Moon gaps in its season are darker. Other types of
+target look the same either way. It's the same choice as in the Target
+Optimizer, whose chapter explains it (see [Broadband or
 Narrowband](target-optimizer.md#broadband-or-narrowband)).
 
 Under the graph, a legend names each part of it: Target Altitude, Minimum

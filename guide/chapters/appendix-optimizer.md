@@ -75,8 +75,8 @@ and a target 60° up through the whole window:
 | 25% | 83 | 90 | 94 |
 
 With **Filter** set to **Narrowband**, an emission nebula, a planetary
-nebula, a supernova remnant, or a cluster with nebulosity loses only 40% as
-much:
+nebula, a supernova remnant, or a cluster with an emission nebula loses only
+40% as much:
 
 ```
 1 − 0.4 × moonlight ÷ 5, not below 0

@@ -47,7 +47,7 @@ const TARGETS = {
     M42: { ra: 5.588, dec: -5.39, type: 'BRTNB' },
     M45: { ra: 3.79, dec: 24.12, type: 'OPNCL' },
     NGC7000: { ra: 20.98, dec: 44.33, type: 'BRTNB' },
-    IC1396: { ra: 21.65, dec: 57.5, type: 'CL+NB' },
+    IC1396: { ra: 21.65, dec: 57.5, type: 'CL+EN' },
     M27: { ra: 19.993, dec: 22.72, type: 'PLNNB' },
     NGC2070: { ra: 5.643, dec: -69.1, type: 'BRTNB' },
     NGC3372: { ra: 10.75, dec: -59.87, type: 'BRTNB' },

@@ -11,6 +11,13 @@
     text-align: center;
 }
 
+/* The web app's line in place of Notes contain (Issue #534) */
+#target-filter-notes-text-web {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    margin-bottom: 0.75rem;
+}
+
 #target-filter-results {
     max-height: 35.5vh;
     overflow-y: auto;

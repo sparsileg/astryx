@@ -86,7 +86,7 @@ const TUTORIAL_TARGET_OPTIMIZER = {
             id: 'moon-filter',
             type: 'callout',
             title: 'Broadband or Narrowband',
-            body: 'The filter you will image through. With <strong>Narrowband</strong>, the moon takes less off the scores of emission nebulae, planetary nebulae, supernova remnants, and clusters with nebulosity: 40% of what it takes off in broadband, as a rule of thumb. Every other type is scored as in broadband.<br><br>Astryx remembers the choice, and Yearly Observability uses the same one.',
+            body: 'The filter you will image through. With <strong>Narrowband</strong>, the moon takes less off the scores of emission nebulae, planetary nebulae, supernova remnants, and clusters with an emission nebula: 40% of what it takes off in broadband, as a rule of thumb. Every other type is scored as in broadband.<br><br>Astryx remembers the choice, and Yearly Observability uses the same one.',
             target: '#optimizer-moon-filter-dropdown',
             position: 'bottom',
             width: '420px',

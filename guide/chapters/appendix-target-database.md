@@ -46,7 +46,7 @@ the type, and they keep the one their source gives.
 
 ## Imaging Notes
 
-497 objects have an imaging note, shown in Target Details as Astryx's note
+498 objects have an imaging note, shown in Target Details as Astryx's note
 (see [Finding Targets](target-selection.md)). The notes are written for
 Astryx, with their facts checked against published papers, reference
 articles and the database itself.
@@ -58,7 +58,7 @@ articles and the database itself.
 | NGC | 8,225 |
 | IC | 4,732 |
 | LDN (Lynds Dark Nebulae) | 659 |
-| LBN (Lynds Bright Nebulae) | 622 |
+| LBN (Lynds Bright Nebulae) | 624 |
 | Sharpless | 313 |
 | PNe (HASH planetary nebulae) | 270 |
 | Barnard | 169 |
@@ -78,16 +78,17 @@ articles and the database itself.
 | Type | Targets |
 |:-------------|-------:|
 | Galaxy | 11,429 |
-| Emission nebula | 969 |
+| Emission nebula | 959 |
 | Dark nebula | 829 |
 | Open cluster | 709 |
-| Planetary nebula | 522 |
-| Reflection nebula | 323 |
+| Planetary nebula | 523 |
 | Galaxy cluster | 322 |
+| Reflection nebula | 322 |
 | Globular cluster | 273 |
 | Supernova remnant | 129 |
-| Cluster with nebulosity | 100 |
+| Cluster with emission nebula | 90 |
 | Stars | 51 |
+| Cluster with reflection nebula | 22 |
 | Minor planet | 17 |
 | Planet | 7 |
 | Quasar | 1 |
@@ -103,15 +104,15 @@ Most targets are small, and most small targets are galaxies:
 | Size (arcminutes) | Targets | Share | Galaxies |
 |:-----------|-------:|-------:|-------:|
 | Under 1 | 4,809 | 30.7% | 92.9% |
-| 1 to 2 | 5,451 | 34.8% | 88.6% |
+| 1 to 2 | 5,452 | 34.8% | 88.5% |
 | 2 to 3 | 1,501 | 9.6% | 81.9% |
 | 3 to 4 | 654 | 4.2% | 66.5% |
-| 4 to 10 | 1,375 | 8.8% | 27.8% |
-| 10 to 30 | 1,065 | 6.8% | 7.7% |
+| 4 to 10 | 1,376 | 8.8% | 27.8% |
+| 10 to 30 | 1,063 | 6.8% | 7.7% |
 | 30 to 100 | 605 | 3.9% | 0.3% |
-| 100 and over | 221 | 1.4% | 1.4% |
+| 100 and over | 223 | 1.4% | 1.3% |
 
-75% of targets are under 3′. At the default Min Size of 4′, 2,566 objects
+75% of targets are under 3′. At the default Min Size of 4′, 2,543 objects
 remain (a target listed under several names counts once). Above 10′, most
 targets are nebulae and star clusters, but 119 galaxies and galaxy
 clusters are larger than that, and some of them are superb imaging
@@ -124,7 +125,7 @@ a blue (B) magnitude in OpenNGC; theirs is that value converted to visual,
 by the typical difference between the two for galaxies, and is good to a
 few tenths of a magnitude.
 
-2,802 targets have no magnitude: 862 of the 969 emission nebulae, all of
+2,782 targets have no magnitude: 839 of the 959 emission nebulae, all of
 the dark nebulae, nearly all the PNe planetaries, most reflection nebulae
 and supernova remnants, and only 80 galaxies. The Limiting Mag filter always
 keeps targets that have no magnitude.

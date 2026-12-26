@@ -103,7 +103,8 @@ const APP_CONFIG = {
     // type the target database holds (Issue #374)
     BEST_MONTHS_TYPE_SCORING: {
         'BRTNB': { altitude: 30, transitWeight: 0.55, darkHoursWeight: 0.45 },
-        'CL+NB': { altitude: 30, transitWeight: 0.60, darkHoursWeight: 0.40 },
+        'CL+EN': { altitude: 30, transitWeight: 0.60, darkHoursWeight: 0.40 },
+        'CL+RN': { altitude: 30, transitWeight: 0.60, darkHoursWeight: 0.40 },
         'DRKNB': { altitude: 40, transitWeight: 0.70, darkHoursWeight: 0.30 },
         'GALCL': { altitude: 40, transitWeight: 0.65, darkHoursWeight: 0.35 },
         'GALXY': { altitude: 40, transitWeight: 0.70, darkHoursWeight: 0.30 },
@@ -338,7 +339,7 @@ const APP_CONFIG = {
     // of thumb for all lines and bandwidths, not a measurement: [O III] gets
     // more moonlight than this suggests, Hα less
     MOON_NARROWBAND_SHARE: 0.40,
-    MOON_NARROWBAND_TYPES: ['BRTNB', 'PLNNB', 'SNREM', 'CL+NB'],
+    MOON_NARROWBAND_TYPES: ['BRTNB', 'PLNNB', 'SNREM', 'CL+EN'],
     MOON_SCORE_STEP_MINUTES: 15,        // Moon score sample interval, in the Optimizer and Yearly (#522)
     OPTIMIZER_COMBINATIONS_PER_SIZE: 5, // solo targets, pairs and triplets shown
     // Targets scored between repaints, so a long list shows progress (Issue #405)
@@ -373,6 +374,9 @@ const APP_CONFIG = {
     FILTER_MAX_TOTAL_RESULTS: 20000,
     FILTER_RANDOMIZE_RESULTS: true,
     FILTER_MAX_IMAGING_PROGRAM_TARGETS: 199,
+    // A type also shown when another is ticked: a cluster with an emission
+    // nebula is a target for anyone looking for emission nebulae (#533)
+    FILTER_TYPE_SHOWN_WITH: { 'CL+EN': 'BRTNB', 'CL+RN': 'REFNB' },
     TARGET_SEARCH_MIN_CHARS: 2, // Target Selection searches by name from this many characters (#478)
     SEARCH_DEBOUNCE_MS: 300, // wait after the last keystroke in a search box before searching (#314, #334)
     SEARCH_UNTICKED_NAMES_SHOWN: 4, // the Results card names up to this many unticked catalogs and types hiding search matches (#491)
@@ -948,7 +952,9 @@ const OBJECT_TYPES = {
     '2STAR': 'Double star',
     'ASTER': 'Asterism',
     'BRTNB': 'Emission nebula',
-    'CL+NB': 'Cluster with nebulosity',
+    // Issue #533: SAC's CL+NB, by the kind of nebula
+    'CL+EN': 'Cluster with emission nebula',
+    'CL+RN': 'Cluster with reflection nebula',
     'DRKNB': 'Dark nebula',
     'GALCL': 'Galaxy cluster',
     'GALXY': 'Galaxy',

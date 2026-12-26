@@ -77,7 +77,7 @@ const TUTORIAL_YEARLY_OBSERVABILITY = {
             id: 'moon-filter',
             type: 'callout',
             title: 'Broadband or Narrowband',
-            body: 'The filter you will image through, the same choice as in the Target Optimizer. With <strong>Narrowband</strong>, the moon takes less off the score of an emission nebula, a planetary nebula, a supernova remnant, or a cluster with nebulosity, so the full-moon gaps in its season are darker. Other types of target look the same either way.',
+            body: 'The filter you will image through, the same choice as in the Target Optimizer. With <strong>Narrowband</strong>, the moon takes less off the score of an emission nebula, a planetary nebula, a supernova remnant, or a cluster with an emission nebula, so the full-moon gaps in its season are darker. Other types of target look the same either way.',
             target: '#yo-moon-filter-dropdown',
             position: 'bottom',
             waitFor: 'next',

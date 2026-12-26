@@ -57,11 +57,11 @@ it takes off in broadband:
 - emission nebulae,
 - planetary nebulae,
 - supernova remnants, and
-- clusters with nebulosity.
+- clusters with an emission nebula.
 
 Every other type is scored as in broadband, whatever you choose. Galaxies,
-star clusters and reflection nebulae shine in all colors, so the filter
-dims them along with the moonlight.
+star clusters, with or without a reflection nebula, and reflection nebulae
+shine in all colors, so the filter dims them along with the moonlight.
 
 The 40% is a rule of thumb, not a measurement. [O III] suffers more from the
 Moon than Hα, so on a bright night choose Hα first.
