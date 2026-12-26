@@ -93,7 +93,7 @@ updates each time you change one. There's no Apply button.
 | Notes | **Has a Note** keeps the targets with an imaging note, **Astryx's Note** those with one that comes with Astryx, and **My Note** those you wrote one for (see [Imaging Notes](#imaging-notes)). **Any** turns this filter off. |
 | Notes contain | Targets whose imaging note has this text, in capitals or not. With **Astryx's Note** or **My Note** chosen in Notes, only those notes are searched. Leave it blank to turn this filter off. Desktop app only. |
 
-**Reset**, below the filters, puts every filter back to its default; a search in the search box stays and runs again.
+**Reset**, below the filters, puts every filter back to its default and clears the search box.
 
 A few things about the filters aren't obvious:
 

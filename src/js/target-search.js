@@ -48,6 +48,14 @@ const VisibilityTargets = {
         }, APP_CONFIG.SEARCH_DEBOUNCE_MS);
     },
 
+    /** Empty the search box and forget its search, with one still waiting to run */
+    clearSearch() {
+        clearTimeout(this.searchTimeout);
+        localStorage.setItem('lastSearchQuery', '');
+        const targetInput = document.getElementById('target-name');
+        if (targetInput) targetInput.value = '';
+    },
+
     /**
      * Search for targets
      */

@@ -120,7 +120,7 @@ const TUTORIAL_TARGET_FILTERING = {
             id: 'reset-filters',
             type: 'callout',
             title: 'Reset Filters',
-            body: 'Click <strong>Reset</strong> to return all filters to their default values: every catalog and type selected, any month, the size and magnitude limits from your Settings, and Notes at <em>Any</em>, with no text.',
+            body: 'Click <strong>Reset</strong> to clear the search box and return all filters to their default values: every catalog and type selected, any month, the size and magnitude limits from your Settings, and Notes at <em>Any</em>, with no text.',
             target: '#target-filter-reset-btn',
             position: 'bottom',
             waitFor: 'next',

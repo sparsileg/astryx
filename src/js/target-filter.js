@@ -1195,10 +1195,10 @@ const TargetFilter = {
     },
 
     /**
-     * Reset all filters and UI (the Reset button). A search in the search
-     * box stays and runs again within the defaults (Issue #478)
+     * Reset all filters and UI, and clear the search box (the Reset button)
      */
     resetFiltersUI() {
+        VisibilityTargets.clearSearch();
         this.resetFilters();
 
         // Clear checkboxes
