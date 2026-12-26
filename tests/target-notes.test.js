@@ -91,7 +91,7 @@ test('Every note in the bundled target database is on a target in it, one to an 
     const meta = JSON.parse(fs.readFileSync(path.join(dataDir, 'targets-meta.json'), 'utf8'));
     const { targets } = CSVUtils.parseTargetCSV(fs.readFileSync(path.join(dataDir, meta.filename), 'utf8'));
     const byName = new Map(targets.map(t => [t.object, t]));
-    const names = Object.keys(meta.notes);
+    const names = Object.keys(JSON.parse(fs.readFileSync(path.join(dataDir, meta.notesFilename), 'utf8')));
     assert.ok(names.length > 0);
     assert.deepStrictEqual(names.filter(name => !byName.has(name)), []);
     assert.strictEqual(new Set(names.map(name => DataManager.twinKey(byName.get(name)))).size, names.length);

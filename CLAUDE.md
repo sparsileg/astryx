@@ -92,8 +92,8 @@ stops if any software Astryx is built from isn't at its latest stable release
   matches). `just guide` builds the JSON and the PDF, which ? → User Guide
   (PDF) opens on astryx.tools (`APP_CONFIG.USER_GUIDE_URL`). F1's section for
   each view and dialog is in `GuideManager`.
-- **Target database** (`src/data/astryx-targets-*.csv`, `targets-meta.json`)
-  is built in the `astryx-data` repo (`build.sh`, then `deploy.sh` copies it
+- **Target database** (`src/data/astryx-targets-*.csv`, its imaging notes
+  `astryx-target-notes-*.json`, and `targets-meta.json`, which names both) is built in the `astryx-data` repo (`build.sh`, then `deploy.sh` copies it
   here). Don't hand-edit it here.
 - **Tutorials:** definitions in `src/js/tutorials/`, registered in
   `tutorial-registry.js`, run by `tutorial-engine.js`, progress through

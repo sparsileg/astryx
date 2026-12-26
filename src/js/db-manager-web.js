@@ -290,7 +290,7 @@ const DBManagerWeb = {
 
     /**
      * Replace the whole target catalogue, its version and its meta
-     * ({version, catalogues, renames}, or null to leave the stored one, Issue
+     * (DataManager.storedTargetMeta, or null to leave the stored one, Issue
      * #477) in one transaction, so a failed write leaves the previous
      * catalogue (Issue #339)
      */

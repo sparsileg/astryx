@@ -23,7 +23,7 @@ const APP_CONFIG = {
     TARGET_DATA_PATH: './data/',
     // Desktop also checks the web app's copy, so a new target database reaches it without a release (Issue #344)
     TARGET_REMOTE_DATA_URL: 'https://app.astryx.tools/data/',
-    TARGET_META_TIMEOUT_MS: 10000,
+    TARGET_META_TIMEOUT_MS: 10000, // targets-meta.json and the notes file it names
     TARGET_DOWNLOAD_TIMEOUT_MS: 60000,
     TARGET_UPDATE_RELOAD_DELAY_MS: 1500, // time to read the "reloading" toast
     // The targets-meta.json "format" this version reads; files from before the field are format 1 (Issue #344).

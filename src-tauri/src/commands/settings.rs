@@ -7,7 +7,8 @@ use tauri::State;
 pub(crate) const APP_SETTINGS_ID: &str = "app-settings";
 pub(crate) const TARGET_VERSION_ID: &str = "target-version";
 /// What the target database's targets-meta.json says about it (catalogue
-/// table, renames), JSON text, saved with its targets (#477)
+/// table, renames) and Astryx's imaging notes, JSON text, saved with its
+/// targets (#477, #530)
 pub(crate) const TARGET_META_ID: &str = "target-meta";
 
 /// Get the app-settings JSON blob. Returns null if not yet saved.

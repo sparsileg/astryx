@@ -14,9 +14,9 @@ const DataManager = {
     _renamedTo: new Map(),
     _formerNames: new Map(),
     pinnedTargets: [],
-    // Imaging notes (Issue #530): Astryx's, by designation, from the target
-    // database's targets-meta.json; the user's own, as stored; and both by
-    // the object they are about (twinKey), for every twin to find them
+    // Imaging notes (Issue #530): Astryx's, by designation, from the file
+    // that comes with the target database; the user's own, as stored; and
+    // both by the object they are about (twinKey), for every twin to find them
     _astryxNotes: {},
     targetNotes: [],
     _astryxNoteByObject: new Map(),
@@ -275,41 +275,53 @@ const DataManager = {
      * #477). One saved for another version (targets restored from a backup),
      * or none (targets loaded before they came with them), is replaced from
      * the targets-meta.json of the stored version; when no source has that
-     * version, the bundled one's is used without saving it. One saved before
-     * the notes came with them (Issue #530) is replaced the same way, and
-     * stays in use when it can't be.
+     * version, the bundled one's is used without saving it. One without its
+     * version's notes (Issue #530) is replaced the same way, and stays in use
+     * when it can't be.
      */
     async loadTargetMeta() {
         const version = await this.getTargetVersion();
         const record = await DBManager.get(APP_CONFIG.STORES.SETTINGS, 'target-meta');
         const saved = record?.value.version === version ? record.value : null;
-        if (saved?.notes) {
+        if (saved && saved.notesVersion === version) {
             this.setTargetMeta(saved);
             return;
         }
-        const metas = (await Promise.all(this.targetSources()
-            .map(source => this.fetchTargetMeta(source.base, source.remote))))
-            .map(meta => this.storedTargetMeta(meta))
-            .filter(Boolean);
-        const matching = metas.find(meta => meta.version === version);
+        const offers = (await Promise.all(this.targetSources()
+            .map(async ({ base, remote }) => ({ base, meta: await this.fetchTargetMeta(base, remote) }))))
+            .filter(({ meta }) => this.hasCatalogueTable(meta));
+        const matching = offers.find(({ meta }) => String(meta.version) === version);
         if (matching) {
-            await DBManager.put(APP_CONFIG.STORES.SETTINGS, { id: 'target-meta', value: matching });
+            const value = await this.storedTargetMeta(matching.meta, matching.base);
+            await DBManager.put(APP_CONFIG.STORES.SETTINGS, { id: 'target-meta', value });
+            this.setTargetMeta(value);
+        } else if (saved) {
+            this.setTargetMeta(saved);
+        } else if (offers.length > 0) {
+            this.setTargetMeta(await this.storedTargetMeta(offers[0].meta, offers[0].base));
+        } else {
+            this.setTargetMeta({ catalogues: [], renames: {} });
         }
-        this.setTargetMeta(matching ?? saved ?? metas[0] ?? { catalogues: [], renames: {} });
+    },
+
+    /** False for a targets-meta.json from before the catalogue table, which has catalogue counts instead */
+    hasCatalogueTable(meta) {
+        return Array.isArray(meta?.catalogues);
     },
 
     /**
-     * What is kept of a targets-meta.json with its targets; null for one
-     * from before the catalogue table, which has catalogue counts instead
+     * What is kept of a targets-meta.json with its targets, and the notes
+     * from the file it names. When those can't be read, the notes stored
+     * now stay, under their own notesVersion, and loadTargetMeta tries again
+     * at the next start.
      */
-    storedTargetMeta(meta) {
-        if (!Array.isArray(meta?.catalogues)) return null;
-        return {
-            version: String(meta.version),
-            catalogues: meta.catalogues,
-            renames: meta.renames ?? {},
-            notes: meta.notes ?? {}
-        };
+    async storedTargetMeta(meta, base) {
+        const version = String(meta.version);
+        const kept = { version, catalogues: meta.catalogues, renames: meta.renames ?? {} };
+        const notes = await this.fetchAstryxNotes(meta, base);
+        if (notes) return { ...kept, notes, notesVersion: version };
+        const stored = (await DBManager.get(APP_CONFIG.STORES.SETTINGS, 'target-meta'))?.value;
+        return { ...kept, notes: stored?.notes ?? {}, notesVersion: stored?.notesVersion ?? null };
     },
 
     setTargetMeta({ catalogues, renames, notes = {} }) {
@@ -575,7 +587,8 @@ const DataManager = {
 
             // A meta from before the catalogue table (Issue #477) leaves it
             // to loadTargetMeta
-            await DBManager.replaceTargets(parsed.targets, String(meta.version), this.storedTargetMeta(meta));
+            const stored = this.hasCatalogueTable(meta) ? await this.storedTargetMeta(meta, base) : null;
+            await DBManager.replaceTargets(parsed.targets, String(meta.version), stored);
             await this.loadTargets();
             Log.debug(`Target database loaded: ${parsed.targets.length} targets (version ${meta.version})`);
             return true;
@@ -608,6 +621,26 @@ const DataManager = {
             return meta;
         } catch (error) {
             warn(`Failed to fetch targets-meta.json from ${base}:`, error.message);
+            return null;
+        }
+    },
+
+    /**
+     * Astryx's imaging notes for a target database, { designation: text },
+     * from the file its targets-meta.json names (Issue #530); none when it
+     * names no file, null when the file can't be read
+     */
+    async fetchAstryxNotes(meta, base) {
+        if (!meta.notesFilename) return {};
+        try {
+            const response = await this._fetchWithTimeout(base + meta.notesFilename, APP_CONFIG.TARGET_META_TIMEOUT_MS);
+            if (!response.ok) {
+                console.warn(`${meta.notesFilename} not found or unavailable at ${base}`);
+                return null;
+            }
+            return await response.json();
+        } catch (error) {
+            console.warn(`Failed to fetch ${meta.notesFilename} from ${base}:`, error.message);
             return null;
         }
     },

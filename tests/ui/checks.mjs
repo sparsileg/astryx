@@ -1623,12 +1623,12 @@ const CHECKS = [
             await closeModal(page);
 
             // A target Astryx has no note for; Cancel saves nothing
-            await openDetails('NGC 891');
+            await openDetails('NGC 1023');
             assert.strictEqual(await page.locator('.target-note').count(), 0);
             await page.click('.target-note-add');
             await page.fill('#target-note-textarea', 'not kept');
             await page.click('.target-note-cancel');
-            assert.strictEqual(await marker('NGC 891'), null);
+            assert.strictEqual(await marker('NGC 1023'), null);
             await page.click('.target-note-add');
             await page.fill('#target-note-textarea', NOTE);
             await page.click('.target-note-save');
@@ -1643,20 +1643,20 @@ const CHECKS = [
             await page.fill('#target-filter-magnitude', '');
             await pickDropdown(page, 'target-filter-notes', 'My Note');
             await page.waitForTimeout(SETTLE_MS);
-            assert.deepStrictEqual(await page.$$eval('#target-filter-results .target-name', els => els.map(e => e.textContent.trim())), ['NGC 891']);
+            assert.deepStrictEqual(await page.$$eval('#target-filter-results .target-name', els => els.map(e => e.textContent.trim())), ['NGC 1023']);
             // The marker opens the details
             await page.click('#target-filter-results .target-note-marker');
             await page.waitForSelector('#target-detail-notes');
             await closeModal(page);
 
             await reload(page);
-            await openDetails('NGC 891');
+            await openDetails('NGC 1023');
             assert.strictEqual(await myText(), NOTE, 'kept over a reload');
             await page.click('.target-note-edit');
             await page.fill('#target-note-textarea', '');
             await page.click('.target-note-save');
             await page.waitForSelector('.target-note-add');
-            assert.strictEqual(await marker('NGC 891'), null, 'an empty note is deleted');
+            assert.strictEqual(await marker('NGC 1023'), null, 'an empty note is deleted');
             await closeModal(page);
 
             await openDetails('M 42');

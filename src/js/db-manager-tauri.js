@@ -130,7 +130,8 @@ const DBManagerTauri = {
     // ── Settings ──────────────────────────────────────────────────────────────
     // Settings are stored as {id, data} objects matching the IndexedDB pattern.
     // 'app-settings' stores data as a JSON blob; 'target-version' stores a string;
-    // 'target-meta' stores the catalogue table and renames as JSON text (Issue #477).
+    // 'target-meta' stores the catalogue table, renames (Issue #477) and Astryx's
+    // imaging notes (Issue #530) as JSON text.
 
     _settingsHandler: {
         async get(key) {
