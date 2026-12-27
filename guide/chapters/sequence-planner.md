@@ -306,8 +306,8 @@ last one. When you check for asteroids, Astryx asks JPL whether that has
 happened, if JPL last answered 14 days ago or more. From 14 days before the
 new epoch is expected until you've downloaded it, Astryx asks up to once a
 day. If newer orbits are out, it says "Newer asteroid orbits are available",
-with an **Update** button. Until you click it, the saved orbits are used. An update replaces them, so check an old night before
-you update, not after.
+with an **Update** button. Until you click it, the saved orbits are used. An
+update replaces them, so check an old night before you update, not after.
 
 ## How the Plan Is Built
 
