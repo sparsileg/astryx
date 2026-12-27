@@ -2720,6 +2720,136 @@ const CHECKS = [
             assert.strictEqual(await page.evaluate(() => SettingsManager.settings.moonFilter), 'narrowband');
         },
     },
+    {
+        issue: 546, name: 'To Do List charts: the header stays in view as the rows scroll, lined up with them at any theme, font size and width',
+        async run(page) {
+            await addLocations(page, 'Test Site');
+            await selectLocation(page, 'Test Site');
+            await page.evaluate(async () => {
+                const targets = DataManager.getTargets().filter(t => /^M \d+$/.test(t.object)).slice(0, 60);
+                for (const t of targets) await ToDoManager.addToToDoList(t.object);
+            });
+            // Its end redraws the view, and the toasts would be over the header
+            await page.waitForFunction(() => !BestMonths.isCalculating, null, { timeout: BEST_MONTHS_MS });
+            await page.addStyleTag({ content: '.toast-stack { display: none; }' });
+            await openView(page, 'todo');
+            await page.waitForTimeout(SETTLE_MS);
+
+            // The chart's header is whole, right under the view's, with nothing else over it
+            const headerInView = () => page.evaluate(() => {
+                const header = document.querySelector('.todo-chart-header').getBoundingClientRect();
+                const above = document.querySelector('#todo-container').previousElementSibling.getBoundingClientRect();
+                const holder = (x, y) => document.elementFromPoint(x, y)?.closest('.todo-chart-header, .view-sticky-header')?.classList[0] ?? null;
+                const xs = [0.02, 0.3, 0.5, 0.7, 0.98].map(part => header.left + part * header.width);
+                return {
+                    gap: header.top - above.bottom,
+                    over: [...new Set(xs.flatMap(x => [holder(x, header.top + 2), holder(x, header.bottom - 2)]))],
+                    above: [...new Set(xs.map(x => holder(x, header.top - 2)))],
+                    opaque: !/rgba\(.*, 0\)|transparent/.test(getComputedStyle(document.querySelector('.todo-chart-header')).backgroundColor),
+                };
+            });
+            const scrollTo = px => page.evaluate(async d => {
+                document.getElementById('app').scrollTop = d;
+                await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            }, px);
+            const stuck = async label => {
+                await scrollTo(500);
+                const seen = await headerInView();
+                assert.ok(seen.gap <= 0 && seen.gap > -1.5, `${label}: ${seen.gap} px from the view's header`);
+                assert.deepStrictEqual(seen.over, ['todo-chart-header'], label);
+                assert.deepStrictEqual(seen.above, ['view-sticky-header'], label);
+                assert.ok(seen.opaque, label);
+            };
+            // Bars: one width and place. Tables: each month's name over its cells
+            const linedUp = label => page.evaluate(() => {
+                const box = el => { const r = el.getBoundingClientRect(); return [r.left, r.right]; };
+                const canvas = document.getElementById('todo-rise-chart');
+                if (canvas) {
+                    const header = document.getElementById('todo-rise-header');
+                    return [[...box(header), header.width], [...box(canvas), canvas.width]];
+                }
+                const row = [...document.querySelectorAll('.todo-year-row')].find(r => r.querySelector('.todo-year-cell'));
+                return [[...document.querySelectorAll('.todo-year-header th')].flatMap(box), [...row.children].flatMap(box)];
+            }).then(([header, row]) => {
+                assert.strictEqual(header.length, row.length, label);
+                header.forEach((x, i) => assert.ok(Math.abs(x - row[i]) < 0.6, `${label}: ${x} and ${row[i]}`));
+            });
+
+            for (const [value, sort] of [['type', 'Type'], ['month', 'Best Month'], ['rise', 'Rise Time'], ['year', "Year's Best"], ['planets', "Planets' Year"]]) {
+                await pickDropdown(page, 'todo-sort', sort);
+                await page.waitForTimeout(SETTLE_MS);
+                assert.strictEqual(await page.evaluate(() => ToDoView.currentSort), value);
+                await page.setViewportSize({ width: 1400, height: value === 'planets' ? 560 : 900 });
+                await linedUp(sort);
+                // Planets' Year is short in the web app, which has no orbits
+                if (value !== 'planets') await stuck(sort);
+            }
+
+            const settings = change => page.evaluate(change).then(() => page.waitForTimeout(SETTLE_MS));
+            for (const sort of ['Rise Time', "Year's Best"]) {
+                await pickDropdown(page, 'todo-sort', sort);
+                await page.waitForTimeout(SETTLE_MS);
+                for (const theme of await page.evaluate(() => APP_CONFIG.THEMES)) {
+                    await page.evaluate(t => SettingsManager.updateTheme(t), theme);
+                    await page.waitForTimeout(SETTLE_MS);
+                    await stuck(`${sort}, ${theme}`);
+                }
+                for (const [width, px] of [[960, 16], [960, 9], [1400, 22], [700, 16]]) {
+                    await page.setViewportSize({ width, height: 900 });
+                    await page.evaluate(p => SettingsManager.updateFontSize(p), px);
+                    await page.waitForTimeout(SETTLE_MS);
+                    await stuck(`${sort}, ${width} px wide, ${px} px text`);
+                    await linedUp(`${sort}, ${width} px wide, ${px} px text`);
+                }
+                if (sort === "Year's Best") {
+                    // Too narrow for the months: they scroll sideways with their names
+                    const moved = await page.evaluate(async () => {
+                        const rows = document.querySelector('.todo-year-rows');
+                        rows.scrollLeft = 60;
+                        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+                        return rows.scrollLeft;
+                    });
+                    assert.ok(moved > 0, 'scrolls sideways');
+                    await linedUp('scrolled sideways');
+                }
+                await page.setViewportSize({ width: 1400, height: 900 });
+                await settings(() => SettingsManager.updateFontSize(APP_CONFIG.FONT_SIZE_DEFAULT_PX));
+            }
+
+            // Year's Best: the header goes with its chart
+            await settings(async () => {
+                const planet = DataManager.getTargets().find(t => t.object === 'Mars');
+                await ToDoManager.addToToDoList(planet.object);
+                for (const t of DataManager.getTargets().filter(t => !hasFixedPosition(t))) await ToDoManager.addToToDoList(t.object);
+            });
+            await page.setViewportSize({ width: 1400, height: 600 });
+            await scrollTo(100000);
+            const left = await page.evaluate(() => document.querySelector('.todo-chart-header').getBoundingClientRect().bottom
+                <= document.querySelector('.todo-year-chart').getBoundingClientRect().bottom);
+            assert.ok(left, 'the header stays inside its chart');
+
+            // A click on a scrolled bar opens the target drawn there, and the Sort by menu is over the header
+            await page.setViewportSize({ width: 1400, height: 900 });
+            await pickDropdown(page, 'todo-sort', 'Rise Time');
+            await page.waitForTimeout(SETTLE_MS);
+            await scrollTo(300);
+            await page.click('#todo-sort-trigger');
+            const menuOver = await page.evaluate(() => {
+                const r = document.getElementById('todo-sort-menu').getBoundingClientRect();
+                return !!document.elementFromPoint(r.left + r.width / 2, r.bottom - 6)?.closest('#todo-sort-menu');
+            });
+            assert.ok(menuOver, 'the menu is over the header');
+            await page.keyboard.press('Escape');
+            const bar = await page.evaluate(() => {
+                const canvas = document.getElementById('todo-rise-chart').getBoundingClientRect();
+                const header = document.querySelector('.todo-chart-header').getBoundingClientRect();
+                const hit = ToDoView._chartHitRegions.find(r => canvas.top + r.y > header.bottom + 60);
+                return { x: canvas.left + hit.x + hit.w / 2, y: canvas.top + hit.y + hit.h / 2, target: hit.targetId };
+            });
+            await page.mouse.click(bar.x, bar.y);
+            await page.waitForFunction(name => VisibilityTargets.currentTarget?.object === name, bar.target);
+        },
+    },
 ];
 
 // ---------------------------------------------------------------------------

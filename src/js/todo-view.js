@@ -45,6 +45,24 @@ const ToDoView = {
         this.renderToDoList();
 
         this.listenForUpdates();
+        this.watchSize();
+    },
+
+    /**
+     * Keep the charts' headers just under the view's own (Issue #546), and
+     * the bar chart as wide as its place, until destroy()
+     */
+    watchSize() {
+        const header = this.container.querySelector('.view-sticky-header');
+        const view = this.container.querySelector('.todo-view');
+        this._sizeObserver?.disconnect();
+        this._sizeObserver = new ResizeObserver(() => {
+            view.style.setProperty('--todo-header-height', `${Math.floor(header.getBoundingClientRect().height)}px`);
+            const canvas = document.getElementById('todo-rise-chart');
+            if (canvas && canvas.width !== this.barChartWidth(canvas) + this.BAR_CHART.padding * 2) this.renderCurrentSort();
+        });
+        this._sizeObserver.observe(header);
+        this._sizeObserver.observe(view);
     },
 
     /**
@@ -500,6 +518,62 @@ const ToDoView = {
     },
 
     /**
+     * Year's Best and Planets' Year chart: the month names in a table of
+     * their own over the rows', so they stay in view as the rows scroll up
+     * under them, and move sideways with them in a narrow window (Issue #546)
+     * @param {string} tooltipKey - explains the chart
+     * @param {number[]} months - its columns
+     * @param {string} body - the rows (HTML)
+     */
+    yearChart(tooltipKey, months, body) {
+        const selectedMonth = this.selectedNoon().getMonth() + 1;
+        const header = months.map(month =>
+            `<th class="todo-year-month${month === selectedMonth ? ' todo-year-now' : ''}">${this.shortMonthName(month)}</th>`).join('');
+        const columns = `<colgroup><col class="todo-year-name-col">${'<col>'.repeat(months.length)}</colgroup>`;
+        return `
+            <div class="todo-year-chart">
+                <div class="todo-chart-header todo-year-header">
+                    <table class="todo-year-table">
+                        ${columns}
+                        <thead>
+                            <tr>
+                                <th class="todo-year-name"><span class="tooltip-host has-tip" data-tooltip-key="${tooltipKey}">Best night each month</span></th>
+                                ${header}
+                            </tr>
+                        </thead>
+                    </table>
+                </div>
+                <div class="todo-year-rows">
+                    <table class="todo-year-table">
+                        ${columns}
+                        ${body}
+                    </table>
+                </div>
+            </div>
+        `;
+    },
+
+    /**
+     * Wire a year chart just put in the view: its rows select their targets,
+     * and its two tables share the widest name's column and scroll sideways
+     * together
+     */
+    wireYearChart(todoContainer) {
+        const chart = todoContainer.querySelector('.todo-year-chart');
+        if (!chart) return;
+        // Before the width is set, each name column is as wide as its names
+        const nameWidth = Math.max(...[...chart.querySelectorAll('.todo-year-name')].map(cell => cell.getBoundingClientRect().width));
+        chart.style.setProperty('--todo-year-name-width', `${Math.ceil(nameWidth)}px`);
+        chart.classList.add('todo-year-aligned');
+        const header = chart.querySelector('.todo-year-header');
+        const rows = chart.querySelector('.todo-year-rows');
+        rows.addEventListener('scroll', () => { header.scrollLeft = rows.scrollLeft; });
+        chart.querySelectorAll('.todo-year-row').forEach(row => {
+            row.addEventListener('click', () => this.selectTarget(row.dataset.targetId));
+        });
+    },
+
+    /**
      * Year's Best chart: a row per target, a column per month, each cell
      * shaded by the month's best night and the best month outlined. Targets
      * with no fixed place among the stars, or never high enough here, are
@@ -507,7 +581,6 @@ const ToDoView = {
      */
     renderYearChart(toDoTargets, locationName, location) {
         const months = this.yearMonths();
-        const selectedMonth = this.selectedNoon().getMonth() + 1;
 
         const charted = [];
         const moving = [];
@@ -529,8 +602,6 @@ const ToDoView = {
         let html = '';
         if (charted.length > 0) {
             const contrast = this.yearContrast();
-            const header = months.map(month =>
-                `<th class="todo-year-month${month === selectedMonth ? ' todo-year-now' : ''}">${this.shortMonthName(month)}</th>`).join('');
             const rows = charted.map(({ target, bestMonth, monthScores }) => {
                 const cells = months.map(month => this.yearCell(monthScores[month - 1], month === bestMonth, contrast)).join('');
                 const pinned = this.isTargetPinned(target.object) ? ' todo-target-pinned' : '';
@@ -540,19 +611,7 @@ const ToDoView = {
                         ${cells}
                     </tr>`;
             }).join('');
-            html += `
-                <div class="todo-year-chart">
-                    <table class="todo-year-table">
-                        <thead>
-                            <tr>
-                                <th class="todo-year-name"><span class="tooltip-host has-tip" data-tooltip-key="todo_yearChart">Best night each month</span></th>
-                                ${header}
-                            </tr>
-                        </thead>
-                        <tbody>${rows}</tbody>
-                    </table>
-                </div>
-            `;
+            html += this.yearChart('todo_yearChart', months, `<tbody>${rows}</tbody>`);
         }
         if (moving.length > 0) {
             html += this.buildCard(`Planets and minor planets: they move, so have no best month here; Sort by Planets' Year shows theirs (${moving.length})`, moving, null, true);
@@ -564,9 +623,7 @@ const ToDoView = {
         const todoContainer = document.getElementById('todo-container');
         todoContainer.innerHTML = html;
         this.attachEventListeners();
-        todoContainer.querySelectorAll('.todo-year-row').forEach(row => {
-            row.addEventListener('click', () => this.selectTarget(row.dataset.targetId));
-        });
+        this.wireYearChart(todoContainer);
     },
 
     /**
@@ -733,9 +790,7 @@ const ToDoView = {
             ? this.planetsYearChart(groups, months)
             : this.planetsYearList(groups));
         this.attachEventListeners();
-        todoContainer.querySelectorAll('.todo-year-row').forEach(row => {
-            row.addEventListener('click', () => this.selectTarget(row.dataset.targetId));
-        });
+        this.wireYearChart(todoContainer);
         this.updateToggleButtonText();
     },
 
@@ -774,10 +829,7 @@ const ToDoView = {
 
     /** Planets' Year chart: the year chart, grouped, each row selecting its object */
     planetsYearChart(groups, months) {
-        const selectedMonth = this.selectedNoon().getMonth() + 1;
         const contrast = this.yearContrast();
-        const header = months.map(month =>
-            `<th class="todo-year-month${month === selectedMonth ? ' todo-year-now' : ''}">${this.shortMonthName(month)}</th>`).join('');
         const body = groups.map(group => {
             const rows = group.entries.map(({ target, result, bestMonth }) => {
                 const cells = result.monthScores
@@ -797,19 +849,7 @@ const ToDoView = {
                     ${this.planetsYearUnplaced(group, months.length + 1)}
                 </tbody>`;
         }).join('');
-        return `
-            <div class="todo-year-chart">
-                <table class="todo-year-table">
-                    <thead>
-                        <tr>
-                            <th class="todo-year-name"><span class="tooltip-host has-tip" data-tooltip-key="todo_planetsChart">Best night each month</span></th>
-                            ${header}
-                        </tr>
-                    </thead>
-                    ${body}
-                </table>
-            </div>
-        `;
+        return this.yearChart('todo_planetsChart', months, body);
     },
 
     /** Planets' Year list: each object's best night, how it's seen then, and how far */
@@ -1107,6 +1147,15 @@ const ToDoView = {
         this.renderGroupedChart((this.riseTimeData?.observable ?? []).map(info => ({ isLabel: false, target: info.target })));
     },
 
+    // The bar chart's measures, in pixels
+    BAR_CHART: { maxWidth: 1000, sideRoom: 80, rowHeight: 40, labelRowHeight: 24, headerHeight: 60, padding: 20 },
+
+    /** How wide the night is drawn in the card a bar chart's canvas is in */
+    barChartWidth(canvas) {
+        const card = canvas.closest('.todo-rise-chart-container');
+        return Math.min(card.clientWidth - this.BAR_CHART.sideRoom, this.BAR_CHART.maxWidth);
+    },
+
     /**
      * Render the Gantt chart for every sort: Type and Best Month rows come
      * with group labels, Rise Time rows without
@@ -1122,7 +1171,7 @@ const ToDoView = {
             return;
         }
 
-        const { duskJD, dawnJD, darkness, location } = this.riseTimeData;
+        const { duskJD, dawnJD, location } = this.riseTimeData;
         const minAltitude = SettingsManager.getGlobalMinAltitude();
 
         // Filter rows to only include label rows and observable targets
@@ -1154,9 +1203,11 @@ const ToDoView = {
             return;
         }
 
-        // Add canvas
+        // The header is a canvas of its own, which stays in view as the rows
+        // scroll under it (Issue #546)
         todoContainer.innerHTML = `
             <div class="todo-rise-chart-container">
+                <div class="todo-chart-header"><canvas id="todo-rise-header"></canvas></div>
                 <canvas id="todo-rise-chart"></canvas>
             </div>
         `;
@@ -1164,24 +1215,17 @@ const ToDoView = {
         const canvas = document.getElementById('todo-rise-chart');
         if (!canvas) return;
 
-        const ctx = canvas.getContext('2d');
-        const container = canvas.parentElement;
-        const containerWidth = container.clientWidth;
-        const maxChartWidth = 1000;
-        const chartWidth = Math.min(containerWidth - 80, maxChartWidth);
-
-        const rowHeight = 40;
-        const labelRowHeight = 24;
-        const headerHeight = 60;
-        const padding = 20;
-
-        // Calculate total height accounting for label rows being shorter
-        const totalHeight = headerHeight + padding * 2 +
-              cleanRows.reduce((h, row) => h + (row.isLabel ? labelRowHeight : rowHeight), 0);
+        const header = document.getElementById('todo-rise-header');
+        const { rowHeight, labelRowHeight, headerHeight, padding } = this.BAR_CHART;
+        // The heights first: with them the view has its scroll bar, which the
+        // width allows for, and keeps its place. Label rows are shorter
+        header.height = padding + headerHeight;
+        canvas.height = padding + cleanRows.reduce((h, row) => h + (row.isLabel ? labelRowHeight : rowHeight), 0);
+        const chartWidth = this.barChartWidth(canvas);
         const totalWidth = chartWidth + padding * 2;
-
+        header.width = totalWidth;
         canvas.width = totalWidth;
-        canvas.height = totalHeight;
+        const ctx = canvas.getContext('2d');
 
         const styles = getComputedStyle(document.documentElement);
         const bgColor = styles.getPropertyValue('--card-bg').trim();
@@ -1199,50 +1243,17 @@ const ToDoView = {
         };
 
         ctx.fillStyle = bgColor;
-        ctx.fillRect(0, 0, totalWidth, totalHeight);
-
-        // Each time in the offset in force at that instant, not the night's (Issue #335)
-        const duskTime = TimeUtils.formatLocalTime(jdToDate(duskJD), location);
-        const dawnTime = TimeUtils.formatLocalTime(jdToDate(dawnJD), location);
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
 
         const chartLeft = padding;
-        const chartRight = padding + chartWidth;
-        const chartCenter = chartLeft + chartWidth / 2;
-
-        // Header
-        ctx.fillStyle = textColor;
-        ctx.font = `bold ${SettingsManager.scaledPx(14)}px sans-serif`;
-        ctx.textAlign = 'left';
-        ctx.fillText('Dusk', chartLeft + 5, padding + 15);
-        ctx.textAlign = 'right';
-        ctx.fillText('Dawn', chartRight - 5, padding + 15);
-        ctx.font = `${SettingsManager.scaledPx(14)}px sans-serif`;
-        ctx.fillText(dawnTime, chartRight - 5, padding + 35);
-        ctx.textAlign = 'left';
-        ctx.fillText(duskTime, chartLeft + 5, padding + 35);
-
-        const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-        const formattedDate = this.selectedNoon().toLocaleDateString('en-US', dateOptions);
-
-        ctx.font = '0.9rem sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(`${formattedDate}  •  Minimum altitude: ${minAltitude}°`, chartCenter, padding + 15);
-        // Says so when dusk and dawn aren't the astronomical ones
-        const { note } = DARK_WINDOWS[darkness];
-        if (note) ctx.fillText(note, chartCenter, padding + 35);
-
         const hourLines = this.hourLines(duskJD, dawnJD, location);
-        ctx.font = `${SettingsManager.scaledPx(12)}px sans-serif`;
-        for (const line of hourLines) {
-            ctx.fillStyle = line.isMidnight ? textColor : textSecondary;
-            ctx.fillText(line.label, chartLeft + chartWidth * line.fraction, padding + headerHeight - 5);
-        }
+        this._drawChartHeader(header, { chartLeft, chartWidth, hourLines, bgColor, textColor, textSecondary });
 
         // Reset hit regions for click handling
         this._chartHitRegions = [];
 
         // Draw rows
-        let currentY = padding + headerHeight;
+        let currentY = 0;
 
         cleanRows.forEach(row => {
             if (row.isLabel) {
@@ -1289,6 +1300,51 @@ const ToDoView = {
             if (hit) this.selectTarget(hit.targetId);
         };
         canvas.addEventListener('click', this._canvasClickHandler);
+    },
+
+    /**
+     * Draw the bar chart's header on its canvas: the night, the minimum
+     * altitude, dusk and dawn, and each hour line's time over the line
+     */
+    _drawChartHeader(canvas, { chartLeft, chartWidth, hourLines, bgColor, textColor, textSecondary }) {
+        const { duskJD, dawnJD, darkness, location } = this.riseTimeData;
+        const { headerHeight, padding } = this.BAR_CHART;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = bgColor;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const chartRight = chartLeft + chartWidth;
+        const chartCenter = chartLeft + chartWidth / 2;
+        // Each time in the offset in force at that instant, not the night's (Issue #335)
+        const duskTime = TimeUtils.formatLocalTime(jdToDate(duskJD), location);
+        const dawnTime = TimeUtils.formatLocalTime(jdToDate(dawnJD), location);
+
+        ctx.fillStyle = textColor;
+        ctx.font = `bold ${SettingsManager.scaledPx(14)}px sans-serif`;
+        ctx.textAlign = 'left';
+        ctx.fillText('Dusk', chartLeft + 5, padding + 15);
+        ctx.textAlign = 'right';
+        ctx.fillText('Dawn', chartRight - 5, padding + 15);
+        ctx.font = `${SettingsManager.scaledPx(14)}px sans-serif`;
+        ctx.fillText(dawnTime, chartRight - 5, padding + 35);
+        ctx.textAlign = 'left';
+        ctx.fillText(duskTime, chartLeft + 5, padding + 35);
+
+        const dateOptions = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+        const formattedDate = this.selectedNoon().toLocaleDateString('en-US', dateOptions);
+
+        ctx.font = '0.9rem sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${formattedDate}  •  Minimum altitude: ${SettingsManager.getGlobalMinAltitude()}°`, chartCenter, padding + 15);
+        // Says so when dusk and dawn aren't the astronomical ones
+        const { note } = DARK_WINDOWS[darkness];
+        if (note) ctx.fillText(note, chartCenter, padding + 35);
+
+        ctx.font = `${SettingsManager.scaledPx(12)}px sans-serif`;
+        for (const line of hourLines) {
+            ctx.fillStyle = line.isMidnight ? textColor : textSecondary;
+            ctx.fillText(line.label, chartLeft + chartWidth * line.fraction, padding + headerHeight - 5);
+        }
     },
 
     /**
@@ -1615,6 +1671,8 @@ const ToDoView = {
      * Cleanup when view is destroyed
      */
     destroy() {
+        this._sizeObserver?.disconnect();
+        this._sizeObserver = null;
         if (this._pinnedTargetsHandler) {
             document.removeEventListener('pinned-targets-updated', this._pinnedTargetsHandler);
             this._pinnedTargetsHandler = null;

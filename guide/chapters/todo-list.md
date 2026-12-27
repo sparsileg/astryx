@@ -102,7 +102,8 @@ they rise. Each row shows:
 ### The Chart
 
 The chart shows only the Observable targets. Its header gives
-the night's date and your **Minimum altitude**. The left edge of the chart is
+the night's date and your **Minimum altitude**, and stays in view when you
+scroll down the rows, as it does for the Type and Best Month charts. The left edge of the chart is
 astronomical dusk and the right edge is astronomical dawn, with their times
 under **Dusk** and **Dawn** at the top. The red line down every row, labeled
 **Midnight** at the top, is 00:00 on the clock at your location. Thin lines mark every 2 hours either side of it,
@@ -176,7 +177,7 @@ asks you to choose one.
 
 The chart has a row for each target and a column for each month, starting
 with the month before the one in the **Date** box. That month's name is in
-bold. Each month is shaded by the target's best night in it: the fuller the
+bold. The month names stay in view when you scroll down the rows. Each month is shaded by the target's best night in it: the fuller the
 color, the better placed the target is that night. The outlined month is
 the target's Best Month. A blank month is one in which the target is
 poorly placed, or never above its type's altitude in darkness at all.
@@ -261,7 +262,8 @@ See [Best Month Calculation](appendix-best-months.md) for the numbers.
 
 The chart has a row for each object and a column for each month, as Year's
 Best has. Each month is shaded by the object's best night in it, and the
-outlined month holds its best night of the twelve months. Click a row to
+outlined month holds its best night of the twelve months. The month names
+stay in view here too. Click a row to
 make that object the Current Target.
 
 An object that's never placed well enough says so in place of its months:
