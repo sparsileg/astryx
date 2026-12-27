@@ -273,6 +273,10 @@ const APP_CONFIG = {
     FOV_WIDE_FIELD_DEG: 15,
     FOV_DRAG_MIN_GRAB_PX: 44,
     FOV_RECENTER_EDGE_PCT: 10,
+    // Viewfinder: how long a sky image takes to fade out once the view needs
+    // another, and the new one to fade in; 0 for no fade (Issue #541)
+    FOV_SKY_FADE_OUT_MS: 300,
+    FOV_SKY_FADE_IN_MS: 600,
     // Viewfinder: suggest a shorter focal length when the target spans more
     // than this percent of the field width or covers more than this percent
     // of its area, chosen so the target would span this fraction of the

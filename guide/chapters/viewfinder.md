@@ -90,6 +90,8 @@ observatories serve (ESA, NASA's MAST, CSIRO, CDS in Strasbourg and
 China-VO); when one doesn't answer, Astryx uses the next. While a new
 image downloads, a panel over the frame counts the tiles as they arrive,
 and says so when a server isn't answering and Astryx tries the next one.
+When the view needs another image, for a new target, telescope or sensor,
+the old one fades out at once, and the new one fades in when it's ready.
 The frame has your sensor's shape, long side across, and fills the width
 of the card. N marks
 north: at the top until you turn the camera.
@@ -109,8 +111,8 @@ may be slow; try again, or on a faster connection."
 Without the image, the canvas is black and shows only the frame and the
 **Target size**, **Full moon**, **Crosshair**, and **Annotate** overlays. **Wider**
 works without it too: tick **Annotate** to see what's around your target.
-Ticking or unticking **DSS image** in Wider leaves the frame where you
-dragged it.
+Ticking or unticking **DSS image** in Wider, or choosing another telescope
+or sensor, leaves the frame where you dragged it.
 
 ### The Overlays
 

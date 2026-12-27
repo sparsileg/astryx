@@ -8,7 +8,14 @@ const FOVCanvas = {
     ctx: null,
     showMoon: false,
     showCrosshair: false,
-    dssImage: null,
+    dssImage: null,      // the sky image Actual shows, and Wider's; null as soon
+    largeImage: null,    // as the view needs another
+    skyKey: null,        // the cache key of the one shown: its center and size
+    // The sky images' fades (Issue #541): when the image shown began to come
+    // in, null once it's all there, and the one going out: { image, start, from }
+    _skyInStart: null,
+    _skyOut: null,
+    _finished: false,    // drawing a snapshot: the sky as it is after its fades
     dragBox: null,       // {x, y, width, height} in canvas pixels
     dragBoxAngle: 0,     // rotation in degrees, 0 = north up
     isDragging: false,
@@ -37,17 +44,20 @@ const FOVCanvas = {
     /**
      * Run a draw with its output going to another canvas, of any pixel size:
      * the view's CSS-pixel drawing is scaled to fill it, so the Snapshot is
-     * the view drawn at the sky image's own resolution (Issue #433)
+     * the view drawn at the sky image's own resolution (Issue #433), with any
+     * fade finished (Issue #541)
      * @param {HTMLCanvasElement} canvas
      * @param {function()} draw
      */
     drawOn(canvas, draw) {
         const view = this.ctx;
         this.ctx = canvas.getContext('2d');
+        this._finished = true;
         try {
             draw();
         } finally {
             this.ctx = view;
+            this._finished = false;
         }
     },
 
@@ -68,17 +78,85 @@ const FOVCanvas = {
     },
 
     /**
+     * Show a new sky image, fading it in (Issue #541)
+     * @param {'dssImage'|'largeImage'} view - Actual's or Wider's
+     * @param {HTMLImageElement} image
+     * @param {string} key - its cache key
+     */
+    showSky(view, image, key) {
+        this[view] = image;
+        this.skyKey = key;
+        this._skyInStart = performance.now();
+    },
+
+    /** Fade the sky image shown out, from the strength it has now */
+    fadeSkyOut() {
+        const image = this.dssImage ?? this.largeImage;
+        if (image) this._skyOut = { image, start: performance.now(), from: this.skyInStrength() };
+        this.dssImage = null;
+        this.largeImage = null;
+        this.skyKey = null;
+        this._skyInStart = null;
+    },
+
+    /** Take the sky image away at once, with any fade */
+    dropSky() {
+        this.fadeSkyOut();
+        this._skyOut = null;
+    },
+
+    /** How much of a fade is done, 0 to 1; one of 0 ms is over as it starts */
+    fadeProgress(start, durationMs) {
+        return durationMs > 0 ? Math.min(1, (performance.now() - start) / durationMs) : 1;
+    },
+
+    skyInStrength() {
+        return this._skyInStart === null ? 1 : this.fadeProgress(this._skyInStart, APP_CONFIG.FOV_SKY_FADE_IN_MS);
+    },
+
+    skyOutStrength() {
+        if (!this._skyOut) return 0;
+        const { start, from } = this._skyOut;
+        return from * (1 - this.fadeProgress(start, APP_CONFIG.FOV_SKY_FADE_OUT_MS));
+    },
+
+    skyFading() {
+        return this.skyInStrength() < 1 || this.skyOutStrength() > 0;
+    },
+
+    /** The fades are over: let go of the old image */
+    endSkyFades() {
+        this._skyInStart = null;
+        this._skyOut = null;
+    },
+
+    /**
+     * Draw the sky centered on the origin, each image at its fade's strength
+     * @param {HTMLImageElement|null} image - the one shown
+     * @param {number} side - the square's, in CSS pixels
+     */
+    drawSky(image, side) {
+        const draw = (img, strength) => {
+            this.ctx.globalAlpha = strength;
+            this.ctx.drawImage(img, -side / 2, -side / 2, side, side);
+        };
+        this.ctx.save();
+        if (this._skyOut && !this._finished) draw(this._skyOut.image, this.skyOutStrength());
+        if (image) draw(image, this._finished ? 1 : this.skyInStrength());
+        this.ctx.restore();
+    },
+
+    /**
      * Draw the Wider mode sky image, turned as Actual's is (Issue #537). It's
      * a square covering the view's diagonal, so it fills the view at any angle
-     * @param {HTMLImageElement} img - Image to draw as background
      */
-    renderBackground(img) {
-        if (!this.ctx || !img) return;
+    renderBackground() {
+        if (!this.ctx) return;
         const side = Math.hypot(this.width, this.height);
         this.ctx.save();
         this.ctx.translate(this.width / 2, this.height / 2);
         this.ctx.rotate(this.skyAngle());
-        this.ctx.drawImage(img, -side / 2, -side / 2, side, side);
+        this.drawSky(this.largeImage, side);
         this.ctx.restore();
     },
 
@@ -184,10 +262,7 @@ const FOVCanvas = {
 
         // The sky image is a square covering the frame's diagonal, so it
         // fills the frame at any angle
-        if (this.dssImage) {
-            const side = Math.hypot(fovData.tanWidthArcmin, fovData.tanHeightArcmin) * scale;
-            this.ctx.drawImage(this.dssImage, -side / 2, -side / 2, side, side);
-        }
+        this.drawSky(this.dssImage, Math.hypot(fovData.tanWidthArcmin, fovData.tanHeightArcmin) * scale);
 
         if (target) {
             this.drawTarget(target.skyX * scale, target.skyY * scale, target.majorArcmin * scale, target.minorArcmin * scale, target.axis);
@@ -423,7 +498,6 @@ const FOVCanvas = {
         this.ctx = newCanvas.getContext('2d');
         this.dragBox = null;
         this.isDragging = false;
-        this.largeImage = null;
         this.canvas.style.cursor = 'default';
         this.canvas.classList.remove('fov-canvas-draggable');
     },

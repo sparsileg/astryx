@@ -268,6 +268,8 @@ const seedImagingLog = (page, count) => page.evaluate(async n => {
 // counts the sky survey tile requests to each mirror in page.tileRequests
 async function openViewfinder(page, target) {
     page.tileRequests = {};
+    // The canvas is read as soon as an image is there, so no fades (Issue #541, which has its own check)
+    await page.evaluate(() => Object.assign(APP_CONFIG, { FOV_SKY_FADE_OUT_MS: 0, FOV_SKY_FADE_IN_MS: 0 }));
     page.on('request', r => {
         if (!/\/Norder\d+\/Dir\d+\/Npix\d+\.jpg$/.test(r.url())) return;
         const host = new globalThis.URL(r.url()).host;
@@ -1061,6 +1063,47 @@ const CHECKS = [
                 .map(e => e.id.endsWith(APP_CONFIG.DSS_LARGE_KEY_SUFFIX) ? 'Wider' : 'Actual').sort());
             assert.deepStrictEqual(cached, ['Actual', 'Wider'], 'each image cached on its own tier');
             assert.strictEqual(await page.locator('.toast-error').count(), 0, 'no error toast');
+        },
+    },
+    {
+        issue: 541, name: 'Viewfinder: another telescope or target fades the old sky image out and the new one in, and no sky is left when it can\'t load',
+        async run(page) {
+            await openViewfinder(page, 'M 42');
+            await page.waitForFunction(() => FOVCanvas.dssImage, null, { timeout: DSS_MS });
+            const light = () => page.evaluate(() => FOVCanvas.ctx.getImageData(0, 0, FOVCanvas.canvas.width, FOVCanvas.canvas.height).data
+                .reduce((sum, v, i) => i % 4 < 3 ? sum + v : sum, 0));
+            const whole = await light();
+            await page.evaluate(() => {
+                FOVCanvas.endSkyFades();
+                Object.assign(APP_CONFIG, { FOV_SKY_FADE_OUT_MS: 400, FOV_SKY_FADE_IN_MS: 400 });
+            });
+            // How strong each drawn frame's old and new sky is, until both fades are over
+            const fades = () => page.evaluate(() => new Promise(resolve => {
+                const seen = [];
+                const look = () => {
+                    if (FOVCanvas.skyFading()) seen.push([FOVCanvas.skyOutStrength(), FOVCanvas.dssImage ? FOVCanvas.skyInStrength() : 0]);
+                    else if (seen.some(([, coming]) => coming > 0)) return resolve(seen);
+                    requestAnimationFrame(look);
+                };
+                look();
+            }));
+            for (const change of [() => page.evaluate(() => { VisibilityTargets.changeCurrentTarget(DataManager.getTarget('M 31')); }),
+                () => page.evaluate(() => { VisibilityTargets.changeCurrentTarget(DataManager.getTarget('M 42')); })]) {
+                const watched = fades();
+                await change();
+                const seen = await watched;
+                assert.ok(seen.some(([going]) => going > 0 && going < 1), 'the old one fades out');
+                assert.ok(seen.some(([, coming]) => coming > 0 && coming < 1), 'the new one fades in');
+                await page.waitForFunction(() => FOVView._skyFrame === null);
+            }
+            assert.strictEqual(await light(), whole, 'the first target\'s sky is back, whole');
+
+            await page.route(/\/Norder\d+\/Dir\d+\/Npix\d+\.jpg$/, route => route.abort());
+            await page.evaluate(() => { VisibilityTargets.changeCurrentTarget(DataManager.getTarget('M 13')); });
+            await page.locator('.toast-error', { hasText: 'no sky survey server answered' }).first().waitFor({ timeout: DSS_MS });
+            await page.waitForFunction(() => FOVView._skyFrame === null);
+            assert.ok(await page.evaluate(() => !FOVCanvas.dssImage && !FOVCanvas._skyOut));
+            assert.ok(await light() < whole / 10, 'no sky');
         },
     },
     {

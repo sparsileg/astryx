@@ -9,6 +9,14 @@ const { loadApp, get } = require('./lib/app-context');
 
 const context = loadApp(['js/config.js', 'js/dropdown.js', 'js/utils-time.js', 'js/fov-calculations.js', 'js/fov-canvas.js', 'js/fov-annotation.js', 'js/fov-controller.js']);
 Object.assign(context, { AbortController, DOMException });
+// The sky images' fades (Issue #541) run on a clock the tests move
+let clockMs = 0;
+let frames = [];
+Object.assign(context, {
+    performance: { now: () => clockMs },
+    requestAnimationFrame: fn => { frames.push(fn); return frames.length; },
+    cancelAnimationFrame: () => { frames = []; },
+});
 // setupEventListeners wires the night's date box (Issue #469); its own tests are date-input.test.js
 context.DateInput = { set() {}, attach() {}, attachStepButtons() {} };
 const { FOVCalculations, FOVCanvas, FOVView } = get(context, '({ FOVCalculations, FOVCanvas, FOVView })');
@@ -428,7 +436,7 @@ test('Wider works without the DSS image, and ticking or unticking it there keeps
     Object.assign(FOVCanvas, { width: 900, height: 600, dragBox: null, dragBoxAngle: 0, largeImage: null,
         removeDragListeners() { FOVCanvas.dragBox = null; FOVCanvas.largeImage = null; },
         setupDragListeners(callback) { onDrag = callback; },
-        clear() { drawn = []; }, renderBackground() { drawn.push('sky'); }, drawDragBox() { drawn.push('frame'); },
+        clear() { drawn = []; }, renderBackground() { if (FOVCanvas.largeImage) drawn.push('sky'); }, drawDragBox() { drawn.push('frame'); },
         drawNorthMarker() {}, drawAnnotations() {} });
     context.DSSCache = { get: () => new Promise(resolve => { answer = resolve; }), save: async () => {} };
     context.Image = class { set src(url) { this.onload(); } };
@@ -869,3 +877,245 @@ test('the snapshot caption is drawn in the snapshot\'s own pixels, inside it, af
     const [[x, y, w, h]] = boxes;
     assert.ok(x >= 0 && y >= 0 && x + w <= canvas.width && y + h <= canvas.height, `caption box ${[x, y, w, h]} inside 1200 × 800`);
 });
+
+/**
+ * The Viewfinder with its real calculate(), on a canvas that records what
+ * sky is drawn and how strongly, for run(). Its telescopes are 'Short' (400
+ * mm) and 'Long' (1000 mm); `sky.build` is what a download does
+ */
+async function withViewfinder(run) {
+    const doc = stubDocument();
+    const saved = { view: { ...FOVView }, canvas: { ...FOVCanvas },
+        context: Object.fromEntries(['document', 'window', 'DataManager', 'SettingsManager', 'FOVHips', 'DSSCache', 'Image',
+            'UIManager', 'getComputedStyle', 'VisibilityTargets'].map(name => [name, context[name]])) };
+    const telescopes = {
+        Short: { focalLength: 400, aperture: 80, multiplier: 1 },
+        Long: { focalLength: 1000, aperture: 200, multiplier: 1 },
+    };
+    const sensor = { pixelSizeX: 3.76, pixelSizeY: 3.76, resolutionX: 6248, resolutionY: 4176 };
+    const selected = { telescope: 'Short', sensor: 'Camera' };
+    const cache = {}, toasts = [];
+    const sky = { selected, cache, toasts, builds: 0, build: async ({ raDeg, fovDeg }) => `${raDeg.toFixed(2)}/${fovDeg.toFixed(2)}`, drawn: [] };
+    const canvasStub = () => {
+        const canvas = { width: 900, height: 600, style: {}, classList: { add() {}, remove() {} }, addEventListener() {} };
+        const ctx = new Proxy({ canvas, globalAlpha: 1, measureText: () => ({ width: 10 }) }, {
+            get: (obj, key) => key in obj ? obj[key]
+                : key === 'fillRect' ? () => { sky.drawn = []; }
+                    : key === 'drawImage' ? image => { if (obj.globalAlpha > 0) sky.drawn.push([image.url, Number(obj.globalAlpha.toFixed(3))]); }
+                        : () => {},
+        });
+        return Object.assign(canvas, { getContext: () => ctx });
+    };
+    Object.assign(context, {
+        document: Object.assign(doc, { documentElement: {} }),
+        window: { addEventListener() {}, removeEventListener() {} },
+        getComputedStyle: () => ({ getPropertyValue: () => '#000' }),
+        DataManager: { getTelescope: name => telescopes[name], getSensor: () => sensor, getImagingTelescopes: () => telescopes,
+            getImagingSensors: () => ({ Camera: sensor }), getLocation: () => null },
+        SettingsManager: { getSelectedTelescope: () => selected.telescope, setSelectedTelescope: async name => { selected.telescope = name; },
+            getSelectedSensor: () => selected.sensor, setSelectedSensor: async name => { selected.sensor = name; }, scaledPx: px => px },
+        FOVHips: { ...FOVHipsReal, buildImage: request => { sky.builds++; return sky.build(request); } },
+        DSSCache: { get: async key => cache[key] ?? null, save: async (key, url) => { cache[key] = url; } },
+        Image: class { set src(url) { this.url = url; this.onload(); } },
+        UIManager: { showToast: message => toasts.push(message) },
+        VisibilityTargets: { currentTarget: null, loadLastTarget() {} },
+    });
+    const canvas = canvasStub();
+    Object.assign(FOVCanvas, { canvas, ctx: canvas.getContext(), width: 900, height: 600, dragBox: null, dragBoxAngle: 0,
+        showMoon: false, showCrosshair: false, dssImage: null, largeImage: null, skyKey: null, _skyInStart: null, _skyOut: null,
+        sizeToFrame() {}, removeDragListeners() { FOVCanvas.dragBox = null; } });
+    Object.assign(FOVView, { currentTarget: { object: 'M 31', ra: 10.68 / 15, dec: 41.27 }, showDSS: true, showTarget: false, annotate: false,
+        largerMode: false, wideField: false, _offsetCenter: null, _wideCenter: null, _widerCenter: null, _frameDragged: false,
+        _boxDragged: false, _skyFrame: null, lastDSSFailureToastKey: null, lastFOVData: null, largeFOVData: null,
+        refreshTargetInView() {}, getFieldCoverage: () => null, displayResults() {}, displayTargetInfo() {} });
+    frames = [];
+    sky.redraw = () => { FOVView.redrawView(); return sky.drawn; };
+    // Let ms pass, a frame at the end of it
+    sky.pass = ms => {
+        clockMs += ms;
+        const due = frames;
+        frames = [];
+        due.forEach(fn => fn());
+        return sky.drawn;
+    };
+    sky.finish = () => { while (frames.length) sky.pass(1000); return sky.drawn; };
+    try {
+        await run(sky);
+    } finally {
+        FOVView.clearSky();
+        Object.assign(FOVView, saved.view);
+        for (const key of ['lastFOVData', 'largeFOVData']) if (!(key in saved.view)) delete FOVView[key];
+        Object.assign(FOVCanvas, saved.canvas);
+        Object.assign(context, saved.context);
+        frames = [];
+    }
+}
+
+const { APP_CONFIG } = get(context, '({ APP_CONFIG })');
+const [OUT_MS, IN_MS] = [APP_CONFIG.FOV_SKY_FADE_OUT_MS, APP_CONFIG.FOV_SKY_FADE_IN_MS];
+
+test('a change of field fades the old sky image out, and the new one in, at once when the fades are 0 (Issue #541)', () => withViewfinder(async sky => {
+    await FOVView.calculate();
+    assert.deepStrictEqual(sky.drawn, [], 'nothing yet as the fade begins');
+    const [[short, half]] = sky.pass(IN_MS / 2);
+    assert.strictEqual(half, 0.5);
+    assert.deepStrictEqual(sky.redraw(), [[short, 0.5]], 'a redraw doesn\'t restart it');
+    assert.deepStrictEqual(sky.finish(), [[short, 1]]);
+
+    // Another telescope, its download slow: the old sky goes meanwhile
+    let arrive;
+    sky.build = () => new Promise(resolve => { arrive = resolve; });
+    sky.selected.telescope = 'Long';
+    let done = FOVView.calculate();
+    assert.strictEqual(FOVCanvas.dssImage, null);
+    assert.deepStrictEqual(sky.pass(OUT_MS / 2), [[short, 0.5]]);
+    assert.deepStrictEqual(sky.pass(OUT_MS / 2), []);
+    assert.strictEqual(frames.length, 0, 'no fade left running');
+    await new Promise(setImmediate);
+    arrive('long');
+    await done;
+    assert.deepStrictEqual(sky.pass(IN_MS / 2), [['long', 0.5]]);
+
+    // Back to the first, from the cache, halfway: the two overlap
+    sky.selected.telescope = 'Short';
+    await FOVView.calculate();
+    assert.strictEqual(sky.builds, 2);
+    assert.deepStrictEqual(sky.pass(OUT_MS / 2), [['long', 0.25], [short, Number((OUT_MS / 2 / IN_MS).toFixed(3))]]);
+    assert.deepStrictEqual(sky.finish(), [[short, 1]]);
+    assert.strictEqual(FOVCanvas._skyOut, null, 'the old image is let go');
+
+    Object.assign(APP_CONFIG, { FOV_SKY_FADE_OUT_MS: 0, FOV_SKY_FADE_IN_MS: 0 });
+    try {
+        sky.selected.telescope = 'Long';
+        done = FOVView.calculate();
+        assert.deepStrictEqual(sky.drawn, []);
+        await done;
+        assert.deepStrictEqual(sky.drawn, [['long', 1]]);
+        assert.strictEqual(frames.length, 0);
+    } finally {
+        Object.assign(APP_CONFIG, { FOV_SKY_FADE_OUT_MS: OUT_MS, FOV_SKY_FADE_IN_MS: IN_MS });
+    }
+}));
+
+test('a sky image that can\'t be loaded leaves the frame without one, and an unchanged field keeps its own (Issue #541)', () => withViewfinder(async sky => {
+    await FOVView.calculate();
+    const [[first]] = sky.finish();
+    const shown = FOVCanvas.dssImage;
+
+    // The same field again, turned, annotated or saved again
+    for (const change of [() => FOVView.turnCamera(40), () => FOVView.redrawView(), () => FOVView.calculate(), () => FOVView.syncSelections()]) {
+        await change();
+        assert.deepStrictEqual(sky.drawn, [[first, 1]]);
+        assert.strictEqual(FOVCanvas.dssImage, shown);
+        assert.strictEqual(frames.length, 0);
+    }
+    assert.strictEqual(sky.builds, 1);
+
+    sky.build = async () => { throw new Error('offline'); };
+    const { warn } = console;
+    console.warn = () => {};
+    try {
+        for (const change of [() => { sky.selected.telescope = 'Long'; }, () => { FOVView.wideField = true; },
+            () => { FOVView.wideField = false; FOVView.currentTarget = { object: 'Other', ra: 20 / 15, dec: 50 }; }]) {
+            sky.selected.telescope = 'Short';
+            FOVView.currentTarget = { object: 'M 31', ra: 10.68 / 15, dec: 41.27 };
+            FOVView.wideField = false;
+            await FOVView.calculate();
+            assert.deepStrictEqual(sky.finish(), [[first, 1]]);
+            const told = sky.toasts.length;
+            change();
+            await FOVView.calculate();
+            assert.strictEqual(sky.toasts.length, told + 1);
+            assert.strictEqual(FOVCanvas.dssImage, null);
+            assert.deepStrictEqual(sky.finish(), []);
+        }
+    } finally {
+        console.warn = warn;
+    }
+}));
+
+test('Wider, the DSS checkbox, a snapshot and leaving the view follow the fades (Issue #541)', () => withViewfinder(async sky => {
+    FOVView.setupEventListeners();
+    const dss = checked => context.document.elements['fov-show-dss'].listeners.change({ target: { checked } });
+    const settle = () => new Promise(setImmediate);
+    const snapshot = () => {
+        FOVCanvas.drawOn(FOVCanvas.canvas, () => FOVView.redrawView());
+        return sky.drawn;
+    };
+    await FOVView.calculate();
+    const [[actual]] = sky.finish();
+
+    // Only the new view's sky fades, in
+    FOVView.setMode(true);
+    assert.deepStrictEqual(sky.drawn, []);
+    await settle();
+    const [[wider, strength]] = sky.pass(IN_MS / 2);
+    assert.notStrictEqual(wider, actual);
+    assert.strictEqual(strength, 0.5);
+    assert.deepStrictEqual(snapshot(), [[wider, 1]], 'a snapshot has it whole');
+    assert.deepStrictEqual(sky.redraw(), [[wider, 0.5]]);
+    sky.finish();
+
+    // Out and in with the checkbox, in Wider and in Actual
+    for (const [larger, image] of [[true, wider], [false, actual]]) {
+        if (!larger) FOVView.setMode(false);
+        await settle();
+        assert.deepStrictEqual(sky.finish(), [[image, 1]]);
+        await dss(false);
+        assert.deepStrictEqual(sky.pass(OUT_MS / 2), [[image, 0.5]]);
+        assert.deepStrictEqual(snapshot(), [], 'a snapshot has none');
+        assert.deepStrictEqual(sky.finish(), []);
+        await dss(true);
+        assert.deepStrictEqual(sky.pass(IN_MS / 2), [[image, 0.5]]);
+        sky.finish();
+    }
+
+    // Left halfway
+    sky.selected.telescope = 'Long';
+    await FOVView.calculate();
+    sky.pass(OUT_MS / 2);
+    assert.strictEqual(frames.length, 1);
+    FOVView.destroy();
+    assert.strictEqual(frames.length, 0);
+    assert.ok(!FOVCanvas.skyFading() && !FOVCanvas.dssImage && !FOVCanvas._skyOut);
+}));
+
+test('another telescope or sensor in Wider keeps the place the frame was dragged to; Recenter doesn\'t (Issue #542)', () => withViewfinder(async sky => {
+    const near = (a, b) => {
+        const pixelDeg = FOVView.largeFOVData.tanWidthArcmin * 3 / 60 / FOVCanvas.width;
+        assert.ok(Math.abs(a.decDeg - b.decDeg) < pixelDeg
+            && Math.abs(a.raDeg - b.raDeg) * Math.cos(a.decDeg * Math.PI / 180) < pixelDeg, `${JSON.stringify(a)} and ${JSON.stringify(b)}`);
+    };
+    const frame = () => FOVView.dragBoxCenter(FOVView.largeFOVData);
+    const wired = {};
+    const { Dropdown } = get(context, '({ Dropdown })');
+    const { wire } = Dropdown;
+    Dropdown.wire = (el, { onSelect }) => { wired[Object.keys(context.document.elements).find(id => context.document.elements[id] === el)] = onSelect; };
+    try {
+        FOVView.setupEventListeners();
+    } finally {
+        Dropdown.wire = wire;
+    }
+    const pick = (which, value) => wired[`fov-${which}-dropdown`]({ dataset: { value } });
+    for (const showDSS of [true, false]) {
+        for (const angle of [0, 35]) {
+            Object.assign(FOVView, { showDSS, _offsetCenter: null, _frameDragged: false, _boxDragged: false });
+            FOVCanvas.dragBoxAngle = angle;
+            sky.selected.telescope = 'Short';
+            FOVView.setMode(true);
+            const target = { ...frame() };
+            for (const change of [() => pick('telescope', 'Long'), () => pick('sensor', 'Camera'), () => FOVView.syncSelections()]) {
+                FOVCanvas.dragBox.x += 80;
+                FOVCanvas.dragBox.y -= 60;
+                FOVCanvas._onDrag();
+                const put = { ...frame() };
+                await change();
+                near(frame(), put);
+                near(FOVView._widerCenter, put);
+                assert.strictEqual(FOVView._boxDragged, false);
+            }
+            FOVView.recenter();
+            near(frame(), target);
+        }
+    }
+}));

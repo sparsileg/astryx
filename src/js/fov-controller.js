@@ -38,6 +38,7 @@ const FOVView = {
     dssRenderGeneration: 0,
     // Aborts the sky image download under way (Issue #463)
     _skyRequest: null,
+    _skyFrame: null,                // the next frame of the sky images' fades (Issue #541)
     lastDSSFailureToastKey: null,
 
     /**
@@ -80,6 +81,9 @@ const FOVView = {
         this.showDSS = false;
         this.showTarget = true;
         this.lastToastKey = null;
+        // A new target's view fades the last one's sky out (calculate), but
+        // Wider's would be at another scale in it (Issue #541)
+        if (this.largerMode) FOVCanvas.dropSky();
         this.largerMode = false;
         // Never reset: a download from an earlier visit must stay stale (Issue #391)
         this.dssRenderGeneration++;
@@ -93,7 +97,6 @@ const FOVView = {
         this._boxDragged = false;
         this._targetInView = true;
         this.lastDSSFailureToastKey = null;
-        FOVCanvas.dssImage = null;
 
         // Initialize canvas
         FOVCanvas.init('fov-canvas');
@@ -272,6 +275,8 @@ const FOVView = {
      */
     setMode(larger) {
         this.largerMode = larger;
+        // The other view's sky: only the new one fades (Issue #541)
+        FOVCanvas.dropSky();
         document.getElementById('fov-mode-toggle')?.querySelectorAll('.mode-toggle-option').forEach(el => {
             el.classList.toggle('active', el.dataset.mode === (larger ? 'larger' : 'actual'));
         });
@@ -299,7 +304,8 @@ const FOVView = {
 
     /**
      * A frame dragged in Wider becomes the new center, and the original
-     * target stops being the reference (Issue #96)
+     * target stops being the reference (Issue #96). For a change of view or
+     * equipment (Issue #542); a new target or Recenter drops the drag
      */
     keepDraggedFrame() {
         if (!FOVCanvas.dragBox || !this.largeFOVData || !this._boxDragged) return;
@@ -434,6 +440,7 @@ const FOVView = {
         const sensorLabel = document.getElementById('fov-sensor-label');
         if (sensorLabel) sensorLabel.textContent = sensor ?? 'Select sensor...';
 
+        this.keepDraggedFrame();
         this.calculate();
     },
 
@@ -448,6 +455,7 @@ const FOVView = {
                 label: document.getElementById('fov-telescope-label'),
                 onSelect: async (item) => {
                     await SettingsManager.setSelectedTelescope(item.dataset.value || null);
+                    this.keepDraggedFrame();
                     this.calculate();
                 }
             });
@@ -460,6 +468,7 @@ const FOVView = {
                 label: document.getElementById('fov-sensor-label'),
                 onSelect: async (item) => {
                     await SettingsManager.setSelectedSensor(item.dataset.value || null);
+                    this.keepDraggedFrame();
                     this.calculate();
                 }
             });
@@ -525,12 +534,8 @@ const FOVView = {
             showDSSCheckbox.addEventListener('change', async (e) => {
                 this.showDSS = e.target.checked;
                 if (!this.showDSS) {
-                    FOVCanvas.dssImage = null;
-                    FOVCanvas.largeImage = null;
-                    // An image still downloading is no longer wanted
-                    this.dssRenderGeneration++;
-                    this._skyRequest?.abort();
-                    this.hideSkyLoading();
+                    this.keepSkyIf(null);
+                    this.cancelSkyRequest();
                 }
                 // In Wider only the image comes or goes: the frame stays
                 // where it was dragged (Issue #536)
@@ -981,11 +986,13 @@ const FOVView = {
 
         FOVCanvas.sizeToFrame(viewData);
         if (this.wideField) FOVCanvas.setupDragListeners(() => this.dragRealFrame());
+        const needsSky = this.showDSS && this.currentTarget?.ra != null && this.currentTarget?.dec != null;
         if (this.largerMode) {
-            FOVCanvas.largeImage = null;
             this.startWider(fovData);
+            this.keepSkyIf(needsSky ? this.widerSky(fovData).cacheKey : null);
             this.redrawLargeMode(fovData);
         } else {
+            this.keepSkyIf(needsSky ? this.actualSky(viewData).cacheKey : null);
             this.drawActual(viewData);
         }
 
@@ -1108,7 +1115,7 @@ const FOVView = {
      * Show a toast when DSS rendering totally fails — cache had nothing AND
      * the network fetch also failed (Issue #221). Cache-internal read errors
      * stay as console.warn only; this is only for the case where the user
-     * would otherwise see no explanation for a blank/stale canvas.
+     * would otherwise see no explanation for a blank canvas.
      * Deduped per cache key so rapid retries (e.g. holding rotate) don't spam toasts.
      * When every server stopped answering partway rather than refusing, the
      * connection is the likelier cause (Issue #432).
@@ -1149,6 +1156,61 @@ const FOVView = {
         this._skyRequest?.abort();
         this._skyRequest = new AbortController();
         return this._skyRequest.signal;
+    },
+
+    /** An image still downloading is no longer wanted */
+    cancelSkyRequest() {
+        this.dssRenderGeneration++;
+        this._skyRequest?.abort();
+        this.hideSkyLoading();
+    },
+
+    /**
+     * The sky image an Actual view needs: { raDeg, decDeg, fovDeg, sizePx,
+     * cacheKey }
+     */
+    actualSky(viewData) {
+        const { raDeg, decDeg } = this.viewCenter();
+        const { fovDeg, sizePx } = this.skyImageSize(viewData);
+        return { raDeg, decDeg, fovDeg, sizePx, cacheKey: this.getDSSCacheKey(raDeg, decDeg, fovDeg, sizePx, sizePx) };
+    },
+
+    /** The one Wider needs, three times the frame each way */
+    widerSky(fovData) {
+        const { raDeg, decDeg } = this._widerCenter;
+        const { fovDeg, sizePx } = this.skyImageSize(this.widerFOVData(fovData));
+        return { raDeg, decDeg, fovDeg, sizePx, cacheKey: this.getDSSLargeCacheKey(raDeg, decDeg, fovDeg, sizePx, sizePx) };
+    },
+
+    /**
+     * Fade the sky image shown out unless it's the one needed: another
+     * field's would be at the wrong scale or place (Issue #541)
+     * @param {string|null} cacheKey - the one needed, or null for none
+     */
+    keepSkyIf(cacheKey) {
+        if (FOVCanvas.skyKey === cacheKey) return;
+        FOVCanvas.fadeSkyOut();
+        this.runSkyFades();
+    },
+
+    /** Redraw the view until its sky images' fades are over */
+    runSkyFades() {
+        if (this._skyFrame !== null || !FOVCanvas.skyFading()) return;
+        const step = () => {
+            const fading = FOVCanvas.skyFading();
+            this._skyFrame = fading ? requestAnimationFrame(step) : null;
+            if (!fading) FOVCanvas.endSkyFades();
+            this.redrawView();
+        };
+        this._skyFrame = requestAnimationFrame(step);
+    },
+
+    /** No sky image, no fade and no download: the view is left or emptied */
+    clearSky() {
+        this.cancelSkyRequest();
+        FOVCanvas.dropSky();
+        if (this._skyFrame !== null) cancelAnimationFrame(this._skyFrame);
+        this._skyFrame = null;
     },
 
     /**
@@ -1192,9 +1254,9 @@ const FOVView = {
         const signal = this.startSkyRequest();
         this.hideSkyLoading();
 
-        const { raDeg, decDeg } = this.viewCenter();
-        const { fovDeg, sizePx } = this.skyImageSize(fovData);
-        const cacheKey = this.getDSSCacheKey(raDeg, decDeg, fovDeg, sizePx, sizePx);
+        const { raDeg, decDeg, fovDeg, sizePx, cacheKey } = this.actualSky(fovData);
+        // Shown already
+        if (FOVCanvas.dssImage && FOVCanvas.skyKey === cacheKey) return;
 
         // Check cache first
         let dataUrl = await DSSCache.get(cacheKey);
@@ -1224,8 +1286,9 @@ const FOVView = {
         const img = new Image();
         img.onload = () => {
             if (myGeneration !== this.dssRenderGeneration) return;
-            FOVCanvas.dssImage = img;
+            FOVCanvas.showSky('dssImage', img, cacheKey);
             this.drawActual(fovData);
+            this.runSkyFades();
         };
         img.src = dataUrl;
     },
@@ -1266,9 +1329,8 @@ const FOVView = {
         const signal = this.startSkyRequest();
         this.hideSkyLoading();
 
-        const { raDeg, decDeg } = this._widerCenter;
-        const { fovDeg, sizePx } = this.skyImageSize(this.widerFOVData(fovData));
-        const cacheKey = this.getDSSLargeCacheKey(raDeg, decDeg, fovDeg, sizePx, sizePx);
+        const { raDeg, decDeg, fovDeg, sizePx, cacheKey } = this.widerSky(fovData);
+        if (FOVCanvas.largeImage && FOVCanvas.skyKey === cacheKey) return;
 
         let dataUrl = await DSSCache.get(cacheKey);
 
@@ -1295,8 +1357,9 @@ const FOVView = {
         const img = new Image();
         img.onload = () => {
             if (myGeneration !== this.dssRenderGeneration) return;
-            FOVCanvas.largeImage = img;
+            FOVCanvas.showSky('largeImage', img, cacheKey);
             this.redrawLargeMode(fovData);
+            this.runSkyFades();
         };
         img.src = dataUrl;
     },
@@ -1306,9 +1369,7 @@ const FOVView = {
      */
     redrawLargeMode(fovData) {
         FOVCanvas.clear();
-        if (FOVCanvas.largeImage) {
-            FOVCanvas.renderBackground(FOVCanvas.largeImage);
-        }
+        FOVCanvas.renderBackground();
         FOVCanvas.drawDragBox();
         // The whole wider view is annotated (Issue #465)
         if (this._widerCenter) {
@@ -1827,6 +1888,7 @@ const FOVView = {
         const recenter = document.getElementById('fov-recenter-btn');
         if (recenter) recenter.disabled = true;
         FOVCanvas.dragBox = null;
+        this.clearSky();
         FOVCanvas.clear();
     },
 
@@ -1850,8 +1912,7 @@ const FOVView = {
             this._passTime = null;
         }
         // A download still under way must not paint the next visit (Issue #391)
-        this.dssRenderGeneration++;
-        this._skyRequest?.abort();
+        this.clearSky();
         this._closeSnapshot?.();
         if (this._telescopesHandler) {
             document.removeEventListener('telescopes-updated', this._telescopesHandler);
