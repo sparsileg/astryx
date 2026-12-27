@@ -115,11 +115,10 @@ const AsteroidCheck = {
             }
             // What was asked may have changed during the search
             if (key !== this._key()) return;
-            const nightJD = turns[0].imagingStartJD;
             const report = {
                 key, equipment, location, date, targets,
                 epochJD: orbits.epochJD,
-                epochFar: Math.abs(nightJD - orbits.epochJD) / APP_CONFIG.DAYS_PER_MONTH > APP_CONFIG.MINOR_PLANET_EPOCH_WARN_MONTHS,
+                epochFar: this._epochFar(orbits.epochJD, turns[0].imagingStartJD),
                 downloadedAt: orbits.downloadedAt,
                 newerEpoch: AsteroidOrbits.newerEpoch(orbits),
                 problem: null,
@@ -169,6 +168,11 @@ const AsteroidCheck = {
             // Not the minor planet being imaged
             .filter(({ name }) => own === null || MinorPlanetOrbits.asteroidNumber(name) !== own);
         return { target, limit, center: { ra, dec }, found };
+    },
+
+    /** Whether a night is too far from an epoch for good positions */
+    _epochFar(epochJD, nightJD) {
+        return Math.abs(nightJD - epochJD) / APP_CONFIG.DAYS_PER_MONTH > APP_CONFIG.MINOR_PLANET_EPOCH_WARN_MONTHS;
     },
 
     /** Let the page show where the work has got to */
@@ -269,6 +273,22 @@ const AsteroidCheck = {
             : `In frame is for the camera at ${Number(angle.toFixed(1))}°, ${this._angleSource}, centered on the target.`;
     },
 
+    /**
+     * Why an asteroid's position is doubtful, or null. Nearly every orbit has
+     * the report's epoch, which has its own warning under the list. JPL
+     * leaves an unnumbered asteroid's at the year it was seen when it was
+     * seen too briefly for a good orbit (Issue #543)
+     */
+    _doubtText({ name, elements, approximate }, { epochFar, targets }) {
+        if (!epochFar && this._epochFar(elements.epochJD, targets[0].target.imagingStartJD)) {
+            const year = jdToDate(elements.epochJD).getUTCFullYear();
+            return MinorPlanetOrbits.asteroidNumber(name) === null
+                ? `Seen only briefly in ${year}: it probably isn't here`
+                : `Its orbit is from ${year}: its position is approximate`;
+        }
+        return approximate ? 'Close to the Earth: its position is approximate' : null;
+    },
+
     render() {
         const container = this._element('report');
         if (!container || !window.__TAURI__) return;
@@ -304,11 +324,13 @@ const AsteroidCheck = {
             const heading = `<h4 class="asteroid-check-target">${escape(target.name)}
                 <span>${localTime(startJD)} – ${localTime(endJD)}, ${target.exposureTime}s subs, to magnitude ${limit.toFixed(1)}</span></h4>`;
             if (found.length === 0) return `${heading}<p>No asteroids in the field.</p>`;
-            const rows = this._rows(checked, report).map(({ asteroid, index, passage }) => `
+            const rows = this._rows(checked, report).map(({ asteroid, index, passage }) => {
+                const doubt = this._doubtText(asteroid, report);
+                return `
                 <tr>
                     <td><a href="#" class="block-link" data-action="show-asteroid" data-target="${targetIndex}" data-asteroid="${index}"
-                        title="Show its track in the Viewfinder, over ${escape(target.name)}">${escape(asteroid.name)}</a>${asteroid.approximate
-        ? ' <span class="seq-plan-constraint-warning" title="Close to the Earth: its position is approximate">⚠︎</span>' : ''}
+                        title="Show its track in the Viewfinder, over ${escape(target.name)}">${escape(asteroid.name)}</a>${doubt
+        ? ` <span class="seq-plan-constraint-warning" title="${escape(doubt)}">⚠︎</span>` : ''}
                         <button type="button" class="btn btn-secondary btn-sm" data-action="make-current-asteroid" data-target="${targetIndex}" data-asteroid="${index}"
                             title="Follow it through the nights in the Viewfinder">Make current target</button></td>
                     <td>${asteroid.magnitude.toFixed(1)}</td>
@@ -317,7 +339,8 @@ const AsteroidCheck = {
                     <td>${(asteroid.closestDeg * 60).toFixed(0)}′</td>
                     <td>${asteroid.allTime
         ? 'All the time' : `${localTime(asteroid.fromJD)} – ${localTime(asteroid.toJD)}`}</td>
-                </tr>`).join('');
+                </tr>`;
+            }).join('');
             return `${heading}
             <table class="session-table asteroid-check-table">
                 <thead><tr><th>Asteroid</th><th>Magnitude</th><th>Speed</th><th>In frame</th><th>From center</th><th>In the field</th></tr></thead>

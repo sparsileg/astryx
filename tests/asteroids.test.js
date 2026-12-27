@@ -375,6 +375,36 @@ test('the list has the asteroids in the frame first, follows the camera angle, a
     assert.strictEqual(check._inFrameText({ inFrame: 'none', outsideArcmin: 0.3 }), 'Outside by less than 1′');
 });
 
+test('an asteroid whose own orbit is decades old is marked, and Pluto more mildly (Issue #543)', () => {
+    const equipment = { telescope: { focalLength: 360, aperture: 60, multiplier: 1 },
+        sensor: { resolutionX: 3008, resolutionY: 3008, pixelSizeX: 3.76, pixelSizeY: 3.76 }, telescopeName: 'T', sensorName: 'S' };
+    // Where Ceres is, from orbits of these epochs
+    const COMMON = 2461400.5, DAY_1927 = 2425000.5, DAY_2016 = 2457600.5;
+    const from = (name, epochJD) => ({ name, H: 3, G: 0.15, elements: { ...CERES, epochJD,
+        meanAnomaly: CERES.meanAnomaly + 0.9856076686 / CERES.a ** 1.5 * (epochJD - CERES.epochJD) } });
+    const file = app.AsteroidOrbits.parse(orbitsFile([from('1 Ceres', COMMON), from('1927 LA', DAY_1927), from('134340 Pluto', DAY_2016)], COMMON));
+    const place = at(CERES, START);
+    const check = Object.assign(Object.create(app.AsteroidCheck), { _cameraAngle: () => null });
+    const checked = check._checkTarget({ name: 'Field', ra: place.ra, dec: place.dec, body: null, imagingStartJD: START, imagingEndJD: END, exposureTime: 300 },
+        file, app.asteroidOrbitTable(file), equipment, SITES.home);
+    const report = { equipment, location: SITES.home, targets: [checked], epochJD: file.epochJD, epochFar: false, downloadedAt: Date.parse(NOW) };
+    const doubts = (changes = {}) => Object.fromEntries(checked.found.map(a => [a.name, check._doubtText({ ...a, ...changes }, report)]));
+    assert.deepStrictEqual(doubts(), {
+        '1 Ceres': null,
+        '1927 LA': 'Seen only briefly in 1927: it probably isn\'t here',
+        '134340 Pluto': 'Its orbit is from 2016: its position is approximate',
+    });
+    assert.strictEqual(doubts({ approximate: true })['1 Ceres'], 'Close to the Earth: its position is approximate');
+    const html = check._reportHtml(report);
+    assert.match(html, /1927 LA<\/a> <span class="seq-plan-constraint-warning" title="Seen only briefly in 1927/);
+    assert.match(html, /1 Ceres<\/a>\s*<button/);
+
+    // A night far from every epoch has the warning under the list, not one on each row
+    report.epochFar = true;
+    assert.strictEqual(doubts()['1927 LA'], null);
+    assert.match(check._reportHtml(report), /This night is more than 6 months from the epoch/);
+});
+
 test('an asteroid made the current target is the target database\'s record, or carries its orbit and is never fetched (Issue #532)', async () => {
     const { MinorPlanetOrbits } = app;
     const vesta = { object: 'MP 4', common: 'Vesta', type: 'MPLAN' };

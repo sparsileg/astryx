@@ -233,7 +233,7 @@ found. It's in the desktop app only; the web app shows a note.
 
 | Column | What it says |
 |:---------------|:--------------------------------------------|
-| Asteroid | Its number and name, or its designation if it has none. A ⚠ marks one so close to the Earth that its position is approximate. |
+| Asteroid | Its number and name, or its designation if it has none. A ⚠ marks one whose position is doubtful: so close to the Earth that it's approximate, or with an old orbit (see The Orbits below). Hold the pointer over it for why. |
 | Magnitude | How bright it is that night. |
 | Speed | How fast it moves against the stars, in arcseconds an hour. |
 | In frame | "Yes", "Part of the time", or how far outside the frame it stays, e.g. "Outside by 4′". |
@@ -295,11 +295,18 @@ The check needs the orbits of about 700,000 asteroids. They come from JPL,
 NASA's Jet Propulsion Laboratory, as one download of about 115 MB that takes
 a few minutes. After that the check works offline.
 
-Under the list are the orbits' **epoch**, the date they describe exactly,
-and the day you downloaded them. The planets keep pulling on every asteroid,
+Under the list are the orbits' **epoch**, the date nearly all of them
+describe exactly, and the day you downloaded them. The planets keep pulling on every asteroid,
 so the further a night is from the epoch, the further off the positions
 drift. More than 6 months from it, a warning says that positions may be
 tens of arcseconds off, or more.
+
+A few orbits, about 6 in 1,000, have a much older epoch, some from the
+1920s. Nearly all are of asteroids seen for only a few days or weeks and
+never found again, so their orbits are too poor to bring up to date. If one
+is in a list, the ⚠ beside it says, for example, "Seen only briefly in 1927:
+it probably isn't here". Pluto is in the file too, with a good orbit from
+2016: its ⚠ says that its position is approximate.
 
 JPL moves its orbits to a new epoch about twice a year, 200 days after the
 last one. When you check for asteroids, Astryx asks JPL whether that has
