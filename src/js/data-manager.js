@@ -13,6 +13,7 @@ const DataManager = {
     _targetNames: { database: null, names: null },
     _renamedTo: new Map(),
     _formerNames: new Map(),
+    _diameters: {},
     pinnedTargets: [],
     // Imaging notes (Issue #530): Astryx's, by designation, from the file
     // that comes with the target database; the user's own, as stored; and
@@ -276,14 +277,14 @@ const DataManager = {
      * or none (targets loaded before they came with them), is replaced from
      * the targets-meta.json of the stored version; when no source has that
      * version, the bundled one's is used without saving it. One without its
-     * version's notes (Issue #530) is replaced the same way, and stays in use
-     * when it can't be.
+     * version's notes (Issue #530), or saved before the diameters (Issue
+     * #548), is replaced the same way, and stays in use when it can't be.
      */
     async loadTargetMeta() {
         const version = await this.getTargetVersion();
         const record = await DBManager.get(APP_CONFIG.STORES.SETTINGS, 'target-meta');
         const saved = record?.value.version === version ? record.value : null;
-        if (saved && saved.notesVersion === version) {
+        if (saved?.notesVersion === version && saved.diameters) {
             this.setTargetMeta(saved);
             return;
         }
@@ -317,14 +318,14 @@ const DataManager = {
      */
     async storedTargetMeta(meta, base) {
         const version = String(meta.version);
-        const kept = { version, catalogues: meta.catalogues, renames: meta.renames ?? {} };
+        const kept = { version, catalogues: meta.catalogues, renames: meta.renames ?? {}, diameters: meta.diameters ?? {} };
         const notes = await this.fetchAstryxNotes(meta, base);
         if (notes) return { ...kept, notes, notesVersion: version };
         const stored = (await DBManager.get(APP_CONFIG.STORES.SETTINGS, 'target-meta'))?.value;
         return { ...kept, notes: stored?.notes ?? {}, notesVersion: stored?.notesVersion ?? null };
     },
 
-    setTargetMeta({ catalogues, renames, notes = {} }) {
+    setTargetMeta({ catalogues, renames, diameters = {}, notes = {} }) {
         this._catalogueByPrefix = new Map(catalogues.flatMap(c => c.prefixes.map(prefix => [prefix, c.name])));
         this._catalogueRank = new Map(catalogues.filter(c => c.rank !== null).map(c => [c.name, c.rank]));
         this._renamedTo = new Map(Object.entries(renames));
@@ -332,8 +333,14 @@ const DataManager = {
         for (const [old, name] of this._renamedTo) {
             this._formerNames.set(name, [...(this._formerNames.get(name) ?? []), old]);
         }
+        this._diameters = diameters;
         this._astryxNotes = notes;
         this.indexTargetNotes();
+    },
+
+    /** A planet's or minor planet's diameter in km, or null when it isn't known (Issue #548) */
+    diameterOf(target) {
+        return this._diameters[target.object] ?? null;
     },
 
     /**

@@ -45,6 +45,7 @@ const MOON_MASS_FRACTION = 0.0121505856;                   // Moon / (Earth + Mo
 const LIGHT_TIME_ITERATIONS = 3;
 const KEPLER_TOLERANCE_RAD = 1e-12;
 const KEPLER_MAX_ITERATIONS = 50;
+const ARCSEC_PER_DEGREE = 3600;
 const TRACK_NODE_DAYS = 1 / 24;                            // a track's geocentric positions, hourly
 
 // The Earth-Moon barycentre's mean elements and rates per Julian century
@@ -303,4 +304,26 @@ function getMinorPlanetTrack(elements, observer) {
         const position = track(jd);
         return { ...position, approximate: position.distance < APP_CONFIG.MINOR_PLANET_CLOSE_APPROACH_AU };
     };
+}
+
+/**
+ * How fast a track crosses the background stars, over the hour centred on a time
+ * @param {Function} track - jd => { ra, dec }, from getAstrometricTrack
+ * @param {number} jd - Julian Date (UT)
+ * @returns {number} Arcseconds an hour
+ */
+function getAngularSpeed(track, jd) {
+    const before = track(jd - 1 / 48);
+    const after = track(jd + 1 / 48);
+    return getAngularSeparation(before.ra, before.dec, after.ra, after.dec) * ARCSEC_PER_DEGREE;
+}
+
+/**
+ * The angle a sphere spans in the sky (Issue #548)
+ * @param {number} diameterKm - Its diameter
+ * @param {number} distanceAU - The observer's distance from its centre
+ * @returns {number} Arcseconds
+ */
+function getAngularDiameter(diameterKm, distanceAU) {
+    return 2 * Math.asin(diameterKm / 2 / (distanceAU * AU_KM)) * 180 / Math.PI * ARCSEC_PER_DEGREE;
 }

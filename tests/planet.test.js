@@ -49,8 +49,9 @@ const context = loadApp([
     globals: { TargetNotesView: { render() {} } },
 });
 const { CSVUtils, MinorPlanetOrbits, OptimizerCalculations, UIManager, getMinorPlanetPosition, getPlanetPosition,
-    hasFixedPosition, isMajorPlanet } = get(context, `({ CSVUtils, MinorPlanetOrbits, OptimizerCalculations,
-    UIManager, getMinorPlanetPosition, getPlanetPosition, hasFixedPosition, isMajorPlanet })`);
+    getPlanetTrack, getAngularSpeed, getAngularDiameter, hasFixedPosition, isMajorPlanet } = get(context, `({ CSVUtils, MinorPlanetOrbits, OptimizerCalculations,
+    UIManager, getMinorPlanetPosition, getPlanetPosition, getPlanetTrack, getAngularSpeed,
+    getAngularDiameter, hasFixedPosition, isMajorPlanet })`);
 
 const JDS = [2461200.5, 2461377.5, 2461479.75];
 
@@ -154,8 +155,32 @@ test('The Optimizer leaves planets and dwarf planets out of its candidates (Issu
     assert.strictEqual(OptimizerCalculations.countNoFixedPosition('todo'), 2);
 });
 
+// Horizons' geocentric rates (dRA*cosD and dDec, "/hour) and Ang-diam (") for
+// the diameters in the target database: QUANTITIES='1,3,20,13', fetched 2026-12-27
+test('A planet\'s angular size and speed match JPL Horizons (Issue #548)', () => {
+    const { diameters } = require('../src/data/targets-meta.json');
+    for (const [name, jd, rates, size] of [
+        ['Mars', 2461406.5, [17.79185, -1.71656], 10.24850],        // 2027-01-01
+        ['Mars', 2461416.5, [1.182273, 5.203134], 11.17061],        // 2027-01-11, near its stationary point
+        ['Jupiter', 2461377.5, [4.777484, -1.09032], 39.41034],     // 2026-12-03
+    ]) {
+        const track = getPlanetTrack(name, null);
+        const speed = getAngularSpeed(track, jd);
+        assert.ok(Math.abs(speed - Math.hypot(...rates)) < 0.1, `${name} at JD ${jd}: ${speed}" an hour`);
+        const diameter = getAngularDiameter(diameters[name], track(jd).distance);
+        assert.ok(Math.abs(diameter - size) < 0.01, `${name} at JD ${jd}: ${diameter}"`);
+    }
+});
+
+test('A tiny angular size and a speed near zero are never shown as 0 (Issue #548)', () => {
+    assert.deepStrictEqual([0.004, 0.0963, 0.73, 15.04].map(v => UIManager.angularSizeText(v)),
+        ['under 0.01″', '0.10″', '0.73″', '15.0″']);
+    assert.deepStrictEqual([0.04, 0.52, 9.7, 38.4].map(v => UIManager.angularSpeedText(v)),
+        ['under 0.1″ an hour', '0.5″ an hour', '9.7″ an hour', '38″ an hour']);
+});
+
 test('Object Detail shows a planet\'s position, altitude/azimuth and accuracy note, with no fetch (Issue #464)', () => {
-    context.DataManager = { getLocation: () => SITES.home, getTargets: () => [] };
+    context.DataManager = { getLocation: () => SITES.home, getTargets: () => [], diameterOf: () => null };
     get(context, 'SettingsManager').settings.selectedLocation = 'Home';
     const elements = {};
     const root = { querySelector: selector => (elements[selector] ??= { textContent: '', innerHTML: '', hidden: true }) };

@@ -1,7 +1,7 @@
 # The Target Database {.appendix}
 
 This appendix describes where Astryx's targets come from and what the
-database holds. The statistics are based on target database t1798343549,
+database holds. The statistics are based on target database t1798412126,
 generated on December 27, 2026, which holds 15,690 targets.
 
 ## Sources
@@ -46,7 +46,7 @@ the type, and they keep the one their source gives.
 
 ## Imaging Notes
 
-498 objects have an imaging note, shown in Target Details as Astryx's note
+529 objects have an imaging note, shown in Target Details as Astryx's note
 (see [Finding Targets](target-selection.md)). The notes are written for
 Astryx, with their facts checked against published papers, reference
 articles and the database itself.

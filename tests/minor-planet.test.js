@@ -215,7 +215,7 @@ test('Offline, a stale saved orbit is used with a note; with none saved there is
 
 test('Object Detail shows a minor planet\'s position, altitude/azimuth, orbit epoch and accuracy note (Issue #462)', async () => {
     reset({ orbit: ORBITS.Vesta, fetchedAt: NOW_MS - 60000 });
-    context.DataManager = { getLocation: () => SITES.home, getTargets: () => [] };
+    context.DataManager = { getLocation: () => SITES.home, getTargets: () => [], diameterOf: () => null };
     get(context, 'SettingsManager').settings.selectedLocation = 'Home';
     const elements = {};
     const root = { querySelector: selector => (elements[selector] ??= { textContent: '', innerHTML: '', hidden: true }) };

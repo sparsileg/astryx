@@ -117,7 +117,7 @@ const SNR_ONLY = [{ name: 'SNR', prefixes: ['SNR'], rank: null, count: 1 }];
 const RENAMES = { 'SNR G179.+02.6': 'SNR G179.0+02.6' };
 
 test('A table saved with the stored version is used as it is', async () => {
-    const saved = { version: '7', catalogues: SNR_ONLY, renames: RENAMES, notes: {}, notesVersion: '7' };
+    const saved = { version: '7', catalogues: SNR_ONLY, renames: RENAMES, diameters: {}, notes: {}, notesVersion: '7' };
     const puts = stub({ 'target-version': { value: '7' }, 'target-meta': { value: saved } }, []);
     await DataManager.loadTargetMeta();
     assert.strictEqual(DataManager.catalogueForPrefix('SNR'), 'SNR');
@@ -132,7 +132,7 @@ test("A table for another version is replaced from the stored version's meta, an
     await DataManager.loadTargetMeta();
     assert.strictEqual(DataManager.catalogueForPrefix('M'), 'Messier');
     assert.strictEqual(DataManager.currentTargetName('SNR G179.+02.6'), 'SNR G179.0+02.6');
-    assert.deepStrictEqual(JSON.parse(JSON.stringify(puts)), [{ id: 'target-meta', value: { version: '8', catalogues, renames: RENAMES, notes: {}, notesVersion: '8' } }]);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(puts)), [{ id: 'target-meta', value: { version: '8', catalogues, renames: RENAMES, diameters: {}, notes: {}, notesVersion: '8' } }]);
 });
 
 test("A table saved without its version's notes is replaced by the stored version's, or kept when there is none (Issue #530)", async () => {
@@ -142,7 +142,7 @@ test("A table saved without its version's notes is replaced by the stored versio
     const notes = { 'M 1': 'A note.' };
     let puts = stub(stored(), [{ version: 7, catalogues, renames: RENAMES, notesFilename: 'n7.json' }], { '0n7.json': notes });
     await DataManager.loadTargetMeta();
-    assert.deepStrictEqual(JSON.parse(JSON.stringify(puts)), [{ id: 'target-meta', value: { version: '7', catalogues, renames: RENAMES, notes, notesVersion: '7' } }]);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(puts)), [{ id: 'target-meta', value: { version: '7', catalogues, renames: RENAMES, diameters: {}, notes, notesVersion: '7' } }]);
     puts = stub(stored(), [{ version: 9, catalogues }]);
     await DataManager.loadTargetMeta();
     assert.strictEqual(DataManager.catalogueForPrefix('M'), '', "the saved version's table");
@@ -154,7 +154,7 @@ test("When a new database's notes can't be read, the stored ones stay and the ne
     const settings = { 'target-version': { value: '8' }, 'target-meta': { value: old } };
     const meta = { version: 8, catalogues, notesFilename: 'n8.json' };
     const kept = await (stub(settings, [meta]), DataManager.storedTargetMeta(meta, '0'));
-    assert.deepStrictEqual(JSON.parse(JSON.stringify(kept)), { version: '8', catalogues, renames: {}, notes: old.notes, notesVersion: '7' });
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(kept)), { version: '8', catalogues, renames: {}, diameters: {}, notes: old.notes, notesVersion: '7' });
     settings['target-meta'] = { value: kept };
     let puts = stub(settings, []);
     await DataManager.loadTargetMeta();
@@ -164,6 +164,26 @@ test("When a new database's notes can't be read, the stored ones stay and the ne
     await DataManager.loadTargetMeta();
     assert.deepStrictEqual({ ...DataManager._astryxNotes }, { 'M 1': 'New.' });
     assert.strictEqual(puts[0].value.notesVersion, '8');
+});
+
+test("Diameters come from the stored version's meta, also for a table saved before it had them (Issue #548)", async () => {
+    const saved = { version: '7', catalogues: SNR_ONLY, renames: {}, notes: {}, notesVersion: '7' };
+    const settings = { 'target-version': { value: '7' }, 'target-meta': { value: saved } };
+    let puts = stub(settings, [{ version: 7, catalogues, diameters: { Mars: 6792.4 } }]);
+    await DataManager.loadTargetMeta();
+    assert.strictEqual(DataManager.diameterOf({ object: 'Mars' }), 6792.4);
+    assert.strictEqual(DataManager.diameterOf({ object: 'M 31' }), null);
+    assert.deepStrictEqual({ ...puts[0].value.diameters }, { Mars: 6792.4 });
+    puts = stub(settings, []);
+    await DataManager.loadTargetMeta();
+    assert.strictEqual(DataManager.diameterOf({ object: 'Mars' }), 6792.4, 'as saved');
+    assert.strictEqual(puts.length, 0);
+});
+
+test('Each diameter is a planet\'s or minor planet\'s, and only MP 137108 has none (Issue #548)', () => {
+    const movers = [...targets].filter(t => ['Planet', 'Minor Planet'].includes(t.catalogue)).map(t => t.object);
+    assert.deepStrictEqual(movers.filter(object => !(meta.diameters[object] > 0)), ['MP 137108']);
+    assert.deepStrictEqual(Object.keys(meta.diameters).filter(object => !movers.includes(object)), []);
 });
 
 test("With no meta for the stored version, the bundled table is used but not saved", async () => {

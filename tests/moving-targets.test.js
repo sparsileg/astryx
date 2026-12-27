@@ -60,7 +60,7 @@ Object.assign(context, {
     window: {},
     App: { currentView: null },
     VisibilityTargets: { currentTarget: null },
-    DataManager: { getLocation: () => HOME },
+    DataManager: { getLocation: () => HOME, diameterOf: target => ({ Mars: 6792.4 })[target.object] ?? null },
 });
 const toasts = [];
 UIManager.showToast = (message, type) => toasts.push([message, type]);
@@ -270,6 +270,14 @@ test('Object Detail gives a planet\'s and a minor planet\'s peak tonight where t
         const peak = A.getPeakAltitude(duskJD, dawnJD, exactly[target.object], null, HOME.latitude, HOME.longitude);
         assert.match(html, new RegExp(`Tonight's Peak:[^]*${Math.round(peak.altitude)}° at \\d\\d:\\d\\d`), target.object);
         assert.match(html, /Above \d+°:[^]*\d+\.\dh in darkness/);
+        // At the peak too: the size only where the diameter is known (Issue #548)
+        const { distance } = exactly[target.object](peak.jd);
+        const size = `${(6792.4 / (distance * 149597870.7) * 206264.8).toFixed(1)}″`;
+        assert.strictEqual(html.includes('Angular Size:'), target === MARS);
+        if (target === MARS) assert.ok(html.includes(size), size);
+        const speed = arcsecApart(exactly[target.object](peak.jd + 1 / 48), exactly[target.object](peak.jd - 1 / 48));
+        const shown = Number(html.match(/Speed:[^]*?([\d.]+)″ an hour/)[1]);
+        assert.ok(Math.abs(shown - speed) < 0.6, `${target.object}: ${shown}, ${speed}`);
     }
     assert.match(UIManager.tonightObservabilityHTML({ ...CERES, object: 'MP 99' }, HOME), /Fetching the orbit…|No orbit/);
 });

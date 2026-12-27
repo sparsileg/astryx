@@ -224,7 +224,12 @@ planet's Magnitude is at its brightest.
 
 For both, the Observability section gives, in place of the Best Month,
 tonight's peak altitude and time and the longest stretch above your Min
-Altitude in darkness, worked out where it is through the night. Selecting
+Altitude in darkness, worked out where it is through the night. **Angular
+Size** is how wide it looks at that peak, in arcseconds (Saturn's is its
+globe, without the rings), and **Speed** is how fast it moves against the
+stars then, in arcseconds an hour: divide your image scale by it for the
+hours a sub can run before the target moves one pixel. An asteroid whose
+diameter hasn't been measured has no Angular Size. Selecting
 one makes it the Current Target. Daily Visibility, Yearly Observability,
 the To Do List, the Viewfinder, the Sequence Planner and the Imaging Log's
 Angle from Moon place it where it is at each time they work out, seen from
@@ -241,8 +246,8 @@ underneath.
 
 ### Imaging Notes
 
-Almost 500 objects come with a note from Astryx: what the numbers don't
-tell you about imaging them. IC 63's says that it has both glowing
+More than 500 objects, every planet and minor planet among them, come with
+a note from Astryx: what the numbers don't tell you about imaging them. IC 63's says that it has both glowing
 hydrogen and dust reflecting starlight, which filters suit each, and that Gamma Cassiopeiae is
 close enough to cause halos. These notes are part of the target database.
 You can't change them, and a database update can bring new ones.

@@ -2016,12 +2016,13 @@ const UIManager = {
     /**
      * Object Detail's tonight fields for a planet or minor planet: its peak
      * in the darkest window and its longest stretch above the minimum
-     * altitude and horizon, sampled as the To Do List does (Issue #462 step 2)
+     * altitude and horizon, sampled as the To Do List does (Issue #462 step
+     * 2), and at the peak its angular size and speed (Issue #548)
      */
     tonightObservabilityHTML(target, location) {
-        const item = (label, value) => `
+        const item = (label, value, tooltipKey) => `
                 <div class="detail-item">
-                    <span class="detail-label">${label}</span>
+                    <span class="detail-label${tooltipKey ? ` tooltip-host has-tip" data-tooltip-key="${tooltipKey}` : ''}">${label}</span>
                     <span class="detail-value">${HtmlUtils.escapeHtml(value)}</span>
                 </div>`;
         if (!location) return item('Tonight:', 'No location selected');
@@ -2040,9 +2041,26 @@ const UIManager = {
         const { longestHours } = getHoursAboveAltitude(getNightSamples(duskJD, dawnJD, location.longitude),
             position.ra, position.dec, location.latitude, minAltitude, location.horizon);
         const note = MinorPlanetOrbits.closeApproachNote(position.ra, peak.jd);
+        const diameterKm = DataManager.diameterOf(target);
+        const size = diameterKm === null ? ''
+            : item('Angular Size:', this.angularSizeText(getAngularDiameter(diameterKm, position.ra(peak.jd).distance)), 'td_angularSize');
         return item('Tonight\'s Peak:', `${Math.round(peak.altitude)}° at ${TimeUtils.formatLocalTime(jdToDate(peak.jd), location)}`)
             + item(`Above ${minAltitude}°:`, `${longestHours.toFixed(1)}h in darkness`)
+            + size
+            + item('Speed:', this.angularSpeedText(getAngularSpeed(position.ra, peak.jd)), 'td_speed')
             + (note ? item('Note:', note) : '');
+    },
+
+    /** An angular size in arcseconds, as text; a tiny one is never shown as 0 (Issue #548) */
+    angularSizeText(arcsec) {
+        if (arcsec < 0.01) return 'under 0.01″';
+        return `${arcsec.toFixed(arcsec < 1 ? 2 : 1)}″`;
+    },
+
+    /** A speed against the stars, as text; near a standstill it's never shown as 0 (Issue #548) */
+    angularSpeedText(arcsecPerHour) {
+        if (arcsecPerHour < 0.1) return 'under 0.1″ an hour';
+        return `${arcsecPerHour.toFixed(arcsecPerHour < 10 ? 1 : 0)}″ an hour`;
     },
 
     /**

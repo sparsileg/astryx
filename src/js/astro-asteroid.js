@@ -23,7 +23,6 @@
 const ASTEROID_TABLE_COLUMNS = 9;
 const J2000_JD = 2451545;
 const ASTEROID_SEARCH_KEPLER_TOLERANCE_RAD = 1e-7;   // 0.02", for the search's rough positions
-const ARCSEC_PER_DEGREE = 3600;
 const SOLAR_PARALLAX_DEG = 8.794 / ARCSEC_PER_DEGREE; // the Earth's radius seen from 1 AU
 
 /**
@@ -193,11 +192,9 @@ function findAsteroidsInField(orbits, table, field, startJD, endJD, observer, ma
             }
         }
         if (fromJD === undefined) continue;
-        const hourBefore = track(midJD - 1 / 48);
-        const hourAfter = track(midJD + 1 / 48);
         found.push({
             index, magnitude, closestDeg, closestJD, fromJD, toJD, elements,
-            arcsecPerHour: getAngularSeparation(hourBefore.ra, hourBefore.dec, hourAfter.ra, hourAfter.dec) * ARCSEC_PER_DEGREE,
+            arcsecPerHour: getAngularSpeed(track, midJD),
             approximate: middle.approximate,
         });
     }
