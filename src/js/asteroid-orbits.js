@@ -110,12 +110,17 @@ const AsteroidOrbits = {
     },
 
     /**
-     * Ask JPL which epoch its orbits have now, when that was last asked
-     * APP_CONFIG.ASTEROID_EPOCH_CHECK_MS ago or more
+     * Ask JPL which epoch its orbits have now, when it last answered long
+     * enough ago: APP_CONFIG.ASTEROID_EPOCH_CHECK_MS, or
+     * ASTEROID_EPOCH_CHECK_DUE_MS once these orbits' next epoch is due,
+     * until orbits with a newer one are downloaded (Issue #539)
+     * @param {Object} orbits - the saved orbits
      * @returns {Promise<string|null>} why it couldn't be asked, or null
      */
-    async checkForNewer() {
-        if (Date.now() - (this._latest()?.checkedAt ?? -Infinity) < APP_CONFIG.ASTEROID_EPOCH_CHECK_MS) return null;
+    async checkForNewer(orbits) {
+        const dueJD = orbits.epochJD + APP_CONFIG.MPC_EPOCH_INTERVAL_DAYS - APP_CONFIG.ASTEROID_EPOCH_DUE_DAYS;
+        const wait = dateToJD(new Date()) >= dueJD ? APP_CONFIG.ASTEROID_EPOCH_CHECK_DUE_MS : APP_CONFIG.ASTEROID_EPOCH_CHECK_MS;
+        if (Date.now() - (this._latest()?.checkedAt ?? -Infinity) < wait) return null;
         try {
             const epochJD = await window.__TAURI__.core.invoke('fetch_asteroid_epoch');
             localStorage.setItem(APP_CONFIG.ASTEROID_EPOCH_KEY, JSON.stringify({ epochJD, checkedAt: Date.now() }));

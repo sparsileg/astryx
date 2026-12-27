@@ -191,8 +191,8 @@ test('JPL is asked for its epoch once in a while, and a newer one is offered unt
     let asked = 0;
     invoke = async () => { asked++; return 2461400.5; };
     assert.strictEqual(app.AsteroidOrbits.newerEpoch(orbits), null, 'never asked');
-    assert.strictEqual(await app.AsteroidOrbits.checkForNewer(), null);
-    assert.strictEqual(await app.AsteroidOrbits.checkForNewer(), null);
+    assert.strictEqual(await app.AsteroidOrbits.checkForNewer(orbits), null);
+    assert.strictEqual(await app.AsteroidOrbits.checkForNewer(orbits), null);
     assert.strictEqual(asked, 1);
     assert.strictEqual(app.AsteroidOrbits.newerEpoch(orbits), 2461400.5);
     assert.strictEqual(app.AsteroidOrbits.newerEpoch({ epochJD: 2461400.5 }), null);
@@ -200,8 +200,28 @@ test('JPL is asked for its epoch once in a while, and a newer one is offered unt
     const key = app.APP_CONFIG.ASTEROID_EPOCH_KEY;
     stored[key] = JSON.stringify({ epochJD: 2461400.5, checkedAt: Date.parse(NOW) - 30 * DAY_MS });
     invoke = async () => { throw new Error('offline'); };
-    assert.strictEqual(await app.AsteroidOrbits.checkForNewer(), 'offline');
+    assert.strictEqual(await app.AsteroidOrbits.checkForNewer(orbits), 'offline');
     assert.strictEqual(app.AsteroidOrbits.newerEpoch(orbits), 2461400.5, 'what it said last time stands');
+});
+
+test('JPL is asked every 14 days, and daily from 14 days before the next epoch until it is downloaded (Issue #539)', async () => {
+    let asked;
+    invoke = async () => { asked = true; return 2461200.5; };
+    // Whether it's asked now, with orbits of an epoch this many days ago and an answer this many days old
+    const asks = async (epochDaysAgo, answerDaysAgo) => {
+        asked = false;
+        stored[app.APP_CONFIG.ASTEROID_EPOCH_KEY] = JSON.stringify({ epochJD: 2461200.5, checkedAt: Date.parse(NOW) - answerDaysAgo * DAY_MS });
+        const epochJD = Date.parse(NOW) / DAY_MS + 2440587.5 - epochDaysAgo;
+        assert.strictEqual(await app.AsteroidOrbits.checkForNewer({ epochJD }), null);
+        return asked;
+    };
+    assert.strictEqual(await asks(100, 13.9), false);
+    assert.strictEqual(await asks(100, 14), true);
+    assert.strictEqual(await asks(185.9, 13.9), false, 'the next epoch isn\'t due yet');
+    assert.strictEqual(await asks(186.1, 0.9), false);
+    assert.strictEqual(await asks(186.1, 1), true, 'due within 14 days');
+    assert.strictEqual(await asks(260, 1), true, 'JPL is late');
+    assert.strictEqual(await asks(0, 1), false, 'the new epoch is downloaded');
 });
 
 test('a target\'s check uses its own exposure and leaves out the minor planet being imaged', () => {

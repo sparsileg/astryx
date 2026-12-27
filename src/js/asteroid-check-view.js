@@ -125,7 +125,7 @@ const AsteroidCheck = {
                 problem: null,
             };
             this.report = report;
-            AsteroidOrbits.checkForNewer().then(problem => {
+            AsteroidOrbits.checkForNewer(orbits).then(problem => {
                 report.problem = problem;
                 report.newerEpoch = AsteroidOrbits.newerEpoch(orbits);
                 this.render();

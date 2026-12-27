@@ -301,10 +301,12 @@ so the further a night is from the epoch, the further off the positions
 drift. More than 6 months from it, a warning says that positions may be
 tens of arcseconds off, or more.
 
-JPL moves its orbits to a new epoch about twice a year. When you check,
-Astryx asks JPL whether that has happened, and if so says "Newer asteroid
-orbits are available", with an **Update** button. Until you click it, the
-saved orbits are used. An update replaces them, so check an old night before
+JPL moves its orbits to a new epoch about twice a year, 200 days after the
+last one. When you check for asteroids, Astryx asks JPL whether that has
+happened, if JPL last answered 14 days ago or more. From 14 days before the
+new epoch is expected until you've downloaded it, Astryx asks up to once a
+day. If newer orbits are out, it says "Newer asteroid orbits are available",
+with an **Update** button. Until you click it, the saved orbits are used. An update replaces them, so check an old night before
 you update, not after.
 
 ## How the Plan Is Built

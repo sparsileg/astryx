@@ -159,8 +159,12 @@ const APP_CONFIG = {
     // magnitude 19.5 in the sky, against a third more to download for the rest
     ASTEROID_MAX_H: 17.5,
     ASTEROID_DOWNLOAD_MB: 115,                          // about, for the download's text
-    // JPL is asked whether newer orbits are out this long after the last time
-    ASTEROID_EPOCH_CHECK_MS: 21 * 24 * 60 * 60 * 1000,
+    // JPL is asked whether newer orbits are out this long after the last
+    // time, and more often from this many days before the next epoch is
+    // expected (MPC_EPOCH_INTERVAL_DAYS after the saved one). Issue #539
+    ASTEROID_EPOCH_CHECK_MS: 14 * 24 * 60 * 60 * 1000,
+    ASTEROID_EPOCH_CHECK_DUE_MS: 24 * 60 * 60 * 1000,
+    ASTEROID_EPOCH_DUE_DAYS: 14,
     ASTEROID_EPOCH_KEY: 'asteroidEpoch',                // localStorage key: JPL's epoch, and when it was asked
     ASTEROID_TRACK_STEP_MINUTES: 5,
     ASTEROID_SKY_SAMPLES: 12,                           // the Moon's light is looked at this often in a target's time
