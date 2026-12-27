@@ -1,10 +1,10 @@
 {
     "format": 3,
-    "filename": "astryx-targets-1798264866.csv",
-    "notesFilename": "astryx-target-notes-1798264866.json",
-    "version": 1798264866,
-    "count": 15683,
-    "generated": "2026-12-26 06:01:07 UTC",
+    "filename": "astryx-targets-1798343549.csv",
+    "notesFilename": "astryx-target-notes-1798343549.json",
+    "version": 1798343549,
+    "count": 15690,
+    "generated": "2026-12-27 03:52:30 UTC",
     "catalogues": [
         {
             "name": "Messier",
@@ -204,7 +204,7 @@
                 "MP"
             ],
             "rank": null,
-            "count": 17
+            "count": 24
         },
         {
             "name": "Planet",

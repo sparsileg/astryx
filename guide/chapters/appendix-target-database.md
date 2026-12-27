@@ -1,8 +1,8 @@
 # The Target Database {.appendix}
 
 This appendix describes where Astryx's targets come from and what the
-database holds. The statistics are based on target database t1798264866,
-generated on December 26, 2026, which holds 15,683 targets.
+database holds. The statistics are based on target database t1798343549,
+generated on December 27, 2026, which holds 15,690 targets.
 
 ## Sources
 
@@ -68,8 +68,8 @@ articles and the database itself.
 | Abell | 108 |
 | SNR (Green's supernova remnants) | 96 |
 | Extra | 67 |
+| Minor Planet | 24 |
 | Arp | 18 |
-| Minor Planet | 17 |
 | Planet | 7 |
 | Exotic | 2 |
 
@@ -88,8 +88,8 @@ articles and the database itself.
 | Supernova remnant | 129 |
 | Cluster with emission nebula | 90 |
 | Stars | 51 |
+| Minor planet | 24 |
 | Cluster with reflection nebula | 22 |
-| Minor planet | 17 |
 | Planet | 7 |
 | Quasar | 1 |
 
@@ -103,8 +103,8 @@ Most targets are small, and most small targets are galaxies:
 
 | Size (arcminutes) | Targets | Share | Galaxies |
 |:-----------|-------:|-------:|-------:|
-| Under 1 | 4,809 | 30.7% | 92.9% |
-| 1 to 2 | 5,452 | 34.8% | 88.5% |
+| Under 1 | 4,816 | 30.7% | 92.8% |
+| 1 to 2 | 5,452 | 34.7% | 88.5% |
 | 2 to 3 | 1,501 | 9.6% | 81.9% |
 | 3 to 4 | 654 | 4.2% | 66.5% |
 | 4 to 10 | 1,376 | 8.8% | 27.8% |
