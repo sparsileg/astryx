@@ -1087,12 +1087,12 @@ const CHECKS = [
                 };
                 look();
             }));
-            for (const change of [() => page.evaluate(() => { VisibilityTargets.changeCurrentTarget(DataManager.getTarget('M 31')); }),
-                () => page.evaluate(() => { VisibilityTargets.changeCurrentTarget(DataManager.getTarget('M 42')); })]) {
+            for (const name of ['M 31', 'M 42']) {
                 const watched = fades();
-                await change();
+                await page.evaluate(n => { VisibilityTargets.changeCurrentTarget(DataManager.getTarget(n)); }, name);
                 const seen = await watched;
-                assert.ok(seen.some(([going]) => going > 0 && going < 1), 'the old one fades out');
+                // M 42's image is saved. Building M 31's, its tiles here at once, can take as long as the fade
+                if (name === 'M 42') assert.ok(seen.some(([going]) => going > 0 && going < 1), 'the old one fades out');
                 assert.ok(seen.some(([, coming]) => coming > 0 && coming < 1), 'the new one fades in');
                 await page.waitForFunction(() => FOVView._skyFrame === null);
             }

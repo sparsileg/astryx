@@ -23,6 +23,7 @@ const AsteroidCheck = {
     typedLimit: null,
     _needsOrbits: false,    // a check found no orbits saved
     _checking: false,
+    _outdated: false,       // what the last check was asked changed while it ran
 
     _element(name) {
         return document.getElementById(`${this.prefix}-${name}`);
@@ -97,6 +98,7 @@ const AsteroidCheck = {
         const { equipment, location, date, targets: turns } = request;
         this._checking = true;
         this._needsOrbits = false;
+        this._outdated = false;
         this.report = null;
         this.render();
         const key = this._key();
@@ -113,8 +115,11 @@ const AsteroidCheck = {
                 await this._repaint();
                 targets.push(this._checkTarget(target, orbits, table, equipment, location));
             }
-            // What was asked may have changed during the search
-            if (key !== this._key()) return;
+            // What was asked may have changed during the search (Issue #544)
+            if (key !== this._key()) {
+                this._outdated = true;
+                return;
+            }
             const report = {
                 key, equipment, location, date, targets,
                 epochJD: orbits.epochJD,
@@ -295,7 +300,11 @@ const AsteroidCheck = {
         const button = this._element('btn');
         button.disabled = this._checking || AsteroidOrbits.downloading() || !this._request();
         button.textContent = this._checking ? 'Checking…' : 'Check for asteroids';
-        container.innerHTML = this.report ? this._reportHtml(this.report) : this._needsOrbits ? this._downloadHtml() : '';
+        // One limit for every target of a check (Issue #544)
+        this._element('limit').disabled = this._checking;
+        container.innerHTML = this.report ? this._reportHtml(this.report)
+            : this._needsOrbits ? this._downloadHtml()
+                : this._outdated ? `<p>${this._outdatedText}</p>` : '';
         this._renderStatus();
     },
 

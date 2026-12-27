@@ -11,6 +11,7 @@ const SessionAsteroids = {
     ...AsteroidCheck,
     prefix: 'session-asteroids',
     _angleSource: 'the session\'s Rotation',
+    _outdatedText: 'The session or target changed during the check. Check again.',
     session: null,
     _targets: [],           // the project's, to choose from: { name, ra, dec, body }
     _targetName: null,
@@ -34,7 +35,7 @@ const SessionAsteroids = {
         await MinorPlanetOrbits.refresh(records);
         if (!this._element('report')) return;
 
-        if (session.id !== this.session?.id) Object.assign(this, { typedLimit: null, _targetName: null });
+        if (session.id !== this.session?.id) Object.assign(this, { typedLimit: null, _targetName: null, _outdated: false });
         this.session = session;
         this._targets = records.flatMap(record => {
             const position = MinorPlanetOrbits.positionOf(record, location);

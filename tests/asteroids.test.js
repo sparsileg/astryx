@@ -44,6 +44,7 @@ const context = loadApp([
     'js/asteroid-check-view.js',
     'js/imaging-log-manager.js',
     'js/session-asteroids-view.js',
+    'js/seqplan-asteroids-view.js',
 ], [], {
     now: NOW,
     globals: {
@@ -55,7 +56,7 @@ const context = loadApp([
         },
     },
 });
-const app = get(context, `({ APP_CONFIG, MinorPlanetOrbits, AsteroidOrbits, AsteroidCheck, SessionAsteroids, FOVCalculations,
+const app = get(context, `({ APP_CONFIG, MinorPlanetOrbits, AsteroidOrbits, AsteroidCheck, SessionAsteroids, SeqPlanAsteroids, UIManager, FOVCalculations,
     FOVView, FOVAnnotation,
     asteroidOrbitTable, asteroidCandidates, findAsteroidsInField, getAsteroidMagnitude, getMagnitudeLimit,
     getDarkestSkyMag, getMinorPlanetPosition, getMinorPlanetTrack, getAngularSeparation, getMoonPosition })`);
@@ -417,6 +418,97 @@ test('the orbits\' downloaded date is the computer\'s own, and the epochs are th
     } finally {
         if (zone === undefined) delete process.env.TZ;
         else process.env.TZ = zone;
+    }
+});
+
+test('the limit can\'t change during a check, and a plan or session changed during one is said (Issue #544)', async () => {
+    const { AsteroidOrbits, UIManager } = app;
+    const { showToast } = UIManager;
+    const saved = { load: AsteroidOrbits.load, checkForNewer: AsteroidOrbits.checkForNewer };
+    const toasts = [];
+    const { document } = context;
+    context.setTimeout = setTimeout;
+    UIManager.showToast = text => toasts.push(text);
+    const { error } = console;
+    try {
+        for (const [view, message] of [[app.SeqPlanAsteroids, 'The plan changed during the check. Check again.'],
+            [app.SessionAsteroids, 'The session or target changed during the check. Check again.']]) {
+            const elements = {};
+            for (const name of ['limit', 'btn', 'status', 'report']) {
+                elements[`${view.prefix}-${name}`] = { value: '', innerHTML: '', listeners: {},
+                    addEventListener(type, handler) { this.listeners[type] = handler; } };
+            }
+            let page = elements;
+            context.document = { getElementById: id => page[id] ?? null };
+            const element = name => elements[`${view.prefix}-${name}`];
+            const turns = [{ name: 'M 44', imagingStartJD: START, imagingEndJD: END, exposureTime: 300 },
+                { name: 'M 42', imagingStartJD: START, imagingEndJD: END, exposureTime: 300 }];
+            const during = [];
+            const check = Object.assign(Object.create(view), {
+                report: null, typedLimit: null, _request: () => ({ equipment: 'T', location: SITES.home, date: '2026-12-25', targets: turns }),
+                _checkTarget(target) {
+                    during.push(element('limit').disabled);
+                    this.halfway?.();
+                    return { target, limit: this.typedLimit ?? 15, found: [] };
+                },
+                render() { app.AsteroidCheck.render.call(this); },
+            });
+            check._frameText = () => '';
+            AsteroidOrbits.load = async () => ({ orbits, table });
+            AsteroidOrbits.checkForNewer = async () => null;
+            const enabled = () => assert.strictEqual(element('limit').disabled, false);
+
+            check._wire();
+            check.render();
+            enabled();
+            await check.check();
+            assert.deepStrictEqual(during.splice(0), [true, true]);
+            enabled();
+            assert.match(element('report').innerHTML, /to magnitude 15\.0/);
+
+            // A new limit with the list shown rechecks at once, for every target
+            element('limit').value = '18';
+            element('limit').listeners.change();
+            assert.strictEqual(element('limit').disabled, true);
+            while (check._checking) await new Promise(setImmediate);
+            assert.deepStrictEqual(Array.from(check.report.targets, t => t.limit), [18, 18]);
+
+            check.halfway = () => { turns[1] = { ...turns[1], name: 'M 45' }; };
+            turns[1] = { ...turns[1], name: 'M 31' };
+            await check.check();
+            assert.strictEqual(element('report').innerHTML, `<p>${message}</p>`);
+            enabled();
+            check.halfway = null;
+            const again = check.check();
+            assert.strictEqual(element('report').innerHTML, '', 'the next check clears it');
+            await again;
+            assert.match(element('report').innerHTML, /M 45/);
+
+            // No orbits, and a check that fails
+            AsteroidOrbits.load = async () => null;
+            await check.check();
+            enabled();
+            assert.match(element('report').innerHTML, /Download orbits/);
+            AsteroidOrbits.load = async () => { throw new Error('disk'); };
+            console.error = () => {};
+            await check.check();
+            console.error = error;
+            enabled();
+            assert.match(toasts.pop(), /disk/);
+
+            // The view left halfway
+            AsteroidOrbits.load = async () => ({ orbits, table });
+            check.halfway = () => { page = {}; };
+            await check.check();
+            assert.strictEqual(toasts.length, 0);
+            assert.strictEqual(check._checking, false);
+        }
+    } finally {
+        console.error = error;
+        Object.assign(AsteroidOrbits, saved);
+        UIManager.showToast = showToast;
+        context.document = document;
+        delete context.setTimeout;
     }
 });
 

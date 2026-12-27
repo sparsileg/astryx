@@ -254,7 +254,8 @@ beside it to make the asteroid itself the current target and follow it
 through the nights (see [Following an
 Asteroid](viewfinder.md#following-an-asteroid)).
 
-The list stays until you change the plan, the telescope or the sensor. To
+The list stays until you change the plan, the telescope or the sensor. If
+one of them changes while a check runs, the card says so: check again. To
 check a night you've already imaged, use the
 [Imaging Log](imaging-log.md#asteroids-in-a-session).
 

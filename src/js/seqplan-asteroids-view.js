@@ -10,6 +10,7 @@ const SeqPlanAsteroids = {
     ...AsteroidCheck,
     prefix: 'seq-plan-asteroids',
     _angleSource: 'as in the Viewfinder',
+    _outdatedText: 'The plan changed during the check. Check again.',
 
     /** Wire the card; the web app gets the note in its place */
     init() {
