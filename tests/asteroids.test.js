@@ -405,6 +405,21 @@ test('an asteroid whose own orbit is decades old is marked, and Pluto more mildl
     assert.match(check._reportHtml(report), /This night is more than 6 months from the epoch/);
 });
 
+test('the orbits\' downloaded date is the computer\'s own, and the epochs are the same in every zone (Issue #545)', () => {
+    const zone = process.env.TZ;
+    try {
+        for (const [tz, downloaded] of [['America/Denver', '12/26/2026'], ['UTC', '12/27/2026'], ['Australia/Sydney', '12/27/2026']]) {
+            process.env.TZ = tz;
+            const html = app.AsteroidCheck._orbitsHtml({ epochJD: 2461200.5, newerEpoch: 2461400.5, downloadedAt: Date.parse('2026-12-27T02:30:00Z') });
+            assert.ok(html.includes(`epoch 06/09/2026, downloaded ${downloaded}.`), `${tz}: ${html}`);
+            assert.ok(html.includes('epoch 12/26/2026)'), `${tz}: ${html}`);
+        }
+    } finally {
+        if (zone === undefined) delete process.env.TZ;
+        else process.env.TZ = zone;
+    }
+});
+
 test('an asteroid made the current target is the target database\'s record, or carries its orbit and is never fetched (Issue #532)', async () => {
     const { MinorPlanetOrbits } = app;
     const vesta = { object: 'MP 4', common: 'Vesta', type: 'MPLAN' };

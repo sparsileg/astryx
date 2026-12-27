@@ -354,7 +354,9 @@ const AsteroidCheck = {
     /** The orbits' epoch and age, with what's wrong with them and Update */
     _orbitsHtml({ epochJD, epochFar, downloadedAt, newerEpoch, problem }) {
         const day = jd => TimeUtils.formatDisplayDate(jdToDate(jd).toISOString().slice(0, 10));
-        const lines = [`Orbits from JPL, epoch ${day(epochJD)}, downloaded ${day(dateToJD(new Date(downloadedAt)))}.`];
+        // A moment, so the computer's own date (Issue #545); the epochs are dates in themselves
+        const downloaded = TimeUtils.formatDisplayDate(TimeUtils.formatDateForInput(new Date(downloadedAt)));
+        const lines = [`Orbits from JPL, epoch ${day(epochJD)}, downloaded ${downloaded}.`];
         if (epochFar) {
             lines.push(`⚠ This night is more than ${APP_CONFIG.MINOR_PLANET_EPOCH_WARN_MONTHS} months from the epoch, so positions may be tens of arcseconds off, or more.`);
         }
