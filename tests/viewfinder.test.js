@@ -938,6 +938,16 @@ async function withViewfinder(run) {
         due.forEach(fn => fn());
         return sky.drawn;
     };
+    // Let frames pass until work that waits for them is done
+    sky.whole = async work => {
+        let done = false;
+        const watched = work.finally(() => { done = true; });
+        while (!done) {
+            sky.pass(OUT_MS);
+            await new Promise(setImmediate);
+        }
+        return watched;
+    };
     sky.finish = () => { while (frames.length) sky.pass(1000); return sky.drawn; };
     try {
         await run(sky);
@@ -962,16 +972,23 @@ test('a change of field fades the old sky image out, and the new one in, at once
     assert.deepStrictEqual(sky.redraw(), [[short, 0.5]], 'a redraw doesn\'t restart it');
     assert.deepStrictEqual(sky.finish(), [[short, 1]]);
 
-    // Another telescope, its download slow: the old sky goes meanwhile
+    // Another telescope: the old sky goes first, and only then is the new one built
+    const settle = () => new Promise(setImmediate);
     let arrive;
     sky.build = () => new Promise(resolve => { arrive = resolve; });
     sky.selected.telescope = 'Long';
     let done = FOVView.calculate();
     assert.strictEqual(FOVCanvas.dssImage, null);
+    await settle();
     assert.deepStrictEqual(sky.pass(OUT_MS / 2), [[short, 0.5]]);
+    await settle();
     assert.deepStrictEqual(sky.pass(OUT_MS / 2), []);
+    await settle();
+    assert.strictEqual(sky.builds, 1, 'not before the frame without the old sky is on the screen');
+    sky.pass(1);
+    await settle();
+    assert.strictEqual(sky.builds, 2);
     assert.strictEqual(frames.length, 0, 'no fade left running');
-    await new Promise(setImmediate);
     arrive('long');
     await done;
     assert.deepStrictEqual(sky.pass(IN_MS / 2), [['long', 0.5]]);
@@ -1024,13 +1041,32 @@ test('a sky image that can\'t be loaded leaves the frame without one, and an unc
             assert.deepStrictEqual(sky.finish(), [[first, 1]]);
             const told = sky.toasts.length;
             change();
-            await FOVView.calculate();
+            await sky.whole(FOVView.calculate());
             assert.strictEqual(sky.toasts.length, told + 1);
             assert.strictEqual(FOVCanvas.dssImage, null);
             assert.deepStrictEqual(sky.finish(), []);
         }
     } finally {
         console.warn = warn;
+    }
+}));
+
+test('changing the target again while the old sky fades out builds only the last one\'s, in Actual and in Wider (Issue #541)', () => withViewfinder(async sky => {
+    for (const larger of [false, true]) {
+        FOVView.largerMode = larger;
+        await sky.whole(FOVView.calculate());
+        sky.finish();
+        const { builds } = sky;
+        const changes = [20, 30, 40].map(decDeg => {
+            FOVView.currentTarget = { object: `Dec ${decDeg}`, ra: 1, dec: decDeg + (larger ? 1 : 0) };
+            const change = FOVView.calculate();
+            sky.pass(OUT_MS / 10);
+            return change;
+        });
+        await sky.whole(Promise.all(changes));
+        assert.strictEqual(sky.builds, builds + 1);
+        assert.strictEqual(FOVCanvas.skyKey, (larger ? FOVView.widerSky(FOVView.largeFOVData) : FOVView.actualSky(FOVView.lastFOVData)).cacheKey);
+        sky.finish();
     }
 }));
 
@@ -1070,12 +1106,18 @@ test('Wider, the DSS checkbox, a snapshot and leaving the view follow the fades 
         sky.finish();
     }
 
-    // Left halfway
+    // Left halfway: nothing is built for it
+    const { builds } = sky;
     sky.selected.telescope = 'Long';
-    await FOVView.calculate();
+    FOVView.calculate();
+    await settle();
     sky.pass(OUT_MS / 2);
-    assert.strictEqual(frames.length, 1);
+    await settle();
+    assert.ok(frames.length > 0);
     FOVView.destroy();
+    sky.finish();
+    await settle();
+    assert.strictEqual(sky.builds, builds);
     assert.strictEqual(frames.length, 0);
     assert.ok(!FOVCanvas.skyFading() && !FOVCanvas.dssImage && !FOVCanvas._skyOut);
 }));

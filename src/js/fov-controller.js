@@ -1205,6 +1205,19 @@ const FOVView = {
         this._skyFrame = requestAnimationFrame(step);
     },
 
+    /**
+     * Wait until the old sky image, if one is fading out, is gone from the
+     * screen: building a new one starts by working out its tiles, which lets
+     * nothing be drawn for half a second (Issue #541)
+     */
+    async skyFadedOut() {
+        if (FOVCanvas.skyOutStrength() === 0) return;
+        const nextFrame = () => new Promise(resolve => requestAnimationFrame(resolve));
+        while (FOVCanvas.skyOutStrength() > 0) await nextFrame();
+        // The frame without it is on the screen once the next one begins
+        await nextFrame();
+    },
+
     /** No sky image, no fade and no download: the view is left or emptied */
     clearSky() {
         this.cancelSkyRequest();
@@ -1264,6 +1277,8 @@ const FOVView = {
         if (myGeneration !== this.dssRenderGeneration) return;
 
         if (!dataUrl) {
+            await this.skyFadedOut();
+            if (myGeneration !== this.dssRenderGeneration) return;
             this.showSkyLoading();
             try {
                 dataUrl = await FOVHips.buildImage({ raDeg, decDeg, fovDeg, width: sizePx, height: sizePx },
@@ -1337,6 +1352,8 @@ const FOVView = {
         if (myGeneration !== this.dssRenderGeneration) return;
 
         if (!dataUrl) {
+            await this.skyFadedOut();
+            if (myGeneration !== this.dssRenderGeneration) return;
             this.showSkyLoading();
             try {
                 dataUrl = await FOVHips.buildImage({ raDeg, decDeg, fovDeg, width: sizePx, height: sizePx },
