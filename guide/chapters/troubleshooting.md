@@ -75,6 +75,9 @@ hidden can still rank well on the time it's clear.
 
 ## Online Features
 
+[What Astryx Sends and Receives](introduction.md#what-astryx-sends-and-receives)
+lists everything that uses the internet.
+
 **The Viewfinder's sky image doesn't load.** It needs an internet
 connection the first time you look at a target. Images you've seen
 recently are kept and work offline. Astryx tries five sky survey servers

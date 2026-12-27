@@ -558,6 +558,8 @@ const UIManager = {
         this.openModal('about-template', 'About', (action, modalBody) => {
             if (action === 'close') {
                 this.closeModal();
+            } else if (action === 'internet-use') {
+                HelpPopup.open(GuideManager.INTERNET_USE, true);
             }
         });
 

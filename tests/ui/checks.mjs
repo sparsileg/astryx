@@ -1527,6 +1527,12 @@ const CHECKS = [
             assert.strictEqual(count, about.targets.toLocaleString('en-US'));
             assert.strictEqual(about.sidebar, `v${about.app} d${about.dbVersion} t${target}`);
             assert.ok(!about.folderShown, 'database folder hidden on the web');
+
+            // The link to what is sent opens over About, which is still there after
+            await page.click('#modal-body [data-action="internet-use"]');
+            await helpTitled(page, 'What Astryx Sends and Receives');
+            await page.click('#help-popup-close');
+            assert.ok(await modalOpen(page), 'About is still open');
         },
     },
     {

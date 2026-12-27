@@ -74,6 +74,8 @@ const GuideManager = {
     INTRODUCTION: 'introduction',
     /** What the web preview lacks, from ? → Web Preview (Issue #509) */
     WEB_PREVIEW: 'introduction/the-web-preview',
+    /** Everything that uses the internet, from About */
+    INTERNET_USE: 'introduction/what-astryx-sends-and-receives',
     /** Help in the guide itself: how to get help */
     HELP_ON_HELP: 'introduction/getting-help-as-you-go',
 

@@ -56,6 +56,7 @@ test('Every section F1 opens is in the guide', () => {
     const wanted = [
         ...Object.values(GuideManager.VIEW_SECTIONS),
         ...Object.values(GuideManager.DIALOG_SECTIONS),
+        GuideManager.INTERNET_USE,
         GuideManager.INTRODUCTION,
         GuideManager.HELP_ON_HELP,
     ];

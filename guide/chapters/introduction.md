@@ -115,8 +115,10 @@ describe what you need, or what you can contribute, in an issue at
 ## Your Data Stays With You
 
 Whether you use the browser version or the desktop app, everything you enter is stored on your own
-computer and nowhere else. No account is needed, and your targets, plans,
-and logs are never sent to a remote server.
+computer and nowhere else. No account is needed. Your plans, logs, notes,
+equipment, and settings are never sent anywhere. The few things Astryx does
+send, such as a location's coordinates for its weather forecast, are listed
+in [What Astryx Sends and Receives](#what-astryx-sends-and-receives).
 
 That also means nobody else can recover your data if it's lost. Use
 **Backup** in the **⚙** menu regularly, or turn on automatic backups in
@@ -130,6 +132,39 @@ keeps your data in its own database, which clearing a browser doesn't touch.
 Either way, keep backups: a backup is the only copy that survives a failed
 disk or a lost laptop.
 :::
+
+## What Astryx Sends and Receives
+
+Astryx works without an internet connection, which makes it useful in the
+field. It uses the internet only for what's in this table:
+
+| What you get | From | When | What is sent |
+|:-------------------|:-----------------|:-----------------------|:-----------------------|
+| The weather forecast | Open-Meteo | When Daily Visibility, or Guide Settings in Utilities, shows one of the next few nights. A forecast is used for an hour before Astryx asks again. | The location's latitude and longitude, but not its name |
+| Sky images | A sky survey server: ESA, MAST, CSIRO, CDS, or China-VO | When the Viewfinder needs an image it hasn't kept | Which pieces of the sky it needs, which shows roughly where you're looking |
+| A minor planet's orbit (desktop app only) | The Minor Planet Center | When something you open needs the orbit, and the saved one is missing or a week old | The minor planet's number or designation |
+| The asteroids' orbits (desktop app only) | JPL | When you agree to the download | Nothing about you: everyone's download is the same |
+| Whether newer asteroid orbits are out (desktop app only) | JPL | When you check for asteroids, at most every two weeks, or once a day when new ones are due | Nothing about you: it always asks about the asteroid Ceres |
+| A newer target database | astryx.tools | Each time the desktop app starts, and when you choose **Check for Target Updates** or **Reload Target Database** | Nothing about you |
+| Whether a newer Astryx is out (desktop app only) | GitHub | When you choose **Check for a New Version…** | Nothing about you |
+
+The web version itself also loads from astryx.tools. Like any website, each
+of these services sees your internet address, and a request can say what
+kind of browser or program sent it. Astryx adds nothing that says who you
+are, and it doesn't collect statistics about how you use it.
+
+Some links open a page in your web browser, and that website then sees what
+any visitor's browser tells it. Two kinds also carry something from Astryx
+in the page's address:
+
+- **Sky Conditions** in [Utilities](utilities.md): the latitude and longitude
+  of the location you chose.
+- The Wikipedia links in a target's details: the target's name, type, or
+  common name.
+
+Offline, everything else works. Sky images you've already viewed are kept
+for about two weeks, so they still work too. This guide is part of Astryx
+and needs no connection; only **User Guide (PDF)** opens from astryx.tools.
 
 ## The Web Preview
 
@@ -159,20 +194,6 @@ web. The most important differences are below. In the web version, **?** →
 To move to the desktop app, make a backup in the web version (**⚙** →
 **Backup**), install the desktop app from the **Downloads** page at
 [astryx.tools](https://astryx.tools), and restore the backup there.
-
-Astryx works without an internet connection, which makes it useful in the
-field. A few things need a connection when you use them: the weather
-forecast in Daily Visibility, the sky images in the Viewfinder, the
-cloud and light-pollution websites that Utilities opens, the Wikipedia
-links in a target's details, the minor planets' orbits (desktop app only,
-from the Minor Planet Center), the asteroids' orbits (desktop app only, from
-JPL), updates to the target database, and the check for a new version of
-Astryx (desktop app only, from GitHub). These
-send only your location's coordinates, or the target's position, name or
-designation. Sky images you've
-already viewed are kept for about two weeks, so they still work offline.
-This guide is part of Astryx and works offline too; only **User Guide
-(PDF)** opens from astryx.tools and needs a connection.
 
 ## New Versions
 

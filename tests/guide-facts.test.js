@@ -94,3 +94,29 @@ test('The Guide\'s target database figures are the database\'s (Issue #520)', ()
     assert.ok(finding.includes(`A${hundreds(noMagnitude)} targets have no magnitude`), hundreds(noMagnitude));
     assert.ok(finding.includes(`a${hundreds(galaxies)} of its`), hundreds(galaxies));
 });
+
+test('Every server the app asks is in the Guide\'s What Astryx Sends and Receives', () => {
+    const services = {
+        'app.astryx.tools': 'astryx.tools',
+        'api.open-meteo.com': 'Open-Meteo',
+        'skies.esac.esa.int': 'ESA',
+        'stpubdata.s3.us-east-1.amazonaws.com': 'MAST',
+        'casda.csiro.au': 'CSIRO',
+        'alasky.cds.unistra.fr': 'CDS',
+        'hips.china-vo.org': 'China-VO',
+        'data.minorplanetcenter.net': 'Minor Planet Center',
+        'ssd-api.jpl.nasa.gov': 'JPL',
+        'api.github.com': 'GitHub',
+    };
+    // The page may ask only what its Content-Security-Policy lists; the
+    // desktop app's Rust commands name theirs in constants
+    const csp = html.match(/connect-src ([^;]+);/)[1];
+    const commands = path.join(SRC, '../src-tauri/src/commands');
+    const rust = fs.readdirSync(commands).filter(f => f.endsWith('.rs'))
+        .flatMap(f => [...fs.readFileSync(path.join(commands, f), 'utf8').matchAll(/const (\w+_URL): &str = "([^"]+)"/g)])
+        .filter(m => m[1] !== 'DOWNLOADS_URL').map(m => m[2]);
+    const hosts = new Set([...csp.match(/https:\/\/\S+/g), ...rust].map(url => new URL(url).hostname));
+    assert.deepStrictEqual([...hosts].sort(), Object.keys(services).sort(), 'a server the Guide\'s table must name, or no longer needs to');
+    const section = chapter('introduction').split('## What Astryx Sends and Receives')[1].split('\n## ')[0];
+    assert.deepStrictEqual(missingFrom(Object.values(services), section), []);
+});
