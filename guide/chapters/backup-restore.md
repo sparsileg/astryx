@@ -67,8 +67,18 @@ with it.
 With **Automatic backups on change** on in Settings, Astryx saves a user
 data backup by itself after you change your data: **Minutes before
 backup** after your last change, so a busy evening of edits makes one
-backup, not dozens. Changing the theme or the location in the sidebar
-doesn't count as a change.
+backup, not dozens.
+
+How you leave the screen doesn't count as a change, so none of these makes
+a backup:
+
+- the theme, or the location chosen in the sidebar
+- the sidebar's width, or whether it's collapsed
+- which Utilities cards are open
+- the last target you selected, or your last search
+- the Viewfinder's telescope, sensor, and **Annotate** choices
+
+When the backup is made, and where it goes:
 
 - The wait is timed from your last change by the clock. If you close
   the web version and open it again before the time is up, the countdown
