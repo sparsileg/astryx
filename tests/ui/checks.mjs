@@ -2939,6 +2939,93 @@ const CHECKS = [
             assert.strictEqual((await bar()).shown, false);
         },
     },
+    {
+        issue: 552, name: 'Viewfinder: a minor planet in the frame far from its orbit\'s epoch is warned of, with Annotate only, and an asteroid list\'s own track replaces it',
+        run: async page => {
+            await addLocations(page, 'Test Site');
+            await selectLocation(page, 'Test Site');
+            await openViewfinder(page, 'M 31');
+            const NIGHT = '2023-03-26';
+            // Ceres' orbit of 2026, and a target where that puts it on a night of 2023
+            await page.evaluate(night => {
+                window.ceres = { epochJD: 2461200.5, e: 0.0796, a: 2.7656, i: 10.588, node: 80.249, argperi: 73.3, meanAnomaly: 231.5 };
+                MinorPlanetOrbits._save('1', { orbit: window.ceres, fetchedAt: Date.now() });
+                window.site = DataManager.getLocation('Test Site');
+                window.jd = FOVView.skyTime(window.site, night).jd;
+                const place = getMinorPlanetTrack(window.ceres, window.site)(window.jd);
+                window.field = { ...DataManager.getTarget('M 100'), object: 'Field', common: '', ...place };
+                VisibilityTargets.changeCurrentTarget(window.field);
+                FOVView.setNight(night);
+            }, NIGHT);
+            const warning = () => page.evaluate(() => {
+                const box = document.getElementById('fov-position-warning');
+                return box.hidden ? null : box.textContent;
+            });
+            const annotate = on => page.evaluate(ticked => {
+                FOVView.annotate = ticked;
+                FOVView.redrawView();
+            }, on);
+            const drawnCeres = () => page.evaluate(() => FOVView.annotations({
+                raDeg: window.field.ra * 15, decDeg: window.field.dec, tanWidthArcmin: 60, tanHeightArcmin: 60, angleDeg: 0
+            }).filter(obj => /Ceres/.test(obj.label)).length);
+
+            await annotate(true);
+            assert.match(await warning(), /Ceres \(MP 1\): position approximate, 3\d months from the orbit's epoch/);
+            assert.strictEqual(await drawnCeres(), 1);
+            await annotate(false);
+            assert.strictEqual(await warning(), null, 'nothing is marked, so nothing is warned of');
+
+            // Opened from an asteroid list: its own track only, exact on its night
+            await annotate(true);
+            await page.evaluate(night => FOVView.openOnAsteroid(window.field,
+                { date: night, location: window.site, middleJD: window.jd, cameraAngleDeg: 0 },
+                { name: '1 Ceres', magnitude: 7, arcsecPerHour: 30, elements: window.ceres, fromJD: window.jd - 0.05, toJD: window.jd + 0.05 }), NIGHT);
+            await page.waitForTimeout(SETTLE_MS);
+            await annotate(true);
+            assert.strictEqual(await drawnCeres(), 1, 'one track');
+            assert.strictEqual(await warning(), null);
+
+            // Ceres itself as the target has its own warning, once
+            await page.evaluate(night => {
+                VisibilityTargets.changeCurrentTarget(DataManager.getTarget('MP 1'));
+                FOVView.setNight(night);
+            }, NIGHT);
+            await annotate(true);
+            assert.match(await warning(), /^\S+ Position approximate: 3\d months/);
+            assert.ok(!/Ceres/.test(await warning()));
+        },
+    },
+    {
+        issue: 553, name: 'A list pasted into a project\'s target search adds its targets in the desktop app; one line, and the web app, paste as usual',
+        run: async page => {
+            const paste = text => page.evaluate(pasted => {
+                const data = new DataTransfer();
+                data.setData('text/plain', pasted);
+                const event = new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true });
+                document.getElementById('project-target-search').dispatchEvent(event);
+                return event.defaultPrevented;
+            }, text);
+            const chosen = () => page.evaluate(() => [...ImagingLogView.selectedTargets]);
+            const open = async () => {
+                await openView(page, 'imaging-log');
+                await page.evaluate(() => ImagingLogView.showProjectModal());
+                await page.waitForSelector('#project-target-search');
+            };
+            await open();
+            assert.strictEqual(await paste('M 100\nNGC 4312\n'), false, 'the web app has no list paste');
+            await closeModal(page);
+
+            await page.evaluate(() => { window.__TAURI__ = { core: { invoke: async command => { throw new Error(command); } } }; });
+            await open();
+            assert.strictEqual(await paste('M 100'), false);
+            assert.strictEqual(await paste('Crab Nebula\n'), false, 'one line that names no target is searched for');
+            assert.strictEqual(await paste('M 100 / NGC 4321\r\nngc4312\r\nUGC 7442\r\nCeres (MP 1)\r\nXYZ 12\r\n'), true);
+            await toast(page, 'warning', '2 targets added, 1 already in the project, 1 planet or minor planet left out. Not found: XYZ 12.');
+            assert.deepStrictEqual(await chosen(), ['M 100', 'NGC 4312']);
+            assert.strictEqual(await paste('M 45\n'), true);
+            assert.deepStrictEqual(await chosen(), ['M 100', 'NGC 4312', 'M 45']);
+        },
+    },
 ];
 
 // ---------------------------------------------------------------------------

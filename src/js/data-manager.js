@@ -11,6 +11,7 @@ const DataManager = {
     _catalogueByPrefix: new Map(),
     _catalogueRank: new Map(),
     _targetNames: { database: null, names: null },
+    _compactNames: { database: null, targets: null },
     _renamedTo: new Map(),
     _formerNames: new Map(),
     _diameters: {},
@@ -492,6 +493,35 @@ const DataManager = {
     getTarget(objectName) {
         const name = this.currentTargetName(objectName);
         return this.targetDatabase.find(t => t.object === name);
+    },
+
+    /** A name as searches compare it: lower case, without its spaces ("M 100" is "m100", Issue #551) */
+    compactName(name) {
+        return name.toLowerCase().replace(/\s+/g, '');
+    },
+
+    /**
+     * The target a whole designation names, in any case and with or without
+     * its spaces: a target's own name, one it had in an earlier target
+     * database, or one that is only in a target's Other field (Issue #553)
+     * @returns {Object|undefined}
+     */
+    findByDesignation(name) {
+        const exact = this.getTarget(name);
+        if (exact) return exact;
+        if (this._compactNames.database !== this.targetDatabase) {
+            const targets = new Map();
+            const add = (designation, target) => {
+                const key = this.compactName(designation);
+                if (!targets.has(key)) targets.set(key, target);
+            };
+            // A target's own name comes before another's use of it in Other
+            for (const target of this.targetDatabase) add(target.object, target);
+            for (const target of this.targetDatabase) this.formerNames(target).forEach(former => add(former, target));
+            for (const target of this.targetDatabase) this.otherNames(target).forEach(other => add(other, target));
+            this._compactNames = { database: this.targetDatabase, targets };
+        }
+        return this._compactNames.targets.get(this.compactName(name));
     },
 
     async getTargetVersion() {

@@ -386,6 +386,41 @@ const ImagingLogManager = {
     },
 
     /**
+     * The targets a list of names adds to a project, a name or a Viewfinder
+     * label to a line: "m100", "M 100 / NGC 4321", "Ceres (MP 1)". Each
+     * object is added once, under the first of its line's names that is
+     * found; a name only in a target's Other field adds that target. Planets
+     * and minor planets are left out: they were passing through (Issue #553)
+     * @param {string[]} lines
+     * @param {string[]} held - the project's designations
+     * @returns {{added: string[], alreadyIn: number, moving: number, notFound: string[]}}
+     */
+    targetsFromList(lines, held) {
+        const result = { added: [], alreadyIn: 0, moving: 0, notFound: [] };
+        for (const line of lines) {
+            const target = this._targetNamedOnLine(line);
+            if (!target) result.notFound.push(line);
+            else if (!hasFixedPosition(target)) result.moving++;
+            else if (this.sameObjectIn(target.object, [...held, ...result.added])) result.alreadyIn++;
+            else result.added.push(target.object);
+        }
+        return result;
+    },
+
+    /** The target a line names: whole, or by a part between slashes, in brackets or before them */
+    _targetNamedOnLine(line) {
+        const names = [line, ...line.split('/').map(part => part.trim()).flatMap(part => {
+            const [, before, inside] = part.match(/^(.*?)\s*\(([^()]+)\)$/) ?? [];
+            return inside ? [inside, before] : [part];
+        })];
+        for (const name of names) {
+            const target = DataManager.findByDesignation(name.trim());
+            if (target) return target;
+        }
+        return null;
+    },
+
+    /**
      * The names of one object a list holds more than once, as lists of two
      * or more, in the list's order (Issue #498)
      * @returns {string[][]}
@@ -400,14 +435,17 @@ const ImagingLogManager = {
     },
 
     /**
-     * Whether a project's search matches a text, lower case: its name, or a
-     * name its targets go by, other designations included (Issue #498)
+     * Whether a project's search matches a text: its name, or a name its
+     * targets go by, other designations included (Issue #498). Case and
+     * spaces don't matter, so m100 and M 100 find the same (Issue #551)
      */
     projectMatches(project, query) {
-        if (project.name.toLowerCase().includes(query)) return true;
+        const wanted = DataManager.compactName(query);
+        const matches = name => DataManager.compactName(name).includes(wanted);
+        if (matches(project.name)) return true;
         return project.targetDesignations.some(designation =>
             [designation, DataManager.getTarget(designation)?.object ?? designation, ...this.otherDesignations(designation)]
-                .some(name => name.toLowerCase().includes(query)));
+                .some(matches));
     },
 
     /**

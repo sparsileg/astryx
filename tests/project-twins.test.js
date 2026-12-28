@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { loadApp, get } = require('./lib/app-context');
 
-const context = loadApp(['js/config.js', 'js/data-manager.js', 'js/imaging-log-manager.js', 'js/utils-csv.js']);
+const context = loadApp(['js/config.js', 'js/astro-target.js', 'js/data-manager.js', 'js/imaging-log-manager.js', 'js/utils-csv.js']);
 const { DataManager, ImagingLogManager, CSVUtils } = get(context, '({ DataManager, ImagingLogManager, CSVUtils })');
 
 // The real catalogue, as the app loads it
@@ -51,4 +51,27 @@ test('The project search finds a project by its name, its targets, and their oth
     assert.ok(!ImagingLogManager.projectMatches(project, 'm 42'));
     assert.ok(ImagingLogManager.projectMatches({ name: 'x', targetDesignations: ['Not A Target 1'] }, 'not a target'),
         'a name the catalogue lacks is matched as saved');
+});
+
+test('The project search ignores case and spaces, in names and designations alike (Issue #551)', () => {
+    const finds = (project, ...queries) => queries.forEach(query =>
+        assert.ok(ImagingLogManager.projectMatches(project, query), `${query} in ${JSON.stringify(project)}`));
+    finds({ name: 'x', targetDesignations: ['M 100'] }, 'm100', 'M 100', 'm 100', 'ngc4321');
+    finds({ name: 'x', targetDesignations: ['LBN 807'] }, 'ic410', 'sh2-236', 'lbn807');
+    finds({ name: 'M 100 wide field', targetDesignations: [] }, 'm100', 'M 100', '100wide');
+    finds({ name: 'M100', targetDesignations: [] }, 'm 100');
+});
+
+test('A pasted list adds each object once, whatever name a line gives it (Issue #553)', () => {
+    const add = (lines, held = []) => plain(ImagingLogManager.targetsFromList(lines, held));
+    assert.deepStrictEqual(add(['m100', 'NGC 4312', 'NGC4321']), { added: ['M 100', 'NGC 4312'], alreadyIn: 1, moving: 0, notFound: [] });
+    assert.deepStrictEqual(add(['M 100 / NGC 4321', 'M 1 (Crab Nebula)', 'Crab Nebula (NGC 1952)']).added, ['M 100', 'M 1']);
+    assert.strictEqual(add(['M 100'], ['NGC 4321']).alreadyIn, 1, 'held under another name');
+
+    // UGC 7442 is only in NGC 4312's Other field: it adds NGC 4312, and not twice
+    assert.ok(!DataManager.isTargetName('UGC 7442'));
+    assert.deepStrictEqual(add(['UGC 7442', 'ngc 4312']), { added: ['NGC 4312'], alreadyIn: 1, moving: 0, notFound: [] });
+    assert.strictEqual(add(['ugc7442'], ['NGC 4312']).alreadyIn, 1);
+
+    assert.deepStrictEqual(add(['Ceres (MP 1)', 'XYZ 12', 'M 100']), { added: ['M 100'], alreadyIn: 0, moving: 1, notFound: ['XYZ 12'] });
 });

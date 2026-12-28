@@ -183,7 +183,7 @@ const ImagingLogView = {
         const sessionsByProject = ImagingLogManager.groupSessionsByProject(sessions);
 
         // Apply filters
-        const searchQuery = document.getElementById('imaging-log-project-search')?.value.toLowerCase() ?? '';
+        const searchQuery = document.getElementById('imaging-log-project-search')?.value.trim() ?? '';
         const statusFilter = document.getElementById('imaging-log-status-menu')?.querySelector('.astryx-dropdown-item.selected')?.dataset.value ?? '';
 
         let filteredProjects;
@@ -434,6 +434,8 @@ const ImagingLogView = {
                 const query = e.target.value;
                 this._projectTargetSearchTimeout = setTimeout(() => this.searchTargetsForProject(query), APP_CONFIG.SEARCH_DEBOUNCE_MS);
             });
+            // Desktop app only (Issue #553)
+            if (window.__TAURI__) searchInput.addEventListener('paste', e => this.pasteTargets(e));
         }
         if (projectId) {
             const project = await ImagingLogManager.getProject(projectId);
@@ -513,7 +515,45 @@ const ImagingLogView = {
 
         this.selectedTargets.push(targetDesignation);
         this.renderSelectedTargets();
+        this.clearProjectTargetSearch();
+    },
 
+    /**
+     * A list pasted into the target search adds its targets to the project,
+     * one to a line, as the Viewfinder's Copy visible targets writes them
+     * (Issue #553). Text on one line is pasted into the search as usual,
+     * unless it's a copied line that names a target
+     * @param {ClipboardEvent} event
+     */
+    pasteTargets(event) {
+        const text = event.clipboardData.getData('text/plain');
+        if (!/[\r\n]/.test(text)) return;
+        const lines = text.split(/[\r\n]+/).map(line => line.trim()).filter(Boolean);
+        const result = ImagingLogManager.targetsFromList(lines, this.selectedTargets);
+        if (lines.length === result.notFound.length && lines.length <= 1) return;
+
+        event.preventDefault();
+        this.selectedTargets.push(...result.added);
+        this.renderSelectedTargets();
+        this.clearProjectTargetSearch();
+        UIManager.showToast(this.pastedTargetsText(result), result.notFound.length ? 'warning' : result.added.length ? 'success' : 'info',
+            APP_CONFIG.TOAST_LONG_DURATION_MS);
+    },
+
+    /** What pasting a list did: "11 targets added, 2 already in the project. Not found: XYZ 12." */
+    pastedTargetsText({ added, alreadyIn, moving, notFound }) {
+        const count = added.length || 'No';
+        const parts = [`${count} ${added.length === 1 ? 'target' : 'targets'} added`];
+        if (alreadyIn) parts.push(`${alreadyIn} already in the project`);
+        if (moving) parts.push(`${moving} ${moving === 1 ? 'planet or minor planet' : 'planets and minor planets'} left out`);
+        const shown = notFound.slice(0, APP_CONFIG.PROJECT_PASTE_NOT_FOUND_SHOWN);
+        const more = notFound.length - shown.length;
+        const missing = notFound.length ? ` Not found: ${shown.join(', ')}${more ? ` and ${more} more` : ''}.` : '';
+        return `${parts.join(', ')}.${missing}`;
+    },
+
+    /** Empty the target search and its results */
+    clearProjectTargetSearch() {
         clearTimeout(this._projectTargetSearchTimeout);
         const searchInput = document.getElementById('project-target-search');
         if (searchInput) searchInput.value = '';
