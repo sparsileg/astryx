@@ -302,7 +302,8 @@ const FOVCanvas = {
      * target's and a planet's or minor planet's, which take the first place
      * in the view, or beside their center. These are drawn in the current
      * target's color (Issue #469). Upright whatever the camera angle, each
-     * line and name on a halo
+     * line and name on a halo. A minor planet far from its orbit's epoch has
+     * a ⚠ before its name (Issue #552)
      * @param {Object[]} annotations - from FOVAnnotation.annotate
      * @param {number} scale - pixels per arcminute
      */
@@ -396,7 +397,8 @@ const FOVCanvas = {
         for (const circle of circles) {
             const { obj, cx, cy, r } = circle;
             if (!obj.labeled) continue;
-            const w = ctx.measureText(obj.label).width;
+            const name = obj.monthsPastEpoch ? `\u26A0\uFE0E ${obj.label}` : obj.label;
+            const w = ctx.measureText(name).width;
             const h = fontPx;
             const reach = r + gap;
             const corner = reach * Math.SQRT1_2;
@@ -423,9 +425,9 @@ const FOVCanvas = {
             const y = box.y + h / 2;
             ctx.strokeStyle = this.colors.annotationHalo;
             ctx.lineWidth = halo;
-            ctx.strokeText(obj.label, box.x, y);
+            ctx.strokeText(name, box.x, y);
             ctx.fillStyle = FOVAnnotation.isEmphasized(obj) ? this.colors.annotationCurrent : this.colors.annotation;
-            ctx.fillText(obj.label, box.x, y);
+            ctx.fillText(name, box.x, y);
         }
         ctx.restore();
     },

@@ -28,6 +28,7 @@ const FOVView = {
     annotate: false,                // the Annotate checkbox, remembered (Issue #465)
     annotateSteps: null,            // how many it circles and names, as steps, remembered
     annotated: [],                  // the objects last circled, for Copy visible targets
+    _approximate: null,             // the warning for the minor planets last drawn far from their epoch (Issue #552)
     // The camera angle an asteroid list opened its target with, until another
     // target is shown: { targetName, angleDeg } (Issue #531)
     _listAngle: null,
@@ -811,20 +812,22 @@ const FOVView = {
     },
 
     /**
-     * A minor planet's position warnings (far from its orbit's epoch, close
-     * to the Earth) beside the card's title, the full text on hover. It
-     * flashes when a warning appears where there was none, not as stepping
-     * changes its wording (Issue #469)
+     * The position warnings beside the card's title, the full text on hover:
+     * the current target's, a minor planet far from its orbit's epoch or
+     * close to the Earth, then the other minor planets' drawn in the view
+     * (Issue #552). It flashes when a warning appears where there was none,
+     * not as stepping changes its wording (Issue #469)
      */
     showPositionWarning() {
         const box = document.getElementById('fov-position-warning');
         if (!box) return;
         const note = this.currentTarget?.moving && !this._unplaced ? this.sky?.note : null;
-        const text = note ? `\u26A0\uFE0E ${note}` : '';
-        const appearing = Boolean(note) && box.hidden;
-        box.hidden = !note;
-        box.textContent = text;
-        box.title = note ?? '';
+        const others = this.currentTarget ? this._approximate : null;
+        const warnings = [note && { text: note, full: note }, others].filter(Boolean);
+        const appearing = warnings.length > 0 && box.hidden;
+        box.hidden = !warnings.length;
+        box.textContent = warnings.map(({ text }) => `\u26A0\uFE0E ${text}`).join('  ');
+        box.title = warnings.map(({ full }) => full).join('\n');
         if (appearing) {
             box.classList.remove('flash');
             void box.offsetWidth;   // restart the animation
@@ -1415,7 +1418,10 @@ const FOVView = {
      */
     annotations(frame) {
         const asteroid = this._asteroid && FOVAnnotation.asteroidIn(frame, this._asteroid);
-        return [...(asteroid ? [asteroid] : []), ...this.catalogAnnotations(frame)];
+        const objects = this.catalogAnnotations(frame);
+        this._approximate = FOVAnnotation.approximateNote(objects);
+        this.showPositionWarning();
+        return [...(asteroid ? [asteroid] : []), ...objects];
     },
 
     /**
@@ -1426,7 +1432,8 @@ const FOVView = {
     catalogAnnotations(frame) {
         const moving = Boolean(this.currentTarget?.moving);
         if (!this.annotate && !moving) return [];
-        const objects = FOVAnnotation.annotate({ ...frame, time: this.sky }, this.currentTarget?.object ?? null);
+        const inFrame = FOVAnnotation.annotate({ ...frame, time: this.sky }, this.currentTarget?.object ?? null);
+        const objects = this._asteroid ? FOVAnnotation.withoutAsteroid(inFrame, this._asteroid.name) : inFrame;
         if (moving) this.showClosest(FOVAnnotation.closestTo(objects, this.currentTarget));
         if (!this.annotate) return [];
         const { circleStep, nameStep } = this.annotateSteps;

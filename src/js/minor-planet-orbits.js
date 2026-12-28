@@ -124,6 +124,18 @@ const MinorPlanetOrbits = {
     },
 
     /**
+     * How many months a time is from a minor planet's orbit's epoch, when
+     * that's more than APP_CONFIG.MINOR_PLANET_EPOCH_WARN_MONTHS and its
+     * position is approximate, or null (Issue #552)
+     */
+    monthsPastEpoch(target, jd) {
+        const orbit = this.needsOrbit(target) ? this._orbitOf(target) : null;
+        if (!orbit) return null;
+        const months = Math.abs(jd - orbit.epochJD) / APP_CONFIG.DAYS_PER_MONTH;
+        return months > APP_CONFIG.MINOR_PLANET_EPOCH_WARN_MONTHS ? Math.round(months) : null;
+    },
+
+    /**
      * The warning a view shows for a minor planet placed more than
      * APP_CONFIG.MINOR_PLANET_EPOCH_WARN_MONTHS from its saved orbit's
      * epoch, or null (Issue #469). After the epoch, it names the date of the
@@ -131,12 +143,10 @@ const MinorPlanetOrbits = {
      * by hand (Issue #532)
      */
     epochNote(target, jd) {
-        if (!this.needsOrbit(target)) return null;
+        const months = this.monthsPastEpoch(target, jd);
+        if (months === null) return null;
         const orbit = this._orbitOf(target);
-        if (!orbit) return null;
-        const months = Math.abs(jd - orbit.epochJD) / APP_CONFIG.DAYS_PER_MONTH;
-        if (months <= APP_CONFIG.MINOR_PLANET_EPOCH_WARN_MONTHS) return null;
-        const note = `Position approximate: ${Math.round(months)} months from the orbit's epoch`;
+        const note = `Position approximate: ${months} months from the orbit's epoch`;
         // After the epoch, name the MPC's next one while it's still to come (Issue #473)
         const next = jdToDate(orbit.epochJD + APP_CONFIG.MPC_EPOCH_INTERVAL_DAYS);
         if (this.isFromCheck(target) || jd < orbit.epochJD || next.getTime() <= Date.now()) return `${note}.`;

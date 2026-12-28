@@ -283,6 +283,10 @@ test('Planets and minor planets in the frame are marked where they are at its ti
     const placedAt = { Saturn: at(frame, 0, 0), 'MP 134340': at(frame, -10, 10), Mars: { ra: 12, dec: 0 }, '2026 AB12': at(frame, 8, -8) };
     context.MinorPlanetOrbits = {
         isFromCheck: t => Boolean(t?.elements),
+        needsOrbit: t => t.type === 'MPLAN',
+        designation: t => t.object.replace(/^MP /, ''),
+        monthsPastEpoch: t => (t.object === 'MP 134340' ? 38 : null),
+        asteroidNumber: name => name.match(/^\d+(?= )/)?.[0] ?? null,
         positionOf: t => (t.object === 'MP 1' ? null : { ra: jd => ({ ra: placedAt[t.object].ra + (jd - 100) / 15 / 60 / 24 * 24, dec: placedAt[t.object].dec }) })
     };
     withTargets([
@@ -305,12 +309,28 @@ test('Planets and minor planets in the frame are marked where they are at its ti
     assert.ok(Math.abs(saturn.track[1].frameX) < 1e-6 && Math.abs(saturn.track[1].frameY) < 1e-6, 'its track runs through where it is');
     assert.ok(saturn.track[0].frameX * saturn.track[2].frameX < 0, 'from one side to the other');
 
+    // Pluto is far from its orbit's epoch; opened from the asteroid list, its track is the list's (Issue #552)
+    assert.strictEqual(FOVAnnotation.approximateNote(objects).text,
+        'Pluto (MP 134340): position approximate, 38 months from the orbit\'s epoch');
+    const without = FOVAnnotation.withoutAsteroid(objects, '134340 Pluto');
+    assert.deepStrictEqual(plain(without.map(o => o.label)), ['Saturn', 'NGC 1']);
+    assert.strictEqual(FOVAnnotation.approximateNote(without), null);
+    assert.strictEqual(FOVAnnotation.withoutAsteroid(objects, '2026 AB12').length, 3, 'one without a number hides nothing');
+
     // An asteroid from the check is drawn while it's the current target (Issue #532)
     context.VisibilityTargets.currentTarget = { object: '2026 AB12', common: '', type: 'MPLAN', ra: null, dec: null, elements: {} };
     const [asteroid] = FOVAnnotation.annotate({ ...frame, time: { ...time } }, '2026 AB12');
     context.VisibilityTargets.currentTarget = null;
     assert.strictEqual(asteroid.label, '2026 AB12');
     assert.ok(asteroid.current && asteroid.track.length === 3);
+});
+
+test('The warning for several minor planets names the first, counts the rest and lists them all; the current target has its own (Issue #552)', () => {
+    const far = (label, monthsPastEpoch, current = false) => ({ label, monthsPastEpoch, current });
+    const note = FOVAnnotation.approximateNote([far('Vesta (MP 4)', 40, true), far('Ceres (MP 1)', 38), far('M 100', undefined), far('Juno (MP 3)', 39)]);
+    assert.strictEqual(note.text, 'Ceres (MP 1) and 1 other: positions approximate, up to 39 months from their orbits\' epochs');
+    assert.strictEqual(note.full.split('\n').length, 2);
+    assert.strictEqual(FOVAnnotation.approximateNote([far('Vesta (MP 4)', 40, true)]), null);
 });
 
 test('A track is a circle at each end, a line with a tick and its times; one circle when it\'s short (Issues #465, #531)', () => {

@@ -126,7 +126,8 @@ const FOVAnnotation = {
          * The planets, and the minor planets whose orbit is saved, whose
          * position at the frame's time is in the frame, each named by its
          * designation and common name (Issue #465); a current target that
-         * is an asteroid from the check too (Issue #532)
+         * is an asteroid from the check too (Issue #532). One far from its
+         * orbit's epoch has `monthsPastEpoch` (Issue #552)
          */
         objectsIn(frame) {
             if (!frame.time) return [];
@@ -156,6 +157,8 @@ const FOVAnnotation = {
                     kind: t.type,
                     mag: Number.isFinite(mag) ? mag : null,
                     names: [t.object],
+                    asteroidNumber: MinorPlanetOrbits.needsOrbit(t) ? MinorPlanetOrbits.designation(t) : null,
+                    monthsPastEpoch: MinorPlanetOrbits.monthsPastEpoch(t, jd),
                     track: marks.map(mark => ({ label: mark.label, ...position.ra(mark.jd) }))
                 }];
             });
@@ -263,6 +266,36 @@ const FOVAnnotation = {
             if (!closest || arcmin < closest.arcmin) closest = { label: obj.label, arcmin };
         }
         return closest;
+    },
+
+    /**
+     * annotate()'s objects without the asteroid whose track the view was
+     * opened on: that track is the better one, from its own night's orbit.
+     * As the current target it stays (Issue #552)
+     * @param {string} asteroidName - as JPL lists it, "1 Ceres"
+     */
+    withoutAsteroid(objects, asteroidName) {
+        const number = MinorPlanetOrbits.asteroidNumber(asteroidName);
+        return number === null ? objects : objects.filter(obj => obj.current || obj.asteroidNumber !== number);
+    },
+
+    /**
+     * The warning for the minor planets drawn far from their orbits' epochs,
+     * the current target left out, which has its own (Issue #552)
+     * @param {Object[]} objects - as drawn
+     * @returns {{text: string, full: string}|null} full names each of them
+     */
+    approximateNote(objects) {
+        const far = objects.filter(obj => obj.monthsPastEpoch && !obj.current);
+        if (!far.length) return null;
+        const lines = far.map(obj => `${obj.label}: position approximate, ${obj.monthsPastEpoch} months from the orbit's epoch`);
+        if (far.length === 1) return { text: lines[0], full: lines[0] };
+        const others = far.length - 1;
+        const months = Math.max(...far.map(obj => obj.monthsPastEpoch));
+        return {
+            text: `${far[0].label} and ${others} ${others === 1 ? 'other' : 'others'}: positions approximate, up to ${months} months from their orbits' epochs`,
+            full: lines.join('\n')
+        };
     },
 
     /** Whether an object is drawn like the current target: it, or a planet or minor planet (Issue #469) */
