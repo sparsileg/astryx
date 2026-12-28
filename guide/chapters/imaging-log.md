@@ -40,6 +40,21 @@ sessions table.
 A target's other designations appear next to it, for example "(also: NGC
 1976)". **Remove** takes a target out of the project.
 
+In the desktop app you can also paste a list into **Targets**, one name on
+each line, and Astryx adds them all: the list that the Viewfinder's
+[**Copy visible targets**](viewfinder.md#the-overlays) makes, or one of your
+own. Each is found by any of its designations, with or without the space
+("M 100", "m100" and "NGC 4321" are one target), and an object already in
+the project isn't added again. Planets and minor planets are left out, since
+they were only passing through; add one by hand if it's the subject. A
+message says how many were added and which names weren't found. Nothing is
+saved until you click **Save Project**, so remove any you don't want first.
+
+Every target in a **Completed** project counts as imaged in Programs and in
+Reports, the small ones in the background too. If they don't show well in
+your image, choose fewer with the Viewfinder's **Circle** before you copy:
+the largest come first.
+
 Add each object once, under any of its names. IC 410, Sh 2-236 and LBN 807
 are all the Tadpole Nebula: a project on IC 410 counts as imaged for Sh 2-236
 and LBN 807 too, in Programs and in Reports. Astryx doesn't let you add a
@@ -90,8 +105,9 @@ Only **Completed** projects count as imaged in Programs and Reports.
 ### Finding a Project
 
 - **Search** finds projects by name or by target designation, including a
-  target's other designations: "IC 410" finds a project on LBN 807. It
-  searches all projects, whatever the Status filter says.
+  target's other designations: "IC 410" finds a project on LBN 807. Type a
+  designation with or without its space: "m100" and "M 100" find the same
+  projects. It searches all projects, whatever the Status filter says.
 - **Status** shows projects at one status. It starts at **All But
   Completed**, so finished projects are out of the way; choose **All
   Statuses** to see everything.
@@ -135,7 +151,7 @@ in the morning.
 
 | Section | Fields |
 |:---------------------|:------------------------------------------------------|
-| Equipment | **Date**, **Location**, **Telescope**, **Sensor**, **Filter**, plus **Rotation (°)** (the camera angle your plate solver reported, which the session's **Asteroids** list uses too), **Temp Setpoint (°C)**, **Bin**, **Gain**, and **Offset**. |
+| Equipment | **Date**, **Location**, **Telescope**, **Sensor**, **Filter**, plus **Rotation (°)** (the camera angle, which the session's **Asteroids** list uses too; see [The Rotation](#the-rotation)), **Temp Setpoint (°C)**, **Bin**, **Gain**, and **Offset**. |
 | Moon & Conditions | **Moon Set**, **Moon Rise**, **Illumination (%)**, **Angle from Moon (°)**, and the four condition lists. A number you leave blank stays blank; it isn't saved as 0. |
 | Acquisition | **Sub Length (seconds)**, **Original Exposures**, **Used**, and **Integration Time**, which Astryx works out. In the desktop app also **First sub started** and **Last sub ended** (see [When the Subs Were Taken](#when-the-subs-were-taken)). |
 | Notes | Anything about the night. Notes are kept as plain text; if you write them in Markdown, they render when you paste them into a Markdown document. |
@@ -149,6 +165,29 @@ Started](getting-started.md)). The condition lists start at **Unknown**:
 | Smoke | None, Light, Moderate |
 | Seeing | Poor, Below Average, Average, Good, Excellent |
 | Transparency | Poor, Below Average, Average, Good, Excellent |
+
+### The Rotation
+
+**Rotation (°)** is the camera's angle on the sky, for framing the next
+session the same way and for telling which asteroids were in the frame.
+Plate solvers don't agree on which way it counts:
+
+| The angle comes from | What to enter |
+|:-----------------------|:------------------------------------------------|
+| ASIAIR | The angle as shown: 80.7 is 80.7. |
+| PixInsight | The angle with its sign reversed: 98.7 is −98.7. |
+
+Astryx, like ASIAIR, counts from north toward west; PixInsight counts from
+north toward east. For any other solver, reverse the sign if it gives the
+angle from north toward east.
+
+If you didn't note the angle at the time, the subs have it. Newer ASIAIR subs
+have it in the file name ("19.1deg") and in the FITS header, as ROTATOR. For
+an older sub, run PixInsight's **Script** → **Astrometry** →
+**ImageSolver** on it, and read the rotation in the Process Console.
+
+Subs from before and after a meridian flip differ by about 180°. Either angle
+will do.
 
 ### When the Subs Were Taken
 
@@ -187,7 +226,8 @@ app only.
    click **Asteroids** again.
 3. Click **Check for asteroids**. The list, the **Magnitude limit**, and the
    orbits work as they do in the Sequence Planner. **In frame** uses the
-   session's **Rotation (°)**. Without one it shows "—", and the list is
+   session's **Rotation (°)** (see [The Rotation](#the-rotation) for its
+   sign). Without one it shows "—", and the list is
    brightest first.
 
 Click an asteroid's name to see its track in the Viewfinder, which switches to

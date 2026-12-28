@@ -136,7 +136,9 @@ target), a quarter, a half and three quarters of the total, and All: with
 72 targets in the view, 1, 18, 36, 54 and All. The numbers follow the
 view as it changes; Astryx remembers the choice (a half, say), not the
 number. Name offers no more than Circle. **Copy visible targets** puts
-the circled objects' names on the clipboard, one a line.
+the circled objects' names on the clipboard, one a line, to paste into a
+file or, in the desktop app, into an imaging project's
+[**Targets**](imaging-log.md#creating-a-project), which adds them all.
 
 Objects are taken in order of importance: the current target first, then
 the planets and minor planets, then the rest, largest first, then
@@ -182,8 +184,16 @@ night, a warning appears in the Field of View card's title bar, over the
 image, e.g. "⚠ Position approximate: 8 months from the orbit's epoch;
 epoch scheduled to be updated 12/26/2026." The Minor Planet Center moves
 every orbit to a new epoch every 200 days, and the warning names the next
-date while it's still to come; Astryx fetches the new orbit after it. The
-warning flashes three times as it appears, then stays. Point at it to read
+date while it's still to come; Astryx fetches the new orbit after it.
+
+Any other minor planet that **Annotate** marks in the view is checked the same
+way against the date of its orbit, and named in the warning, e.g. "⚠ Ceres
+(MP 1): position approximate, 38 months from the orbit's epoch". With several,
+it names the first and counts the others; point at it to see each. In the
+image, and in a snapshot, a ⚠ before a minor planet's name marks it as one of
+these.
+
+The warning flashes three times as it appears, then stays. Point at it to read
 all of a long one. A close approach is worth checking against JPL Horizons.
 
 ### An Asteroid's Track
@@ -201,8 +211,10 @@ the field for only part of the time is marked where it enters or leaves.
 It's drawn whether or not **Annotate** is ticked, and the Current Target card
 has an **Asteroid:** line with its name, magnitude, times and speed. When
 only the line shows and no track, the asteroid is outside the frame as it's
-turned and centered: rotate the frame or switch to **Wider** to find it. The
-track stays until you choose another target or another night.
+turned and centered: rotate the frame or switch to **Wider** to find it. When
+the asteroid is also in the target database, as Ceres is, this track takes
+the place of the one Annotate would draw, which can be less exact on an old
+night. The track stays until you choose another target or another night.
 
 The frame opens at the camera angle the list's **In frame** column is for,
 so the two agree.
@@ -285,6 +297,9 @@ The angle runs from −179° to 180°, the way capture software and plate
 solvers usually show it: turning past 180° carries on from −179°, and a
 typed angle outside the range is shown as its equivalent inside it, so 270
 becomes −90 and 400 becomes 40. The snapshot caption uses the same angle.
+A positive angle turns the top of the frame from north toward west, as
+ASIAIR's does; PixInsight counts the other way, so reverse the sign of its
+angle (see [The Rotation](imaging-log.md#the-rotation)).
 
 Use it to fit a long target along the diagonal or the long side of the
 sensor, or to keep a bright star out of a corner. The angle starts at 0°
