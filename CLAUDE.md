@@ -71,10 +71,12 @@ stops if any software Astryx is built from isn't at its latest stable release
 - **The desktop app is where Astryx grows; the web is a preview**
   (decided 2026-12-18, #509). Browser storage can be cleared without
   warning, and a browser can't reach local files. The web app stays as
-  capable as it is, and people may use it indefinitely, but it stops
-  growing:
-  - New features go to the desktop app only, by default. A new feature
-    reaches the web only when Stan asks for it.
+  capable as it is, and people may use it indefinitely, but it grows only
+  where that costs nothing extra (rule changed 2026-12-28, #556):
+  - A new feature that needs only the page goes to both. Don't gate it.
+  - A new feature that needs new stored data, local files, other software,
+    or Rust goes to the desktop app only, unless Stan asks for it on the
+    web.
   - New stored data is SQLite and Rust only, no IndexedDB store. The web
     shows a short "desktop app" note where a desktop-only feature would
     be.
