@@ -2338,6 +2338,25 @@ const CHECKS = [
         },
     },
     {
+        issue: 560, name: 'Program Progress: one object held under two designations is one target, in the report and the program card',
+        run: async page => {
+            await page.evaluate(async () => {
+                await ImagingLogManager.createProject({ name: 'Crab', targetDesignations: ['NGC 1952'], status: 'Completed' });
+                await ImagingLogManager.createProgram({ name: 'Remnants', targetDesignations: ['C 33', 'M 1', 'NGC 1952', 'NGC 6992'] });
+            });
+            await openView(page, 'imaging-log');
+            await page.click('.imaging-log-tab-btn[data-tab="programs"]');
+            await page.waitForSelector('.program-card-progress');
+            assert.match(await page.textContent('#imaging-log-programs-list'), /Imaged: 1 \(50/);
+            await page.click('.imaging-log-tab-btn[data-tab="reports"]');
+            await page.waitForSelector('.program-report-card');
+            assert.match(await page.textContent('.program-report-progress'), /Progress: 1\/2 /);
+            const rows = await page.locator('.program-target-row').allTextContents();
+            assert.deepStrictEqual(rows.map(r => r.replace(/\s+/g, ' ').trim()), ['M 1: Crab']);
+            assert.strictEqual((await page.textContent('.program-missing-list')).trim(), 'C 33');
+        },
+    },
+    {
         issue: 558, name: 'Utilities: the cards start closed, open by click or key, several at once, and are remembered after a restart',
         run: async page => {
             const open = () => page.locator('.card:has(> .utility-header) > .card-body:visible').evaluateAll(b => b.map(x => x.parentElement.id));

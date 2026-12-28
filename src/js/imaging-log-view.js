@@ -1504,7 +1504,7 @@ const ImagingLogView = {
                     }
                 } else {
                     manualRadio.checked = true;
-                    document.getElementById('program-targets').value = program.targetDesignations.join('\n');
+                    document.getElementById('program-targets').value = ImagingLogManager.manualTargets(program).map(t => t.designation).join('\n');
                 }
 
                 toggleFields();
@@ -1761,9 +1761,12 @@ const ImagingLogView = {
                         .sort(byName);
                 } else {
                     // Under any of its designations (Issue #394)
-                    completedTargets = program.targetDesignations
-                        .filter(t => isImaged(t))
-                        .map(t => ({ label: t, designations: [t, ...ImagingLogManager.otherDesignations(t)] }))
+                    completedTargets = ImagingLogManager.manualTargets(program)
+                        .filter(({ names }) => names.some(isImaged))
+                        .map(({ designation, names }) => ({
+                            label: designation,
+                            designations: names.flatMap(name => [name, ...ImagingLogManager.otherDesignations(name)])
+                        }))
                         .sort(byName);
                 }
 
@@ -1804,7 +1807,9 @@ const ImagingLogView = {
 
             let missingSection = '';
             if (!isPattern) {
-                const missingTargets = program.targetDesignations.filter(designation => !isImaged(designation));
+                const missingTargets = ImagingLogManager.manualTargets(program)
+                    .filter(({ names }) => !names.some(isImaged))
+                    .map(({ designation }) => designation);
 
                 if (missingTargets.length > 0) {
                     const sortedMissing = missingTargets.sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));

@@ -316,7 +316,8 @@ Type**:
   and shows which lines **Matched** and which **Failed**. **Copy Missing
   Targets as CSV** copies the failed lines so you can fix them. An object
   listed twice, or under two designations such as M 31 and NGC 224, becomes
-  one program target, under the first designation given.
+  one program target, under the first designation given. A program from an
+  older Astryx that holds both counts them as one too.
 
 Click **Save Program**. A Manual List's dialog stays open to show the
 matches: correct the failed lines and click it again to update the program.

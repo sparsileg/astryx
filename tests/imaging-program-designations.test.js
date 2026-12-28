@@ -22,14 +22,25 @@ DataManager.targetDatabase = CSVUtils.parseTargetCSV(fs.readFileSync(path.join(D
 
 const completed = designations => designations.map((d, i) => ({ id: i, status: 'Completed', targetDesignations: [d] }));
 
-test("A Manual List counts targets imaged under another designation: the issue's example is 5 of 5 (Issue #394)", () => {
+test("A Manual List counts targets imaged under another designation: M 31 and NGC 224 once (Issues #394, #560)", () => {
     const projects = completed(['NGC 1976', 'C 9', 'M 31', 'M 45']);
     const program = { name: 'Mixed', targetDesignations: ['M 42', 'M 31', 'NGC 224', 'Sh 2-155', 'M 45'] };
     const progress = ImagingLogManager.programProgress(program, projects);
-    assert.strictEqual(progress.imaged, 5);
-    assert.strictEqual(progress.total, 5);
+    assert.strictEqual(progress.imaged, 4);
+    assert.strictEqual(progress.total, 4);
     const isImaged = ImagingLogManager.imagedTest(projects);
     assert.deepStrictEqual(program.targetDesignations.filter(d => !isImaged(d)), [], 'nothing yet to be imaged');
+});
+
+test('A program saved with one object under two designations counts it once (Issue #560)', () => {
+    const program = { name: 'Supernova Remnants', targetDesignations: ['C 33', 'IC 443', 'M 1', 'NGC 1952', 'NGC 6992', 'Not in the catalogue'] };
+    const targets = ImagingLogManager.manualTargets(program);
+    assert.deepStrictEqual([...targets].map(t => t.designation), ['C 33', 'IC 443', 'M 1', 'Not in the catalogue']);
+    for (const name of ['M 1', 'NGC 1952', 'Sh 2-244']) {
+        const { imaged, total, percentage } = ImagingLogManager.programProgress(program, completed([name]));
+        assert.deepStrictEqual([imaged, total, percentage], [1, 4, '25.0'], name);
+    }
+    assert.strictEqual(ImagingLogManager.programProgress(program, completed(['M 1', 'NGC 1952'])).imaged, 1, 'imaged under both');
 });
 
 test('A Manual List target is not imaged through a designation two objects share (Issue #394)', () => {

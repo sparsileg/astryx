@@ -599,16 +599,33 @@ const ImagingLogManager = {
         }
 
         // Manual list program
+        const targets = this.manualTargets(program);
         const isImaged = this.imagedTest(projects);
-        const imagedCount = program.targetDesignations.filter(designation => isImaged(designation)).length;
+        const imagedCount = targets.filter(({ names }) => names.some(isImaged)).length;
 
         return {
-            total: program.targetDesignations.length,
+            total: targets.length,
             imaged: imagedCount,
-            percentage: program.targetDesignations.length > 0
-                ? (imagedCount / program.targetDesignations.length * 100).toFixed(1)
+            percentage: targets.length > 0
+                ? (imagedCount / targets.length * 100).toFixed(1)
                 : 0
         };
+    },
+
+    /**
+     * A Manual List program's targets, one per object: the first name the
+     * program holds for it, and every one it holds. A program saved before
+     * #394 can hold an object under two, M 1 and NGC 1952 (Issue #560)
+     * @returns {Array<{designation: string, names: string[]}>}
+     */
+    manualTargets(program) {
+        const byObject = new Map();
+        program.targetDesignations.forEach(designation => {
+            const key = this.objectKey(designation);
+            if (!byObject.has(key)) byObject.set(key, { designation, names: [] });
+            byObject.get(key).names.push(designation);
+        });
+        return [...byObject.values()];
     },
 
     /**
