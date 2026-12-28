@@ -6,8 +6,9 @@
  * the magnitude limit box, the report, whose names open the Viewfinder on
  * the asteroid, and the download of the orbits. The search is of a circle
  * over the frame's corners, so it holds at any rotation; In frame is worked
- * out from it for the camera angle, each time the report is drawn. Desktop
- * only.
+ * out from it for the camera angle, each time the report is drawn. The
+ * session's check asks JPL for an old night's orbits (Issue #549; _source()).
+ * Desktop only.
  *
  * Each of the two is a copy of AsteroidCheck with its own `prefix`, the
  * start of its elements' IDs (-limit, -btn, -status, -report), _request(),
@@ -17,12 +18,14 @@
 
 const AsteroidCheck = {
     // The last check: { key, equipment, location, date, targets: [{ target,
-    // limit, center, found }], epochJD, epochFar, downloadedAt, newerEpoch, problem }
+    // limit, center, found }], epochJD, epochFar, downloadedAt, newerEpoch, problem,
+    // nightOrbits (JPL's for the night, Issue #549), nightProblem }
     report: null,
     // The magnitude limit typed, for every target; null for the one worked out
     typedLimit: null,
     _needsOrbits: false,    // a check found no orbits saved
     _checking: false,
+    _wait: null,            // what a check waits for, when it's JPL: { text, share (0 to 1, null if unknown) }
     _outdated: false,       // what the last check was asked changed while it ran
 
     _element(name) {
@@ -109,26 +112,28 @@ const AsteroidCheck = {
                 this._needsOrbits = true;
                 return;
             }
-            const { orbits, table } = loaded;
+            const fields = turns.map(target => this._fieldOf(target, equipment, location));
+            const { orbits, table, nightOrbits, nightProblem } = await this._source(loaded, turns, fields, key);
             const targets = [];
-            for (const target of turns) {
+            for (const [n, target] of turns.entries()) {
                 await this._repaint();
-                targets.push(this._checkTarget(target, orbits, table, equipment, location));
-            }
-            // What was asked may have changed during the search (Issue #544)
-            if (key !== this._key()) {
-                this._outdated = true;
-                return;
+                // What was asked may have changed meanwhile (Issue #544)
+                if (key !== this._key()) {
+                    this._outdated = true;
+                    return;
+                }
+                targets.push(this._checkTarget(target, fields[n], orbits, table, location));
             }
             const report = {
-                key, equipment, location, date, targets,
+                key, equipment, location, date, targets, nightOrbits, nightProblem,
                 epochJD: orbits.epochJD,
-                epochFar: this._epochFar(orbits.epochJD, turns[0].imagingStartJD),
+                epochFar: !nightOrbits && this._epochFar(orbits.epochJD, turns[0].imagingStartJD),
                 downloadedAt: orbits.downloadedAt,
-                newerEpoch: AsteroidOrbits.newerEpoch(orbits),
+                newerEpoch: nightOrbits ? null : AsteroidOrbits.newerEpoch(orbits),
                 problem: null,
             };
             this.report = report;
+            if (nightOrbits) return;
             AsteroidOrbits.checkForNewer(orbits).then(problem => {
                 report.problem = problem;
                 report.newerEpoch = AsteroidOrbits.newerEpoch(orbits);
@@ -139,19 +144,28 @@ const AsteroidCheck = {
             UIManager.showToast(`The asteroid check failed: ${e.message ?? e}`, 'error', APP_CONFIG.TOAST_LONG_DURATION_MS);
         } finally {
             this._checking = false;
+            this._wait = null;
             this.render();
         }
     },
 
     /**
-     * One target's asteroids
+     * The orbits a check searches: the saved ones
+     * @param {Object} saved - { orbits, table }
+     * @returns {Object} { orbits, table, nightOrbits, nightProblem }
+     */
+    async _source(saved) {
+        return { ...saved, nightOrbits: false, nightProblem: null };
+    },
+
+    /**
+     * What a target's check looks at
      * @param {Object} target - { name, ra, dec, imagingStartJD,
      *   imagingEndJD, exposureTime, body }: ra a moving target's track, body
      *   its catalogue record, null for a fixed one
-     * @returns {Object} { target, limit (magnitude), center (the frame's,
-     *   { ra, dec }), found }
+     * @returns {Object} { ra, dec, radiusDeg, limit (magnitude) }
      */
-    _checkTarget(target, orbits, table, { telescope, sensor }, location) {
+    _fieldOf(target, { telescope, sensor }, location) {
         const { imagingStartJD: startJD, imagingEndJD: endJD } = target;
         // A planet's or minor planet's field is where it is halfway through
         const { ra, dec } = positionAt(target.ra, target.dec, (startJD + endJD) / 2);
@@ -161,13 +175,25 @@ const AsteroidCheck = {
             exposureS: target.exposureTime,
             skyMag: getDarkestSkyMag(ra, dec, startJD, endJD, location),
         }) - APP_CONFIG.ASTEROID_LIMIT_EYE_MARGIN_MAG;
-        const radiusDeg = FOVCalculations.getCornerRadiusDegrees(telescope, sensor);
+        return { ra, dec, radiusDeg: FOVCalculations.getCornerRadiusDegrees(telescope, sensor), limit };
+    },
+
+    /**
+     * One target's asteroids
+     * @param {Object} target - as in _fieldOf
+     * @param {Object} field - _fieldOf's
+     * @returns {Object} { target, limit (magnitude), center (the frame's,
+     *   { ra, dec }), found }
+     */
+    _checkTarget(target, { ra, dec, radiusDeg, limit }, orbits, table, location) {
+        const { imagingStartJD: startJD, imagingEndJD: endJD } = target;
         const own = target.body && MinorPlanetOrbits.needsOrbit(target.body)
             ? MinorPlanetOrbits.designation(target.body) : null;
         const found = findAsteroidsInField(orbits, table, { ra, dec, radiusDeg }, startJD, endJD, location, limit)
             .map(asteroid => ({
                 ...asteroid,
                 name: orbits.name(asteroid.index),
+                brieflySeenJD: orbits.brieflySeen?.[asteroid.index] ?? null,
                 allTime: asteroid.fromJD === startJD && asteroid.toJD === endJD,
             }))
             // Not the minor planet being imaged
@@ -282,9 +308,13 @@ const AsteroidCheck = {
      * Why an asteroid's position is doubtful, or null. Nearly every orbit has
      * the report's epoch, which has its own warning under the list. JPL
      * leaves an unnumbered asteroid's at the year it was seen when it was
-     * seen too briefly for a good orbit (Issue #543)
+     * seen too briefly for a good orbit (Issue #543); its orbit for the
+     * night comes from that one, so it says when that was (Issue #549)
      */
-    _doubtText({ name, elements, approximate }, { epochFar, targets }) {
+    _doubtText({ name, elements, approximate, brieflySeenJD }, { epochFar, targets }) {
+        if (brieflySeenJD && this._epochFar(brieflySeenJD, targets[0].target.imagingStartJD)) {
+            return `Seen only briefly in ${jdToDate(brieflySeenJD).getUTCFullYear()}: it probably isn't here`;
+        }
         if (!epochFar && this._epochFar(elements.epochJD, targets[0].target.imagingStartJD)) {
             const year = jdToDate(elements.epochJD).getUTCFullYear();
             return MinorPlanetOrbits.asteroidNumber(name) === null
@@ -311,6 +341,16 @@ const AsteroidCheck = {
     _renderStatus() {
         const status = this._element('status');
         if (!status) return;
+        const progress = this._element('progress');
+        progress.hidden = !this._checking;
+        if (this._checking) {
+            const share = this._wait?.share ?? null;
+            const bar = progress.firstElementChild;
+            bar.classList.toggle('asteroid-check-bar-moving', share === null);
+            bar.style.width = share === null ? '' : `${share * 100}%`;
+            status.textContent = this._wait?.text ?? 'Searching the saved orbits…';
+            return;
+        }
         status.textContent = AsteroidOrbits.downloading()
             ? `Downloading asteroid orbits from JPL: ${AsteroidOrbits.receivedMB()} of about ${APP_CONFIG.ASTEROID_DOWNLOAD_MB} MB. You can go on working.`
             : '';
@@ -360,14 +400,29 @@ const AsteroidCheck = {
         return frame + targets + this._orbitsHtml(report);
     },
 
+    /** How far off the saved orbits are likely to be on a night, in words */
+    _driftText(epochJD, nightJD) {
+        const years = Math.abs(nightJD - epochJD) / (12 * APP_CONFIG.DAYS_PER_MONTH);
+        const drift = APP_CONFIG.ASTEROID_DRIFT.reduce((best, entry) =>
+            Math.abs(entry.YEARS - years) < Math.abs(best.YEARS - years) ? entry : best);
+        const away = years < 1.5 ? `${Math.round(years * 12)} months` : `about ${Math.round(years)} years`;
+        return `⚠ This night is ${away} from the epoch: positions are typically about ${drift.TYPICAL} off, and a few ${drift.WORST} or more.`;
+    },
+
     /** The orbits' epoch and age, with what's wrong with them and Update */
-    _orbitsHtml({ epochJD, epochFar, downloadedAt, newerEpoch, problem }) {
+    _orbitsHtml({ epochJD, epochFar, downloadedAt, newerEpoch, problem, nightOrbits, nightProblem, targets }) {
+        if (nightOrbits) {
+            return '<div class="asteroid-check-orbits"><p>The asteroids and their orbits are JPL\'s for this night.</p></div>';
+        }
         const day = jd => TimeUtils.formatDisplayDate(jdToDate(jd).toISOString().slice(0, 10));
         // A moment, so the computer's own date (Issue #545); the epochs are dates in themselves
         const downloaded = TimeUtils.formatDisplayDate(TimeUtils.formatDateForInput(new Date(downloadedAt)));
-        const lines = [`Orbits from JPL, epoch ${day(epochJD)}, downloaded ${downloaded}.`];
+        const lines = nightProblem
+            ? [`⚠ JPL couldn't be asked which asteroids were there that night (${nightProblem}), so the saved orbits were searched. Check again later for a better list.`]
+            : [];
+        lines.push(`Orbits from JPL, epoch ${day(epochJD)}, downloaded ${downloaded}.`);
         if (epochFar) {
-            lines.push(`⚠ This night is more than ${APP_CONFIG.MINOR_PLANET_EPOCH_WARN_MONTHS} months from the epoch, so positions may be tens of arcseconds off, or more.`);
+            lines.push(this._driftText(epochJD, targets[0].target.imagingStartJD));
         }
         if (problem) lines.push('JPL couldn\'t be asked whether newer orbits are out.');
         const update = newerEpoch && !AsteroidOrbits.downloading()

@@ -166,6 +166,23 @@ const APP_CONFIG = {
     ASTEROID_EPOCH_CHECK_DUE_MS: 24 * 60 * 60 * 1000,
     ASTEROID_EPOCH_DUE_DAYS: 14,
     ASTEROID_EPOCH_KEY: 'asteroidEpoch',                // localStorage key: JPL's epoch, and when it was asked
+    // A session further than this from the saved orbits' epoch is checked with
+    // JPL's own answer for that night (Issue #549). JPL is asked about the
+    // field and this much around it, for the parallax and for what the
+    // fastest asteroids move from the middle of the session
+    ASTEROID_NIGHT_ORBITS_AFTER_MONTHS: 12,
+    ASTEROID_NIGHT_FIELD: { MARGIN_DEG: 0.05, ARCSEC_PER_HOUR: 120, MAGNITUDE_MARGIN: 0.1 },
+    // How far off saved orbits are, by the years between their epoch and the
+    // night: the median and the worst of 12 asteroids against JPL Horizons,
+    // 2026-12-27 (Issue #549)
+    ASTEROID_DRIFT: [
+        { YEARS: 0.5, TYPICAL: '6″', WORST: '1′' },
+        { YEARS: 1, TYPICAL: '25″', WORST: '3′' },
+        { YEARS: 2, TYPICAL: '2′', WORST: '11′' },
+        { YEARS: 3, TYPICAL: '6′', WORST: '16′' },
+        { YEARS: 5, TYPICAL: '7′', WORST: '1°' },
+        { YEARS: 10, TYPICAL: '14′', WORST: '4°' },
+    ],
     ASTEROID_TRACK_STEP_MINUTES: 5,
     ASTEROID_SKY_SAMPLES: 12,                           // the Moon's light is looked at this often in a target's time
     // The search's rough first look: room for light-time and the Earth's

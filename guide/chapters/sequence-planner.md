@@ -299,8 +299,9 @@ a few minutes. After that the check works offline.
 Under the list are the orbits' **epoch**, the date nearly all of them
 describe exactly, and the day you downloaded them. The planets keep pulling on every asteroid,
 so the further a night is from the epoch, the further off the positions
-drift. More than 6 months from it, a warning says that positions may be
-tens of arcseconds off, or more.
+drift. More than 6 months from it, a warning says how far off they're
+likely to be: typically about 25″ after a year and 2′ after two, and several
+times that for a few asteroids.
 
 A few orbits, about 6 in 1,000, have a much older epoch, some from the
 1920s. Nearly all are of asteroids seen for only a few days or weeks and
@@ -314,8 +315,11 @@ last one. When you check for asteroids, Astryx asks JPL whether that has
 happened, if JPL last answered 14 days ago or more. From 14 days before the
 new epoch is expected until you've downloaded it, Astryx asks up to once a
 day. If newer orbits are out, it says "Newer asteroid orbits are available",
-with an **Update** button. Until you click it, the saved orbits are used. An
-update replaces them, so check an old night before you update, not after.
+with an **Update** button. Until you click it, the saved orbits are used.
+
+A session in the Imaging Log that's more than a year from the saved orbits'
+epoch is checked with JPL's own orbits for that night instead (see [An Old
+Session](imaging-log.md#an-old-session)).
 
 ## How the Plan Is Built
 

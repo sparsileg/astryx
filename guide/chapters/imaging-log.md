@@ -198,6 +198,25 @@ nights instead.
 For an HDR set logged as several sessions, check the one with the longest
 subs: it shows the faintest asteroids.
 
+#### An Old Session
+
+The saved orbits are good near their epoch, and drift further off with each
+year. So for a session more than a year from it, Astryx asks JPL which
+asteroids were in the field that night, and for each one's orbit on that
+date. Positions are then as good as for a recent night, however old the
+session is. This needs an internet connection.
+
+JPL searches all its asteroids for this, which often takes half a minute and
+can take a few. A moving bar and the seconds show that Astryx is waiting,
+and then the bar fills as the orbits arrive, one asteroid at a time. You can
+close the dialog meanwhile: a message says when the list is ready, and
+**Asteroids** in the session's row shows it. Opening another session's
+dialog ends the check.
+
+Under the list, a line says that the orbits are JPL's for that night. If JPL
+can't be asked, the line says why, the list is from the saved orbits, and a
+warning says how far off they're likely to be. Try again later.
+
 ### The Moon
 
 **Calculate Moon Data** needs the **Date** and **Location**. It uses the

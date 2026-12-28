@@ -3,8 +3,8 @@
  * The asteroids in a field (Issue #531): the orbits file, the search against
  * each asteroid's own track, magnitudes, the magnitude limit, asking JPL for
  * newer orbits, the check of a target, a session's times, the track in the
- * Viewfinder, which asteroids are in the frame, and one made the current
- * target (Issue #532).
+ * Viewfinder, which asteroids are in the frame, one made the current target
+ * (Issue #532), and an old session's check with JPL's own answer (Issue #549).
  *
  * The orbits are the Minor Planet Center's from fixtures/mpc/ (see
  * minor-planet.test.js), and copies of them that are elsewhere.
@@ -34,6 +34,7 @@ const context = loadApp([
     'js/astro-asteroid.js',
     'js/minor-planet-orbits.js',
     'js/asteroid-orbits.js',
+    'js/asteroid-night-orbits.js',
     'js/fov-calculations.js',
     'js/daily-visibility-calculations.js',
     'js/fov-hips.js',
@@ -56,7 +57,7 @@ const context = loadApp([
         },
     },
 });
-const app = get(context, `({ APP_CONFIG, MinorPlanetOrbits, AsteroidOrbits, AsteroidCheck, SessionAsteroids, SeqPlanAsteroids, UIManager, FOVCalculations,
+const app = get(context, `({ APP_CONFIG, MinorPlanetOrbits, AsteroidOrbits, AsteroidNightOrbits, AsteroidCheck, SessionAsteroids, SeqPlanAsteroids, UIManager, FOVCalculations,
     FOVView, FOVAnnotation,
     asteroidOrbitTable, asteroidCandidates, findAsteroidsInField, getAsteroidMagnitude, getMagnitudeLimit,
     getDarkestSkyMag, getMinorPlanetPosition, getMinorPlanetTrack, getAngularSeparation, getMoonPosition })`);
@@ -102,6 +103,8 @@ const END = START + 3 / 24;
 const at = (elements, jd) => app.getMinorPlanetPosition(elements, jd, SITES.home);
 const search = (field, start = START, end = END, maxMagnitude = 25) =>
     app.findAsteroidsInField(orbits, table, field, start, end, SITES.home, maxMagnitude);
+const checkTarget = (check, target, equipment, searched = orbits, searchedTable = table) =>
+    check._checkTarget(target, check._fieldOf(target, equipment, SITES.home), searched, searchedTable, SITES.home);
 const names = found => Array.from(found, f => orbits.name(f.index));
 
 test('the orbits file is read as it was written', () => {
@@ -231,9 +234,8 @@ test('a target\'s check uses its own exposure and leaves out the minor planet be
     const radius = app.FOVCalculations.getCornerRadiusDegrees(telescope, sensor);
     assert.ok(Math.abs(radius - 1.273) < 0.002, `${radius}`);
     const track = app.getMinorPlanetTrack(CERES, SITES.home);
-    const check = target => app.AsteroidCheck._checkTarget(
-        { imagingStartJD: START, imagingEndJD: END, exposureTime: 300, ...target },
-        orbits, table, { telescope, sensor }, SITES.home);
+    const check = target => checkTarget(app.AsteroidCheck,
+        { imagingStartJD: START, imagingEndJD: END, exposureTime: 300, ...target }, { telescope, sensor });
 
     const { ra, dec } = track(START);
     const fixed = check({ ra, dec, body: null });
@@ -354,8 +356,7 @@ test('the list has the asteroids in the frame first, follows the camera angle, a
     let angle = 0;
     const check = Object.assign(Object.create(app.AsteroidCheck), { _cameraAngle: () => angle, _angleSource: 'as in the test' });
     const equipment = { telescope, sensor, telescopeName: 'T', sensorName: 'S' };
-    const checked = check._checkTarget({ name: 'Field', ...center, body: null, imagingStartJD: START, imagingEndJD: END, exposureTime: 300 },
-        orbits, table, equipment, SITES.home);
+    const checked = checkTarget(check, { name: 'Field', ...center, body: null, imagingStartJD: START, imagingEndJD: END, exposureTime: 300 }, equipment);
     assert.deepStrictEqual(Array.from(checked.found, f => f.name), ['1 Ceres', '2026 AB12'], 'brightest first');
     const report = { equipment, location: SITES.home, targets: [checked], epochJD: 2461200.5, downloadedAt: Date.parse(NOW) };
     const rows = () => Array.from(check._rows(checked, report), r => [r.asteroid.name, r.index, check._inFrameText(r.passage)]);
@@ -386,8 +387,8 @@ test('an asteroid whose own orbit is decades old is marked, and Pluto more mildl
     const file = app.AsteroidOrbits.parse(orbitsFile([from('1 Ceres', COMMON), from('1927 LA', DAY_1927), from('134340 Pluto', DAY_2016)], COMMON));
     const place = at(CERES, START);
     const check = Object.assign(Object.create(app.AsteroidCheck), { _cameraAngle: () => null });
-    const checked = check._checkTarget({ name: 'Field', ra: place.ra, dec: place.dec, body: null, imagingStartJD: START, imagingEndJD: END, exposureTime: 300 },
-        file, app.asteroidOrbitTable(file), equipment, SITES.home);
+    const checked = checkTarget(check, { name: 'Field', ra: place.ra, dec: place.dec, body: null, imagingStartJD: START, imagingEndJD: END, exposureTime: 300 },
+        equipment, file, app.asteroidOrbitTable(file));
     const report = { equipment, location: SITES.home, targets: [checked], epochJD: file.epochJD, epochFar: false, downloadedAt: Date.parse(NOW) };
     const doubts = (changes = {}) => Object.fromEntries(checked.found.map(a => [a.name, check._doubtText({ ...a, ...changes }, report)]));
     assert.deepStrictEqual(doubts(), {
@@ -401,9 +402,9 @@ test('an asteroid whose own orbit is decades old is marked, and Pluto more mildl
     assert.match(html, /1 Ceres<\/a>\s*<button/);
 
     // A night far from every epoch has the warning under the list, not one on each row
-    report.epochFar = true;
+    Object.assign(report, { epochFar: true, epochJD: START - 213 });
     assert.strictEqual(doubts()['1927 LA'], null);
-    assert.match(check._reportHtml(report), /This night is more than 6 months from the epoch/);
+    assert.match(check._reportHtml(report), /This night is 7 months from the epoch: positions are typically about 6″ off, and a few 1′ or more/);
 });
 
 test('the orbits\' downloaded date is the computer\'s own, and the epochs are the same in every zone (Issue #545)', () => {
@@ -434,8 +435,9 @@ test('the limit can\'t change during a check, and a plan or session changed duri
         for (const [view, message] of [[app.SeqPlanAsteroids, 'The plan changed during the check. Check again.'],
             [app.SessionAsteroids, 'The session or target changed during the check. Check again.']]) {
             const elements = {};
-            for (const name of ['limit', 'btn', 'status', 'report']) {
+            for (const name of ['limit', 'btn', 'status', 'progress', 'report']) {
                 elements[`${view.prefix}-${name}`] = { value: '', innerHTML: '', listeners: {},
+                    firstElementChild: { style: {}, classList: { toggle() {} } },
                     addEventListener(type, handler) { this.listeners[type] = handler; } };
             }
             let page = elements;
@@ -446,6 +448,7 @@ test('the limit can\'t change during a check, and a plan or session changed duri
             const during = [];
             const check = Object.assign(Object.create(view), {
                 report: null, typedLimit: null, _request: () => ({ equipment: 'T', location: SITES.home, date: '2026-12-25', targets: turns }),
+                _fieldOf: () => ({}),
                 _checkTarget(target) {
                     during.push(element('limit').disabled);
                     this.halfway?.();
@@ -536,3 +539,123 @@ test('an asteroid made the current target is the target database\'s record, or c
         assert.ok(app.getAngularSeparation(position.ra(jd).ra, position.ra(jd).dec, track(jd).ra, track(jd).dec) < 1e-9);
     }
 });
+
+// A night two and a half years before the orbits' epoch, and JPL's answers for it
+const OLD_START = 2460293.6;
+const OLD_END = OLD_START + 4 / 24;
+const OLD_MIDDLE = (OLD_START + OLD_END) / 2;
+const nightOf = ({ epochJD, ...elements }, extra) => ({ ...elements, epoch: epochJD, H: 3.34, G: 0.12, brieflySeen: null, ...extra });
+
+/** JPL as a stub: what it finds, and each one's orbit; asked lists the commands */
+function stubJPL(found, nights) {
+    const asked = [];
+    invoke = async (command, args) => {
+        asked.push([command, args]);
+        if (command === 'identify_asteroids') return found;
+        if (!nights[args.designation]) throw new Error('timeout');
+        return nights[args.designation];
+    };
+    return asked;
+}
+
+/** Run with the timers the wait's seconds need */
+async function withTimers(run) {
+    Object.assign(context, { setInterval, clearInterval, setTimeout });
+    try {
+        return await run();
+    } finally {
+        for (const name of ['setInterval', 'clearInterval', 'setTimeout']) delete context[name];
+    }
+}
+
+test('JPL is asked once for a field and a time, with room around it, and only for the orbits of those that could be in it (Issue #549)', () => withTimers(async () => {
+    const { AsteroidNightOrbits: night, APP_CONFIG } = app;
+    const { ra, dec } = at(CERES, OLD_MIDDLE);
+    const field = { ra, dec, radiusDeg: 1, limit: 12 };
+    const found = [
+        { name: '1 Ceres', raHours: ra, decDeg: dec, arcsecPerHour: 30 },
+        { name: '2026 AB12', raHours: ra, decDeg: dec + 1.04, arcsecPerHour: 30 },
+        { name: '7 Iris', raHours: ra, decDeg: dec + 1.2, arcsecPerHour: 30 },         // in the box's corner
+    ];
+    const asked = stubJPL(found, { '1 Ceres': nightOf(CERES), '2026 AB12': nightOf(CERES, { brieflySeen: 2425000.5 }) });
+    const waits = [];
+    const fetch = (changes = {}, stopped = () => false) => night.fetch({ ...field, ...changes }, OLD_START, OLD_END, { onWait: w => waits.push({ ...w }), stopped });
+
+    const orbits = await fetch();
+    assert.deepStrictEqual([0, 1].map(orbits.name), ['1 Ceres', '2026 AB12']);
+    assert.strictEqual(orbits.count, 2);
+    assert.deepStrictEqual([...orbits.brieflySeen], [null, 2425000.5]);
+    const [[, { skyBox }], ...elements] = asked;
+    assert.strictEqual(skyBox.time, new Date((OLD_MIDDLE - 2440587.5) * DAY_MS).toISOString().slice(0, 19).replace('T', '_'));
+    const { MARGIN_DEG, ARCSEC_PER_HOUR } = APP_CONFIG.ASTEROID_NIGHT_FIELD;
+    assert.ok(Math.abs(skyBox.halfDecDeg - (1 + MARGIN_DEG + ARCSEC_PER_HOUR * 2 / 3600)) < 1e-6);
+    assert.ok(skyBox.halfRaDeg >= skyBox.halfDecDeg / Math.cos(dec * Math.PI / 180), 'right ascension narrows away from the equator');
+    assert.deepStrictEqual(Object.keys(skyBox).sort(), ['decDeg', 'halfDecDeg', 'halfRaDeg', 'maxMagnitude', 'raHours', 'time'], 'nothing about the site');
+    assert.deepStrictEqual(elements.map(([, a]) => [a.number, a.designation]), [['1', '1 Ceres'], [null, '2026 AB12']]);
+    assert.ok(Math.abs(elements[0][1].jd - OLD_MIDDLE - 69.184 / 86400) < 1e-6, 'in TT');
+    assert.match(waits[0].text, /can take a minute\. 0 s$/);
+    assert.strictEqual(waits[0].share, null);
+    assert.deepStrictEqual(waits.slice(1).map(w => w.share), [0, 0.5]);
+    assert.match(waits[2].text, /1 of 2$/);
+
+    // The same or a brighter limit needs nothing more; a fainter one only the list
+    asked.length = 0;
+    await fetch();
+    await fetch({ limit: 11 });
+    assert.strictEqual(asked.length, 0);
+    await fetch({ limit: 14 });
+    assert.deepStrictEqual(asked.map(([command]) => command), ['identify_asteroids']);
+
+    // No longer wanted
+    assert.strictEqual(await fetch({ ra: ra + 0.01 }, () => true), null);
+    // A field at the pole has every right ascension
+    assert.strictEqual(night._skyBox({ ra: 3, dec: -89.5, radiusDeg: 1 }, OLD_MIDDLE, 2, 12).halfRaDeg, 180);
+}));
+
+test('a wait nobody wants any more ends within a second, though JPL hasn\'t answered (Issue #549)', () => withTimers(async () => {
+    let stopped = false;
+    let calls = 0;
+    let answer;
+    const wait = app.AsteroidNightOrbits._whileWaiting(new Promise(resolve => { answer = resolve; }), () => calls++, () => stopped);
+    stopped = true;
+    assert.strictEqual(await wait, null);
+    stopped = false;
+    await new Promise(resolve => setTimeout(resolve, 1100));
+    assert.strictEqual(calls, 1, 'nothing more is said');
+    answer([]);
+    await new Promise(resolve => setTimeout(resolve, 0));
+}));
+
+test('a session over a year from the epoch is searched with JPL\'s orbits for its night, a newer one or a failure with the saved ones (Issue #549)', () => withTimers(async () => {
+    const { SessionAsteroids: view } = app;
+    const check = Object.assign(Object.create(view), { _renderStatus() {}, _key: () => 'same', _cameraAngle: () => null });
+    const { ra, dec } = at(CERES, OLD_MIDDLE);
+    const target = { name: 'Field', ra, dec, body: null, imagingStartJD: OLD_START, imagingEndJD: OLD_END, exposureTime: 300 };
+    const field = { ra, dec, radiusDeg: 1, limit: 12 };
+    const source = (t, f = field) => check._source({ orbits, table }, [t], [f], 'same');
+    const report = (checked, changes) => ({ location: SITES.home, targets: [checked], epochJD: orbits.epochJD, downloadedAt: Date.parse(NOW), ...changes });
+
+    const asked = stubJPL([{ name: '1 Ceres', raHours: ra, decDeg: dec, arcsecPerHour: 30 }], { '1 Ceres': nightOf(CERES, { brieflySeen: 2425000.5 }) });
+    const recent = await source({ ...target, imagingStartJD: orbits.epochJD - 360, imagingEndJD: orbits.epochJD - 359.9 });
+    assert.strictEqual(asked.length, 0, 'within a year nothing is asked');
+    assert.strictEqual(recent.orbits, orbits);
+
+    const old = await source(target);
+    assert.strictEqual(old.nightOrbits, true);
+    const checked = check._checkTarget(target, field, old.orbits, old.table, SITES.home);
+    assert.deepStrictEqual(Array.from(checked.found, f => f.name), ['1 Ceres']);
+    const html = check._reportHtml(report(checked, { nightOrbits: true, epochFar: false }));
+    assert.match(html, /JPL's for this night/);
+    assert.doesNotMatch(html, /from the epoch|downloaded/);
+    assert.match(html, /Seen only briefly in 1927/);
+
+    invoke = async () => { throw new Error('offline'); };
+    const { warn } = console;
+    console.warn = () => {};
+    const failed = await source(target, { ...field, ra: ra + 0.02 });
+    console.warn = warn;
+    assert.deepStrictEqual([failed.orbits === orbits, failed.nightOrbits, failed.nightProblem], [true, false, 'offline']);
+    const saved = check._reportHtml(report({ ...checked, found: [] }, { nightProblem: 'offline', epochFar: true }));
+    assert.match(saved, /couldn't be asked which asteroids were there that night \(offline\)|couldn&#39;t be asked which asteroids were there that night \(offline\)/);
+    assert.match(saved, /about 2 years from the epoch: positions are typically about 2′ off, and a few 11′ or more/);
+}));

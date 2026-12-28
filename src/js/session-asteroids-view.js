@@ -3,7 +3,10 @@
  * An imaging session's Asteroids dialog (Issue #531): the asteroids that
  * were in the field, with the session's own telescope, sensor, location and
  * sub length, between its First sub started and Last sub ended (Issue #538;
- * see asteroid-check-view.js). The web app shows a note. A session's choices
+ * see asteroid-check-view.js). For a session too far from the saved orbits'
+ * epoch, JPL is asked for that night's (Issue #549; asteroid-night-orbits.js):
+ * the check goes on when the dialog is closed, and ends when another
+ * session's opens. The web app shows a note. A session's choices
  * and last check are kept until another session's dialog opens.
  */
 
@@ -129,6 +132,39 @@ const SessionAsteroids = {
     async check() {
         await AsteroidCheck.check.call(this);
         AsteroidOrbits.release();
+        // JPL can take a minute: the dialog may have been closed meanwhile
+        const asked = this.report?.nightOrbits || this.report?.nightProblem;
+        if (asked && !(UIManager.currentModal && this._element('report'))) {
+            UIManager.showToast('The session\'s asteroid check is done: open its Asteroids list again', 'success', APP_CONFIG.TOAST_LONG_DURATION_MS);
+        }
+    },
+
+    /**
+     * For a night far from the saved orbits' epoch, JPL's orbits for that
+     * night; the saved ones, with why, when JPL can't be asked (Issue #549)
+     */
+    async _source(saved, [target], [field], key) {
+        const { imagingStartJD: startJD, imagingEndJD: endJD } = target;
+        const source = await AsteroidCheck._source.call(this, saved);
+        const months = Math.abs(startJD - saved.orbits.epochJD) / APP_CONFIG.DAYS_PER_MONTH;
+        if (months <= APP_CONFIG.ASTEROID_NIGHT_ORBITS_AFTER_MONTHS) return source;
+        try {
+            const orbits = await AsteroidNightOrbits.fetch(field, startJD, endJD, {
+                onWait: wait => {
+                    this._wait = wait;
+                    this._renderStatus();
+                },
+                stopped: () => key !== this._key(),
+            });
+            // Stopped: check() says that something changed
+            return orbits ? { orbits, table: asteroidOrbitTable(orbits), nightOrbits: true, nightProblem: null } : source;
+        } catch (e) {
+            console.warn('SessionAsteroids: JPL couldn\'t be asked for the night\'s orbits:', e);
+            return { ...source, nightProblem: String(e.message ?? e) };
+        } finally {
+            this._wait = null;
+            this._renderStatus();
+        }
     },
 
     async _show(targetIndex, asteroidIndex) {

@@ -106,6 +106,7 @@ test('Every server the app asks is in the Guide\'s What Astryx Sends and Receive
         'hips.china-vo.org': 'China-VO',
         'data.minorplanetcenter.net': 'Minor Planet Center',
         'ssd-api.jpl.nasa.gov': 'JPL',
+        'ssd.jpl.nasa.gov': 'JPL',
         'api.github.com': 'GitHub',
     };
     // The page may ask only what its Content-Security-Policy lists; the

@@ -39,3 +39,32 @@
 .asteroid-check-table td .btn {
     margin-left: 0.5rem;
 }
+
+/* How far a check has got; a bar that keeps moving when that isn't known (Issue #549) */
+.asteroid-check-progress {
+    max-width: 30rem;
+    height: 10px;
+    margin: 0.5rem 0;
+    overflow: hidden;
+    border-radius: 5px;
+    background: var(--input-bg);
+}
+
+.asteroid-check-progress[hidden] {
+    display: none;
+}
+
+.asteroid-check-progress > div {
+    height: 100%;
+    background: var(--primary-color);
+}
+
+.asteroid-check-progress > .asteroid-check-bar-moving {
+    width: 30%;
+    animation: asteroid-check-move 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes asteroid-check-move {
+    from { transform: translateX(0); }
+    to   { transform: translateX(233%); }
+}

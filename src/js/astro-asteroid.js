@@ -5,7 +5,9 @@
  *
  * Accuracy:
  * - Positions are astro-minor-planet.js's two-body ones, with its limits:
- *   good near the orbits' epoch, tens of arcseconds off half a year away.
+ *   good near the orbits' epoch, some arcseconds off half a year away and
+ *   minutes of arc after two years (APP_CONFIG.ASTEROID_DRIFT). With JPL's
+ *   orbits for the night (Issue #549), about 1".
  * - The search looks at every orbit once, at the middle of the time asked
  *   about, with a rough geocentric position and speed, and keeps those that
  *   could reach the field. Only those get the full topocentric track.

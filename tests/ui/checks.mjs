@@ -2850,6 +2850,95 @@ const CHECKS = [
             await page.waitForFunction(name => VisibilityTargets.currentTarget?.object === name, bar.target);
         },
     },
+    {
+        issue: 549, name: 'An old session\'s asteroids: a moving bar and the seconds while JPL is asked, then a count; the dialog can be closed meanwhile, and the saved orbits are used when JPL fails',
+        run: async page => {
+            await addLocations(page, 'Test Site');
+            const [projectId] = await seedImagingLog(page, 1);
+            const sessionId = await page.evaluate(async id => (await ImagingLogManager.createSession({
+                projectId: id, date: '2023-12-14', location: 'Test Site', telescope: 'T', sensor: 'S', filter: 'L', subLength: 300, numExposures: 24,
+                firstSubStart: '22:00', lastSubEnd: '23:59'
+            })).id, projectId);
+            // The desktop app over the web's database, with JPL's part played here
+            await page.evaluate(() => {
+                const orbit = { epoch: 2461200.5, e: 0.0796, a: 2.7656, i: 10.588, node: 80.249, argperi: 73.3, meanAnomaly: 231.5 };
+                const bytes = new Uint8Array(32 + 56 + 12 + 7);
+                const view = new DataView(bytes.buffer);
+                bytes.set(new TextEncoder().encode('AXASTER1'));
+                view.setUint32(8, 1, true);
+                view.setUint32(12, 7, true);
+                view.setFloat64(16, orbit.epoch, true);
+                view.setFloat64(24, Date.now(), true);
+                Object.values(orbit).forEach((value, k) => view.setFloat64(32 + 8 * k, value, true));
+                view.setFloat32(88, 3.3, true);
+                view.setFloat32(92, 0.12, true);
+                view.setUint32(96, 7, true);
+                bytes.set(new TextEncoder().encode('1 Ceres'), 100);
+                // Where it is halfway through the session, 2023-12-14 at 23:00
+                const place = () => getMinorPlanetTrack({ ...orbit, epochJD: orbit.epoch }, SITE())(SITE.middleJD);
+                const SITE = () => DataManager.getLocation('Test Site');
+                window.jpl = { pause: 2600, fails: false, calls: [] };
+                const later = (ms, value) => new Promise(resolve => setTimeout(() => resolve(value), ms));
+                window.__TAURI__ = { core: { invoke: async command => {
+                    window.jpl.calls.push(command);
+                    if (command === 'get_asteroid_orbits') return bytes.buffer.slice(0);
+                    if (command === 'identify_asteroids') {
+                        await later(window.jpl.pause);
+                        if (window.jpl.fails) throw new Error('timed out');
+                        return ['1 Ceres', '2023 AB'].map(name => ({ name, raHours: place().ra, decDeg: place().dec, arcsecPerHour: 30 }));
+                    }
+                    if (command === 'fetch_asteroid_elements') return later(700, { ...orbit, H: 3.3, G: 0.12, brieflySeen: null });
+                    if (command === 'fetch_asteroid_epoch') return orbit.epoch;
+                    throw new Error(command);
+                } } };
+                DataManager.getImagingTelescopes = () => ({ T: { focalLength: 360, aperture: 60, multiplier: 1 } });
+                DataManager.getImagingSensors = () => ({ S: { resolutionX: 3008, resolutionY: 3008, pixelSizeX: 3.76, pixelSizeY: 3.76 } });
+                MinorPlanetOrbits.positionOf = () => {
+                    const { startJD, endJD } = ImagingLogManager.sessionStretch(SESSION, SITE());
+                    SITE.middleJD = (startJD + endJD) / 2;
+                    const { ra, dec } = place();
+                    return { ra, dec };
+                };
+                const SESSION = { date: '2023-12-14', firstSubStart: '22:00', lastSubEnd: '23:59' };
+            });
+            const open = () => page.evaluate(id => SessionAsteroids.open(id), sessionId);
+            const status = () => page.textContent('#session-asteroids-status');
+            const bar = () => page.evaluate(() => {
+                const progress = document.getElementById('session-asteroids-progress');
+                const inner = progress.firstElementChild;
+                return { shown: !progress.hidden, moving: inner.getAnimations().length > 0, width: inner.style.width };
+            });
+            await open();
+            assert.strictEqual((await bar()).shown, false);
+            await page.click('#session-asteroids-btn');
+            await page.waitForFunction(() => /Asking JPL.*1 s$/.test(document.getElementById('session-asteroids-status').textContent));
+            assert.deepStrictEqual(await bar(), { shown: true, moving: true, width: '' });
+            await page.waitForFunction(() => /Asking JPL.*2 s$/.test(document.getElementById('session-asteroids-status').textContent));
+            await page.waitForFunction(() => /orbits from JPL: 1 of 2$/.test(document.getElementById('session-asteroids-status').textContent));
+            assert.deepStrictEqual(await bar(), { shown: true, moving: false, width: '50%' });
+            await page.waitForSelector('#session-asteroids-report table');
+            const report = () => page.innerText('#session-asteroids-report');
+            assert.match(await report(), /1 Ceres[^]*JPL's for this night/);
+            assert.deepStrictEqual([(await bar()).shown, await status()], [false, '']);
+
+            // Closed during the wait, the app goes on, and the list is there when it's opened again
+            await page.fill('#session-asteroids-limit', '21');
+            await page.press('#session-asteroids-limit', 'Tab');
+            await page.waitForFunction(() => /Asking JPL/.test(document.getElementById('session-asteroids-status').textContent));
+            await closeModal(page);
+            await openView(page, 'daily-visibility');
+            await toast(page, 'success', 'asteroid check is done');
+            await open();
+            assert.match(await report(), /to magnitude 21\.0[^]*1 Ceres/);
+
+            // JPL doesn't answer: the saved orbits, and how far off they may be
+            await page.evaluate(() => { window.jpl.fails = true; AsteroidNightOrbits._last = null; });
+            await page.click('#session-asteroids-btn');
+            await page.waitForFunction(() => /timed out/.test(document.getElementById('session-asteroids-report').textContent));
+            assert.match(await report(), /1 Ceres[^]*saved orbits were searched[^]*about 2 years from the epoch/);
+            assert.strictEqual((await bar()).shown, false);
+        },
+    },
 ];
 
 // ---------------------------------------------------------------------------
