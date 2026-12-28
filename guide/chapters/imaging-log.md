@@ -358,8 +358,8 @@ brighter the color, the more integration you collected that night, compared
 with your other nights that year. Like the rest of the Imaging Log, it counts
 **Used** exposures. A session whose subs haven't been processed yet
 (**Used** is 0) counts the subs you took instead, until you enter Used, and
-its night is marked with a dot; the legend calls it **Not processed yet
-(shaded by subs taken)**. Hold the pointer over a day to see each session's
+its night is marked with a dot; the legend calls it **Not fully processed
+yet (shaded by subs taken)**. Hold the pointer over a day to see each session's
 used and taken subs. Drag the slider above the calendar to choose the year.
 
 ::: {.shot id="imaging-log-activity"}

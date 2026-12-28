@@ -200,7 +200,7 @@ const ImagingLogActivityView = {
                 <div class="activity-cell activity-level-4"></div>
                 <span class="tooltip-host has-tip" data-tooltip-key="ilog_activityShade">More</span>
                 <div class="activity-cell activity-level-0 activity-cell-unused activity-legend-unused"></div>
-                <span>Not processed yet (shaded by subs taken)</span>
+                <span>Not fully processed yet (shaded by subs taken)</span>
             </div>
         `;
     },
