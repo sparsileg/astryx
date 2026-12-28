@@ -138,9 +138,7 @@
     --fov-frame: #993333;
     --fov-marker: #cc4444;               /* crosshair, N marker, Wider frame */
     --fov-marker-blend: source-over;     /* canvas blend for the markers */
-    --fov-outline-shadow: #000000;       /* under the target and Moon outlines */
-    --fov-target-fill: rgba(204, 68, 68, 0.2);
-    --fov-target-outline: rgba(221, 85, 85, 0.9);
+    --fov-outline-shadow: #000000;       /* under the Moon's outline */
     --fov-moon-fill: rgba(221, 102, 68, 0.2);
     --fov-moon-ring: #771a1a;
     --fov-moon-dash: rgba(221, 102, 68, 0.9);

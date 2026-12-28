@@ -38,7 +38,7 @@ list above the form and the Delete, Clear and Save Location buttons below it.
 |:-----|:---------------|
 | Location Name | Any name you'll recognize, such as "Backyard" or "Cherry Springs". |
 | Time Zone | The location's time zone by name, such as America/New_York or Europe/Madrid. Start typing to pick it from the list. |
-| Bortle Scale | How light-polluted the sky is, from 1 (excellent dark sky) to 9 (inner city). It's kept with the location for your reference. |
+| Bortle Scale | How light-polluted the sky is, from 1 (excellent dark sky) to 9 (inner city). It's used to work out how faint a star or asteroid your subs can show. |
 | Latitude | Decimal degrees, positive north of the equator and negative south. |
 | Longitude | Decimal degrees, positive east of Greenwich and negative west. Anywhere in the Americas is negative. |
 | Elevation | Meters above sea level. |
@@ -56,8 +56,8 @@ dates. Pick the zone by name and daylight saving takes care of itself.
 You don't need to know your coordinates by heart, and you don't need to be
 at the site. Right-click your observing spot in Google Maps: the first item in the menu is the coordinates, in decimal
 degrees, ready to copy. If you're not sure of your Bortle class, the
-**Light Pollution** link in [Utilities](utilities.md) → **Sky Conditions**
-shows it.
+**Light Pollution** link in [Utilities](utilities.md) shows it: click
+**Sky Conditions** there to open it.
 :::
 
 ### Horizon profile
@@ -262,8 +262,8 @@ saves them all.
 
 | Setting | Default | What it does |
 |:------|:---|:--------------|
-| Automatic backups on change | On | Saves a backup a while after you change your data. |
-| Minutes before backup | 60 | How long after your last change the automatic backup waits. Each new change restarts the wait. |
+| Automatic backups on change | On | Saves a backup a while after you change your data. The desktop app also saves one when you close it, if anything has changed since the last backup. |
+| Minutes before backup | 60 | How long after your last change the automatic backup waits. Each new change restarts the wait. Closing the desktop app doesn't wait. |
 | Backup Folder | Downloads (default) | Where backups go. The web version always uses your browser's downloads folder. On the desktop app, choose a folder with **Browse…**; **Use Downloads** goes back to none. With none chosen, automatic backups go to your Downloads folder and a manual backup asks where to save. |
 | Keep the newest automatic backups | 10 | Desktop app only. After each automatic backup, older automatic backups beyond this many are deleted. Manual backups are never deleted. |
 | … plus one per month for (months) | 12 | Desktop app only. Also keeps the newest automatic backup of each of this many months; 0 keeps none. |

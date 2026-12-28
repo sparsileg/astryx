@@ -225,7 +225,7 @@ test('Annotate is remembered, and unticked draws nothing', async () => {
     const rendered = [];
     const savedRender = FOVCanvas.render;
     FOVCanvas.init = () => {};
-    FOVCanvas.render = (fovData, target, annotations) => rendered.push(annotations);
+    FOVCanvas.render = (fovData, annotations) => rendered.push(annotations);
     Object.assign(FOVView, { populateTelescopeDropdown() {}, populateSensorDropdown() {}, syncSelections() {},
         showActualModeCoords() {}, applyTargetInViewState() {} });
     try {

@@ -19,12 +19,11 @@ const FOVView = {
     _passTime: null,
     // The 15° field switch, kept until the app closes (Issue #469)
     wideField: false,
-    // DSS image, Target size, Full moon and Crosshair: their first state,
-    // and as the last visit left them, kept until the app closes
-    VIEW_OPTION_DEFAULTS: { showDSS: true, showTarget: false, showMoon: false, showCrosshair: false },
+    // DSS image, Full moon and Crosshair: their first state, and as
+    // the last visit left them, kept until the app closes
+    VIEW_OPTION_DEFAULTS: { showDSS: true, showMoon: false, showCrosshair: false },
     _viewOptions: null,
     showDSS: false,
-    showTarget: true,
     annotate: false,                // the Annotate checkbox, remembered (Issue #465)
     annotateSteps: null,            // how many it circles and names, as steps, remembered
     annotated: [],                  // the objects last circled, for Copy visible targets
@@ -80,7 +79,6 @@ const FOVView = {
     init() {
         // Reset DSS state on each view load
         this.showDSS = false;
-        this.showTarget = true;
         this.lastToastKey = null;
         // A new target's view fades the last one's sky out (calculate), but
         // Wider's would be at another scale in it (Issue #541)
@@ -159,16 +157,6 @@ const FOVView = {
             this.showDSS = options.showDSS;
         }
         this.updateWiderAvailability();
-
-        // A planet or minor planet has no target outline; Annotate draws
-        // its track (Issue #465)
-        const showTargetCheckbox = document.getElementById('fov-show-target');
-        if (showTargetCheckbox) {
-            const moving = Boolean(this.currentTarget?.moving);
-            showTargetCheckbox.checked = options.showTarget && !moving;
-            showTargetCheckbox.disabled = moving;
-            this.showTarget = showTargetCheckbox.checked;
-        }
 
         const showCrosshairCheckbox = document.getElementById('fov-show-crosshair');
         if (showCrosshairCheckbox) {
@@ -271,8 +259,9 @@ const FOVView = {
     },
 
     /**
-     * Switch between Actual and Wider: the switch, the overlays Wider turns
-     * off, and the drag frame and wider image, which leaving Wider clears
+     * Switch between Actual and Wider: the switch, Full moon,
+     * which Wider turns off, and the drag frame and wider image, which
+     * leaving Wider clears
      */
     setMode(larger) {
         this.largerMode = larger;
@@ -281,20 +270,16 @@ const FOVView = {
         document.getElementById('fov-mode-toggle')?.querySelectorAll('.mode-toggle-option').forEach(el => {
             el.classList.toggle('active', el.dataset.mode === (larger ? 'larger' : 'actual'));
         });
-        const showTarget = document.getElementById('fov-show-target');
         const showMoon = document.getElementById('fov-show-moon');
         if (larger) {
             // Wider centers on the current center, dragged-to or target — Issue #223
-            // Save current checkbox states before switching to wider
-            this.actualModeState = { showTarget: showTarget?.checked, showMoon: showMoon?.checked };
-            // Uncheck target and moon for wider mode
-            if (showTarget) { showTarget.checked = false; this.showTarget = false; }
+            // Full moon is off in Wider, and comes back as it was in Actual
+            this.actualModeState = { showMoon: showMoon?.checked };
             if (showMoon) { showMoon.checked = false; FOVCanvas.setShowMoon(false); }
         } else {
-            // Restore checkbox states when returning to actual
-            if (this.actualModeState) {
-                if (showTarget) { showTarget.checked = this.actualModeState.showTarget; this.showTarget = this.actualModeState.showTarget; }
-                if (showMoon) { showMoon.checked = this.actualModeState.showMoon; FOVCanvas.setShowMoon(this.actualModeState.showMoon); }
+            if (this.actualModeState && showMoon) {
+                showMoon.checked = this.actualModeState.showMoon;
+                FOVCanvas.setShowMoon(this.actualModeState.showMoon);
             }
 
             this.keepDraggedFrame();
@@ -481,15 +466,6 @@ const FOVView = {
             showMoonCheckbox.addEventListener('change', (e) => {
                 FOVCanvas.setShowMoon(e.target.checked);
                 // Overlays only redraw; the sky image doesn't change (Issue #391)
-                this.redrawView();
-            });
-        }
-
-        // Target outline toggle
-        const showTargetCheckbox = document.getElementById('fov-show-target');
-        if (showTargetCheckbox) {
-            showTargetCheckbox.addEventListener('change', (e) => {
-                this.showTarget = e.target.checked;
                 this.redrawView();
             });
         }
@@ -1028,16 +1004,6 @@ const FOVView = {
         if (!fovData) return;
         // Turning the camera can bring the target into the frame or take it out
         this.refreshTargetInView(fovData);
-        const inView = this._targetInView;
-        const offset = this.targetFrameOffset() ?? { skyX: 0, skyY: 0, frameX: 0, frameY: 0 };
-        const shape = this.targetShape();
-        const targetForCanvas = shape && !this.currentTarget.moving && this.showTarget && inView ? {
-            ...shape,
-            axis: shape.positionAngle === null ? 0 : FOVCalculations.getAxisAngles(this.viewCenter(),
-                this.currentTarget, shape.positionAngle, FOVCanvas.dragBoxAngle).sky,
-            skyX: offset.skyX,
-            skyY: offset.skyY
-        } : null;
         const annotations = this.currentTarget ? this.annotations({
             ...this.viewCenter(),
             tanWidthArcmin: fovData.tanWidthArcmin,
@@ -1051,7 +1017,7 @@ const FOVView = {
                 { ra: center.raDeg / 15, dec: center.decDeg }, FOVCanvas.dragBoxAngle);
             FOVCanvas.placeDragBox(place, this.lastFOVData, fovData);
         }
-        FOVCanvas.render(fovData, targetForCanvas, annotations, this.wideField);
+        FOVCanvas.render(fovData, annotations, this.wideField);
 
         const moonNote = document.getElementById('fov-moon-note');
         if (moonNote) {
@@ -1622,25 +1588,23 @@ const FOVView = {
     },
 
     /**
-     * The current target's shape as the canvas draws it: an ellipse turned
-     * to its position angle, or, with no angle, a circle as wide as its
-     * major axis (Issue #467); null without a size
-     * @returns {{majorArcmin: number, minorArcmin: number, positionAngle: number|null}|null}
+     * The current target's shape as Annotate draws it: an ellipse, or, with
+     * no position angle, a circle as wide as its major axis (Issue #467);
+     * null without a size
+     * @returns {{majorArcmin: number, minorArcmin: number}|null}
      */
     targetShape() {
         const major = parseFloat(this.currentTarget?.size_max);
         if (!(major > 0)) return null;
         const minor = parseFloat(this.currentTarget.size_min);
-        const positionAngle = this.currentTarget.pos_angle ?? null;
-        return positionAngle !== null && minor > 0
-            ? { majorArcmin: major, minorArcmin: minor, positionAngle }
-            : { majorArcmin: major, minorArcmin: major, positionAngle: null };
+        const angled = (this.currentTarget.pos_angle ?? null) !== null;
+        return { majorArcmin: major, minorArcmin: angled && minor > 0 ? minor : major };
     },
 
     /**
-     * Percent of the field's area the target fills, as the shape the
-     * canvas draws (Issues #331, #467); null without a target size or with
-     * the target out of the frame
+     * Percent of the field's area the target fills, as the shape
+     * Annotate draws (Issues #331, #467); null without a target size or
+     * with the target out of the frame
      */
     getFieldCoverage(fovData) {
         const shape = this.targetShape();
@@ -1677,22 +1641,12 @@ const FOVView = {
 
     /**
      * With the target out of the frame, it no longer describes what's in
-     * it: blank the Current Target card and the results' target column,
-     * and turn off Target size. Back in the frame, restore them.
+     * it: blank the Current Target card and the results' target column.
+     * Back in the frame, restore them.
      */
     applyTargetInViewState() {
         this.displayTargetInfo();
         if (this.lastFOVData) this.displayResults(this.lastFOVData, this.getFieldCoverage(this.lastFOVData));
-        const showTarget = document.getElementById('fov-show-target');
-        if (this._targetInView) {
-            if (showTarget) showTarget.disabled = Boolean(this.currentTarget?.moving);
-        } else {
-            if (showTarget) {
-                showTarget.checked = false;
-                showTarget.disabled = true;
-            }
-            this.showTarget = false;
-        }
     },
 
     /**
@@ -1921,11 +1875,10 @@ const FOVView = {
      */
     destroy() {
         // The next visit opens with these options as they are now; Wider's
-        // as they were in Actual, since Wider turns Target size and Full moon off
+        // as they were in Actual, since Wider turns Full moon off
         const actual = this.largerMode ? this.actualModeState : null;
         this._viewOptions = {
             showDSS: this.showDSS,
-            showTarget: actual?.showTarget ?? this.showTarget,
             showMoon: actual?.showMoon ?? FOVCanvas.showMoon,
             showCrosshair: FOVCanvas.showCrosshair
         };

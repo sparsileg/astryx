@@ -1,7 +1,8 @@
 /**
  * utilities-view.js
- * Utilities view for sky-condition links and other tools; the Close
- * Passes card is close-pass-view.js
+ * Utilities view: its cards, each opened and closed by its title (Issue
+ * #558), the sky-condition links and the Dust Mote Estimator. The other cards
+ * are guide-settings-view.js, close-pass-view.js and visibility-limit-view.js
  */
 
 const UtilitiesView = {
@@ -14,6 +15,8 @@ const UtilitiesView = {
         { label: 'Light Pollution', url: (lat, lon) => `https://www.lightpollutionmap.info/#zoom=16.0&lat=${lat}&lon=${lon}` }
     ],
 
+    OPEN_CARDS_KEY: 'utilitiesOpenCards',   // localStorage key: the open cards' ids
+
     // Location chosen in the Sky Conditions dropdown
     _skyLocation: null,
 
@@ -21,10 +24,12 @@ const UtilitiesView = {
      * Initialize the view
      */
     init() {
+        this.initCards();
         this.initSkyConditions();
         this.renderDustMoteCalculator();
         GuideSettingsView.init();
         ClosePassView.init();
+        VisibilityLimitView.init();
 
         // Listen for location updates
         this._locationsHandler = () => this.renderSkyConditions();
@@ -39,6 +44,60 @@ const UtilitiesView = {
         this._equipmentHandler = () => this.fillDustEquipmentMenus();
         document.addEventListener('telescopes-updated', this._equipmentHandler);
         document.addEventListener('sensors-updated', this._equipmentHandler);
+    },
+
+    /** Open the cards left open, and wire each title to open and close its card */
+    initCards() {
+        const open = this._savedOpenCards();
+        document.querySelectorAll('.utility-header').forEach(header => {
+            const card = header.closest('.card');
+            header.tabIndex = 0;
+            header.setAttribute('role', 'button');
+            this._setCardOpen(card, open.includes(card.id));
+            const toggle = () => {
+                this._setCardOpen(card, header.getAttribute('aria-expanded') === 'false');
+                this._saveOpenCards();
+            };
+            header.addEventListener('click', (e) => {
+                if (!e.target.closest('.tooltip-icon')) toggle();
+            });
+            header.addEventListener('keydown', (e) => {
+                if (!Dropdown.isPickKey(e.key)) return;
+                e.preventDefault();
+                toggle();
+            });
+        });
+    },
+
+    /** Open a card, for a tutorial step inside it */
+    openCard(id) {
+        const card = document.getElementById(id);
+        if (!card) return;
+        this._setCardOpen(card, true);
+        this._saveOpenCards();
+    },
+
+    _setCardOpen(card, open) {
+        card.querySelector('.utility-header').setAttribute('aria-expanded', String(open));
+        card.querySelector('.card-body').hidden = !open;
+    },
+
+    _savedOpenCards() {
+        try {
+            return JSON.parse(localStorage.getItem(this.OPEN_CARDS_KEY)) ?? [];
+        } catch (e) {
+            Log.debug('Open utilities not read:', e);
+            return [];
+        }
+    },
+
+    _saveOpenCards() {
+        const open = [...document.querySelectorAll('.utility-header[aria-expanded="true"]')].map(h => h.closest('.card').id);
+        try {
+            localStorage.setItem(this.OPEN_CARDS_KEY, JSON.stringify(open));
+        } catch (e) {
+            Log.debug('Open utilities not saved:', e);
+        }
     },
 
     /**
@@ -227,6 +286,7 @@ const UtilitiesView = {
     destroy() {
         GuideSettingsView.destroy();
         ClosePassView.destroy();
+        VisibilityLimitView.destroy();
         if (this._locationsHandler) {
             document.removeEventListener('locations-updated', this._locationsHandler);
             this._locationsHandler = null;

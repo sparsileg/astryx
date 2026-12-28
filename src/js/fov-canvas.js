@@ -173,8 +173,6 @@ const FOVCanvas = {
             marker: read('marker'),
             markerBlend: read('marker-blend'),
             outlineShadow: read('outline-shadow'),
-            targetFill: read('target-fill'),
-            targetOutline: read('target-outline'),
             moonFill: read('moon-fill'),
             moonRing: read('moon-ring'),
             moonDash: read('moon-dash'),
@@ -238,16 +236,13 @@ const FOVCanvas = {
 
     /**
      * Render the Actual view. The canvas is the sensor frame; turning the
-     * camera turns the sky (image, target, moon, N marker) inside it.
+     * camera turns the sky (image, moon, N marker) inside it.
      * @param {object} fovData - FOV calculation results
-     * @param {object} target - The target's shape, {majorArcmin, minorArcmin,
-     *   axis (radians, FOVCalculations.getAxisAngles' sky)}, and skyX/skyY:
-     *   its offset from the frame's center in arcminutes; or null
      * @param {Object[]} annotations - from FOVAnnotation.annotate, or none
      * @param {boolean} [wideField] - the 15° field: the drag box is the real
      *   frame in it, and the crosshair is at its center (Issue #469)
      */
-    render(fovData, target, annotations, wideField = false) {
+    render(fovData, annotations, wideField = false) {
         if (!this.ctx) return;
 
         this.clear();
@@ -263,10 +258,6 @@ const FOVCanvas = {
         // The sky image is a square covering the frame's diagonal, so it
         // fills the frame at any angle
         this.drawSky(this.dssImage, Math.hypot(fovData.tanWidthArcmin, fovData.tanHeightArcmin) * scale);
-
-        if (target) {
-            this.drawTarget(target.skyX * scale, target.skyY * scale, target.majorArcmin * scale, target.minorArcmin * scale, target.axis);
-        }
 
         if (this.showMoon) {
             const moonRadius = FOVCalculations.getFullMoonDiameter() * scale / 2;
@@ -631,46 +622,6 @@ const FOVCanvas = {
         this.ctx.strokeStyle = this.colors.frame;
         this.ctx.lineWidth = 2;
         this.ctx.strokeRect(0, 0, width, height);
-    },
-
-    /**
-     * Draw target shape (ellipse or circle), its major axis along its
-     * position angle (Issue #467)
-     * @param {number} centerX - Center X position
-     * @param {number} centerY - Center Y position
-     * @param {number} width - Major axis in pixels
-     * @param {number} height - Minor axis in pixels
-     * @param {number} axis - The major axis's direction, radians from x toward y
-     */
-    drawTarget(centerX, centerY, width, height, axis) {
-        const radiusX = width / 2;
-        const radiusY = height / 2;
-
-        // Draw filled ellipse
-        this.ctx.beginPath();
-        this.ctx.ellipse(centerX, centerY, radiusX, radiusY, axis, 0, 2 * Math.PI);
-        this.ctx.fillStyle = this.colors.targetFill;
-        this.ctx.fill();
-
-        // Layered outline: dark outer, dashed center (the gaps show the dark outer)
-        // Dark outer
-        this.ctx.beginPath();
-        this.ctx.ellipse(centerX, centerY, radiusX, radiusY, axis, 0, 2 * Math.PI);
-        this.ctx.strokeStyle = this.colors.outlineShadow;
-        this.ctx.lineWidth = 5;
-        this.ctx.setLineDash([]);
-        this.ctx.stroke();
-
-        // Dashed center
-        this.ctx.beginPath();
-        this.ctx.ellipse(centerX, centerY, radiusX, radiusY, axis, 0, 2 * Math.PI);
-        this.ctx.strokeStyle = this.colors.targetOutline;
-        this.ctx.lineWidth = 3;
-        this.ctx.setLineDash([12, 8]);
-        this.ctx.stroke();
-
-        // Reset dash
-        this.ctx.setLineDash([]);
     },
 
     /**

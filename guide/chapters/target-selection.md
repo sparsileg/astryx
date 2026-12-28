@@ -91,7 +91,7 @@ updates each time you change one. There's no Apply button.
 | Min Size (′) | Targets at least this large, in arcminutes. It starts at the Min Target Size in Settings. Leave it blank to include every size. |
 | Limiting Mag | Targets at least this bright. Lower numbers are brighter. It starts at the Limiting Magnitude in Settings. Leave it blank to include every magnitude. |
 | Notes | **Has a Note** keeps the targets with an imaging note, **Astryx's Note** those with one that comes with Astryx, and **My Note** those you wrote one for (see [Imaging Notes](#imaging-notes)). **Any** turns this filter off. |
-| Notes contain | Targets whose imaging note has this text, in capitals or not. With **Astryx's Note** or **My Note** chosen in Notes, only those notes are searched. Leave it blank to turn this filter off. Desktop app only. |
+| Notes contain | Targets whose imaging note has this text, in capitals or not. With **Astryx's Note** or **My Note** chosen in Notes, only those notes are searched. Leave it blank to turn this filter off. |
 
 **Reset**, below the filters, puts every filter back to its default and clears the search box.
 

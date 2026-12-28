@@ -56,6 +56,13 @@ async function openView(page, sidebarId) {
     await page.waitForTimeout(SETTLE_MS);
 }
 
+// One Utilities card open, the rest closed (Issue #558)
+async function onlyUtility(page, id) {
+    await page.evaluate(open => document.querySelectorAll('.utility-header').forEach(header => {
+        if ((header.getAttribute('aria-expanded') === 'true') !== (header.closest('.card').id === `utilities-${open}`)) header.click();
+    }), id);
+}
+
 // Seed what the Guide's examples assume: a mid-northern site, one telescope,
 // one sensor, and some imaging history.
 async function seed(page) {
@@ -324,15 +331,20 @@ const SHOTS = {
     },
     'utilities-overview': async page => {
         await openView(page, 'sidebar-utilities');
-        await pickDropdown(page, 'dust-telescope', '80mm Refractor');
-        await pickDropdown(page, 'dust-sensor', 'Color Camera');
-        await page.fill('#dust-spot-pixels', '60');
-        await page.waitForTimeout(SETTLE_MS);
+        await onlyUtility(page, 'sky-conditions');
+    },
+    'utilities-visibility-limit': async page => {
+        await openView(page, 'sidebar-utilities');
+        await onlyUtility(page, 'visibility-limit');
+        await pickDropdown(page, 'vl-telescope', '80mm Refractor');
+        await pickDropdown(page, 'vl-sensor', 'Color Camera');
+        return page.locator('#utilities-visibility-limit');
     },
     // The planets' passes over the next quarter, 15′ and visible; the web
     // app leaves the minor planets out (Issue #473)
     'utilities-close-passes': async page => {
         await openView(page, 'sidebar-utilities');
+        await onlyUtility(page, 'close-passes');
         await pickDropdown(page, 'close-pass-separation', '15′');
         await pickDropdown(page, 'close-pass-look-ahead', 'One quarter');
         await page.click('#close-pass-find-btn');

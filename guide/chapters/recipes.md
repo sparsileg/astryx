@@ -104,6 +104,86 @@ eleven. If you can't start until late, or must stop early:
 3. If you must stop before dawn, choose targets whose windows end by then;
    the Sequence Planner always plans until the last target sets or dawn.
 
+## Find an Asteroid in Your Subs
+
+The list says ten asteroids crossed your frame, and you can't see one of
+them. That's normal: faint asteroids far outnumber bright ones, so most of
+a list is near the limit of what a sub shows, and you may really see only
+one or two of the ten. To find them, in the desktop app:
+
+1. In the **Imaging Log**, click **Asteroids** in a session's row, then
+   **Check for asteroids** (see [Asteroids in a
+   Session](imaging-log.md#asteroids-in-a-session)). To start with, choose
+   a session with no Moon and no narrowband filter. For tonight's plan, use
+   the Sequence Planner's **Asteroids** card.
+2. Choose an asteroid that is in the frame and of magnitude 17 or brighter,
+   and click its name. The Viewfinder shows its track across your frame,
+   with a circle where it is at each end.
+3. In your image software, debayer the subs if your camera is a color one,
+   and register them, so the stars stay still. Use subs from one filter.
+4. Take the first and the last, or two about an hour apart, and give both
+   the same strong stretch.
+5. Zoom in to 100% or more at the two places the Viewfinder marks. A faint
+   asteroid is only a few pixels wide, and disappears when the whole frame
+   is on the screen.
+6. Switch back and forth between the two subs. The stars stay; the asteroid
+   jumps. Most move very roughly 20″ to 40″ an hour, so at 1″ per pixel
+   that's 20 to 40 pixels in an hour.
+
+If it's too faint for one sub, stack the first four subs and the last four,
+and blink the two short stacks. That shows asteroids up to about 0.7
+magnitude fainter, a little less for a fast one. Don't look in the full
+stack: the asteroid is in a different place in every sub, and pixel
+rejection usually removes it. The high rejection map, if your software saves
+one, can show the whole trail.
+
+### How Faint You Can See
+
+To see the limit for your own equipment, exposure and sky, use [Visibility
+Limit](utilities.md#visibility-limit) in Utilities. As an example, this is
+the faintest asteroid in one 300s sub, with a 115mm f/7 telescope and a
+color camera with 3.76 µm pixels, under a Bortle 4 sky in good seeing:
+
+| Situation | Magnitude |
+|:----------------------------------|:-----------|
+| Just measurable by software | 19.6 |
+| Found by eye | 19.1 |
+| Found by eye, quarter Moon | about 18.8 |
+| Found by eye, full Moon | about 17.9 |
+| Found by eye, dual-narrowband filter | about 17.5 |
+
+On an ordinary night, with some haze or softer stars, expect half a
+magnitude to a magnitude less. Under another sky, with no Moon:
+
+| Bortle | Change | Found by eye |
+|:-------|:-------|:-------------|
+| 1 | +0.5 | 19.5 |
+| 2 | +0.4 | 19.5 |
+| 3 | +0.3 | 19.3 |
+| 4 | 0 | 19.1 |
+| 5 | −0.5 | 18.6 |
+| 6 | −0.9 | 18.2 |
+| 7 | −1.2 | 17.9 |
+| 8 | −1.4 | 17.6 |
+| 9 | −1.8 | 17.2 |
+
+Don't add the Moon's loss to a bright sky's: the brighter the sky already
+is, the less the Moon costs.
+
+Other equipment changes the figures too. A 60s sub loses about 1 magnitude,
+and an 80mm f/6 telescope about half of one. You don't have to work it out:
+with **Magnitude limit** empty, Astryx does it for your telescope, sensor,
+exposure, Bortle scale and the Moon. It doesn't know about a filter, haze or
+poor seeing. Visibility Limit can take a filter into account.
+
+::: tip
+To measure your own limit, find the faintest star you can make out in one
+of your subs, look up its magnitude in a star catalog, and type it into
+**Magnitude limit**. The list then holds only asteroids you have a real
+chance of seeing (see [The Magnitude
+Limit](sequence-planner.md#the-magnitude-limit)).
+:::
+
 ## Tune the Sequence Planner to Your Rig
 
 The plan promised 60 subs and the night delivered 48. The Sequence Planner's exposure counts are only as good as its session

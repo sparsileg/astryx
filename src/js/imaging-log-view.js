@@ -207,7 +207,7 @@ const ImagingLogView = {
 
         // Apply sort
         const sortValue = document.getElementById('imaging-log-sort-menu')?.querySelector('.astryx-dropdown-item.selected')?.dataset.value ?? 'modified-desc';
-        filteredProjects = this.sortProjects(filteredProjects, sortValue);
+        filteredProjects = this.sortProjects(filteredProjects, sortValue, sessionsByProject);
 
         if (filteredProjects.length === 0) {
             container.innerHTML = '<p class="empty-message">No projects found. Create your first project!</p>';
@@ -347,9 +347,11 @@ const ImagingLogView = {
     },
 
     /**
-     * Sort projects
+     * Sort projects. sessionsByProject gives the session dates: the newest
+     * order goes by each project's latest session, the oldest by its first
+     * (Issue #554)
      */
-    sortProjects(projects, sortValue) {
+    sortProjects(projects, sortValue, sessionsByProject) {
         const sorted = [...projects];
 
         switch (sortValue) {
@@ -359,6 +361,23 @@ const ImagingLogView = {
         case 'modified-asc':
             sorted.sort((a, b) => new Date(a.modified) - new Date(b.modified));
             break;
+        case 'session-desc':
+        case 'session-asc': {
+            const newest = sortValue === 'session-desc';
+            // yyyy-mm-dd, so the dates sort as text
+            const dates = new Map(projects.map(project => {
+                const own = (sessionsByProject.get(project.id) ?? []).map(session => session.date).filter(Boolean).sort();
+                return [project, own.at(newest ? -1 : 0) ?? null];
+            }));
+            sorted.sort((a, b) => {
+                const [dateA, dateB] = [dates.get(a), dates.get(b)];
+                if (dateA === dateB) return a.name.localeCompare(b.name);
+                // No sessions, no date: last in both orders
+                if (dateA === null || dateB === null) return dateA === null ? 1 : -1;
+                return newest ? dateB.localeCompare(dateA) : dateA.localeCompare(dateB);
+            });
+            break;
+        }
         case 'name-asc':
             sorted.sort((a, b) => a.name.localeCompare(b.name));
             break;
@@ -434,8 +453,8 @@ const ImagingLogView = {
                 const query = e.target.value;
                 this._projectTargetSearchTimeout = setTimeout(() => this.searchTargetsForProject(query), APP_CONFIG.SEARCH_DEBOUNCE_MS);
             });
-            // Desktop app only (Issue #553)
-            if (window.__TAURI__) searchInput.addEventListener('paste', e => this.pasteTargets(e));
+            // A pasted list adds them all (Issue #553)
+            searchInput.addEventListener('paste', e => this.pasteTargets(e));
         }
         if (projectId) {
             const project = await ImagingLogManager.getProject(projectId);

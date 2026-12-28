@@ -51,10 +51,10 @@ test('The To Do List\'s sorts are all named in its tutorial and chapter, and cou
 
 test('Every Utilities card has a tutorial step and is in the chapter (Issue #520)', () => {
     const cards = [...html.matchAll(/<div class="card" id="(utilities-[\w-]+)">/g)].map(m => m[1]);
-    assert.ok(cards.length >= 4, cards.join());
+    assert.ok(cards.length >= 5, cards.join());
     const targets = tutorials.utilities.steps.map(s => s.target);
     assert.deepStrictEqual(cards.filter(id => !targets.includes(`#${id}`)), []);
-    assert.deepStrictEqual(missingFrom(['Sky Conditions', 'Dust Mote Distance Estimator', 'Guide Settings', 'Close Passes'], chapter('utilities')), []);
+    assert.deepStrictEqual(missingFrom(['Sky Conditions', 'Guide Settings', 'Close Planetary Passes', 'Visibility Limit', 'Dust Mote Estimator'], chapter('utilities')), []);
 });
 
 test('The app\'s own names are used, not old ones (Issue #520)', () => {

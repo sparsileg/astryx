@@ -40,7 +40,7 @@ sessions table.
 A target's other designations appear next to it, for example "(also: NGC
 1976)". **Remove** takes a target out of the project.
 
-In the desktop app you can also paste a list into **Targets**, one name on
+You can also paste a list into **Targets**, one name on
 each line, and Astryx adds them all: the list that the Viewfinder's
 [**Copy visible targets**](viewfinder.md#the-overlays) makes, or one of your
 own. Each is found by any of its designations, with or without the space
@@ -112,7 +112,10 @@ Only **Completed** projects count as imaged in Programs and Reports.
   Completed**, so finished projects are out of the way; choose **All
   Statuses** to see everything.
 - **Sort By** orders the list by **Last Modified** (newest or oldest),
-  **Name** (A-Z or Z-A), or **Status**.
+  **Session Date** (newest or oldest), **Name** (A-Z or Z-A), or
+  **Status**. **Session Date (newest)** goes by each project's latest
+  session, most recent first; **Session Date (oldest)** goes by its first
+  session, earliest first. Projects with no sessions come last in both.
 
 ## Sessions
 

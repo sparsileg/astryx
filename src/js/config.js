@@ -198,6 +198,26 @@ const APP_CONFIG = {
     // second per cm² from a magnitude 0 star, for a one-shot color camera;
     // read noise; a star's width; and how far above the noise a star shows
     ASTEROID_LIMIT_MODEL: { ZERO_MAG_ELECTRONS: 6.4e5, READ_NOISE_ELECTRONS: 1.5, STAR_FWHM_ARCSEC: 3, SNR: 6 },
+    // The Utilities' Visibility Limit (Issue #559): the same limit for a
+    // chosen exposure, sky and stack. The Moon is where it often is while
+    // imaging, in degrees; a filter's transmission is the share of a star's
+    // light, and of the sky's, that a color camera still gets
+    VISIBILITY_LIMIT: {
+        EXPOSURE_RANGE_S: { MIN: 1, MAX: 3600 },
+        SUBS_RANGE: { MIN: 1, MAX: 1000 },
+        MOONS: [
+            { id: 'none', label: 'None', illumination: null },
+            { id: 'quarter', label: 'Quarter', illumination: 50 },
+            { id: 'full', label: 'Full', illumination: 100 }
+        ],
+        MOON_ALTITUDE_DEG: 45,
+        MOON_SEPARATION_DEG: 60,
+        TARGET_ALTITUDE_DEG: 60,
+        FILTERS: [
+            { id: 'none', label: 'None', transmission: 1 },
+            { id: 'dual', label: 'Dual narrowband (rough estimate)', transmission: 0.09 }
+        ]
+    },
     BORTLE_SKY_MAG: [21.9, 21.7, 21.4, 20.8, 19.8, 18.9, 18.3, 17.8, 17.0],  // mag/arcsec², classes 1 to 9
     // Close passes (Issue #473): the Utilities card's choices, its first
     // ones, and the search's steps (close-pass-calculations.js)
@@ -216,7 +236,8 @@ const APP_CONFIG = {
     CLOSE_PASS_GAP_NIGHTS: 2,               // nights a pass can miss (not visible) and stay one pass
     CLOSE_PASS_YIELD_MS: 50,                // the search lets the page redraw this often
     // The night sky without the Moon, for every location and view (Issue #528);
-    // only the asteroid check's magnitude limit goes by BORTLE_SKY_MAG
+    // only the magnitude limits, the asteroid check's and Visibility Limit's,
+    // go by BORTLE_SKY_MAG
     DARK_SKY_MAG: 21.5,             // mag/arcsec²
     // Moonlight in the night sky: Krisciunas & Schaefer (1991, PASP 103,
     // 1033), V band. RAYLEIGH, MIE and MIE_NEAR are its scattering terms
@@ -523,6 +544,7 @@ const APP_CONFIG = {
     // Backup reminder constants
     BACKUP_REMINDER_INTERVAL_DAYS: 7,   // default reminder interval (days)
     DEFAULT_BACKUP_DELAY_MINUTES: 60,   // auto-backup waits this long after a change until a delay is set (#419)
+    BACKUP_ON_CLOSE_TIMEOUT_MS: 10000,  // desktop: a backup made on closing may take this long before the user is asked (#555)
     // Desktop keeps the newest automatic backups plus the newest of each
     // recent month, and deletes older ones (#365)
     DEFAULT_BACKUP_KEEP_LAST: 10,

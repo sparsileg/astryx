@@ -3,22 +3,26 @@
 ::: {.note title="At a glance"}
 Will the cloud clear tonight, and how dark is the sky at that new site?
 **Utilities** collects quick links and small tools: weather forecasts,
-satellite clouds, and a light pollution map for any of your locations, a
-calculator that estimates how far a dust speck is from your sensor,
-starting points for the ASIAIR's guide settings on a given night, and a
-search for the nights a planet or minor planet passes close to another
-object.
+satellite clouds, and a light pollution map for any of your locations;
+starting points for the ASIAIR's guide settings on a given night; a search
+for the nights a planet or minor planet passes close to another object; how
+faint a star or asteroid your subs can show; and how far a dust speck is
+from your sensor.
 :::
 
 ## What You'll See
 
-Open **Utilities** in the sidebar. It has four cards: **Sky Conditions**,
-**Dust Mote Distance Estimator**, **Guide Settings** and **Close Passes**. Hold the pointer over a card's **?**
-for a reminder of what it does.
+Open **Utilities** in the sidebar. It lists five tools by title: **Sky
+Conditions**, **Guide Settings**, **Close Planetary Passes**, **Visibility
+Limit** and **Dust Mote Estimator**. They're all closed to start with.
+
+Click a title to open the tool, and again to close it. As many as you like
+can be open at once, and Astryx remembers which, even after it closes. Hold
+the pointer over a title's **?** for a reminder of what the tool does.
 
 ::: {.shot id="utilities-overview"}
-The Utilities view: Sky Conditions with its location and four links, and
-the Dust Mote Distance Estimator with a result.
+The Utilities view, with Sky Conditions open on its location and four links,
+and the other tools closed.
 :::
 
 ## Sky Conditions
@@ -40,34 +44,6 @@ Daily Visibility already shows cloud, wind, and dew for the next few days.
 Use these sites for a second opinion, and for seeing and transparency,
 which Daily Visibility doesn't forecast.
 :::
-
-## Dust Mote Distance Estimator
-
-Dust on a filter or sensor window shows in your flats and lights as a soft
-disc, or a ring (a "dust donut") on a telescope with a central obstruction.
-The farther the speck is from the sensor, the larger the spot. Knowing the distance tells you which surface to clean.
-
-1. In **Dust Mote Distance Estimator**, choose your **Telescope** and
-   **Sensor**. Astryx fills in **Focal Ratio
-   (f/)**, including the telescope's reducer or Barlow, and **Pixel Size
-   (µm)**; you can also type them.
-2. Measure the spot's diameter in pixels in your imaging software, and type
-   it in **Spot Diameter (px)**. The edge is soft: measure across the spot
-   where the edge has faded halfway.
-
-The result is the estimated **Distance from Sensor**, in millimeters: the
-spot's diameter in millimeters times the focal ratio. The line below it,
-**Spot Diameter**, gives the spot's diameter in millimeters. If you imaged with
-binning, enter the binned pixel size, or measure on an unbinned frame.
-
-The distance is approximate. Glass makes things look closer than they are,
-so dust seen through a filter or window is a little farther away than the
-estimate.
-
-Compare the distance with your imaging train: a few millimeters usually
-means the sensor window, and farther away a filter or the rear lens of the
-flattener or reducer. Dust further up the train is too far out of focus to
-show as a spot.
 
 ## Guide Settings
 
@@ -114,11 +90,12 @@ afterwards, tell you how they worked on your rig; adjust from there, as
 [Tuning on the Night](guiding.md#tuning-on-the-night) describes.
 :::
 
-## Close Passes
+## Close Planetary Passes
 
 Planets and minor planets move against the stars. Now and then one passes
 close to a galaxy or nebula, or to another planet or minor planet: a chance
-to image the two in one frame. **Close Passes** finds those nights, from
+to image the two in one frame. **Close Planetary
+Passes** finds those nights, from
 tonight on, at your current location (the sidebar's).
 
 The card's first line shows the **Location** it searches from: the
@@ -140,7 +117,7 @@ every target in the database. Each one's path through the night is checked
 whole, so a fast-moving one can't slip past a target between two times.
 
 ::: {.shot id="utilities-close-passes"}
-The Close Passes card with a report: the planets' passes over the next
+The Close Planetary Passes card with a report: the planets' passes over the next
 quarter, within 15′.
 :::
 
@@ -170,6 +147,77 @@ and leaves out one it can't get; the report names it. The web app can't
 fetch orbits, so it leaves the minor planets out, and the report says so.
 
 The report and your choices are kept while Astryx is open.
+
+## Visibility Limit
+
+Is that magnitude 18 asteroid worth looking for, and would longer subs
+help? **Visibility Limit** estimates the faintest star or asteroid your subs
+should show.
+
+It's for points of light only. A galaxy or nebula spreads its light over
+many pixels, so these magnitudes don't say whether you'd see one: a
+magnitude 10 galaxy can be harder to see than a magnitude 18 star.
+
+| Control | What it is |
+|:---------------|:--------------------------------------------------------|
+| Telescope, Sensor | Your equipment. They start on the ones chosen in the Viewfinder; changing them here doesn't change them there. |
+| Exposure (s) | The length of one sub, from 1 to 3600 seconds. |
+| Subs stacked | How many subs are stacked: 1 for a single sub. Four reach about 0.75 magnitude fainter than one. |
+| Bortle | How light-polluted the sky is, from 1, the darkest, to 9. It starts on your current location's. |
+| Moon | None, or a Quarter or Full moon halfway up the sky and 60° from your target. It isn't a real night's Moon. |
+| Filter | None, or a Dual narrowband filter. What the filter costs is a rough estimate. |
+
+::: {.shot id="utilities-visibility-limit"}
+The Visibility Limit card, for one 300s sub under a Bortle 4 sky.
+:::
+
+The two results change as you change a control:
+
+- **Found by eye**: about as faint as you can pick out yourself on a
+  stretched sub. With no Moon, no filter and one sub, it's the limit the
+  asteroid check uses on a night with no Moon (see [The Magnitude
+  Limit](sequence-planner.md#the-magnitude-limit)).
+- **Just measurable by software**: half a magnitude fainter, where a star
+  is only just above the noise.
+
+They're estimates, perhaps half a magnitude or more either way. They assume
+a color camera and good seeing with no haze; an ordinary night shows less.
+
+An asteroid moves from sub to sub, so it fades from a long stack. For one,
+keep **Subs stacked** to a few; [Find an Asteroid in Your
+Subs](recipes.md#find-an-asteroid-in-your-subs) goes through how to look.
+
+With no telescope or sensor chosen, or a telescope saved without its
+aperture, both results show —. Your choices are kept while Astryx is open. Choosing another location in the
+sidebar brings that location's Bortle class.
+
+## Dust Mote Estimator
+
+Dust on a filter or sensor window shows in your flats and lights as a soft
+disc, or a ring (a "dust donut") on a telescope with a central obstruction.
+The farther the speck is from the sensor, the larger the spot. Knowing the distance tells you which surface to clean.
+
+1. In **Dust Mote Estimator**, choose your **Telescope** and
+   **Sensor**. Astryx fills in **Focal Ratio
+   (f/)**, including the telescope's reducer or Barlow, and **Pixel Size
+   (µm)**; you can also type them.
+2. Measure the spot's diameter in pixels in your imaging software, and type
+   it in **Spot Diameter (px)**. The edge is soft: measure across the spot
+   where the edge has faded halfway.
+
+The result is the estimated **Distance from Sensor**, in millimeters: the
+spot's diameter in millimeters times the focal ratio. The line below it,
+**Spot Diameter**, gives the spot's diameter in millimeters. If you imaged with
+binning, enter the binned pixel size, or measure on an unbinned frame.
+
+The distance is approximate. Glass makes things look closer than they are,
+so dust seen through a filter or window is a little farther away than the
+estimate.
+
+Compare the distance with your imaging train: a few millimeters usually
+means the sensor window, and farther away a filter or the rear lens of the
+flattener or reducer. Dust further up the train is too far out of focus to
+show as a spot.
 
 ## Related
 

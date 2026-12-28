@@ -444,6 +444,39 @@ textarea {
     padding: 1.5rem;
 }
 
+/* Desktop: the backup made on closing. A top-layer dialog, so it covers an
+   open modal and the help popup, and blocks them (Issue #555) */
+#backup-on-close {
+    margin: auto;
+    width: 90%;
+    max-width: 30rem;
+    padding: 1.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-color);
+    color: var(--text-color);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+#backup-on-close::backdrop {
+    background-color: rgba(0, 0, 0, 0.6);
+}
+
+#backup-on-close p {
+    margin: 0;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+#backup-on-close-failed p {
+    margin-top: 1rem;
+    color: var(--text-secondary);
+}
+
+#backup-on-close-failed[hidden] {
+    display: none;
+}
+
 /* Toast notifications, stacked newest first so none covers another (Issue #413) */
 .toast-stack {
     position: fixed;
@@ -1119,31 +1152,34 @@ select.altitude-override-active,
     margin-bottom: 0;
 }
 
-/* Dust mote results: a framed box centered between the two rows of
-   controls, one line each, label and value in the same style */
+/* Centered between the two rows of controls */
 #dust-mote-results {
     align-self: center;
     justify-self: start;
     margin-left: 1.5rem;
+}
+
+/* A tool's results: a framed box, one line each, label and value in the
+   same style */
+.util-results {
     border: 1px solid var(--primary-color);
     border-radius: 8px;
     padding: 0.5rem 1.25rem;
     background: color-mix(in srgb, var(--primary-color) 6%, transparent);
 }
 
-/* Dust mote results: one line each, label and value in the same style */
-.dust-result-row {
+.util-result-row {
     display: flex;
     gap: 0.5rem;
     white-space: nowrap;
     padding: 0.4rem 0;
 }
 
-.dust-result-label {
+.util-result-label {
     color: var(--text-secondary);
 }
 
-.dust-result-value {
+.util-result-value {
     color: var(--text-color);
     font-weight: 600;
 }
@@ -1404,7 +1440,7 @@ select.altitude-override-active,
     margin-bottom: 1.5rem;
 }
 
-/* Dust Mote Distance Estimator card */
+/* Dust Mote Estimator card */
 .dust-mote-body {
     display: grid;
     grid-template-columns: 1fr 1fr;

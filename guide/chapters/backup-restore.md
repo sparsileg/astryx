@@ -71,9 +71,16 @@ backup, not dozens. Changing the theme or the location in the sidebar
 doesn't count as a change.
 
 - The wait is timed from your last change by the clock. If you close
-  Astryx and open it again before the time is up, the countdown carries on
-  where it left off. If the time ran out while Astryx was closed, the
-  backup is made as soon as Astryx starts.
+  the web version and open it again before the time is up, the countdown
+  carries on where it left off. If the time ran out while it was closed,
+  the backup is made as soon as Astryx starts.
+- The desktop app doesn't wait when you close it: if anything has changed
+  since the last backup, it says **Saving a backup before closing…**, saves
+  one, and closes. If the backup can't be saved, or takes more than 10
+  seconds, it tells you, and you choose **Close Anyway** or **Stay Open**.
+  Your changes themselves are already saved in Astryx, and after Close
+  Anyway they're backed up after the next start, as on the web. The same
+  happens if the computer shuts down before Astryx can finish.
 - Automatic backups go to your browser's downloads folder on the web
   version. On the desktop app they go to the **Backup Folder** from
   Settings, or to your Downloads folder if you haven't set one.

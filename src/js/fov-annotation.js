@@ -185,7 +185,7 @@ const FOVAnnotation = {
                 ...this.placeInFrame(frame, obj.ra, obj.dec),
                 ...(obj.track && { track: obj.track.map(point => ({ ...point, ...this.offsetInFrame(frame, point.ra, point.dec) })) }),
                 axis: obj.posAngle !== null && obj.sizeArcmin !== null && obj.minArcmin !== null
-                    ? FOVCalculations.getAxisAngles(frame, obj, obj.posAngle, frame.angleDeg).frame
+                    ? FOVCalculations.getAxisAngle(frame, obj, obj.posAngle, frame.angleDeg)
                     : null,
                 current: obj.names.includes(currentName)
             }));

@@ -60,10 +60,10 @@ test('Without a position angle the target is a circle its major axis wide, and F
     const fov = { fovWidthArcmin: 60, fovHeightArcmin: 40 };
     FOVView.isTargetInView = () => true;
     FOVView.currentTarget = { size_max: '10', size_min: '4', pos_angle: null };
-    assert.deepStrictEqual({ ...FOVView.targetShape() }, { majorArcmin: 10, minorArcmin: 10, positionAngle: null });
+    assert.deepStrictEqual({ ...FOVView.targetShape() }, { majorArcmin: 10, minorArcmin: 10 });
     assert.ok(Math.abs(FOVView.getFieldCoverage(fov) - Math.PI * 25 / 2400 * 100) < 1e-9);
     FOVView.currentTarget = { size_max: '10', size_min: '4', pos_angle: 35 };
-    assert.deepStrictEqual({ ...FOVView.targetShape() }, { majorArcmin: 10, minorArcmin: 4, positionAngle: 35 });
+    assert.deepStrictEqual({ ...FOVView.targetShape() }, { majorArcmin: 10, minorArcmin: 4 });
     FOVView.currentTarget = { size_max: '', size_min: '', pos_angle: 35 };
     assert.strictEqual(FOVView.targetShape(), null);
 });
@@ -76,17 +76,15 @@ test('A position angle points the major axis north through east on the sky image
     const center = { raDeg: 150, decDeg: 30 };
     const target = { ra: 10, dec: 30 };
     // North is up (−y): canvas −90°. East is left (−x): canvas 180°
-    assert.ok(sameAxis(deg(fov.getAxisAngles(center, target, 0, 0).sky), -90));
-    assert.ok(sameAxis(deg(fov.getAxisAngles(center, target, 90, 0).sky), 180));
+    assert.ok(sameAxis(deg(fov.getAxisAngle(center, target, 0, 0)), -90));
+    assert.ok(sameAxis(deg(fov.getAxisAngle(center, target, 90, 0)), 180));
     // 45° is up and to the left
-    assert.ok(sameAxis(deg(fov.getAxisAngles(center, target, 45, 0).sky), -135));
+    assert.ok(sameAxis(deg(fov.getAxisAngle(center, target, 45, 0)), -135));
     // Turning the camera 30° turns the sky, and the axis, 30° the other way in the frame
-    const turned = fov.getAxisAngles(center, target, 45, 30);
-    assert.ok(sameAxis(deg(turned.sky), -135));
-    assert.ok(sameAxis(deg(turned.frame), -165));
+    assert.ok(sameAxis(deg(fov.getAxisAngle(center, target, 45, 30)), -165));
     // Off the center near the pole, north on the image leans toward the pole, and the axis with it
-    const nearPole = fov.getAxisAngles({ raDeg: 0, decDeg: 85 }, { ra: 6, dec: 83 }, 0, 0);
-    assert.ok(!sameAxis(deg(nearPole.sky), -90), deg(nearPole.sky));
+    const nearPole = fov.getAxisAngle({ raDeg: 0, decDeg: 85 }, { ra: 6, dec: 83 }, 0, 0);
+    assert.ok(!sameAxis(deg(nearPole), -90), deg(nearPole));
 });
 
 test('the Viewfinder follows its telescope and sensor being edited or deleted (Issue #393)', async () => {
@@ -324,12 +322,11 @@ test('ticking an overlay checkbox redraws without building the sky image again (
     Object.assign(FOVView, { calculate() { calculations++; }, drawActual() { draws++; }, largerMode: false, lastFOVData: {} });
     try {
         FOVView.setupEventListeners();
-        for (const id of ['fov-show-target', 'fov-show-moon', 'fov-show-crosshair']) {
+        for (const id of ['fov-show-moon', 'fov-show-crosshair']) {
             context.document.elements[id].listeners.change({ target: { checked: true } });
         }
         assert.strictEqual(calculations, 0);
-        assert.strictEqual(draws, 3);
-        assert.strictEqual(FOVView.showTarget, true);
+        assert.strictEqual(draws, 2);
     } finally {
         Object.assign(FOVView, saved);
         delete FOVView.lastFOVData;     // set by calculate(), not declared
@@ -644,17 +641,17 @@ test('The target is placed in the frame by the frame image\'s projection (Issue 
     // Same RA, 1° north: straight up the frame, 60′, at any declination
     for (const dec of [0, 60, 80]) {
         const offset = FOVCalculations.getTargetFrameOffset({ raDeg: 40, decDeg: dec }, { ra: 40 / 15, dec: dec + 1 }, 0);
-        assert.ok(Math.abs(offset.skyX) < 1e-9 && Math.abs(offset.skyY + Math.tan(Math.PI / 180) * 180 / Math.PI * 60) < 1e-6, `Dec ${dec}`);
+        assert.ok(Math.abs(offset.frameX) < 1e-9 && Math.abs(offset.frameY + Math.tan(Math.PI / 180) * 180 / Math.PI * 60) < 1e-6, `Dec ${dec}`);
     }
     // At Dec 80, 1h of RA east is 2.6° on the sky but the projection puts it at tan(2.6°)
     const r = Math.PI / 180;
     const center = { raDeg: 40, decDeg: 80 };
     const offset = FOVCalculations.getTargetFrameOffset(center, { ra: 40 / 15 + 1 / 15, dec: 80 }, 0);
     const xi = Math.cos(80 * r) * Math.sin(r) / (Math.sin(80 * r) ** 2 + Math.cos(80 * r) ** 2 * Math.cos(r));
-    assert.ok(Math.abs(offset.skyX + xi / r * 60) < 1e-6);
+    assert.ok(Math.abs(offset.frameX + xi / r * 60) < 1e-6);
     // Turning the camera moves the target around the center, never nearer or farther
     const turned = FOVCalculations.getTargetFrameOffset(center, { ra: 40 / 15 + 1 / 15, dec: 80 }, 90);
-    assert.ok(Math.abs(Math.hypot(turned.frameX, turned.frameY) - Math.hypot(offset.skyX, offset.skyY)) < 1e-9);
+    assert.ok(Math.abs(Math.hypot(turned.frameX, turned.frameY) - Math.hypot(offset.frameX, offset.frameY)) < 1e-9);
     // The far side of the sky is never in the frame
     const far = FOVCalculations.getTargetFrameOffset({ raDeg: 0, decDeg: 0 }, { ra: 12, dec: 0 }, 0);
     assert.strictEqual(FOVCalculations.isInFrame(far, { tanWidthArcmin: 60, tanHeightArcmin: 40 }), false);
@@ -677,7 +674,6 @@ test('Every overlay drawn over the sky takes its color and blend from the theme 
     const theme = {
         '--fov-background': '#000000', '--fov-frame': '#993333', '--fov-marker': '#cc4444',
         '--fov-marker-blend': 'source-over', '--fov-outline-shadow': '#000000',
-        '--fov-target-fill': 'rgba(204, 68, 68, 0.2)', '--fov-target-outline': 'rgba(221, 85, 85, 0.9)',
         '--fov-moon-fill': 'rgba(221, 102, 68, 0.2)', '--fov-moon-ring': '#771a1a',
         '--fov-moon-dash': 'rgba(221, 102, 68, 0.9)', '--fov-wider-shade': 'rgba(10, 0, 0, 0.6)',
         '--fov-annotation': 'rgba(204, 68, 68, 0.9)', '--fov-annotation-current': '#e06050',
@@ -708,9 +704,9 @@ test('Every overlay drawn over the sky takes its color and blend from the theme 
         FOVCanvas.showMoon = true;
         FOVCanvas.showCrosshair = true;
 
-        // Actual, with the target, the Moon and Annotate's markers (Issue #465)
+        // Actual, with the Moon and Annotate's markers (Issue #465)
         const annotated = (label, frameX, current) => ({ label, frameX, frameY: 0, sizeArcmin: 5, current, labeled: true });
-        FOVCanvas.render({ tanWidthArcmin: 60, tanHeightArcmin: 40 }, { size_max: 20, size_min: 10, skyX: 0, skyY: 0 },
+        FOVCanvas.render({ tanWidthArcmin: 60, tanHeightArcmin: 40 },
             [annotated('M 1', 0, true), annotated('M 2', 20, false)]);
         // Wider: its shade, frame and crosshair
         FOVCanvas.clear();
@@ -924,7 +920,7 @@ async function withViewfinder(run) {
     Object.assign(FOVCanvas, { canvas, ctx: canvas.getContext(), width: 900, height: 600, dragBox: null, dragBoxAngle: 0,
         showMoon: false, showCrosshair: false, dssImage: null, largeImage: null, skyKey: null, _skyInStart: null, _skyOut: null,
         sizeToFrame() {}, removeDragListeners() { FOVCanvas.dragBox = null; } });
-    Object.assign(FOVView, { currentTarget: { object: 'M 31', ra: 10.68 / 15, dec: 41.27 }, showDSS: true, showTarget: false, annotate: false,
+    Object.assign(FOVView, { currentTarget: { object: 'M 31', ra: 10.68 / 15, dec: 41.27 }, showDSS: true, annotate: false,
         largerMode: false, wideField: false, _offsetCenter: null, _wideCenter: null, _widerCenter: null, _frameDragged: false,
         _boxDragged: false, _skyFrame: null, lastDSSFailureToastKey: null, lastFOVData: null, largeFOVData: null,
         refreshTargetInView() {}, getFieldCoverage: () => null, displayResults() {}, displayTargetInfo() {} });

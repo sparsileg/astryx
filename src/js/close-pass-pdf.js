@@ -1,6 +1,6 @@
 /**
  * close-pass-pdf.js
- * The Close Passes report as a PDF (Issue #473): its summary lines and
+ * The Close Planetary Passes report as a PDF (Issue #473): its summary lines and
  * the table the card shows, with each pass's position warning in a Note
  * column. Styled as the session report's PDF, whose palette and table
  * layout it uses (SessionReportPdf).
@@ -22,7 +22,7 @@ const ClosePassPdf = {
         })];
 
         const content = [
-            { text: 'Close Passes', style: 'title' },
+            { text: 'Close Planetary Passes', style: 'title' },
             { text: `Astryx ${APP_CONFIG.APP_VERSION}`, style: 'subtitle' },
             ...ClosePassView.summary(report).map(text => ({ text, margin: [0, 0, 0, 4] }))
         ];

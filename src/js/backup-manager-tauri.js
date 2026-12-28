@@ -13,6 +13,7 @@
 const BackupManagerTauri = {
     restoreFile: null,      // { name, path, size } — set when user picks a file
     _restoreData: null,     // Parsed JSON backup data
+    _autoBackupRunning: null, // the automatic backup being written, a promise
 
     // ── Counts, selection and size: BackupManagerWeb's (Issue #354) ─────────
 
@@ -52,6 +53,9 @@ const BackupManagerTauri = {
         }
 
         try {
+            // When the data is read: a change made while the backup is written
+            // isn't in it (Issue #555)
+            const startedAt = Date.now();
             const backupData = await this.generateBackupData(selectedStores);
             // The name shown in the modal, which reflects the ticked stores
             const baseName = document.getElementById('backup-filename').value;
@@ -77,7 +81,7 @@ const BackupManagerTauri = {
             await this._writeBackupFile(savePath, zipBlob);
 
             // Epoch ms, which a change of time zone can't shift (Issue #346)
-            await SettingsManager.saveSetting('lastBackupTimestamp', Date.now());
+            await SettingsManager.saveSetting('lastBackupTimestamp', startedAt);
             BackupReminder.onBackupComplete();
 
             const fileSize = this.formatBytes(zipBlob.length);
@@ -114,16 +118,10 @@ const BackupManagerTauri = {
     async initAutoBackup() {
         if (!SettingsManager.getAutoBackupEnabled()) return;
 
-        const lastChange = SettingsManager.getLastChangeTimestamp();
-        if (!lastChange) return;
-
-        // Don't fire if a backup has already been made after the last change.
-        // Both are epoch ms; a lastBackup saved before Issue #346 is a DTG.
-        const lastBackup = SettingsManager.getSetting('lastBackupTimestamp');
-        if (lastBackup && TimeUtils.dtgToMs(lastBackup) >= Number(lastChange)) return;
+        if (!BackupManagerWeb.changedSinceBackup()) return;
 
         const delayMs = SettingsManager.getBackupDelayMinutes() * 60000;
-        const elapsed = Date.now() - Number(lastChange);
+        const elapsed = Date.now() - Number(SettingsManager.getLastChangeTimestamp());
         const remaining = delayMs - elapsed;
 
         if (remaining <= 0) {
@@ -173,33 +171,68 @@ const BackupManagerTauri = {
         if (!SettingsManager.getAutoBackupEnabled()) return;
 
         try {
-            const backupFolder = await this._autoBackupFolder();
-            const selectedStores = [
-                'settings', 'tutorialBookmark', 'locations', 'telescopes', 'sensors', 'filters',
-                'pinnedTargets', 'toDoTargets', 'targetNotes', 'imagingProjects', 'imagingSessions', 'imagingPrograms'
-            ];
-
-            const backupData = await this.generateBackupData(selectedStores);
-            const dtg = TimeUtils.nowDTG();
-            // -auto- marks an automatic backup: prune_backups deletes only these (Issue #365)
-            const baseName = `${BackupManagerWeb.fileNameBase()}-userdata-auto-${dtg}`;
-            const savePath = `${backupFolder}/${baseName}.zip`;
-
-            const jsonString = JSON.stringify(backupData, null, 2);
-            const zip = new JSZip();
-            zip.file(`${baseName}.json`, jsonString);
-            const zipBlob = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
-            await this._writeBackupFile(savePath, zipBlob);
-
-            // Epoch ms, which a change of time zone can't shift (Issue #346)
-            await SettingsManager.saveSetting('lastBackupTimestamp', Date.now());
-            BackupReminder.onBackupComplete();
-            await this._pruneAutoBackups();
+            await this._saveAutoBackup();
             UIManager.showToast(fromLastSession ? 'Auto-backup saved: changes from your last session' : 'Auto-backup saved', 'success');
         } catch (error) {
             console.error('Auto-backup failed:', error);
             UIManager.showToast('Auto-backup failed: ' + (error.message ?? error), 'error');
         }
+    },
+
+    /** Whether closing Astryx now needs a backup, or has one to wait for (Issue #555) */
+    backupDueOnClose() {
+        return SettingsManager.getAutoBackupEnabled() &&
+            (this._autoBackupRunning !== null || BackupManagerWeb.changedSinceBackup());
+    },
+
+    /** The backup made on closing; throws when it can't be saved (Issue #555) */
+    async backupBeforeClosing() {
+        clearTimeout(this._autoBackupTimer);
+        try {
+            await this._autoBackupRunning;
+        } catch {
+            // Reported by its own caller; its changes are still due below
+        }
+        if (BackupManagerWeb.changedSinceBackup()) await this._saveAutoBackup();
+    },
+
+    /** Save an automatic backup, throwing when it fails */
+    async _saveAutoBackup() {
+        const run = this._writeAutoBackup();
+        this._autoBackupRunning = run;
+        try {
+            await run;
+        } finally {
+            if (this._autoBackupRunning === run) this._autoBackupRunning = null;
+        }
+    },
+
+    async _writeAutoBackup() {
+        const backupFolder = await this._autoBackupFolder();
+        const selectedStores = [
+            'settings', 'tutorialBookmark', 'locations', 'telescopes', 'sensors', 'filters',
+            'pinnedTargets', 'toDoTargets', 'targetNotes', 'imagingProjects', 'imagingSessions', 'imagingPrograms'
+        ];
+
+        // When the data is read: a change made while the backup is written
+        // isn't in it (Issue #555)
+        const startedAt = Date.now();
+        const backupData = await this.generateBackupData(selectedStores);
+        const dtg = TimeUtils.nowDTG();
+        // -auto- marks an automatic backup: prune_backups deletes only these (Issue #365)
+        const baseName = `${BackupManagerWeb.fileNameBase()}-userdata-auto-${dtg}`;
+        const savePath = `${backupFolder}/${baseName}.zip`;
+
+        const jsonString = JSON.stringify(backupData, null, 2);
+        const zip = new JSZip();
+        zip.file(`${baseName}.json`, jsonString);
+        const zipBlob = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
+        await this._writeBackupFile(savePath, zipBlob);
+
+        // Epoch ms, which a change of time zone can't shift (Issue #346)
+        await SettingsManager.saveSetting('lastBackupTimestamp', startedAt);
+        BackupReminder.onBackupComplete();
+        await this._pruneAutoBackups();
     },
 
     // ── Restore — native open dialog ──────────────────────────────────────────

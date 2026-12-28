@@ -291,6 +291,18 @@
         </div>
       </div>
 
+      <!-- Desktop: the backup made on closing, over everything (Issue #555) -->
+      <dialog id="backup-on-close">
+        <p id="backup-on-close-message" role="status"></p>
+        <div id="backup-on-close-failed" hidden>
+          <p>Your changes are saved in Astryx, but aren't in a backup yet. Close now, and Astryx backs them up after its next start.</p>
+          <div class="form-actions">
+            <button type="button" id="backup-on-close-anyway" class="btn-secondary">Close Anyway</button>
+            <button type="button" id="backup-on-close-stay" class="btn-primary">Stay Open</button>
+          </div>
+        </div>
+      </dialog>
+
       <!-- Templates -->
 
       <!-- Target Selection Template -->
@@ -431,15 +443,12 @@
                   </div>
                 </div>
 
-                <!-- Text in the notes, desktop only (Issue #534) -->
-                <div id="target-filter-notes-text-desktop" hidden>
-                  <div class="form-group form-inline u-mb-075">
-                    <label for="target-filter-notes-text" class="tooltip-host has-tip filter-label"
-                           data-tooltip-key="ts_notesText">Notes contain:</label>
-                    <input type="text" id="target-filter-notes-text" class="u-flex-1" placeholder="Text..." autocomplete="off" spellcheck="false">
-                  </div>
+                <!-- Text in the notes (Issue #534) -->
+                <div class="form-group form-inline u-mb-075">
+                  <label for="target-filter-notes-text" class="tooltip-host has-tip filter-label"
+                         data-tooltip-key="ts_notesText">Notes contain:</label>
+                  <input type="text" id="target-filter-notes-text" class="u-flex-1" placeholder="Text..." autocomplete="off" spellcheck="false">
                 </div>
-                <p id="target-filter-notes-text-web" hidden>The desktop app can also search the text of the notes.</p>
 
                 <!-- Filter Actions -->
                 <div id="target-filter-buttons">
@@ -1280,7 +1289,6 @@
                 </div>
                 <div class="fov-checkboxes">
                   <label><input type="checkbox" id="fov-show-dss">DSS image</label>
-                  <label class="tooltip-host has-tip" data-tooltip-key="fov_targetSize"><input type="checkbox" id="fov-show-target">Target size</label>
                   <label><input type="checkbox" id="fov-show-moon">Full moon</label>
                   <label><input type="checkbox" id="fov-show-crosshair">Crosshair</label>
                   <label class="tooltip-host has-tip" data-tooltip-key="fov_annotate"><input type="checkbox" id="fov-annotate">Annotate</label>
@@ -1893,6 +1901,8 @@
                     <div class="astryx-dropdown-menu" id="imaging-log-sort-menu">
                       <div class="astryx-dropdown-item selected" data-value="modified-desc">Last Modified (newest)</div>
                       <div class="astryx-dropdown-item" data-value="modified-asc">Last Modified (oldest)</div>
+                      <div class="astryx-dropdown-item" data-value="session-desc">Session Date (newest)</div>
+                      <div class="astryx-dropdown-item" data-value="session-asc">Session Date (oldest)</div>
                       <div class="astryx-dropdown-item" data-value="name-asc">Name (A-Z)</div>
                       <div class="astryx-dropdown-item" data-value="name-desc">Name (Z-A)</div>
                       <div class="astryx-dropdown-item" data-value="status">Status</div>
@@ -2417,8 +2427,9 @@
           </div>
 
           <div class="card" id="utilities-sky-conditions">
-            <div class="card-header">
+            <div class="card-header utility-header">
               <h3>Sky Conditions <span class="tooltip-icon tooltip-host" data-tooltip-key="util_skyConditions">?</span></h3>
+              <span class="collapse-icon">▼</span>
             </div>
             <div class="card-body">
               <p class="empty-message" id="sky-conditions-empty" hidden>No locations configured. Add locations in ⚙ → Locations.</p>
@@ -2436,68 +2447,10 @@
             </div>
           </div>
 
-          <div class="card" id="utilities-dust-mote">
-            <div class="card-header">
-              <h3>Dust Mote Distance Estimator <span class="tooltip-icon tooltip-host" data-tooltip-key="util_dustMote">?</span></h3>
-            </div>
-            <div class="card-body dust-mote-body">
-              <!-- Left column: inputs -->
-              <div>
-                <div class="form-row u-mb-075">
-                  <div>
-                    <label for="dust-telescope-select">Telescope</label>
-                    <div class="astryx-dropdown" id="dust-telescope-dropdown">
-                    <div class="astryx-dropdown-trigger" id="dust-telescope-trigger">
-                      <span id="dust-telescope-label">Select telescope...</span>
-                      <span class="astryx-dropdown-arrow">▼</span>
-                    </div>
-                    <div class="astryx-dropdown-menu" id="dust-telescope-menu"></div>
-                  </div>
-                  </div>
-                  <div>
-                    <label for="dust-sensor-label">Sensor</label>
-                    <div class="astryx-dropdown" id="dust-sensor-dropdown">
-                      <div class="astryx-dropdown-trigger" id="dust-sensor-trigger">
-                        <span id="dust-sensor-label">Select sensor...</span>
-                        <span class="astryx-dropdown-arrow">▼</span>
-                      </div>
-                      <div class="astryx-dropdown-menu" id="dust-sensor-menu"></div>
-                    </div>
-                  </div>
-                </div>
-                <div id="util-dust-mote-params">
-                  <div class="form-group">
-                    <label for="dust-focal-ratio">Focal Ratio (f/) <span class="tooltip-icon tooltip-host" data-tooltip-key="util_dustFocalRatio">?</span></label>
-                    <input type="number" id="dust-focal-ratio" step="0.1" min="1" placeholder="e.g. 7.2">
-                  </div>
-                  <div class="form-group">
-                    <label for="dust-pixel-size">Pixel Size (µm) <span class="tooltip-icon tooltip-host" data-tooltip-key="util_dustPixelSize">?</span></label>
-                    <input type="number" id="dust-pixel-size" step="0.1" min="0.1" placeholder="e.g. 4.63">
-                  </div>
-                  <div class="form-group">
-                    <label for="dust-spot-pixels">Spot Diameter (px) <span class="tooltip-icon tooltip-host" data-tooltip-key="util_dustSpotDiam">?</span></label>
-                    <input type="number" id="dust-spot-pixels" step="1" min="1" placeholder="measure on image">
-                  </div>
-                </div>
-              </div>
-
-              <!-- Right column: results -->
-              <div id="dust-mote-results">
-                <div class="dust-result-row">
-                  <span class="dust-result-label">Distance from Sensor:</span>
-                  <span id="dust-result" class="dust-result-value">—</span>
-                </div>
-                <div class="dust-result-row">
-                  <span class="dust-result-label">Spot Diameter:</span>
-                  <span id="dust-mote-summary" class="dust-result-value">—</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
           <div class="card" id="utilities-guide-settings">
-            <div class="card-header">
+            <div class="card-header utility-header">
               <h3>Guide Settings <span class="tooltip-icon tooltip-host" data-tooltip-key="util_guideSettings">?</span></h3>
+              <span class="collapse-icon">▼</span>
             </div>
             <div class="card-body">
               <div class="gs-controls">
@@ -2583,8 +2536,9 @@
           </div>
 
           <div class="card" id="utilities-close-passes">
-            <div class="card-header">
-              <h3>Close Passes <span class="tooltip-icon tooltip-host" data-tooltip-key="util_closePasses">?</span></h3>
+            <div class="card-header utility-header">
+              <h3>Close Planetary Passes <span class="tooltip-icon tooltip-host" data-tooltip-key="util_closePasses">?</span></h3>
+              <span class="collapse-icon">▼</span>
             </div>
             <div class="card-body">
               <div class="close-pass-choices">
@@ -2626,6 +2580,148 @@
                 <p id="close-pass-progress-text"></p>
               </div>
               <div id="close-pass-report"></div>
+            </div>
+          </div>
+
+          <div class="card" id="utilities-visibility-limit">
+            <div class="card-header utility-header">
+              <h3>Visibility Limit <span class="tooltip-icon tooltip-host" data-tooltip-key="util_visibilityLimit">?</span></h3>
+              <span class="collapse-icon">▼</span>
+            </div>
+            <div class="card-body">
+              <div class="gs-controls">
+                <div class="gs-control">
+                  <label>Telescope <span class="tooltip-icon tooltip-host" data-tooltip-key="util_vlTelescope">?</span></label>
+                  <div class="astryx-dropdown" id="vl-telescope-dropdown">
+                    <div class="astryx-dropdown-trigger" id="vl-telescope-trigger">
+                      <span id="vl-telescope-label"></span>
+                      <span class="astryx-dropdown-arrow">▼</span>
+                    </div>
+                    <div class="astryx-dropdown-menu" id="vl-telescope-menu"></div>
+                  </div>
+                </div>
+                <div class="gs-control">
+                  <label>Sensor <span class="tooltip-icon tooltip-host" data-tooltip-key="util_vlSensor">?</span></label>
+                  <div class="astryx-dropdown" id="vl-sensor-dropdown">
+                    <div class="astryx-dropdown-trigger" id="vl-sensor-trigger">
+                      <span id="vl-sensor-label"></span>
+                      <span class="astryx-dropdown-arrow">▼</span>
+                    </div>
+                    <div class="astryx-dropdown-menu" id="vl-sensor-menu"></div>
+                  </div>
+                </div>
+                <div class="gs-control">
+                  <label for="vl-exposure">Exposure (s) <span class="tooltip-icon tooltip-host" data-tooltip-key="util_vlExposure">?</span></label>
+                  <input type="number" id="vl-exposure" step="1">
+                </div>
+                <div class="gs-control">
+                  <label for="vl-subs">Subs stacked <span class="tooltip-icon tooltip-host" data-tooltip-key="util_vlSubs">?</span></label>
+                  <input type="number" id="vl-subs" step="1">
+                </div>
+              </div>
+              <div class="gs-controls">
+                <div class="gs-control">
+                  <label>Bortle <span class="tooltip-icon tooltip-host" data-tooltip-key="util_vlBortle">?</span></label>
+                  <div class="astryx-dropdown" id="vl-bortle-dropdown">
+                    <div class="astryx-dropdown-trigger" id="vl-bortle-trigger">
+                      <span id="vl-bortle-label"></span>
+                      <span class="astryx-dropdown-arrow">▼</span>
+                    </div>
+                    <div class="astryx-dropdown-menu" id="vl-bortle-menu"></div>
+                  </div>
+                </div>
+                <div class="gs-control">
+                  <label>Moon <span class="tooltip-icon tooltip-host" data-tooltip-key="util_vlMoon">?</span></label>
+                  <div class="astryx-dropdown" id="vl-moon-dropdown">
+                    <div class="astryx-dropdown-trigger" id="vl-moon-trigger">
+                      <span id="vl-moon-label"></span>
+                      <span class="astryx-dropdown-arrow">▼</span>
+                    </div>
+                    <div class="astryx-dropdown-menu" id="vl-moon-menu"></div>
+                  </div>
+                </div>
+                <div class="gs-control">
+                  <label>Filter <span class="tooltip-icon tooltip-host" data-tooltip-key="util_vlFilter">?</span></label>
+                  <div class="astryx-dropdown" id="vl-filter-dropdown">
+                    <div class="astryx-dropdown-trigger" id="vl-filter-trigger">
+                      <span id="vl-filter-label"></span>
+                      <span class="astryx-dropdown-arrow">▼</span>
+                    </div>
+                    <div class="astryx-dropdown-menu" id="vl-filter-menu"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="util-results" id="vl-results">
+                <div class="util-result-row">
+                  <span class="util-result-label">Found by eye:</span>
+                  <span id="vl-eye" class="util-result-value"></span>
+                </div>
+                <div class="util-result-row">
+                  <span class="util-result-label">Just measurable by software:</span>
+                  <span id="vl-software" class="util-result-value"></span>
+                </div>
+              </div>
+              <p class="vl-note">Magnitudes of stars and asteroids, which are points of light. A galaxy or nebula spreads its light out, so these don't say whether you'd see one.</p>
+            </div>
+          </div>
+
+          <div class="card" id="utilities-dust-mote">
+            <div class="card-header utility-header">
+              <h3>Dust Mote Estimator <span class="tooltip-icon tooltip-host" data-tooltip-key="util_dustMote">?</span></h3>
+              <span class="collapse-icon">▼</span>
+            </div>
+            <div class="card-body dust-mote-body">
+              <!-- Left column: inputs -->
+              <div>
+                <div class="form-row u-mb-075">
+                  <div>
+                    <label for="dust-telescope-select">Telescope</label>
+                    <div class="astryx-dropdown" id="dust-telescope-dropdown">
+                    <div class="astryx-dropdown-trigger" id="dust-telescope-trigger">
+                      <span id="dust-telescope-label">Select telescope...</span>
+                      <span class="astryx-dropdown-arrow">▼</span>
+                    </div>
+                    <div class="astryx-dropdown-menu" id="dust-telescope-menu"></div>
+                  </div>
+                  </div>
+                  <div>
+                    <label for="dust-sensor-label">Sensor</label>
+                    <div class="astryx-dropdown" id="dust-sensor-dropdown">
+                      <div class="astryx-dropdown-trigger" id="dust-sensor-trigger">
+                        <span id="dust-sensor-label">Select sensor...</span>
+                        <span class="astryx-dropdown-arrow">▼</span>
+                      </div>
+                      <div class="astryx-dropdown-menu" id="dust-sensor-menu"></div>
+                    </div>
+                  </div>
+                </div>
+                <div id="util-dust-mote-params">
+                  <div class="form-group">
+                    <label for="dust-focal-ratio">Focal Ratio (f/) <span class="tooltip-icon tooltip-host" data-tooltip-key="util_dustFocalRatio">?</span></label>
+                    <input type="number" id="dust-focal-ratio" step="0.1" min="1" placeholder="e.g. 7.2">
+                  </div>
+                  <div class="form-group">
+                    <label for="dust-pixel-size">Pixel Size (µm) <span class="tooltip-icon tooltip-host" data-tooltip-key="util_dustPixelSize">?</span></label>
+                    <input type="number" id="dust-pixel-size" step="0.1" min="0.1" placeholder="e.g. 4.63">
+                  </div>
+                  <div class="form-group">
+                    <label for="dust-spot-pixels">Spot Diameter (px) <span class="tooltip-icon tooltip-host" data-tooltip-key="util_dustSpotDiam">?</span></label>
+                    <input type="number" id="dust-spot-pixels" step="1" min="1" placeholder="measure on image">
+                  </div>
+                </div>
+              </div>
+
+              <!-- Right column: results -->
+              <div class="util-results" id="dust-mote-results">
+                <div class="util-result-row">
+                  <span class="util-result-label">Distance from Sensor:</span>
+                  <span id="dust-result" class="util-result-value">—</span>
+                </div>
+                <div class="util-result-row">
+                  <span class="util-result-label">Spot Diameter:</span>
+                  <span id="dust-mote-summary" class="util-result-value">—</span>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -3156,6 +3252,7 @@
       <script src="js/backup-manager-tauri.js"></script>
       <script src="js/backup-manager.js"></script>
       <script src="js/backup-reminder.js"></script>
+      <script src="js/backup-on-close.js"></script>
       <script src="js/tooltips.js"></script>
       <script src="js/db-manager-web.js"></script>
       <script src="js/db-manager-tauri.js"></script>
@@ -3220,6 +3317,7 @@
       <script src="js/close-pass-view.js"></script>
       <script src="js/guide-settings-calculations.js"></script>
       <script src="js/guide-settings-view.js"></script>
+      <script src="js/visibility-limit-view.js"></script>
       <script src="js/utilities-view.js"></script>
       <script src="js/log-analysis-manager.js"></script>
       <script src="js/log-analysis-view.js"></script>

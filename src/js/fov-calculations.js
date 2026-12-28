@@ -156,14 +156,13 @@ const FOVCalculations = {
 
     /**
      * Where a target sits relative to a frame's center, in arcminutes.
-     * sky: north up, east left (x right, y down), as the sky image is drawn
-     * before the camera turns it. frame: the same point with the camera
-     * turned by cameraAngleDeg, so the sky turns the other way (Issue #96).
+     * x right, y down: north up and east left with the camera at 0°; turned
+     * by cameraAngleDeg, the sky turns the other way (Issue #96).
      * Gnomonic, as the frame's sky image is projected (Issue #390)
      * @param {{raDeg: number, decDeg: number}} frameCenter
      * @param {{ra: number, dec: number}} target - RA in hours, Dec in degrees
      * @param {number} cameraAngleDeg
-     * @returns {{skyX: number, skyY: number, frameX: number, frameY: number}}
+     * @returns {{frameX: number, frameY: number}}
      */
     getTargetFrameOffset(frameCenter, target, cameraAngleDeg) {
         // The frame's sky image is a gnomonic projection about its center, so
@@ -171,14 +170,12 @@ const FOVCalculations = {
         // the far side of the sky is nowhere in the frame
         const rad = Math.PI / 180;
         const plane = FOVHips.skyToTan(frameCenter.raDeg * rad, frameCenter.decDeg * rad, target.ra * 15 * rad, target.dec * rad);
-        if (!plane) return { skyX: Infinity, skyY: Infinity, frameX: Infinity, frameY: Infinity };
+        if (!plane) return { frameX: Infinity, frameY: Infinity };
         // Arcminutes, east left and north up as the canvas draws them
         const skyX = -plane.xi / rad * 60;
         const skyY = -plane.eta / rad * 60;
         const skyAngle = -cameraAngleDeg * Math.PI / 180;
         return {
-            skyX,
-            skyY,
             frameX: skyX * Math.cos(skyAngle) - skyY * Math.sin(skyAngle),
             frameY: skyX * Math.sin(skyAngle) + skyY * Math.cos(skyAngle)
         };
@@ -193,17 +190,13 @@ const FOVCalculations = {
      * @param {{ra: number, dec: number}} target - RA in hours, Dec in degrees
      * @param {number} positionAngleDeg - north through east
      * @param {number} cameraAngleDeg
-     * @returns {{sky: number, frame: number}} radians from canvas x toward
-     *     canvas y, before (sky) and after (frame) the camera turns the sky
+     * @returns {number} radians from canvas x toward canvas y
      */
-    getAxisAngles(frameCenter, target, positionAngleDeg, cameraAngleDeg) {
+    getAxisAngle(frameCenter, target, positionAngleDeg, cameraAngleDeg) {
         const from = this.getTargetFrameOffset(frameCenter, target, cameraAngleDeg);
         const to = this.getTargetFrameOffset(frameCenter, offsetByPositionAngle(target.ra, target.dec,
             APP_CONFIG.FOV_AXIS_STEP_ARCMIN / 60, positionAngleDeg), cameraAngleDeg);
-        return {
-            sky: Math.atan2(to.skyY - from.skyY, to.skyX - from.skyX),
-            frame: Math.atan2(to.frameY - from.frameY, to.frameX - from.frameX)
-        };
+        return Math.atan2(to.frameY - from.frameY, to.frameX - from.frameX);
     },
 
     /**

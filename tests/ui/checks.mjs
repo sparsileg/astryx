@@ -102,6 +102,9 @@ async function pickDropdown(page, idPrefix, text) {
     await page.click(`#${idPrefix}-menu .astryx-dropdown-item:has-text("${text}")`);
 }
 
+// Utilities' cards start closed (Issue #558)
+const openUtility = (page, id) => page.click(`#utilities-${id} .utility-header[aria-expanded="false"] h3`, { position: { x: 5, y: 5 } });
+
 // Fill Manage Locations' form as a new location and save; the dialog stays
 // open either way (Issue #470)
 async function fillLocation(page, name, site) {
@@ -1110,6 +1113,29 @@ const CHECKS = [
         },
     },
     {
+        issue: 557, name: 'Viewfinder: no Target size checkbox; Annotate at 1 circles the target alone, and Full moon comes back after Wider',
+        async run(page) {
+            await openViewfinder(page, 'M 42');
+            assert.strictEqual(await page.locator('#fov-show-target').count(), 0);
+            await page.uncheck('#fov-show-dss');
+            await page.check('#fov-annotate');
+            await page.evaluate(() => { FOVView.annotateSteps = { circleStep: 0, nameStep: 0 }; FOVView.redrawView(); });
+            assert.deepStrictEqual(await page.evaluate(() => FOVView.annotated.map(obj => obj.current)), [true]);
+            await page.check('#fov-show-moon');
+            await page.click('#fov-mode-toggle [data-mode="larger"]');
+            assert.strictEqual(await page.isChecked('#fov-show-moon'), false);
+            await page.click('#fov-mode-toggle [data-mode="actual"]');
+            assert.strictEqual(await page.isChecked('#fov-show-moon'), true);
+            // Off the target: the card and the target's figures go
+            await page.evaluate(() => {
+                FOVView._offsetCenter = { raDeg: FOVView.currentTarget.ra * 15, decDeg: FOVView.currentTarget.dec + 5 };
+                FOVView.redrawView();
+            });
+            assert.match(await page.textContent('#fov-target-info'), /has left the frame/);
+            assert.strictEqual(await page.evaluate(() => FOVView.getFieldCoverage(FOVView.lastFOVData)), null);
+        },
+    },
+    {
         issue: 536, name: 'Viewfinder: Wider without the DSS image: the frame drags over a black sky, and ticking or unticking the image leaves it there',
         async run(page) {
             await openViewfinder(page, 'M 42');
@@ -1912,15 +1938,11 @@ const CHECKS = [
         },
     },
     {
-        issue: 534, name: 'Notes contain: the web has a line in its place; the text narrows a search, survives a change of view, and Show all and Reset clear it',
+        issue: 534, name: 'Notes contain: the text narrows a search, survives a change of view, and Show all and Reset clear it',
         run: async page => {
-            const showRow = () => page.evaluate(() => { document.getElementById('target-filter-notes-text-desktop').hidden = false; });
             const names = () => page.$$eval('#target-filter-results .target-name', els => els.map(e => e.textContent.trim()));
             const count = async () => Number((await page.textContent('#target-filter-results-count')).match(/of (\d+)/)?.[1] ?? 0);
             await openView(page, 'target-select');
-            assert.strictEqual(await page.isVisible('#target-filter-notes-text-web'), true);
-            assert.strictEqual(await page.isVisible('#target-filter-notes-text'), false);
-            await showRow();
             await page.waitForTimeout(SETTLE_MS);
             const all = await count();
             await page.fill('#target-filter-notes-text', 'DUAL-BAND');
@@ -1935,7 +1957,6 @@ const CHECKS = [
             await openView(page, 'yearly-observability');
             await openView(page, 'target-select');
             assert.strictEqual(await page.inputValue('#target-filter-notes-text'), 'gamma cassiopeiae');
-            await showRow();
             await page.fill('#target-name', 'NGC 1023');
             await page.waitForTimeout(SETTLE_MS);
             assert.deepStrictEqual(await names(), []);
@@ -2249,11 +2270,12 @@ const CHECKS = [
         },
     },
     {
-        issue: 473, name: 'Close Passes: a search reports passes, Save PDF downloads the report, and a row opens the Viewfinder on the pass',
+        issue: 473, name: 'Close Planetary Passes: a search reports passes, Save PDF downloads the report, and a row opens the Viewfinder on the pass',
         run: async page => {
             await addLocations(page, 'Test Site');
             await selectLocation(page, 'Test Site');
             await openView(page, 'utilities');
+            await openUtility(page, 'close-passes');
             assert.strictEqual(await page.locator('#close-pass-location-name').textContent(), 'Test Site');
             assert.strictEqual(await page.locator('#close-pass-pdf-btn').count(), 0, 'no Save PDF before a report');
             await pickDropdown(page, 'close-pass-separation', '2°');
@@ -2289,11 +2311,12 @@ const CHECKS = [
         },
     },
     {
-        issue: 473, name: 'Close Passes: Stop ends a search and says so',
+        issue: 473, name: 'Close Planetary Passes: Stop ends a search and says so',
         run: async page => {
             await addLocations(page, 'Test Site');
             await selectLocation(page, 'Test Site');
             await openView(page, 'utilities');
+            await openUtility(page, 'close-passes');
             await pickDropdown(page, 'close-pass-look-ahead', 'Three years');
             // The planets alone take under a second here: 10 ms a night
             // longer, so there's time to stop it
@@ -2312,6 +2335,62 @@ const CHECKS = [
             assert.strictEqual(await page.locator('#close-pass-progress').isHidden(), true, 'progress hidden');
             assert.strictEqual(await page.locator('#close-pass-find-btn').textContent(), 'Find close passes');
             assert.strictEqual(await page.locator('.close-pass-table').count(), 0, 'no report');
+        },
+    },
+    {
+        issue: 558, name: 'Utilities: the cards start closed, open by click or key, several at once, and are remembered after a restart',
+        run: async page => {
+            const open = () => page.locator('.card:has(> .utility-header) > .card-body:visible').evaluateAll(b => b.map(x => x.parentElement.id));
+            await openView(page, 'utilities');
+            const titles = await page.locator('.utility-header h3').evaluateAll(hs => hs.map(h => h.firstChild.textContent.trim()));
+            assert.deepStrictEqual(titles, ['Sky Conditions', 'Guide Settings', 'Close Planetary Passes', 'Visibility Limit', 'Dust Mote Estimator']);
+            assert.deepStrictEqual(await open(), []);
+            await openUtility(page, 'sky-conditions');
+            await page.focus('#utilities-dust-mote .utility-header');
+            await page.keyboard.press('Enter');
+            assert.deepStrictEqual(await open(), ['utilities-sky-conditions', 'utilities-dust-mote']);
+            await page.click('#utilities-dust-mote .tooltip-icon');
+            assert.deepStrictEqual((await open()).length, 2, 'the ? leaves the card as it is');
+            await page.click('#utilities-sky-conditions .collapse-icon');
+            assert.deepStrictEqual(await open(), ['utilities-dust-mote']);
+            await page.reload();
+            await page.waitForTimeout(SETTLE_MS * 6);
+            await openView(page, 'utilities');
+            assert.deepStrictEqual(await open(), ['utilities-dust-mote']);
+        },
+    },
+    {
+        issue: 559, name: 'Visibility Limit: starts on the Viewfinder\'s equipment and the location\'s Bortle, and follows each choice',
+        run: async page => {
+            const limits = async () => (await page.locator('#vl-results .util-result-value').allTextContents()).map(t => parseFloat(t.replace('magnitude ', '')));
+            await openView(page, 'utilities');
+            await openUtility(page, 'visibility-limit');
+            assert.deepStrictEqual(await page.locator('#vl-results .util-result-value').allTextContents(), ['—', '—'], 'nothing without equipment');
+            await addLocations(page, 'Test Site');
+            await selectLocation(page, 'Test Site');
+            await page.evaluate(async () => {
+                await DataManager.saveTelescope('115mm f/7', { focalLength: 805, aperture: 115, multiplier: 1 });
+                await DataManager.saveSensor('533', { resolutionX: 3008, resolutionY: 3008, pixelSizeX: 3.76, pixelSizeY: 3.76 });
+                await SettingsManager.setSelectedTelescope('115mm f/7');
+                await SettingsManager.setSelectedSensor('533');
+                document.dispatchEvent(new CustomEvent('telescopes-updated'));
+            });
+            const bortle = await page.evaluate(() => String(DataManager.getLocation('Test Site').bortle));
+            assert.strictEqual(await page.locator('#vl-bortle-label').textContent(), bortle);
+            assert.strictEqual(await page.locator('#vl-telescope-label').textContent(), '115mm f/7');
+            await pickDropdown(page, 'vl-bortle', '4');
+            assert.deepStrictEqual(await limits(), [19.1, 19.6]);
+            await pickDropdown(page, 'vl-moon', 'Full');
+            assert.strictEqual((await limits())[0], 17.9);
+            await pickDropdown(page, 'vl-moon', 'None');
+            await pickDropdown(page, 'vl-filter', 'Dual');
+            assert.strictEqual((await limits())[0], 17.5);
+            await pickDropdown(page, 'vl-filter', 'None');
+            await page.fill('#vl-subs', '4');
+            assert.strictEqual((await limits())[0], 19.8);
+            await page.fill('#vl-exposure', '99999');
+            await page.locator('#vl-exposure').blur();
+            assert.strictEqual(await page.inputValue('#vl-exposure'), '3600', 'put in range');
         },
     },
     {
@@ -2338,6 +2417,7 @@ const CHECKS = [
             // The dust mote calculator: each dropdown opens its own tab, and
             // equipment saved there is in the menu at once
             await openView(page, 'utilities');
+            await openUtility(page, 'dust-mote');
             await page.click('#dust-telescope-trigger');
             await lastItem('dust-telescope-menu').click();
             assert.strictEqual(await page.locator('#modal-title').textContent(), 'Manage Equipment');
@@ -2409,6 +2489,7 @@ const CHECKS = [
             });
             for (const [view, id] of [['fov', 'fov-telescope'], ['utilities', 'dust-telescope']]) {
                 await openView(page, view);
+                if (view === 'utilities') await openUtility(page, 'dust-mote');
                 await page.click(`#${id}-trigger`);
                 const inSight = await page.locator(`#${id}-menu`).evaluate(menu => {
                     const row = menu.querySelector('.dropdown-manage-item').getBoundingClientRect();
@@ -2996,7 +3077,7 @@ const CHECKS = [
         },
     },
     {
-        issue: 553, name: 'A list pasted into a project\'s target search adds its targets in the desktop app; one line, and the web app, paste as usual',
+        issue: 553, name: 'A list pasted into a project\'s target search adds its targets; one line pastes as usual',
         run: async page => {
             const paste = text => page.evaluate(pasted => {
                 const data = new DataTransfer();
@@ -3006,17 +3087,9 @@ const CHECKS = [
                 return event.defaultPrevented;
             }, text);
             const chosen = () => page.evaluate(() => [...ImagingLogView.selectedTargets]);
-            const open = async () => {
-                await openView(page, 'imaging-log');
-                await page.evaluate(() => ImagingLogView.showProjectModal());
-                await page.waitForSelector('#project-target-search');
-            };
-            await open();
-            assert.strictEqual(await paste('M 100\nNGC 4312\n'), false, 'the web app has no list paste');
-            await closeModal(page);
-
-            await page.evaluate(() => { window.__TAURI__ = { core: { invoke: async command => { throw new Error(command); } } }; });
-            await open();
+            await openView(page, 'imaging-log');
+            await page.evaluate(() => ImagingLogView.showProjectModal());
+            await page.waitForSelector('#project-target-search');
             assert.strictEqual(await paste('M 100'), false);
             assert.strictEqual(await paste('Crab Nebula\n'), false, 'one line that names no target is searched for');
             assert.strictEqual(await paste('M 100 / NGC 4321\r\nngc4312\r\nUGC 7442\r\nCeres (MP 1)\r\nXYZ 12\r\n'), true);
@@ -3024,6 +3097,95 @@ const CHECKS = [
             assert.deepStrictEqual(await chosen(), ['M 100', 'NGC 4312']);
             assert.strictEqual(await paste('M 45\n'), true);
             assert.deepStrictEqual(await chosen(), ['M 100', 'NGC 4312', 'M 45']);
+        },
+    },
+    {
+        issue: 555, name: 'Closing the desktop app backs up a change first; a failed or stuck backup asks, and Stay Open keeps the window',
+        run: async page => {
+            // The desktop app's window and backup, on the page's own settings
+            await page.evaluate(async () => {
+                window.closeCount = 0;
+                window.writes = 0;
+                window.write = async () => {};
+                window.__TAURI__ = {
+                    core: { invoke: async command => { if (command !== 'close_heard') throw new Error(command); } },
+                    window: { getCurrentWindow: () => ({ onCloseRequested: async handler => {
+                        // As Tauri's own: closes unless the handler prevents it
+                        window.requestClose = async () => {
+                            let prevented = false;
+                            await handler({ preventDefault: () => { prevented = true; } });
+                            if (!prevented) window.closeCount++;
+                        };
+                    } }) },
+                };
+                Object.assign(BackupManager, {
+                    backupDueOnClose: () => BackupManagerTauri.backupDueOnClose(),
+                    backupBeforeClosing: () => BackupManagerTauri.backupBeforeClosing(),
+                });
+                BackupManagerTauri._autoBackupFolder = async () => '/backups';
+                BackupManagerTauri._pruneAutoBackups = async () => {};
+                BackupManagerTauri._writeBackupFile = async () => { window.writes++; await window.write(); };
+                APP_CONFIG.BACKUP_ON_CLOSE_TIMEOUT_MS = 1500;
+                await BackupOnClose.init();
+            });
+            const change = () => page.evaluate(() => UIManager.markDataChanged());
+            const state = () => page.evaluate(() => [window.closeCount, window.writes]);
+            const dialog = '#backup-on-close';
+
+            // Nothing changed: closes at once
+            await page.evaluate(() => SettingsManager.saveSetting('lastBackupTimestamp', Date.now() + 1));
+            await page.evaluate(() => window.requestClose());
+            assert.deepStrictEqual(await state(), [1, 0]);
+            assert.ok(!await page.isVisible(dialog));
+
+            // A change, over an open modal; a second close while saving is ignored
+            await page.waitForTimeout(5);
+            await change();
+            await openMenuItem(page, 'about');
+            await page.evaluate(() => {
+                window.write = () => new Promise(resolve => { window.finish = resolve; });
+                window.closing = window.requestClose();
+            });
+            await page.waitForFunction(() => window.finish);
+            assert.strictEqual(await page.textContent('#backup-on-close-message'), 'Saving a backup before closing…');
+            assert.ok(!await page.isVisible('#backup-on-close-anyway'));
+            await page.keyboard.press('Escape');
+            assert.ok(await page.isVisible(dialog), 'Escape doesn\'t hide it');
+            await page.evaluate(() => window.requestClose());
+            assert.deepStrictEqual(await state(), [1, 1]);
+            await page.evaluate(async () => { window.finish(); await window.closing; });
+            assert.deepStrictEqual(await state(), [2, 1]);
+            await page.evaluate(() => document.getElementById('backup-on-close').close());
+
+            // A failed backup: Stay Open, then Close Anyway
+            await page.waitForTimeout(5);
+            await change();
+            await page.evaluate(() => {
+                window.write = async () => { throw 'No such folder'; };
+                window.closing = window.requestClose();
+            });
+            await page.waitForSelector('#backup-on-close-stay');
+            assert.match(await page.textContent('#backup-on-close-message'), /couldn't be saved: No such folder/);
+            await page.click('#backup-on-close-stay');
+            await page.evaluate(() => window.closing);
+            assert.ok(!await page.isVisible(dialog));
+            assert.deepStrictEqual(await state(), [2, 2]);
+            await page.evaluate(() => { window.closing = window.requestClose(); });
+            await page.click('#backup-on-close-anyway');
+            await page.evaluate(() => window.closing);
+            assert.deepStrictEqual(await state(), [3, 3]);
+
+            // A folder that never answers
+            await page.evaluate(() => {
+                window.write = () => new Promise(() => {});
+                window.closing = window.requestClose();
+            });
+            await page.waitForSelector('#backup-on-close-stay');
+            assert.match(await page.textContent('#backup-on-close-message'), /isn't answering/);
+            await page.screenshot({ path: process.env.SHOT_555 || undefined });
+            await page.keyboard.press('Escape');
+            await page.evaluate(() => window.closing);
+            assert.deepStrictEqual(await state(), [3, 4], 'Escape stays open');
         },
     },
 ];

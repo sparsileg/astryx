@@ -21,8 +21,8 @@ At the top:
 - **Equipment**: the **Telescope:** and **Sensor:** lists.
 
 In the middle is the **Field of View** card. On its left are the
-**Actual** / **Wider** switch; five checkboxes: **DSS image**, **Target
-size**, **Full moon**, **Crosshair**, and **Annotate**; the **Planets &
+**Actual** / **Wider** switch; four checkboxes: **DSS image**, **Full
+moon**, **Crosshair**, and **Annotate**; the **Planets &
 minor planets** group, for following one through the nights; **Recenter
 target**; the **Rotate camera to:** control; the coordinates of the frame's
 center; and the **Snapshot** button. The rest of the card is the image of
@@ -65,7 +65,7 @@ of the frame.
 | Resolution | How much sky each pixel covers, in arcseconds per pixel. |
 | Target Size | About how many pixels the target spans on your sensor, from its catalog size. |
 | Dawes Limit | The finest detail the telescope's aperture can separate, in arcseconds (116 ÷ aperture in mm). |
-| Field Coverage | How much of the field's area the target fills, as the ellipse or circle drawn for it. Shown only when the target's size is known. |
+| Field Coverage | How much of the field's area the target fills, as the ellipse or circle **Annotate** draws for it. Shown only when the target's size is known. |
 
 If the target is large for your field, Astryx tells you so: when it spans
 more than 70% of the field's shorter side, or fills more than half its
@@ -109,7 +109,7 @@ it says "the sky survey servers stopped answering in time. Your connection
 may be slow; try again, or on a faster connection."
 
 Without the image, the canvas is black and shows only the frame and the
-**Target size**, **Full moon**, **Crosshair**, and **Annotate** overlays. **Wider**
+**Full moon**, **Crosshair**, and **Annotate** overlays. **Wider**
 works without it too: tick **Annotate** to see what's around your target.
 Ticking or unticking **DSS image** in Wider, or choosing another telescope
 or sensor, leaves the frame where you dragged it.
@@ -118,13 +118,12 @@ or sensor, leaves the frame where you dragged it.
 
 | Checkbox | What it draws |
 |:---------------|:--------------------------------------------|
-| Target size | A dashed ellipse the target's catalog size, yellow (red in the Night theme), its long axis along the target's position angle, as it lies on the sky image. A target whose angle isn't known is a circle as wide as its long axis. For a planet or minor planet it can't be ticked: Annotate draws its track instead. |
 | Full moon | A circle the size of the full Moon (31′), for a sense of scale. The note "Full moon outlined" appears at the bottom of the image. |
 | Crosshair | A small cross at the center of the frame. |
-| Annotate | The objects from the target database in the view: a circle the size of each (a small one when its size isn't known), or an ellipse along its position angle where that's known, and its name, and each planet and minor planet's track through the night. The current target is in a brighter color. An object listed in several catalogs is one circle, named with all its designations, e.g. "C 55 / NGC 7009". In Wider, the whole wider view is annotated. |
+| Annotate | The objects from the target database in the view: a circle the size of each (a small one when its size isn't known), or an ellipse along its position angle where that's known, and its name, and each planet and minor planet's track through the night. The current target is in a brighter color. An object listed in several catalogs is one circle, named with all its designations, e.g. "C 55 / NGC 7009". In Wider, the whole wider view is annotated. To see whether your target fits the frame without the other objects, set **Circle** and **Name** to 1; planets and minor planets stay. |
 
 The first time you open the Viewfinder, **DSS image** is ticked and
-**Target size**, **Full moon** and **Crosshair** are unticked. After that,
+**Full moon** and **Crosshair** are unticked. After that,
 they stay as you left them when you choose another target or open another
 view, until you close Astryx. **Annotate** and its choices are kept from
 one session to the next.
@@ -137,7 +136,7 @@ target), a quarter, a half and three quarters of the total, and All: with
 view as it changes; Astryx remembers the choice (a half, say), not the
 number. Name offers no more than Circle. **Copy visible targets** puts
 the circled objects' names on the clipboard, one a line, to paste into a
-file or, in the desktop app, into an imaging project's
+file or into an imaging project's
 [**Targets**](imaging-log.md#creating-a-project), which adds them all.
 
 Objects are taken in order of importance: the current target first, then
@@ -334,19 +333,16 @@ can walk the frame as far across the sky as you like.
 
 Once you've moved the frame far enough that the target's center is outside
 it, the frame no longer shows the target, so the Current Target card says,
-for example, "M 31 has left the frame", **Target size** is turned off and
-can't be ticked, and the results card shows "—" for **Target Size** and
-**Field Coverage**. **Recenter target** brings the frame back to the
-target. A frame moved only a
-little, with the target's center still inside it, keeps all of these, and
-**Target size** draws the target where it now sits in the frame. Moving the
+for example, "M 31 has left the frame", and the results card shows "—" for
+**Target Size** and **Field Coverage**. **Recenter target** brings the frame
+back to the target. A frame moved only a little, with the target's center still inside it, keeps all of these, and
+**Annotate** draws the target where it now sits in the frame. Moving the
 frame back over the target brings them back.
 The **Center:** coordinates always show the center of your frame. Choose a target again (from the Pinned Targets, for example) to start
 over from it; leaving the Viewfinder starts over too.
 
-**Target size** and **Full moon** are turned off in Wider. **Full moon**
-comes back when you return to Actual, and so does **Target size** if the
-target's center is still in the frame.
+**Full moon** is turned off in Wider, and comes back when you return to
+Actual.
 
 Wider is limited for very wide lenses. The sky image is drawn as a flat
 map of a patch of sky (a gnomonic projection, as a lens without distortion

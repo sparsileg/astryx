@@ -204,24 +204,44 @@ function findAsteroidsInField(orbits, table, field, startJD, endJD, observer, ma
 }
 
 /**
- * The faintest star one sub shows: where a star's light is
+ * The faintest star one sub, or a stack of them, shows: where a star's light is
  * ASTEROID_LIMIT_MODEL.SNR times the noise of the sky and the sensor in the
  * pixels it covers
  * @param {Object} imaging - { apertureMm, arcsecPerPixel, exposureS,
- *   skyMag (mag/arcsec², with any moonlight) }
+ *   skyMag (mag/arcsec², with any moonlight), transmission (a filter's
+ *   share of a star's light, and of the sky's), subs (stacked) }
  * @returns {number} V magnitude
  */
-function getMagnitudeLimit({ apertureMm, arcsecPerPixel, exposureS, skyMag }) {
+function getMagnitudeLimit({ apertureMm, arcsecPerPixel, exposureS, skyMag, transmission = 1, subs = 1 }) {
     const model = APP_CONFIG.ASTEROID_LIMIT_MODEL;
     const areaCm2 = Math.PI * (apertureMm / 20) ** 2;
-    const zeroMagRate = model.ZERO_MAG_ELECTRONS * areaCm2;      // electrons/s from a magnitude 0 star
+    const zeroMagRate = model.ZERO_MAG_ELECTRONS * areaCm2 * transmission;  // electrons/s from a magnitude 0 star
     const skyRate = zeroMagRate * 10 ** (-0.4 * skyMag) * arcsecPerPixel ** 2;
     // The pixels a Gaussian star of this width is best measured over
     const pixels = 2.266 * ((model.STAR_FWHM_ARCSEC / arcsecPerPixel) ** 2 + 1);
     const noiseSquared = pixels * (skyRate * exposureS + model.READ_NOISE_ELECTRONS ** 2);
-    const snr2 = model.SNR ** 2;
+    // A stack's signal grows by the subs and its noise by their square root
+    const snr2 = model.SNR ** 2 / subs;
     const star = (snr2 + Math.sqrt(snr2 ** 2 + 4 * snr2 * noiseSquared)) / 2;
     return 2.5 * Math.log10(zeroMagRate * exposureS / star);
+}
+
+/**
+ * The magnitude limits for a chosen sky rather than a real night: the Moon,
+ * if any, and the target at the places in the sky VISIBILITY_LIMIT gives
+ * (Issue #559)
+ * @param {Object} imaging - { apertureMm, arcsecPerPixel, exposureS, bortle,
+ *   moonIllumination (percent, null for no Moon), transmission, subs }
+ * @returns {Object} { eye, software } V magnitudes: found by eye, and just
+ *   measurable by software
+ */
+function getVisibilityLimits({ bortle, moonIllumination, ...imaging }) {
+    const typical = APP_CONFIG.VISIBILITY_LIMIT;
+    const darkSky = APP_CONFIG.BORTLE_SKY_MAG[bortle - 1];
+    const brightening = moonIllumination === null ? 0 : getMoonBrightening(getMoonlight(moonIllumination,
+        typical.MOON_SEPARATION_DEG, typical.MOON_ALTITUDE_DEG, typical.TARGET_ALTITUDE_DEG), darkSky);
+    const software = getMagnitudeLimit({ ...imaging, skyMag: darkSky - brightening });
+    return { eye: software - APP_CONFIG.ASTEROID_LIMIT_EYE_MARGIN_MAG, software };
 }
 
 /**

@@ -59,7 +59,7 @@ const context = loadApp([
 });
 const app = get(context, `({ APP_CONFIG, MinorPlanetOrbits, AsteroidOrbits, AsteroidNightOrbits, AsteroidCheck, SessionAsteroids, SeqPlanAsteroids, UIManager, FOVCalculations,
     FOVView, FOVAnnotation,
-    asteroidOrbitTable, asteroidCandidates, findAsteroidsInField, getAsteroidMagnitude, getMagnitudeLimit,
+    asteroidOrbitTable, asteroidCandidates, findAsteroidsInField, getAsteroidMagnitude, getMagnitudeLimit, getVisibilityLimits,
     getDarkestSkyMag, getMinorPlanetPosition, getMinorPlanetTrack, getAngularSeparation, getMoonPosition })`);
 
 const orbitOf = name => app.MinorPlanetOrbits.parse(require(`./fixtures/mpc/get-orb-${name}.json`));
@@ -173,6 +173,23 @@ test('the magnitude limit is as worked out in the issue, and moves the right way
     close(limit(60, 360, 30), 17);
     close(limit(115, 805, 30), 18);
     assert.ok(limit(60, 360, 300, 18) < limit(60, 360, 300) - 0.5, 'a bright sky shows less');
+});
+
+test('Visibility Limit is the asteroid check\'s limit, moved by the Moon, a filter and a stack (Issue #559)', () => {
+    const rig = { apertureMm: 115, exposureS: 300, arcsecPerPixel: 206.265 * 3.76 / 805 };
+    const eye = choices => app.getVisibilityLimits({ ...rig, bortle: 4, moonIllumination: null, transmission: 1, subs: 1, ...choices }).eye;
+    const auto = app.getMagnitudeLimit({ ...rig, skyMag: app.APP_CONFIG.BORTLE_SKY_MAG[3] }) - app.APP_CONFIG.ASTEROID_LIMIT_EYE_MARGIN_MAG;
+    assert.strictEqual(eye(), auto);
+    // Four subs: twice the signal to noise, 0.75 magnitude, a little more for a star's own noise
+    const gained = eye({ subs: 4 }) - eye();
+    assert.ok(gained > 0.75 && gained < 0.85, `${gained}`);
+    // The figures the Guide's recipe gives
+    const said = [[{ moonIllumination: 50 }, 18.8], [{ moonIllumination: 100 }, 17.9],
+        [{ transmission: app.APP_CONFIG.VISIBILITY_LIMIT.FILTERS[1].transmission }, 17.5],
+        ...[19.5, 19.5, 19.3, 19.1, 18.6, 18.2, 17.9, 17.6, 17.2].map((limit, i) => [{ bortle: i + 1 }, limit])];
+    for (const [choices, limit] of said) assert.ok(Math.abs(eye(choices) - limit) <= 0.06, `${JSON.stringify(choices)}: ${eye(choices)}`);
+    // The Moon costs less where the sky is already bright
+    assert.ok(eye({ bortle: 8 }) - eye({ bortle: 8, moonIllumination: 100 }) < eye() - eye({ moonIllumination: 100 }));
 });
 
 test('the sky is the location\'s Bortle class without the Moon, and brighter near it', () => {

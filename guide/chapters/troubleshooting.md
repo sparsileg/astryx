@@ -131,9 +131,9 @@ browser or computer shows an empty Astryx. Restore your latest backup (see
 
 **Automatic backups aren't happening.** Check that **Automatic backups on
 change** is on in Settings. A backup is made only after you change your
-data, once **Minutes before backup** has passed. On the desktop app,
-backups go to the **Backup Folder** in Settings, or to your Downloads
-folder if it's empty.
+data, once **Minutes before backup** has passed, or when you close the
+desktop app. On the desktop app, backups go to the **Backup Folder** in
+Settings, or to your Downloads folder if it's empty.
 
 **A backup won't restore: "Backup From a Newer Astryx".** The backup was
 made by a newer version of Astryx than the one you're running. Update

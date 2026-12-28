@@ -99,7 +99,7 @@ const TUTORIAL_TARGET_FILTERING = {
             id: 'filter-notes',
             type: 'callout',
             title: 'Filter by Notes',
-            body: 'Some targets come with an imaging note from Astryx, and you can add your own to any target in its Target Details. <em>Has a Note</em> keeps the targets with either, <em>Astryx\'s Note</em> or <em>My Note</em> those with that one, and <em>Any</em> turns this filter off.<br><br>In the desktop app, <strong>Notes contain</strong>, below it, keeps the targets whose note has the text you type, such as <em>dual-band</em> or <em>mosaic</em>. The web app shows a line there instead.',
+            body: 'Some targets come with an imaging note from Astryx, and you can add your own to any target in its Target Details. <em>Has a Note</em> keeps the targets with either, <em>Astryx\'s Note</em> or <em>My Note</em> those with that one, and <em>Any</em> turns this filter off.<br><br><strong>Notes contain</strong>, below it, keeps the targets whose note has the text you type, such as <em>dual-band</em> or <em>mosaic</em>.',
             target: '#target-filter-notes-trigger',
             position: 'right',
             waitFor: 'next',

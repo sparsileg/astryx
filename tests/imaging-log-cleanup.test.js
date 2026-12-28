@@ -62,3 +62,15 @@ test('The program limit check warns about numbers past the maximum, any size (Is
     assert.strictEqual(ImagingLogManager.catalogNumber('NGC 7841', 'NGC'), 7841);
     assert.strictEqual(ImagingLogManager.catalogNumber('IC 10', 'NGC'), null);
 });
+
+test('Session Date sorts by the latest or the first session, with no sessions last and ties by name (Issue #554)', () => {
+    const list = ['None', 'Tie B', 'A', 'B', 'Tie A'].map(name => ({ id: name, name }));
+    const session = (projectId, date) => ({ projectId, date });
+    const byProject = ImagingLogManager.groupSessionsByProject([
+        session('A', '2026-12-01'), session('A', '2023-03-26'), session('B', '2025-06-10'),
+        session('Tie B', '2024-01-05'), session('Tie A', '2024-01-05'), session('None', null),
+    ]);
+    const sorted = value => ImagingLogView.sortProjects(list, value, byProject).map(p => p.name).join();
+    assert.strictEqual(sorted('session-desc'), 'A,B,Tie A,Tie B,None');
+    assert.strictEqual(sorted('session-asc'), 'A,Tie A,Tie B,B,None');
+});

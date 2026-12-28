@@ -261,19 +261,9 @@ check a night you've already imaged, use the
 
 ### Finding One in Your Subs
 
-Most asteroids move very roughly 20″ to 40″ an hour, so in a long stack
-each is in a different place in every sub, and pixel rejection usually
-removes it. Look in the subs instead, by blinking them:
-
-1. Register the subs, so the stars stay still. Use subs from one filter.
-2. Take two about an hour apart, or the first and the last, and give both
-   the same stretch.
-3. Switch back and forth between them at the two places the Viewfinder
-   marks. The stars stay; the asteroid jumps.
-
-If it's too faint for one sub, stack the first few subs and the last few,
-and blink the two short stacks. The high rejection map of the full stack,
-if your software saves one, can show the whole trail.
+[Find an Asteroid in Your Subs](recipes.md#find-an-asteroid-in-your-subs)
+goes through it step by step, with how faint an asteroid you can expect to
+see.
 
 ### The Magnitude Limit
 
@@ -286,7 +276,8 @@ make the real limit brighter.
 
 To use your own, find the faintest star you can make out in one of your
 subs, look up its magnitude in a star catalog, and type that number. It
-applies to every target. Clear the box to go back to Auto. The downloaded
+applies to every target. [Visibility Limit](utilities.md#visibility-limit)
+in Utilities shows what other equipment, exposures and skies do to it. Clear the box to go back to Auto. The downloaded
 orbits hold nearly every known asteroid that gets brighter than about
 magnitude 19.5; past that, a list misses more and more of them.
 

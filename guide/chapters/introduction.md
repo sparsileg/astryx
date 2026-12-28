@@ -172,8 +172,9 @@ and needs no connection; only **User Guide (PDF)** opens from astryx.tools.
 Astryx on the web is a preview of the desktop app. It plans a night just as
 the desktop app does, but it keeps your data in the browser, and a browser
 can clear that data at any time, without warning. A browser also can't
-reach the files on your computer. From version 2.0, new features are
-generally added to the desktop app only. Bugs in the web version are still
+reach the files on your computer. From version 2.0, a new feature
+that needs to store more data, or needs your computer's files or other
+software, is generally added to the desktop app only. Bugs in the web version are still
 fixed, and a backup made in either version restores in the other; data from
 desktop-only features stays behind when a desktop backup is restored on the
 web. The most important differences are below. In the web version, **?** →
@@ -183,11 +184,10 @@ web. The most important differences are below. In the web version, **?** →
 |:------------------------------|:-------------------------------------------|
 | Keeps your data in a database on your computer, which clearing the browser doesn't touch. | Keeps your data in the browser, which can clear it (see above). Astryx asks the browser to keep it; Safari ignores the request unless the site is added to the Dock or Home Screen. |
 | Saves backups to a folder you choose, and deletes old automatic backups beyond the number you keep. | Saves backups to the browser's downloads folder, and keeps them all. |
+| Backs up when you close it, if anything has changed since the last backup. | Can't back up as its page closes; it does so after you open it again. |
 | Charts minor planets in the To Do List and finds their close passes, with orbits it fetches from the Minor Planet Center. | Lists minor planets by name only: a browser can't fetch their orbits. |
 | Lists the asteroids in the field of a planned or logged session, with about 700,000 orbits from JPL, or JPL's own for an old session's night. | Shows a note in its place: the orbits are too large a file to keep in a browser. |
 | Keeps when a session's first sub started and its last one ended, which the session's asteroid list needs. | Doesn't show these times. |
-| Adds a pasted list of targets to an imaging project. | Adds a project's targets one at a time. |
-| Finds targets by the text of their imaging notes. | Finds the targets that have a note, but doesn't search its text. |
 | Has a [command line](appendix-command-line.md) for scripts. | No command line. |
 | Asks where to save a Viewfinder snapshot. | Saves it to the downloads folder. |
 | Remembers its window's size and position. | Runs in the browser's window. |

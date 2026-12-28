@@ -27,8 +27,9 @@ pub fn read_zip_backup(path: String, app: AppHandle) -> Result<String, String> {
 /// plugin so any Backup Folder the user chooses works, not only folders
 /// inside the plugin's scope. Only a .zip in the saved Backup Folder or
 /// Downloads (auto-backup's default), or the file the save dialog returned
-/// (Issue #359).
-#[tauri::command]
+/// (Issue #359). Off the main thread: a network folder that doesn't answer
+/// must not freeze the window (Issue #555).
+#[tauri::command(async)]
 pub fn write_backup_file(
     path: String,
     bytes: Vec<u8>,
@@ -89,7 +90,7 @@ fn may_write_backup(path: &Path, folders: &[PathBuf], chosen: bool) -> bool {
 /// folder automatic backups go to: the stored Backup Folder, or Downloads.
 /// The page names no folder. `this_month` is the local YYYYMM. Returns the
 /// names deleted; a file that can't be deleted is skipped.
-#[tauri::command]
+#[tauri::command(async)]
 pub fn prune_backups(
     this_month: String,
     keep_last: u32,

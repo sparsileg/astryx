@@ -64,7 +64,7 @@ const TargetFilter = {
             label: 'Notes',
             value: null
         },
-        // Issue #534: text the note contains, as typed; desktop only
+        // Issue #534: text the note contains, as typed
         notesText: {
             type: 'text',
             label: 'Notes contain',
@@ -474,14 +474,9 @@ const TargetFilter = {
             if (item) document.getElementById('target-filter-notes-label').textContent = item.textContent;
         }
 
-        // Restore the notes text; the web app has a line in its place (Issue #534)
-        const desktop = Boolean(window.__TAURI__);
-        const textRow = document.getElementById('target-filter-notes-text-desktop');
-        if (textRow) {
-            textRow.hidden = !desktop;
-            document.getElementById('target-filter-notes-text-web').hidden = desktop;
-            document.getElementById('target-filter-notes-text').value = this.filters.notesText.value;
-        }
+        // Restore the notes text (Issue #534)
+        const notesTextInput = document.getElementById('target-filter-notes-text');
+        if (notesTextInput) notesTextInput.value = this.filters.notesText.value;
 
         // Restore size input
         const sizeInput = document.getElementById('target-filter-size');

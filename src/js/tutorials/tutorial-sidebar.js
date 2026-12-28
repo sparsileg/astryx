@@ -189,7 +189,7 @@ const TUTORIAL_SIDEBAR = {
             id: 'utilities',
             type: 'callout',
             title: 'Utilities',
-            body: 'Access supplementary tools: the Sky Conditions forecast and light pollution links, the Dust Mote Distance Estimator, Guide Settings, and Close Passes.',
+            body: 'Access supplementary tools: the Sky Conditions forecast and light pollution links, Guide Settings, Close Planetary Passes, Visibility Limit, and the Dust Mote Estimator.',
             target: '#sidebar-utilities',
             position: 'right',
             waitFor: 'next',

@@ -102,6 +102,9 @@ const App = {
         // Initialize auto-backup timer (resume if pending from last session)
         await this.startupStep('Automatic backups', () => BackupManager.initAutoBackup());
 
+        // Desktop: back up changes not yet backed up when the window is closed (Issue #555)
+        await this.startupStep('The backup on closing', () => BackupOnClose.init());
+
         // Initialize backup reminder system
         await this.startupStep('The backup reminder', () => BackupReminder.init());
 

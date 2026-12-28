@@ -2,8 +2,8 @@
  * tutorial-viewfinder.js
  * Viewfinder tutorial definition.
  *
- * Covers: equipment selection, DSS sky survey image, overlays (target size,
- * full moon, crosshair, annotate), following planets and minor planets
+ * Covers: equipment selection, DSS sky survey image, overlays
+ * (full moon, crosshair, annotate), following planets and minor planets
  * through the nights, Recenter target, calculation results, camera rotation, Actual vs
  * Wider modes, drag-to-reframe, coordinate display, snapshot, and
  * practical planning workflow.
@@ -80,20 +80,10 @@ const TUTORIAL_VIEWFINDER = {
             highlight: true
         },
         {
-            id: 'target-size',
-            type: 'callout',
-            title: 'Target Size Overlay',
-            body: 'When checked, draws a <strong>yellow dashed ellipse</strong> on the canvas representing the catalogued angular size of the target. The ellipse lies along the target\'s position angle, the way its long axis points on the sky; a target whose angle isn\'t known is drawn as a circle as wide as its long axis.<br><br>This immediately shows whether the target fits comfortably within your frame, nearly fills it, or overflows it. If the target is large relative to your field, Astryx will suggest a shorter effective focal length that would frame it better.<br><br>This overlay is helpful when you do not have an internet connection to retrieve a DSS image. The overlay will give you a general idea of how the target size matches your telescope/sensor combination.',
-            target: '#fov-show-target',
-            position: 'right',
-            waitFor: 'next',
-            highlight: true
-        },
-        {
             id: 'full-moon',
             type: 'callout',
             title: 'Full Moon Overlay',
-            body: 'When checked, draws a <strong>yellow dashed circle</strong> representing the angular diameter of a full moon — approximately 31 arcminutes — at the center of the frame.<br><br>The full moon is a universally familiar reference. Comparing your target size to the moon circle gives you an immediate sense of scale: is this target smaller than the moon, the same size, or much larger?',
+            body: 'When checked, draws a <strong>yellow dashed circle</strong> representing the angular diameter of a full moon — approximately 31 arcminutes — at the center of the frame.<br><br>The full moon is a universally familiar reference. Comparing your target to the moon circle gives you an immediate sense of scale: is this target smaller than the moon, the same size, or much larger?',
             target: '#fov-show-moon',
             position: 'right',
             waitFor: 'next',
@@ -113,7 +103,7 @@ const TUTORIAL_VIEWFINDER = {
             id: 'annotate',
             type: 'callout',
             title: 'Annotate',
-            body: 'When checked, circles the objects from the target database that are in the view, each the size of the object (an ellipse along its position angle where that\'s known), and names them wherever a name fits. Your current target is in a brighter color. In <strong>Wider</strong> mode the whole wider view is annotated.<br><br>Under the checkbox, the number of targets in the view, and how many of them to <strong>Circle</strong> and to <strong>Name</strong>: your target alone, a quarter, a half, three quarters, or all, the current target first, then the larger and brighter. <strong>Copy visible targets</strong> copies the circled ones\' names, to paste into a file or, in the desktop app, an imaging project\'s Targets.<br><br>Useful for spotting a neighbouring galaxy or nebula you could fit into the same frame. Astryx remembers these choices, and the annotations appear in a Snapshot.',
+            body: 'When checked, circles the objects from the target database that are in the view, each the size of the object (an ellipse along its position angle where that\'s known), and names them wherever a name fits. Your current target is in a brighter color. In <strong>Wider</strong> mode the whole wider view is annotated.<br><br>Under the checkbox, the number of targets in the view, and how many of them to <strong>Circle</strong> and to <strong>Name</strong>: your target alone, a quarter, a half, three quarters, or all, the current target first, then the larger and brighter. <strong>Copy visible targets</strong> copies the circled ones\' names, to paste into a file or an imaging project\'s Targets.<br><br>The outline shows at once whether your target fits the frame, even without an internet connection for the DSS image. With Circle and Name at 1, only your target and any planet or minor planet in the view are marked.<br><br>Also useful for spotting a neighbouring galaxy or nebula you could fit into the same frame. Astryx remembers these choices, and the annotations appear in a Snapshot.',
             target: '#fov-annotate',
             position: 'right',
             waitFor: 'next',
@@ -195,7 +185,7 @@ const TUTORIAL_VIEWFINDER = {
             id: 'drag-reframe',
             type: 'callout',
             title: 'Drag to Reframe',
-            body: 'In Wider mode, click and drag the dashed frame to any position in the wider view. The cursor changes to a grab hand when you hover over the frame.<br><br>As you drag, the <strong>Center coordinates</strong> display beside the view updates in real time, showing the RA and Dec of the new frame center in hours/degrees format.<br><br>When you click <strong>Actual</strong>, the view is centered precisely on the position you chose, with a new sky survey image if <strong>DSS image</strong> is checked — giving you exactly the framing you planned.<br><br>Click <strong>Wider</strong> again and the wider view opens around the new center, so you can keep dragging and walk the frame across the sky. Once the frame has moved off the target, the Current Target card says the target has left the frame and <strong>Target size</strong> is turned off, since the target no longer describes what you\'re looking at. <strong>Recenter target</strong> brings the frame back to it.',
+            body: 'In Wider mode, click and drag the dashed frame to any position in the wider view. The cursor changes to a grab hand when you hover over the frame.<br><br>As you drag, the <strong>Center coordinates</strong> display beside the view updates in real time, showing the RA and Dec of the new frame center in hours/degrees format.<br><br>When you click <strong>Actual</strong>, the view is centered precisely on the position you chose, with a new sky survey image if <strong>DSS image</strong> is checked — giving you exactly the framing you planned.<br><br>Click <strong>Wider</strong> again and the wider view opens around the new center, so you can keep dragging and walk the frame across the sky. Once the frame has moved off the target, the Current Target card says the target has left the frame, since the target no longer describes what you\'re looking at. <strong>Recenter target</strong> brings the frame back to it.',
             target: '#fov-canvas',
             position: 'left',
             waitFor: 'next',
@@ -226,7 +216,7 @@ const TUTORIAL_VIEWFINDER = {
             id: 'workflow',
             type: 'modal',
             title: 'Planning Your Framing',
-            body: 'A typical Viewfinder workflow before an imaging session:<br><br>1. Select your target in Target Selection<br>2. Open Viewfinder and select your telescope and sensor<br>3. Enable the DSS image to see the real sky background<br>4. Enable the Target Size overlay to check whether the target fits your frame<br>5. Compare with the Full Moon overlay for a quick size reference<br>6. Rotate the camera to your preferred composition<br>7. Switch to Wider mode and drag the frame if you want an offset center point<br>8. Take a Snapshot to record your planned framing<br>9. Note the center coordinates and rotation angle for use at the telescope<br><br>Do this beforehand and you arrive at your imaging session with a clear, tested plan.',
+            body: 'A typical Viewfinder workflow before an imaging session:<br><br>1. Select your target in Target Selection<br>2. Open Viewfinder and select your telescope and sensor<br>3. Enable the DSS image to see the real sky background<br>4. Check <strong>Annotate</strong>, which outlines your target at its catalogued size, to see whether it fits your frame<br>5. Compare with the Full Moon overlay for a quick size reference<br>6. Rotate the camera to your preferred composition<br>7. Switch to Wider mode and drag the frame if you want an offset center point<br>8. Take a Snapshot to record your planned framing<br>9. Note the center coordinates and rotation angle for use at the telescope<br><br>Do this beforehand and you arrive at your imaging session with a clear, tested plan.',
             target: null,
             position: 'center',
             waitFor: 'next',

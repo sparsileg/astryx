@@ -1,6 +1,6 @@
 /**
  * close-pass-view.js
- * The Utilities view's Close Passes card (Issue #473): the sidebar's
+ * The Utilities view's Close Planetary Passes card (Issue #473): the sidebar's
  * location, the Visible only, separation and look-ahead choices, the
  * search with its progress, and the report, with Save PDF, whose rows open
  * the Viewfinder on the pass. The choices and the last report are kept

@@ -105,7 +105,7 @@ const TUTORIAL_SETTINGS = {
             before: () => UIManager.showSettingsGroup('backups'),
             type: 'callout',
             title: 'Automatic Backups',
-            body: 'When enabled, Astryx automatically backs up your data a while after any change to settings, locations, equipment, targets, or imaging records.',
+            body: 'When enabled, Astryx automatically backs up your data a while after any change to settings, locations, equipment, targets, or imaging records. The desktop app also backs up when you close it, if anything has changed since the last backup.',
             target: '#auto-backup-enabled',
             position: 'right',
             waitFor: 'next',

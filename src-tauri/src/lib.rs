@@ -2,6 +2,7 @@
 // Tauri application entry point, application state, and command registration.
 
 mod cli;
+mod closing;
 mod commands;
 mod db;
 mod window_size;
@@ -143,6 +144,7 @@ pub fn run() {
                 .build()?;
             // The window-state plugin has restored it by now (Issue #458)
             window_size::keep_restored_size(&window);
+            closing::close_if_unanswered(&window);
             Ok(())
         })
         .plugin(tauri_plugin_dialog::init())
@@ -157,6 +159,7 @@ pub fn run() {
         )
         .manage(state)
         .manage(CliCommand(command))
+        .manage(closing::CloseHeard::default())
         .invoke_handler(tauri::generate_handler![
             // Settings
             commands::settings::get_settings,
@@ -225,6 +228,8 @@ pub fn run() {
             commands::backup::write_backup_file,
             commands::backup::prune_backups,
             commands::backup::restore_stores,
+            // A backup before closing (Issue #555)
+            closing::close_heard,
             // Minor planet orbits (Issue #462)
             commands::minor_planets::fetch_mpc_orbit,
             // Asteroid orbits for the field check (Issue #531)

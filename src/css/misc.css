@@ -1,3 +1,32 @@
+/* Utilities: a click on a card's title opens and closes it (Issue #558) */
+.utility-header {
+    cursor: pointer;
+    user-select: none;
+}
+
+.utility-header:hover {
+    background: var(--hover-bg);
+}
+
+.utility-header[aria-expanded="false"] {
+    margin-bottom: 0;
+    padding-bottom: 0.5rem;
+    border-bottom: none;
+}
+
+.utility-header[aria-expanded="false"] .collapse-icon {
+    transform: rotate(-90deg);
+}
+
+.utility-header ~ .card-body[hidden] {
+    display: none;
+}
+
+/* A closed card is as tall below its title as above it */
+.card:has(> .utility-header[aria-expanded="false"]) {
+    padding-bottom: 0;
+}
+
 /* Sky Conditions: location dropdown, then the links, on one row; the
    links wrap below the dropdown only when the row is too narrow (Issue #286) */
 .sky-conditions-row {
@@ -27,8 +56,8 @@
     margin: 0 0.5rem;
 }
 
-/* Guide Settings (Issue #507): two rows of choices, wrapping when
-   narrow, then the settings table */
+/* Guide Settings (Issue #507) and Visibility Limit (Issue #559): two rows
+   of choices, wrapping when narrow */
 .gs-controls {
     display: flex;
     flex-wrap: wrap;
@@ -64,7 +93,7 @@
     white-space: nowrap;
 }
 
-/* Close Passes (Issue #473): the location with Visible only, then the
+/* Close Planetary Passes (Issue #473): the location with Visible only, then the
    choices and Find on one row, wrapping when narrow; the progress as
    Calculate Best Months has it */
 .close-pass-where {
@@ -492,4 +521,24 @@
 #filter-add-band-btn[hidden],
 .filter-band-remove[hidden] {
     display: none;
+}
+
+/* Visibility Limit (Issue #559) */
+#utilities-visibility-limit input {
+    width: 8rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--input-bg);
+    color: var(--text-color);
+    font: inherit;
+}
+
+#vl-results {
+    width: fit-content;
+}
+
+.vl-note {
+    margin: 0.75rem 0 0;
+    color: var(--text-secondary);
 }

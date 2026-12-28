@@ -74,6 +74,8 @@ test('the capability file grants each fs function the JS calls, and no scope out
     for (const plugin of ['dialog', 'opener']) {
         assert.ok(pluginCalls(plugin).size > 0 && permissions.some(p => p.startsWith(`${plugin}:`)), plugin);
     }
+    // Closing the window after its backup (Issue #555)
+    assert.ok(permissions.includes('core:window:allow-destroy'));
     // Scopes are only the app's data folder: no Downloads, home or object scopes (#359)
     const scopes = permissions.filter(p => typeof p !== 'string' || p.includes(':scope'));
     assert.deepStrictEqual(scopes, ['fs:scope-appdata-recursive']);

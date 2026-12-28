@@ -162,22 +162,25 @@ const BackupManagerWeb = {
         }, delayMs);
     },
 
+    /** Whether anything has changed since the last backup */
+    changedSinceBackup() {
+        const lastChange = SettingsManager.getLastChangeTimestamp();
+        if (!lastChange) return false;
+        // Both are epoch ms; a lastBackup saved before Issue #346 is a DTG.
+        const lastBackup = SettingsManager.getSetting('lastBackupTimestamp');
+        return !(lastBackup && TimeUtils.dtgToMs(lastBackup) >= Number(lastChange));
+    },
+
     /**
      * Called on app init — check if a backup was pending when app last closed
      */
     async initAutoBackup() {
         if (!SettingsManager.getAutoBackupEnabled()) return;
 
-        const lastChange = SettingsManager.getLastChangeTimestamp();
-        if (!lastChange) return;
-
-        // Don't fire if a backup has already been made after the last change.
-        // Both are epoch ms; a lastBackup saved before Issue #346 is a DTG.
-        const lastBackup = SettingsManager.getSetting('lastBackupTimestamp');
-        if (lastBackup && TimeUtils.dtgToMs(lastBackup) >= Number(lastChange)) return;
+        if (!this.changedSinceBackup()) return;
 
         const delayMs = SettingsManager.getBackupDelayMinutes() * 60000;
-        const elapsed = Date.now() - Number(lastChange);
+        const elapsed = Date.now() - Number(SettingsManager.getLastChangeTimestamp());
         const remaining = delayMs - elapsed;
 
         if (remaining <= 0) {
@@ -221,6 +224,9 @@ const BackupManagerWeb = {
                 'pinnedTargets', 'toDoTargets', 'targetNotes', 'imagingProjects', 'imagingSessions', 'imagingPrograms'
             ];
 
+            // When the data is read: a change made while the backup is written
+            // isn't in it (Issue #555)
+            const startedAt = Date.now();
             const backupData = await this.generateBackupData(selectedStores);
             const jsonString = JSON.stringify(backupData, null, 2);
 
@@ -230,7 +236,7 @@ const BackupManagerWeb = {
 
             this.downloadBlob(zipBlob, filename + '.zip');
 
-            await SettingsManager.saveSetting('lastBackupTimestamp', Date.now());
+            await SettingsManager.saveSetting('lastBackupTimestamp', startedAt);
             BackupReminder.onBackupComplete();
             // A page can't tell whether the browser saved a download it
             // started, so the message doesn't claim it did (Issue #312)

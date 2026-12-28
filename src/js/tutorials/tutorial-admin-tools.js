@@ -94,7 +94,7 @@ const TUTORIAL_ADMIN_TOOLS = {
             id: 'location-bortle',
             type: 'callout',
             title: 'Bortle Scale',
-            body: 'The Bortle scale rates sky darkness from 1 (darkest) to 9 (inner city). Astryx keeps this value for your reference; no calculation uses it.<br><br>If you do not know the Bortle value for your location, create your location and use the <strong>Light Pollution</strong> link in <strong>Utilities >> Sky Conditions</strong> to identify your Bortle value. You can then edit your location to update it. ',
+            body: 'The Bortle scale rates sky darkness from 1 (darkest) to 9 (inner city). Astryx uses it to work out how faint a star or asteroid your subs can show.<br><br>If you do not know the Bortle value for your location, create your location and use the <strong>Light Pollution</strong> link in <strong>Utilities >> Sky Conditions</strong> to identify your Bortle value. You can then edit your location to update it. ',
             target: '#manage-bortle-dropdown',
             position: 'left',
             waitFor: 'next',
