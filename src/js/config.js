@@ -17,7 +17,7 @@
 const APP_CONFIG = {
     APP_NAME: 'Astryx',
     APP_TITLE: 'Astryx - Astrophotography Planning Tool',
-    APP_VERSION: '1.142.0',
+    APP_VERSION: '1.142.1',
     DB_NAME: 'astryx-db',
     DB_VERSION: 9,
     TARGET_DATA_PATH: './data/',
