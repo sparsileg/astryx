@@ -333,7 +333,7 @@ test('The warning for several minor planets names the first, counts the rest and
     assert.strictEqual(FOVAnnotation.approximateNote([far('Vesta (MP 4)', 40, true)]), null);
 });
 
-test('A track is a circle at each end, a line with a tick and its times; one circle when it\'s short (Issues #465, #531)', () => {
+test('A track is a circle at each end, a line with a tick and its times; one circle when it\'s short (Issues #465, #531, #561)', () => {
     const { ctx, drawn } = recordingCtx();
     let lines = 0;
     ctx.lineTo = () => { lines++; };
@@ -349,14 +349,34 @@ test('A track is a circle at each end, a line with a tick and its times; one cir
         assert.strictEqual(drawn.arcs, 8);
         assert.strictEqual(lines, 6);
         assert.deepStrictEqual(drawn.labels.map(l => l.text).sort(), ['05:00', '18:00', 'Mars']);
-        // 20 px: two circles and the tick, no times
+        // 20 px: the same, its times too, none over another or the name (Issue #561)
         lines = 0;
         drawn.arcs = 0;
         drawn.labels.length = 0;
         FOVCanvas.drawAnnotations([moving('Jupiter', 10)], 2);
         assert.strictEqual(drawn.arcs, 8);
         assert.strictEqual(lines, 6);
-        assert.deepStrictEqual(drawn.labels.map(l => l.text), ['Jupiter']);
+        assert.deepStrictEqual(drawn.labels.map(l => l.text).sort(), ['05:00', '18:00', 'Jupiter']);
+        // Any track with two circles, at any angle: its times and name in the view, clear of each other and of the circles
+        const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+        for (const px of [15, 20, 30, 39, 41, 60]) {
+            for (let degrees = 0; degrees < 360; degrees += 5) {
+                const [x, y] = [Math.cos(degrees * rad) * px / 4, Math.sin(degrees * rad) * px / 4];
+                drawn.labels.length = 0;
+                FOVCanvas.drawAnnotations([{ ...moving('Neptune', 0), track: [{ frameX: -x, frameY: -y, label: '18:00' },
+                    { frameX: 0, frameY: 0, label: '23:00' }, { frameX: x, frameY: y, label: '05:00' }] }], 2);
+                const at = `${px} px at ${degrees}°`;
+                assert.deepStrictEqual(drawn.labels.map(l => l.text), ['18:00', '05:00', 'Neptune'], at);
+                const boxes = drawn.labels.map(l => ({ x: l.x, y: l.y - 5.5, w: l.text.length * 6, h: 11 }));
+                const ends = [-1, 1].map(end => ({ x: 150 + end * 2 * x, y: 100 + end * 2 * y }));
+                for (const [i, box] of boxes.entries()) {
+                    assert.ok(boxes.slice(i + 1).every(other => !overlap(box, other)), `${at}: ${drawn.labels[i].text} covers another`);
+                    const clear = ends.every(end => Math.hypot(Math.max(box.x - end.x, 0, end.x - box.x - box.w),
+                        Math.max(box.y - end.y, 0, end.y - box.y - box.h)) > APP_CONFIG.FOV_TRACK_MARK_RADIUS_PX);
+                    assert.ok(clear, `${at}: ${drawn.labels[i].text} covers a circle`);
+                }
+            }
+        }
         // 2 px: one circle on its halo, no times
         lines = 0;
         drawn.arcs = 0;

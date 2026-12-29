@@ -363,13 +363,12 @@ const APP_CONFIG = {
     // A planet's or minor planet's track in Annotate (Issue #465): a point
     // every TRACK_STEP_HOURS from dusk to dawn, a circle TRACK_MARK_RADIUS_PX
     // in radius round each end, a tick TRACK_TICK_PX long where it is at the
-    // time shown, and the times at its ends from TRACK_TIMES_MIN_PX long; in
-    // canvas pixels. An asteroid's track (Issue #531) is drawn the same, with
-    // its times however short it is and no tick
+    // time shown, and the times at its ends; in canvas pixels. An asteroid's
+    // track (Issue #531) is drawn the same, with both circles however short
+    // it is and no tick
     FOV_TRACK_STEP_HOURS: 1,
     FOV_TRACK_MARK_RADIUS_PX: 7,
     FOV_TRACK_TICK_PX: 10,
-    FOV_TRACK_TIMES_MIN_PX: 40,
 
     // Number of the top-ranked targets used to generate combinations
     TOP_RANKED_TARGETS: 37,

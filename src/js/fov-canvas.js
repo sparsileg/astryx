@@ -314,8 +314,9 @@ const FOVCanvas = {
             minorR: obj.axis === null ? null : Math.max(obj.minArcmin * scale / 2, APP_CONFIG.FOV_ANNOTATION_MIN_RADIUS_PX),
             track: obj.track?.map(toPx) ?? null
         }));
-        // Where a track is circled and whether its times show. A short
-        // track's name keeps clear of all of it
+        // Where a track is circled. With a circle at each end its times show
+        // (Issue #561). A track under three circles long is too short for its
+        // name to sit among them: the name keeps clear of all of it
         const markRadius = APP_CONFIG.FOV_TRACK_MARK_RADIUS_PX;
         for (const circle of circles.filter(({ track }) => track)) {
             const { obj, cx, cy, track } = circle;
@@ -323,8 +324,7 @@ const FOVCanvas = {
             const bothEnds = obj.endsMarked || length > 2 * markRadius;
             circle.rings = bothEnds ? [track[0], track.at(-1)] : [{ x: cx, y: cy }];
             circle.tick = bothEnds && !obj.endsMarked ? { x: cx, y: cy } : null;
-            circle.timed = obj.endsMarked || length >= APP_CONFIG.FOV_TRACK_TIMES_MIN_PX;
-            circle.r = markRadius + (length < APP_CONFIG.FOV_TRACK_TIMES_MIN_PX
+            circle.r = markRadius + (length < 6 * markRadius
                 ? Math.max(...circle.rings.map(ring => Math.hypot(ring.x - cx, ring.y - cy))) : 0);
         }
         const placed = [];
@@ -364,8 +364,8 @@ const FOVCanvas = {
         }
         // A track's times at its ends, placed before the names, which keep
         // clear of them and of the ends' circles
-        for (const { obj, track, rings, timed } of circles) {
-            if (!timed) continue;
+        for (const { obj, track, rings } of circles) {
+            if (!(rings?.length > 1)) continue;
             for (const ring of rings) placed.push({ x: ring.x - markRadius, y: ring.y - markRadius, w: 2 * markRadius, h: 2 * markRadius });
             for (const [end, next] of [[track[0], track[1]], [track.at(-1), track.at(-2)]]) {
                 const away = Math.max(Math.hypot(end.x - next.x, end.y - next.y), Number.EPSILON);

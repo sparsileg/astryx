@@ -156,8 +156,8 @@ during its darkness, or the middle of the coming night in daytime; on any
 other night, the middle of its darkness. Each is marked by its track
 through the night: a circle where it is at dusk, another where it is at
 dawn, and a line joining them, with a tick across it where it is at the
-time shown. When the track is long enough, the dusk and dawn times are
-beside the circles. A planet that moves too little in a night for the two
+time shown. The dusk and dawn times are beside the circles, unless one
+would run past the edge of the view. A planet that moves too little in a night for the two
 circles to stand apart has one circle, where it is at the time shown. Each
 is named like any other object: Saturn, or Pluto (MP 134340).
 Every planet and minor planet in the view is drawn as the current target
