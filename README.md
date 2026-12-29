@@ -1,85 +1,107 @@
-# ASTRYX
+# Astryx
 
-A tool to help them develop an imaging target list, plan the best time of the year to capture those targets, help you plan nightly imaging sequences with multiple targets, and preserve your imaging logs and notes. All this is available in other tools in one form or another. I was just trying to make an A-Z single-source tool to allow planning to be quick, easy, and fun. I'm interested in feedback on how to make it better, additional features, bugs, etc.
+*Plan better. Image more. Waste less clear sky.*
 
-Here's a list of features.
+Astryx is a free planning app for astrophotographers. It helps you decide what
+to image, when to image it, and for how long. Afterward, it keeps a log of your
+projects and reads your ASIAir and PHD2 logs to tell you how the night went.
 
+**[Try it in your browser](https://astryx.tools)** ·
+**[Download the desktop app](https://github.com/sparsileg/astryx/releases/latest)** ·
+**[User Guide (PDF)](https://astryx.tools/astryx_assets/astryx-guide.pdf)**
 
--   Internet not needed. There are some features that link to other sites (Wikipedia, Astrobin, location weather forecasts) if you have access to the web, but network access is not necessary to use it.
+![The Viewfinder: a target framed by a telescope and camera over a real sky image](src/help/images/viewfinder-overview.png)
 
--   Target database of almost 14,600 deep space objects.
+## What it does
 
--   Multiple locations allow you to plan for multiple imaging sites.
+**Choose a target**
 
--   Four style themes, including a night theme.
+- Search more than 15,000 deep-sky objects by any of their names, or filter
+  them by catalog, type, size, magnitude, and the months they're well placed.
+- Keep a To Do List, with charts of when each target is at its best this year.
+- See how a target fits your telescope and camera, over a real image of the
+  sky, and rotate or move the frame until it's right.
 
--   Text search to find target
+**Plan the night**
 
-- Filter targets by catalog, type, "best month", angular size, magnitude
+- See a target's altitude through the night with twilight, the Moon, the
+  weather forecast, and your own horizon.
+- Let the Target Optimizer rank the best targets for a night, and find the
+  ones that share it well.
+- Build a plan for several targets that allows for autofocus, dithering,
+  guide calibration, and meridian flips.
+- See which months suit a target, from each of your locations.
 
-- Add targets to your To Do list.
+**Look back**
 
-- Pin targets to use in sequence planning
+- Log your projects and sessions, and see the total integration on each one.
+- Track your progress through Messier, Caldwell, or a list of your own.
+- Load a night's ASIAir and PHD2 logs for a report on guiding, focus, lost
+  time, and what to change next. What it learns improves your next plan.
 
-- To Do list has multiple views including tonight's rise time, best month,
-    and target type
+![Daily Visibility: a target's altitude through one night](src/help/images/daily-visibility-overview.png)
 
-- Graphical display of target visibility for a single day, but can
-    calculate up to a year's worth of visibility charts at one time so you
-    can quickly peruse them. Visibility score includes calculations using
-    minimum altitude and location-based horizon file. Visibility score is
-    calculated and displayed from noon to noon using dusk/dawn times,
-    target rise/set times, moon rise/set times, and moon angle from target
-    and illumination (phase).
+## Getting Astryx
 
-- Yearly observability chart - the best time to image in the upcoming
-    year. Includes moon illumination and target altitude in
-    scoring. User-settable minimum altitude also displays for reference.
+| | |
+|:--|:--|
+| **Web** | Open [astryx.tools](https://astryx.tools). There's nothing to install. |
+| **Windows** | Download `astryx-windows-x86_64.exe` from the [latest release](https://github.com/sparsileg/astryx/releases/latest) and run it. |
+| **Ubuntu-based Linux** | Download `astryx-linux-x86_64.deb` from the [latest release](https://github.com/sparsileg/astryx/releases/latest) and install it. |
+| **Other Linux** | Download `astryx-linux-x86_64.AppImage` from the [latest release](https://github.com/sparsileg/astryx/releases/latest), make it executable, and open it. |
 
-- Field of view visualization using the angular min/max size of the object
-    (if available). No images - just a general idea of how a target will
-    fill a specified telescope/sensor FOV. Optional full moon-sized overlay
-    to provide relative scale.
+The Windows installer isn't signed, so Windows may warn that it comes from an
+unknown publisher. If it does, choose **More info**, then **Run anyway**.
 
-- Sequence Planner. Set location, time to start, altitude constraints,
-    autofocus profile, meridian flip profile, calibration profile. Sequence
-    takes into account these time overhead factors as well as meridian
-    flips to provide a dynamic, graphical display and text suggestions for
-    building a plan in your imaging software. Adjust the target sliders and
-    the sequence changes in real time. Simple optimization based on transit
-    time or you can change the order of target imaging manually.
+The web version is a preview of the desktop app. It keeps your data in the
+browser, which can clear it without warning. If you plan to keep an imaging log,
+use the desktop app. A backup made in one can be restored in the other.
 
-- Imaging log with projects (M 31, for example), sessions for that project
-    (image sessions with specific filters, sensor and telescope settings,
-    environmental conditions, notes for both projects and session. I store
-    processing details at the project level and record nightly issues or
-    items of note at the session level.
+There's no macOS app yet, but the web version runs on a Mac. Use a browser other
+than Safari, which may delete your data after a week without a visit.
 
-- Programs - keep track (automagically based on project data) of how many
-    targets you've imaged in either a catalog or user-defined list. Reports
-    for imaging programs statistics. Ultimately I want to integrate it more
-    closely with the Astro League observing programs - I've already started
-    talking to them about it.
+## First steps
 
-- I adding a catalog feature next so that you can specify URLs in astrobin
-    or other imaging catalog online sites that will link directly from the
-    project logs.
+Add your observing location and your equipment, and you're ready to plan. The
+**Getting Started** tutorial in the **?** menu walks you through both in about
+ten minutes, and there's a tutorial for each view after that. Press **F1**
+anywhere for help with the screen you're on.
 
-Definitely no guarantees about anything, but I've done considerable testing and the
-astronomical calculations are within a few minutes of Stellarium and
-timeanddate.com. The app uses browser storage - the future "real" app will
-eventually use local disk storage. Delivery to you will be code files with
-a target backup file that you'll import into the app. After that everything
-runs in browser storage and will last until you clear the browser cache or
-the browser self-clears after inactivity - then just reimport the targeting
-backup. If you're actually using the tool to preserve imaging logs, you can
-generate backups and import as needed.
+## Your data
 
+Everything you enter stays on your own computer. There's no account, and Astryx
+collects no usage statistics. Most of it works offline. It uses the internet for
+things like weather forecasts and sky images, and the guide lists
+[exactly what is sent, and to whom](guide/chapters/introduction.md#what-astryx-sends-and-receives).
 
-## Versioning
+Nobody else can recover your data if it's lost, so back it up regularly.
 
-src-tauri/Cargo.toml and src/js/config.js
+## Who it's for
 
-identifier is PERMANENT once shipped — it keys OS app identity and
-app-data directories. Never change tools.astryx.astryx after release;
-a new identifier orphans existing users' data
+Astryx was built by an imager who uses an ASIAir and one-shot-color cameras,
+and it works best for that kind of setup. If you image in mono or use NINA, most
+of it will still suit you, but the Imaging Log may lack some details you want,
+and Log Analysis reads only ASIAir and PHD2 logs.
+
+## Feedback
+
+Bug reports, ideas, and targets you'd like added are all welcome.
+[Open an issue](https://github.com/sparsileg/astryx/issues) or write to
+feedback@astryx.tools. For a bug, please include your Astryx version, shown in
+**?** → **About Astryx**.
+
+## For developers
+
+The frontend is plain JavaScript in `src/`, with no framework and no build step.
+The desktop app wraps the same files with [Tauri](https://tauri.app) and Rust, in
+`src-tauri/`. Run `just` to list the available commands. Building and releasing
+are covered in [docs/astryx-build-release.md](docs/astryx-build-release.md).
+
+## License and credits
+
+Astryx is released under the [MIT License](LICENSE). It draws on the
+[Saguaro Astronomy Club](https://www.saguaroastro.org) deep-sky database,
+[OpenNGC](https://github.com/mattiaverga/OpenNGC) by Mattia Verga, the
+Astronomical League's [observing programs](https://www.astroleague.org/observing-program-division/),
+and weather forecasts from [Open-Meteo](https://open-meteo.com). It was developed
+with assistance from Claude (Anthropic).
