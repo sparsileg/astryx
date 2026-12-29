@@ -90,12 +90,31 @@ jobs:
       - name: Rust tests
         run: cd src-tauri && cargo test --lib
 
+  # The Rust tests again, on Windows: paths, file locking and the database
+  # file behave differently there
+  check-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: install Rust stable
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: 'src-tauri -> target'
+
+      - name: Rust tests
+        working-directory: src-tauri
+        run: cargo test --lib
+
   # The User Guide PDF, built from guide/ with pinned pandoc and typst, goes
   # to the standing user-guide release, where astryx.tools serves it from;
   # it's never committed anywhere (#480). `just guide-publish` does the same
   # between releases.
   guide:
-    needs: check
+    needs: [check, check-windows]
     runs-on: ubuntu-22.04
     permissions:
       contents: write
@@ -125,7 +144,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   publish-tauri:
-    needs: check
+    needs: [check, check-windows]
     permissions:
       contents: write
     strategy:

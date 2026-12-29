@@ -388,9 +388,11 @@ compared), and unless everything Astryx is built from is at its latest
 stable release (`just outdated`, §1, #519); it reports the security
 advisories `cargo audit` lists. It then runs what `just check` runs, written
 out because `just` isn't on the runner: the Node tests in the four time zones, `cargo fmt
---check`, clippy with `-D warnings`, and `cargo test --lib`.
+--check`, clippy with `-D warnings`, and `cargo test --lib`. A second job,
+`check-windows`, runs `cargo test --lib` on `windows-latest` at the same
+time; the build jobs `need` both.
 
-**The User Guide (#480).** A `guide` job, also after `check`, installs
+**The User Guide (#480).** A `guide` job, also after both checks, installs
 pandoc and typst at pinned versions, verified by SHA-256 (the
 `PANDOC_*`/`TYPST_*` values in the job), runs `guide/build-guide.sh` and
 uploads the PDF to the `user-guide` release (§3). To move to a newer

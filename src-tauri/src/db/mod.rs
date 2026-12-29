@@ -181,6 +181,8 @@ mod tests {
             .unwrap();
         assert_eq!(version, 1);
         assert!(copy.prepare("SELECT x FROM marker").is_ok());
+        // Windows won't delete an open file
+        drop((copy, conn));
         fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -223,6 +225,7 @@ mod tests {
         // Left as the newer Astryx wrote it
         let conn = Connection::open(dir.join("astryx.db")).unwrap();
         assert_eq!(migrations::stored_version(&conn).unwrap(), newer);
+        drop(conn);
         fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -255,6 +258,7 @@ mod tests {
             migrations::stored_version(&conn).unwrap(),
             migrations::CURRENT_SCHEMA_VERSION
         );
+        drop(conn);
         fs::remove_dir_all(&dir).unwrap();
     }
 
