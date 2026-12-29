@@ -2860,6 +2860,25 @@ const CHECKS = [
                 assert.deepStrictEqual(seen.above, ['view-sticky-header'], label);
                 assert.ok(seen.opaque, label);
             };
+            // The top of the chart's card is in the header, so nothing of it scrolls away before the
+            // header stops (Issue #562). Planets' Year has a line above its card, which does
+            const stopsAtOnce = async label => {
+                await scrollTo(0);
+                const above = (await headerInView()).gap;
+                if (label !== "Planets' Year") assert.ok(above <= 0 && above > -1.5, `${label}: ${above} px under the view's header before scrolling`);
+                await scrollTo(Math.max(above, 0) + 8);
+                const scrolled = await page.evaluate(() => document.getElementById('app').scrollTop);
+                assert.ok(scrolled >= Math.max(above, 0) + 7, `${label}: scrolled only ${scrolled} px`);
+                const { gap } = await headerInView();
+                assert.ok(gap <= 0 && gap > -1.5, `${label}: ${gap} px from the view's header after a small scroll`);
+                const card = await page.evaluate(() => {
+                    const header = document.querySelector('.todo-chart-header').getBoundingClientRect();
+                    const top = document.querySelector('.todo-chart-top').getBoundingClientRect();
+                    const rows = document.querySelector('.todo-chart-rows').getBoundingClientRect();
+                    return [top.top - header.top, top.left - rows.left, top.right - rows.right, top.left - header.left];
+                });
+                card.forEach(px => assert.ok(Math.abs(px) < 0.6, `${label}: the card's top is part of the header, as wide as its rows (${card})`));
+            };
             // Bars: one width and place. Tables: each month's name over its cells
             const linedUp = label => page.evaluate(() => {
                 const box = el => { const r = el.getBoundingClientRect(); return [r.left, r.right]; };
@@ -2881,6 +2900,7 @@ const CHECKS = [
                 assert.strictEqual(await page.evaluate(() => ToDoView.currentSort), value);
                 await page.setViewportSize({ width: 1400, height: value === 'planets' ? 560 : 900 });
                 await linedUp(sort);
+                await stopsAtOnce(sort);
                 // Planets' Year is short in the web app, which has no orbits
                 if (value !== 'planets') await stuck(sort);
             }

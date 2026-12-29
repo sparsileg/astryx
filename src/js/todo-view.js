@@ -532,22 +532,28 @@ const ToDoView = {
         const columns = `<colgroup><col class="todo-year-name-col">${'<col>'.repeat(months.length)}</colgroup>`;
         return `
             <div class="todo-year-chart">
-                <div class="todo-chart-header todo-year-header">
-                    <table class="todo-year-table">
-                        ${columns}
-                        <thead>
-                            <tr>
-                                <th class="todo-year-name"><span class="tooltip-host has-tip" data-tooltip-key="${tooltipKey}">Best night each month</span></th>
-                                ${header}
-                            </tr>
-                        </thead>
-                    </table>
+                <div class="todo-chart-header">
+                    <div class="todo-chart-top">
+                        <div class="todo-year-header">
+                            <table class="todo-year-table">
+                                ${columns}
+                                <thead>
+                                    <tr>
+                                        <th class="todo-year-name"><span class="tooltip-host has-tip" data-tooltip-key="${tooltipKey}">Best night each month</span></th>
+                                        ${header}
+                                    </tr>
+                                </thead>
+                            </table>
+                        </div>
+                    </div>
                 </div>
-                <div class="todo-year-rows">
-                    <table class="todo-year-table">
-                        ${columns}
-                        ${body}
-                    </table>
+                <div class="todo-chart-rows">
+                    <div class="todo-year-rows">
+                        <table class="todo-year-table">
+                            ${columns}
+                            ${body}
+                        </table>
+                    </div>
                 </div>
             </div>
         `;
@@ -1152,7 +1158,7 @@ const ToDoView = {
 
     /** How wide the night is drawn in the card a bar chart's canvas is in */
     barChartWidth(canvas) {
-        const card = canvas.closest('.todo-rise-chart-container');
+        const card = canvas.closest('.todo-chart-rows');
         return Math.min(card.clientWidth - this.BAR_CHART.sideRoom, this.BAR_CHART.maxWidth);
     },
 
@@ -1206,9 +1212,11 @@ const ToDoView = {
         // The header is a canvas of its own, which stays in view as the rows
         // scroll under it (Issue #546)
         todoContainer.innerHTML = `
-            <div class="todo-rise-chart-container">
-                <div class="todo-chart-header"><canvas id="todo-rise-header"></canvas></div>
-                <canvas id="todo-rise-chart"></canvas>
+            <div>
+                <div class="todo-chart-header">
+                    <div class="todo-chart-top"><canvas id="todo-rise-header"></canvas></div>
+                </div>
+                <div class="todo-chart-rows"><canvas id="todo-rise-chart"></canvas></div>
             </div>
         `;
 

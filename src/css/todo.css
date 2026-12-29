@@ -19,15 +19,6 @@
     padding: 0.5rem 1rem;
 }
 
-.todo-rise-chart-container {
-    background: var(--card-bg);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    padding: 1rem;
-    margin: 0 auto;
-    max-width: 1400px;
-}
-
 #todo-rise-chart {
     display: block;
     margin: 0 auto;
@@ -37,12 +28,30 @@
 
 /* A chart's title and header rows stay in view, under the view's own header
    (.view-sticky-header), while its rows scroll beneath them (Issue #546).
+   They hold the top of the chart's card, so that it stays too; the page's
+   background hides the rows behind its round corners (Issue #562).
    --todo-header-height is that header's, measured in todo-view.js */
 .todo-chart-header {
     position: sticky;
     top: calc(var(--todo-header-height, 0px) - var(--app-padding-top));
     z-index: 5; /* under the view's header and its dropdown menu */
+    background: var(--bg-color);
+}
+
+.todo-chart-top {
     background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-bottom: none;
+    border-radius: 8px 8px 0 0;
+    padding: 1rem 1rem 0;
+}
+
+.todo-chart-rows {
+    background: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-top: none;
+    border-radius: 0 0 8px 8px;
+    padding: 0 1rem 1rem;
 }
 
 #todo-rise-header {
@@ -166,17 +175,9 @@
 
 /* Year's Best: each target's best night, month by month (Issue #482) */
 
-.todo-year-chart {
-    background: var(--card-bg);
-    border: 1px solid var(--border-color);
-    border-radius: 8px;
-    padding: 0.5rem 1rem 1rem;
-}
-
 /* Moved sideways by the rows under it, not by its own scroll bar */
 .todo-year-header {
     overflow: hidden;
-    padding-top: 0.5rem;
 }
 
 .todo-year-rows {
